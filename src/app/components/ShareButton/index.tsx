@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import { ShareIcon } from 'tdesign-icons-react';
+import { Button, Dialog, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
+
+import { createShareContent } from '../../utils';
+
+import type { FC } from 'react';
+import type { ShareContent, ShareSnapshot } from '../../types';
+
+interface Props {
+  disabled: boolean;
+  snapshot: ShareSnapshot;
+}
+
+export const ShareButton: FC<Props> = ({ snapshot, disabled }) => {
+  const [content, setContent] = useState<ShareContent | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [format, setFormat] = useState<'link' | 'markdown'>('link');
+  const text = format === 'markdown' ? content?.markdown : content?.url;
+
+  async function share() {
+    setPreparing(true);
+    try {
+      setContent(await createShareContent(snapshot, window.location.href));
+      setFormat('link');
+    } catch (error) {
+      MessagePlugin.error(error instanceof Error ? error.message : '无法生成分享链接。');
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  async function copy() {
+    if (!text) return;
+    setCopying(true);
+    try {
+      await navigator.clipboard.writeText(text);
+      MessagePlugin.success(format === 'markdown' ? 'Markdown 徽章已复制' : '分享链接已复制');
+    } catch {
+      MessagePlugin.warning('无法写入剪贴板，请选中文本框内容手动复制。');
+    } finally {
+      setCopying(false);
+    }
+  }
+
+  return (
+    <>
+      <Button disabled={disabled} icon={<ShareIcon />} loading={preparing} variant="outline" onClick={share}>分享</Button>
+      {content && (
+        <Dialog
+          footer={false}
+          header="分享"
+          placement="center"
+          visible
+          width="min(640px, calc(100vw - 32px))"
+          onClose={() => setContent(null)}
+        >
+          <div className="flex flex-col gap-td-4">
+            <div className="p-td-5 rounded-td flex min-h-td-comp-xxl items-center overflow-x-auto bg-td-secondary">
+              <a className="flex-none" href={content.url} rel="noreferrer" target="_blank">
+                <img className="min-h-[20px] block" alt={content.label} referrerPolicy="no-referrer" src={content.badgeUrl} />
+              </a>
+            </div>
+            <Tabs
+              value={format}
+              onChange={value => setFormat(value === 'markdown' ? 'markdown' : 'link')}
+            >
+              <Tabs.TabPanel label="分享链接" value="link" />
+              <Tabs.TabPanel label="Markdown 徽章" value="markdown" />
+            </Tabs>
+            <Textarea
+              autosize={{ minRows: 4, maxRows: 6 }}
+              readOnly
+              value={text}
+              onFocus={(_, { e }) => e.currentTarget.select()}
+            />
+            <div className="mt-td-6 flex flex-wrap gap-td-4 items-center justify-end">
+              <p className="flex-[1_1_240px] text-td-secondary">
+                {format === 'markdown' ? '粘贴到支持 Markdown 图片的地方，徽章将链接到本次分享' : '链接包含本次分享的源码、版本和配置'}
+              </p>
+              <Button loading={copying} onClick={copy}>
+                {format === 'markdown' ? '复制 Markdown' : '复制链接'}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+};

@@ -1,0 +1,57 @@
+.header {
+  padding-inline: var(--workspace-inset);
+  border-bottom: 1px solid var(--workspace-stroke);
+}
+
+.headerActions {
+  --action-gap: 24px;
+
+  column-gap: var(--action-gap);
+}
+
+.dividedAction {
+  position: relative;
+  display: inline-flex;
+}
+
+.runButton {
+  min-width: 88px;
+}
+
+@media (width > 620px) {
+  .dividedAction::before {
+    position: absolute;
+    inset-inline-start: calc(var(--action-gap) / -2);
+    align-self: center;
+    width: 1px;
+    height: var(--td-size-7);
+    content: '';
+    background: var(--workspace-stroke);
+  }
+}
+
+@media (width <= 620px) {
+  .headerTitle {
+    width: 100%;
+  }
+
+  .headerTitle > button {
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  .headerActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--td-size-4);
+    width: 100%;
+  }
+
+  .editorActions {
+    display: contents;
+  }
+
+  .runButton {
+    width: 100%;
+  }
+}

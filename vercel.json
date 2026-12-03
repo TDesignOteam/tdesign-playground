@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "corepack pnpm@10.26.2 install --frozen-lockfile",
+  "buildCommand": "corepack pnpm@10.26.2 run build",
+  "outputDirectory": "dist"
+}

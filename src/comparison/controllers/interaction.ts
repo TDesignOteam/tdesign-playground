@@ -1,0 +1,171 @@
+import { isSyncEvent } from '../../common/protocol';
+import { previewNumber } from '../../preview/utils';
+
+import type { MessageBridge } from '../../common/bridge';
+import type { SyncAction, SyncCommand } from '../../common/protocol';
+
+export interface InteractionState {
+  enabled: boolean;
+  error: string;
+  primaryId: number;
+}
+
+interface PreviewLink {
+  bridge: MessageBridge;
+  ready: boolean;
+}
+
+export class InteractionController {
+  private readonly previews: Set<number>;
+  private readonly links = new Map<number, PreviewLink>();
+  private readonly pending: SyncAction[] = [];
+  private active?: { awaiting: Set<number>; id: number };
+  private lastActionId = 0;
+  private actionTimer?: number;
+
+  constructor(
+    private readonly onUpdate: (state: InteractionState) => void,
+    private state: InteractionState,
+    previewIds: number[],
+    private readonly onConnectionsChange: (ids: number[], readyIds: number[]) => void,
+    private readonly onAction: (action: SyncAction) => void,
+  ) {
+    this.previews = new Set(previewIds);
+  }
+
+  addPreview(previewId: number) {
+    if (this.previews.has(previewId)) return;
+    this.previews.add(previewId);
+    this.refreshConnections();
+  }
+
+  removePreview(previewId: number) {
+    if (this.previews.size <= 1 || !this.previews.has(previewId)) return false;
+    this.links.get(previewId)?.bridge.close();
+    this.links.delete(previewId);
+    this.previews.delete(previewId);
+    const primaryId = this.previews.has(this.state.primaryId) ? this.state.primaryId : [...this.previews][0];
+    this.update({ primaryId });
+    this.refreshConnections();
+    return true;
+  }
+
+  get busy() {
+    return Boolean(this.active || this.pending.length);
+  }
+
+  private get followers() {
+    return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready);
+  }
+
+  setEnabled(enabled: boolean) {
+    this.update({ enabled, error: '' });
+    this.configureSync();
+  }
+
+  setPrimary(previewId: number) {
+    if (!this.previews.has(previewId) || previewId === this.state.primaryId) return;
+    this.update({ primaryId: previewId, error: '' });
+    this.configureSync();
+  }
+
+  attach(previewId: number, bridge: MessageBridge) {
+    if (!this.previews.has(previewId)) {
+      bridge.close();
+      return () => {};
+    }
+    this.links.get(previewId)?.bridge.close();
+    const link = { bridge, ready: false };
+    this.links.set(previewId, link);
+    this.refreshConnections();
+    bridge.subscribe((data) => {
+      if (this.links.get(previewId) !== link || !isSyncEvent(data)) return;
+      if (data.type === 'ready') {
+        link.ready = true;
+        this.refreshConnections();
+      } else if (data.type === 'action') {
+        if (!link.ready || previewId !== this.state.primaryId || !this.state.enabled || !this.followers.length) return;
+        this.pending.push(data.action);
+        this.advance();
+      } else if (data.type === 'sync-error') {
+        if (link.ready && previewId === this.state.primaryId && this.state.enabled) this.fail(`主面板同步失败：${data.error}`);
+      } else if (this.active?.id === data.id && this.active.awaiting.delete(previewId)) {
+        if (data.error) {
+          const position = [...this.previews].indexOf(previewId) + 1;
+          this.fail(`预览面板 ${previewNumber(position)} 同步失败：${data.error}`);
+          return;
+        }
+        if (this.active.awaiting.size === 0) {
+          window.clearTimeout(this.actionTimer);
+          this.active = undefined;
+          this.advance();
+        }
+      }
+    });
+    return () => {
+      bridge.close();
+      if (this.links.get(previewId) !== link) return;
+      this.links.delete(previewId);
+      this.refreshConnections();
+    };
+  }
+
+  previewFailed(previewId: number) {
+    const link = this.links.get(previewId);
+    if (link) link.ready = false;
+    this.refreshConnections();
+  }
+
+  private configureSync() {
+    this.clearPending();
+    const enabled = this.state.enabled && Boolean(this.links.get(this.state.primaryId)?.ready) && this.followers.length > 0;
+    for (const [previewId, link] of this.links) {
+      const command: SyncCommand = { type: 'sync', enabled: enabled && link.ready, primary: previewId === this.state.primaryId };
+      this.send(previewId, command);
+    }
+  }
+
+  private clearPending() {
+    window.clearTimeout(this.actionTimer);
+    this.active = undefined;
+    this.pending.length = 0;
+  }
+
+  private advance() {
+    if (!this.state.enabled || this.active) return;
+    const action = this.pending.shift();
+    if (!action) return;
+    const id = ++this.lastActionId;
+    const followers = this.followers;
+    if (!followers.length) return;
+    this.active = { id, awaiting: new Set(followers) };
+    this.onAction(action);
+    this.actionTimer = window.setTimeout(() => this.fail('操作同步超时，请检查各面板后重新开启同步。'), 7000);
+    for (const previewId of followers) this.send(previewId, { type: 'apply', id, action });
+  }
+
+  private fail(error: string) {
+    this.update({ enabled: false, error });
+    this.configureSync();
+  }
+
+  send(previewId: number, message: unknown) {
+    this.links.get(previewId)?.bridge.send(message);
+  }
+
+  private refreshConnections() {
+    this.configureSync();
+    this.onConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id));
+  }
+
+  private update(patch: Partial<InteractionState>) {
+    this.state = { ...this.state, ...patch };
+    this.onUpdate(this.state);
+  }
+
+  dispose() {
+    this.clearPending();
+    for (const { bridge } of this.links.values()) bridge.close();
+    this.links.clear();
+  }
+}

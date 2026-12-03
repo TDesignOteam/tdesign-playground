@@ -1,0 +1,46 @@
+import { isThemeMode } from '../theme';
+
+import type { ThemeMode } from '../theme';
+
+export interface PreviewAssets {
+  css: string;
+  library: string;
+  version: string;
+}
+
+export interface RunMessage extends PreviewAssets {
+  channel: 'tdesign-run';
+  icons?: string;
+  javascript: string;
+  themeMode: ThemeMode;
+}
+
+export interface ThemeMessage {
+  channel: 'tdesign-theme';
+  themeMode: ThemeMode;
+}
+
+export type PreviewEvent = { type: 'mounted' } | { data: string; type: 'error' };
+export type PreviewMessage = PreviewEvent & { channel: 'tdesign-preview' };
+
+export function isRunMessage(value: unknown): value is RunMessage {
+  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'tdesign-run') return false;
+  return 'javascript' in value && typeof value.javascript === 'string'
+    && (!('icons' in value) || typeof value.icons === 'string')
+    && 'library' in value && typeof value.library === 'string'
+    && 'css' in value && typeof value.css === 'string'
+    && 'version' in value && typeof value.version === 'string'
+    && 'themeMode' in value && isThemeMode(value.themeMode);
+}
+
+export function isThemeMessage(value: unknown): value is ThemeMessage {
+  return Boolean(value && typeof value === 'object' && 'channel' in value && value.channel === 'tdesign-theme'
+    && 'themeMode' in value && isThemeMode(value.themeMode));
+}
+
+export function isPreviewMessage(value: unknown): value is PreviewMessage {
+  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'tdesign-preview') return false;
+  if (!('type' in value)) return false;
+  return value.type === 'mounted'
+    || (value.type === 'error' && 'data' in value && typeof value.data === 'string');
+}

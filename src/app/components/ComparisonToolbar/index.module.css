@@ -1,0 +1,51 @@
+.toolbar {
+  border: 1px solid var(--workspace-stroke);
+}
+
+.visualDiff {
+  display: flex;
+  flex: none;
+  gap: var(--td-size-4);
+  align-items: center;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.diffStatus {
+  display: grid;
+  place-items: center end;
+  width: 6rem;
+  min-height: var(--td-comp-size-s);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width <= 760px) {
+  .syncControls,
+  .visualDiff {
+    width: 100%;
+  }
+
+  .syncControls {
+    justify-content: space-between;
+  }
+
+  .visualDiff {
+    margin-inline-start: 0;
+  }
+
+  .toggleLabel {
+    min-inline-size: 6em;
+  }
+
+  .diffStatus {
+    width: auto;
+    margin-inline-start: auto;
+  }
+}
+
+@media (width <= 400px) {
+  .primaryControls {
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
