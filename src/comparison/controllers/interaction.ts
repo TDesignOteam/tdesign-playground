@@ -27,7 +27,7 @@ export class InteractionController {
     private readonly onUpdate: (state: InteractionState) => void,
     private state: InteractionState,
     previewIds: number[],
-    private readonly onConnectionsChange: (ids: number[], readyIds: number[]) => void,
+    private readonly onConnectionsChange: (ids: number[], readyIds: number[], primaryId: number) => void,
     private readonly onAction: (action: SyncAction) => void,
   ) {
     this.previews = new Set(previewIds);
@@ -66,7 +66,7 @@ export class InteractionController {
   setPrimary(previewId: number) {
     if (!this.previews.has(previewId) || previewId === this.state.primaryId) return;
     this.update({ primaryId: previewId, error: '' });
-    this.configureSync();
+    this.refreshConnections();
   }
 
   attach(previewId: number, bridge: MessageBridge) {
@@ -155,7 +155,7 @@ export class InteractionController {
 
   private refreshConnections() {
     this.configureSync();
-    this.onConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id));
+    this.onConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id), this.state.primaryId);
   }
 
   private update(patch: Partial<InteractionState>) {

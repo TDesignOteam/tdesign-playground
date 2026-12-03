@@ -66,17 +66,19 @@ export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPr
             value={visualDiff}
             onChange={value => controls.setVisualDiff(value)}
           />
-          <span className={styles.diffStatus}>
-            {visualDiff
-              ? (
-                  <Tag theme={visualResult?.count ? 'warning' : 'default'} variant="light">
-                    {visualResult && visualResult.count > 0
-                      ? `${visualResult.count} 处差异`
-                      : '暂无差异'}
-                  </Tag>
-                )
-              : <span className="text-td-body-sm text-td-secondary">未开启</span>}
-          </span>
+          <Tooltip content="以主面板为基准，与其他就绪面板逐一对比，差异数量为各组对比之和">
+            <span className={styles.diffStatus}>
+              {visualDiff
+                ? (
+                    <Tag theme={visualResult?.count ? 'warning' : 'default'} variant="light">
+                      {visualResult && visualResult.count > 0
+                        ? `${visualResult.count} 处差异`
+                        : '暂无差异'}
+                    </Tag>
+                  )
+                : <span className="text-td-body-sm text-td-secondary">未开启</span>}
+            </span>
+          </Tooltip>
         </div>
       )}
     </div>

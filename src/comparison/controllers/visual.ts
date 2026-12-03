@@ -12,8 +12,9 @@ const VISUAL_SAMPLE_INTERVAL_MS = 350;
 export class VisualController {
   private previews: number[] = [];
   private readyIds = new Set<number>();
+  private primaryId?: number;
   private visualTimer?: number;
-  private observedVisual = new Map<string, boolean>();
+  private observedVisual = new Map<number, Map<string, boolean>>();
   private lastSampleId = 0;
   private sample?: { frames: Partial<Record<number, VisualSnapshot>>; id: number; started: number };
 
@@ -25,17 +26,20 @@ export class VisualController {
   ) {}
 
   private get visualPreviewIds() {
-    return this.previews.slice(0, 2);
+    const primaryId = this.primaryId;
+    if (primaryId === undefined || !this.readyIds.has(primaryId)) return [];
+    return [primaryId, ...this.previews.filter(id => id !== this.primaryId && this.readyIds.has(id))];
   }
 
   private get visualReady() {
     const ids = this.visualPreviewIds;
-    return ids.length === 2 && ids.every(id => this.readyIds.has(id));
+    return ids.length >= 2;
   }
 
-  setConnections(ids: number[], readyIds: number[]) {
+  setConnections(ids: number[], readyIds: number[], primaryId: number) {
     this.stopVisualSampling();
     this.previews = ids;
+    this.primaryId = primaryId;
     this.readyIds = new Set(readyIds);
     this.clearVisual();
     this.update({ result: null });
@@ -84,22 +88,32 @@ export class VisualController {
       return;
     }
     this.sample.frames[previewId] = snapshot;
-    const [leftId, rightId] = this.visualPreviewIds;
-    const left = this.sample.frames[leftId];
-    const right = this.sample.frames[rightId];
-    if (!left || !right) return;
+    const [primaryId, ...followerIds] = this.visualPreviewIds;
+    if (this.visualPreviewIds.some(previewId => !this.sample?.frames[previewId])) return;
+    const frames = this.sample.frames;
     this.sample = undefined;
-    const { leftMarks, rightMarks, count, limited, observed } = compareVisuals(left, right, this.observedVisual);
-    this.observedVisual = observed;
-    this.send(leftId, { type: 'visual-highlight', id, marks: leftMarks });
-    this.send(rightId, { type: 'visual-highlight', id, marks: rightMarks });
+    const primary = frames[primaryId]!;
+    const primaryMarks = new Set<number>();
+    let count = 0;
+    let limited = primary.limited;
+    for (const followerId of followerIds) {
+      const result = compareVisuals(primary, frames[followerId]!, this.observedVisual.get(followerId) ?? new Map());
+      this.observedVisual.set(followerId, result.observed);
+      for (const mark of result.leftMarks) primaryMarks.add(mark);
+      this.send(followerId, { type: 'visual-highlight', id, marks: result.rightMarks });
+      count += result.count;
+      limited ||= result.limited;
+    }
+    this.send(primaryId, { type: 'visual-highlight', id, marks: [...primaryMarks] });
     const last = this.state.result;
     if (!last || last.count !== count || last.limited !== limited) this.update({ result: { count, limited } });
   }
 
   private discardUnconfirmedVisuals() {
-    for (const [key, confirmed] of this.observedVisual) {
-      if (!confirmed) this.observedVisual.delete(key);
+    for (const observed of this.observedVisual.values()) {
+      for (const [key, confirmed] of observed) {
+        if (!confirmed) observed.delete(key);
+      }
     }
   }
 

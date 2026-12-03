@@ -32,7 +32,7 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
       next => setState(current => ({ ...current, ...next })),
       { enabled: state.enabled, primaryId: state.primaryId, error: state.error },
       previewIds,
-      (ids, readyIds) => visual.setConnections(ids, readyIds),
+      (ids, readyIds, primaryId) => visual.setConnections(ids, readyIds, primaryId),
       action => visual.interactionStarted(action.type === 'scroll'),
     );
     return {

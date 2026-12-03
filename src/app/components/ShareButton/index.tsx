@@ -25,7 +25,7 @@ export const ShareButton: FC<Props> = ({ snapshot, disabled }) => {
       setContent(await createShareContent(snapshot, window.location.href));
       setFormat('link');
     } catch (error) {
-      MessagePlugin.error(error instanceof Error ? error.message : '无法生成分享链接。');
+      MessagePlugin.error(error instanceof Error ? error.message : '无法生成链接。');
     } finally {
       setPreparing(false);
     }
@@ -36,7 +36,7 @@ export const ShareButton: FC<Props> = ({ snapshot, disabled }) => {
     setCopying(true);
     try {
       await navigator.clipboard.writeText(text);
-      MessagePlugin.success(format === 'markdown' ? 'Markdown 徽章已复制' : '分享链接已复制');
+      MessagePlugin.success(format === 'markdown' ? 'Markdown 徽章已复制' : '链接已复制');
     } catch {
       MessagePlugin.warning('无法写入剪贴板，请选中文本框内容手动复制。');
     } finally {
@@ -66,7 +66,7 @@ export const ShareButton: FC<Props> = ({ snapshot, disabled }) => {
               value={format}
               onChange={value => setFormat(value === 'markdown' ? 'markdown' : 'link')}
             >
-              <Tabs.TabPanel label="分享链接" value="link" />
+              <Tabs.TabPanel label="链接" value="link" />
               <Tabs.TabPanel label="Markdown 徽章" value="markdown" />
             </Tabs>
             <Textarea

@@ -7,7 +7,7 @@ const SHARE_PREFIX = '#share=';
 const MAX_PAYLOAD_BYTES = 48 * 1024;
 const MAX_JSON_BYTES = 256 * 1024;
 const MAX_PANELS = 16;
-const INVALID_LINK = '分享链接无效或超出限制，已载入默认示例。';
+const INVALID_LINK = '链接无效或超出限制，已载入默认示例。';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -46,7 +46,7 @@ async function createShareUrl(snapshot: ShareSnapshot, pageUrl: string) {
       format = 2;
     }
   }
-  if (bytes.length > MAX_PAYLOAD_BYTES) throw new Error('生成的分享链接过长，请精简源码后再试。');
+  if (bytes.length > MAX_PAYLOAD_BYTES) throw new Error('生成的链接过长，请精简源码后再试。');
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
