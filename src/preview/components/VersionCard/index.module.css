@@ -5,15 +5,24 @@
   min-height: 0;
   overflow: hidden;
   background: var(--td-bg-color-container);
-  border: 1px solid var(--workspace-stroke);
+  border: 1px solid var(--td-component-stroke);
   border-radius: var(--td-radius-medium);
 }
 
-.primary {
-  border-color: color-mix(in srgb, var(--td-brand-color) 55%, var(--workspace-stroke));
+.header {
+  display: flex;
+  flex: none;
+  gap: var(--td-size-4);
+  align-items: center;
+  min-height: var(--td-comp-size-xxl);
+  padding: var(--td-size-4) var(--td-size-6) var(--td-size-2);
 }
 
-.primary > header {
+.primary {
+  border-color: color-mix(in srgb, var(--td-brand-color) 55%, var(--td-component-stroke));
+}
+
+.primary > .header {
   background: color-mix(in srgb, var(--td-brand-color) 6%, var(--td-bg-color-container));
 }
 
@@ -28,12 +37,8 @@
   color: var(--td-text-color-secondary);
 }
 
-.importForm {
-  border-top: 1px solid var(--workspace-stroke);
-}
-
-.settings {
-  border-bottom: 1px solid var(--workspace-stroke);
+.prField {
+  flex: 1;
 }
 
 .prField > span {
@@ -48,6 +53,10 @@
 }
 
 @media (width <= 620px) {
+  .header {
+    padding-inline: var(--td-size-5);
+  }
+
   .prField {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--td-size-2);

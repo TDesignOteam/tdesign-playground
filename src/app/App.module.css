@@ -5,7 +5,7 @@
   flex-direction: column;
   height: 100dvh;
   min-height: 38rem;
-  background: var(--workspace-bg);
+  background: var(--td-bg-color-page);
 }
 
 .content {

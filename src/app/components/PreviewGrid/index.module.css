@@ -56,7 +56,7 @@
   width: 12px;
   height: 42px;
   background: var(--td-bg-color-container);
-  border: 1px solid var(--workspace-stroke);
+  border: 1px solid var(--td-component-stroke);
   border-radius: 8px;
   box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
 }

@@ -1,5 +1,19 @@
-.toolbar {
-  border: 1px solid var(--workspace-stroke);
+.syncControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-size-4) var(--td-size-7);
+  align-items: center;
+  min-width: 0;
+}
+
+.primaryControls {
+  display: flex;
+  gap: var(--td-size-2);
+  align-items: center;
+}
+
+.toggleLabel {
+  font-weight: 600;
 }
 
 .visualDiff {
@@ -40,6 +54,12 @@
   .diffStatus {
     width: auto;
     margin-inline-start: auto;
+  }
+}
+
+@media (width <= 620px) {
+  .syncControls {
+    column-gap: var(--td-size-5);
   }
 }
 

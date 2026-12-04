@@ -1,8 +1,18 @@
 import { defineConfig, presetWind4 } from 'unocss';
 
-import { TDESIGN_THEME, token } from './uno.theme';
-
 import type { Rule } from 'unocss';
+
+const COMPONENT_SIZES = ['xxxs', 'xxs', 'xs', 's', 'm', 'l', 'xl', 'xxl', 'xxxl', 'xxxxl', 'xxxxxl'] as const;
+
+const TEXT_STYLES = {
+  'td-body-sm': 'body-small',
+  'td-body-md': 'body-medium',
+  'td-body-lg': 'body-large',
+  'td-title-sm': 'title-small',
+  'td-title-md': 'title-medium',
+  'td-title-lg': 'title-large',
+  'td-title-xl': 'title-extraLarge',
+} as const;
 
 const TEXT = {
   primary: '--td-text-color-primary',
@@ -36,6 +46,13 @@ const BORDER = {
 } as const;
 
 /**
+ * 引用 TDesign CSS 变量
+ */
+function token(name: string) {
+  return `var(--td-${name})`;
+}
+
+/**
  * 按 TDesign 原始编号生成色阶
  */
 function colorScale(name: string, count: number) {
@@ -67,47 +84,31 @@ function paintRules(prefix: string, property: string, tokens: Record<string, str
 
 export default defineConfig({
   presets: [presetWind4({ preflights: { reset: false } })],
-  preflights: [
-    {
-      layer: 'base',
-      getCSS: () => `
-        :root {
-          --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-          --workspace-bg: #f4f6fa;
-          --workspace-stroke: #dce2eb;
-          color-scheme: light;
-          color: var(--td-text-color-primary);
-          background: var(--td-bg-color-page);
-          font: var(--td-font-body-medium);
-        }
-        :root[theme-mode='dark'] {
-          --workspace-bg: var(--td-bg-color-page);
-          --workspace-stroke: var(--td-component-stroke);
-          color-scheme: dark;
-        }
-        *, *::before, *::after { box-sizing: border-box; }
-        body { margin: 0; min-width: 300px; }
-        h1, h2, h3, p, pre { margin: 0; }
-        kbd, pre { font-family: var(--mono); }
-        pre { overflow: auto; }
-      `,
-    },
-  ],
   theme: {
-    ...TDESIGN_THEME,
+    spacing: {
+      ...Object.fromEntries(Array.from({ length: 16 }, (_, index) => [`td-${index + 1}`, token(`size-${index + 1}`)])),
+      ...Object.fromEntries(COMPONENT_SIZES.map(size => [`td-comp-${size}`, token(`comp-size-${size}`)])),
+    },
+    text: Object.fromEntries(Object.entries(TEXT_STYLES).map(([name, role]) => [
+      name,
+      { fontSize: token(`font-size-${role}`), lineHeight: token(`line-height-${role}`) },
+    ])),
+    radius: {
+      td: token('radius-default'),
+      'td-sm': token('radius-small'),
+      'td-md': token('radius-medium'),
+      'td-lg': token('radius-large'),
+      'td-xl': token('radius-extraLarge'),
+      'td-full': token('radius-round'),
+    },
     font: { mono: 'var(--mono)' },
     colors: {
       td: {
         ...actionColor('brand'),
-        container: token('bg-color-container'),
         gray: colorScale('gray-color', 14),
         warning: actionColor('warning'),
         error: actionColor('error'),
         success: actionColor('success'),
-      },
-      workspace: {
-        page: 'var(--workspace-bg)',
-        stroke: 'var(--workspace-stroke)',
       },
     },
     shadow: {

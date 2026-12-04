@@ -26,14 +26,8 @@ interface Props {
 
 export const WorkspaceHeader: FC<Props> = ({ addDisabled, themeMode, sourceVisible, compiling, shareDisabled, snapshot, onToggleTheme, onToggleSource, onAddPreview, onRun }) => {
   return (
-    <header
-      className={classNames(
-        styles.header,
-        'flex flex-none flex-wrap gap-x-td-6 gap-y-td-4 items-center justify-between',
-        'leading-normal py-td-4 min-h-td-comp-xxxxxl bg-td-container max-[620px]:min-h-td-comp-xxxxl',
-      )}
-    >
-      <div className={classNames(styles.headerTitle, 'flex gap-td-5 max-w-full min-w-0 items-center max-[620px]:gap-td-4')}>
+    <header className={styles.header}>
+      <div className={styles.headerTitle}>
         <img className="flex-none block" alt="" height={28} src={tdesignLogo} width={28} />
         <h1 className="text-td-title-xl font-semibold text-td-primary max-[620px]:text-td-title-lg">
           TDesign React Playground
@@ -46,12 +40,12 @@ export const WorkspaceHeader: FC<Props> = ({ addDisabled, themeMode, sourceVisib
           onClick={onToggleTheme}
         />
       </div>
-      <div className={classNames(styles.headerActions, 'ms-auto flex flex-wrap gap-y-td-4 max-w-full items-center justify-end')}>
+      <div className={styles.headerActions}>
         <ShareButton
           disabled={shareDisabled}
           snapshot={snapshot}
         />
-        <span className={classNames(styles.dividedAction, styles.editorActions, 'gap-[8px]')}>
+        <span className={classNames(styles.dividedAction, styles.editorActions)}>
           <Button
             icon={<CodeIcon />}
             variant="outline"

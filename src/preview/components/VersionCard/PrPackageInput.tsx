@@ -23,7 +23,7 @@ export const PrPackageInput: FC<Props> = ({ version, onApply }) => {
     const source = url.trim();
     if (!isPrPackage(source)) {
       setInvalid(true);
-      MessagePlugin.error('请输入有效的 https://pkg.pr.new/tdesign-react@<N> 链接');
+      MessagePlugin.error('请输入有效的 pkg.pr.new 链接');
       return;
     }
     onApply(source);
@@ -32,12 +32,13 @@ export const PrPackageInput: FC<Props> = ({ version, onApply }) => {
   return (
     <form
       className={classNames(
-        styles.importForm,
-        'mt-td-5 pt-td-5 flex flex-none gap-td-4 items-start max-[620px]:items-end',
+        'flex flex-none gap-td-4 items-start max-[620px]:items-end',
+        'mt-td-5 pt-td-5',
+        'border-t border-t-solid border-td-stroke',
       )}
       onSubmit={apply}
     >
-      <label className={classNames(styles.field, styles.prField, 'flex-1')}>
+      <label className={classNames(styles.field, styles.prField)}>
         <span>从链接添加</span>
         <Input
           placeholder="粘贴 pkg.pr.new 链接"

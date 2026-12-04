@@ -1,17 +1,44 @@
 .header {
-  padding-inline: var(--workspace-inset);
-  border-bottom: 1px solid var(--workspace-stroke);
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--td-size-4) var(--td-size-6);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--td-comp-size-xxxxxl);
+  padding: var(--td-size-4) var(--workspace-inset);
+  line-height: 1.5;
+  background: var(--td-bg-color-container);
+  border-bottom: 1px solid var(--td-component-stroke);
+}
+
+.headerTitle {
+  display: flex;
+  gap: var(--td-size-5);
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .headerActions {
   --action-gap: 24px;
 
-  column-gap: var(--action-gap);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-size-4) var(--action-gap);
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin-inline-start: auto;
 }
 
 .dividedAction {
   position: relative;
   display: inline-flex;
+}
+
+.editorActions {
+  gap: 8px;
 }
 
 .runButton {
@@ -26,12 +53,17 @@
     width: 1px;
     height: var(--td-size-7);
     content: '';
-    background: var(--workspace-stroke);
+    background: var(--td-component-stroke);
   }
 }
 
 @media (width <= 620px) {
+  .header {
+    min-height: var(--td-comp-size-xxxxl);
+  }
+
   .headerTitle {
+    gap: var(--td-size-4);
     width: 100%;
   }
 

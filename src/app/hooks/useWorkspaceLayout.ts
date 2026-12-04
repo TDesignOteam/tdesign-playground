@@ -59,7 +59,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
     },
     revealPreview(id: number) {
       const grid = previewGrid.current;
-      const card = grid?.querySelector(`[data-preview-id="${id}"]`)?.closest('.version-card');
+      const card = grid?.querySelector(`[data-preview-id="${id}"]`);
       if (!grid || !card) return;
       const track = grid.getBoundingClientRect();
       const panel = card.getBoundingClientRect();

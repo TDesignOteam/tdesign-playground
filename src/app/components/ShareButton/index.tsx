@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import classNames from 'classnames';
 import { ShareIcon } from 'tdesign-icons-react';
 import { Button, Dialog, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
 
@@ -57,7 +58,11 @@ export const ShareButton: FC<Props> = ({ snapshot, disabled }) => {
           onClose={() => setContent(null)}
         >
           <div className="flex flex-col gap-td-4">
-            <div className="p-td-5 rounded-td flex min-h-td-comp-xxl items-center overflow-x-auto bg-td-secondary">
+            <div className={classNames(
+              'flex min-h-td-comp-xxl items-center overflow-x-auto',
+              'p-td-5 rounded-td bg-td-secondary',
+            )}
+            >
               <a className="flex-none" href={content.url} rel="noreferrer" target="_blank">
                 <img className="min-h-[20px] block" alt={content.label} referrerPolicy="no-referrer" src={content.badgeUrl} />
               </a>

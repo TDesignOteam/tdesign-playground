@@ -68,22 +68,17 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
   }
 
   return (
-    <article className={classNames('version-card', styles.card, { [styles.primary]: isPrimary })}>
-      <header
-        className={classNames(
-          'flex flex-none gap-td-4 min-h-td-comp-xxl items-center',
-          'px-td-6 pb-td-2 pt-td-4 max-[620px]:px-td-5',
-        )}
-        data-preview-id={previewId}
-      >
+    <article className={classNames(styles.card, { [styles.primary]: isPrimary })} data-preview-id={previewId}>
+      <header className={styles.header}>
         <h3 className={classNames(
           'flex flex-none gap-td-4 min-w-0 whitespace-nowrap items-center',
           'text-td-title-sm font-semibold',
         )}
         >
           <span className={classNames(
-            'px-td-2 rounded-td-md grid h-td-comp-xs min-w-td-9 place-items-center',
-            'text-td font-medium bg-td-light tabular-nums',
+            'grid h-td-comp-xs min-w-td-9 place-items-center',
+            'px-td-2 rounded-td-md bg-td-light',
+            'text-td font-medium tabular-nums',
           )}
           >
             {number}
@@ -115,7 +110,11 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
           </Tooltip>
         </div>
       </header>
-      <div className={classNames(styles.settings, 'px-td-6 pb-td-6 pt-td-3 flex-none max-[620px]:px-td-5')}>
+      <div className={classNames(
+        'px-td-6 pb-td-6 pt-td-3 flex-none max-[620px]:px-td-5',
+        'border-b border-b-solid border-td-stroke',
+      )}
+      >
         <label className={styles.field}>
           <span>当前版本</span>
           <Select

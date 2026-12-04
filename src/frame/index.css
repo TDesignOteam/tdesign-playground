@@ -1,0 +1,21 @@
+:root {
+  font: var(--td-font-body-medium, 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  color: #202638;
+  color-scheme: light;
+  background: #f8f9fc;
+}
+
+:root[theme-mode='dark'] {
+  color: var(--td-text-color-primary, #ffffffde);
+  color-scheme: dark;
+  background: var(--td-bg-color-page, #181818);
+}
+
+body {
+  padding: var(--td-size-6, 16px);
+  margin: 0;
+}
+
+:where([data-playground-focus-visible]) {
+  outline: auto 1px -webkit-focus-ring-color;
+}

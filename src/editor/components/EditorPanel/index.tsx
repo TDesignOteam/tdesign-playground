@@ -23,17 +23,16 @@ interface Props {
 export const EditorPanel: FC<Props> = ({ editor, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
   return (
     <div className={styles.editorCard}>
-      <div className={classNames(
-        styles.editorBar,
-        styles.editorHeader,
-        'font-semibold min-h-td-comp-xl text-td-primary',
-      )}
-      >
+      <div className={classNames(styles.editorBar, styles.editorHeader)}>
         <span className="inline-flex gap-td-2 items-center">
           <span>Demo.tsx</span>
           <Tooltip
             content={(
-              <div className="text-td-body-sm font-normal font-sans flex flex-col gap-td-4 max-w-[320px]">
+              <div className={classNames(
+                'flex flex-col gap-td-4 max-w-[320px]',
+                'text-td-body-sm font-normal font-sans',
+              )}
+              >
                 <p>可直接导入的依赖：</p>
                 <ul className="ps-td-5 list-disc">
                   <li>
@@ -68,12 +67,7 @@ export const EditorPanel: FC<Props> = ({ editor, initialSource, compiling, edite
         </Button>
       </div>
       <SourceEditor editor={editor} initialSource={initialSource} onChange={onChange} onRun={onRun} />
-      <div className={classNames(
-        styles.editorBar,
-        styles.editorFooter,
-        'min-h-td-comp-m whitespace-nowrap justify-between text-td-secondary',
-      )}
-      >
+      <div className={classNames(styles.editorBar, styles.editorFooter)}>
         <span>React 18.3.1</span>
         <span>
           <kbd>⌘</kbd>

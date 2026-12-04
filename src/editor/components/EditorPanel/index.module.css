@@ -7,7 +7,7 @@
   min-height: 0;
   overflow: hidden;
   background: var(--td-bg-color-container);
-  border: 1px solid var(--workspace-stroke);
+  border: 1px solid var(--td-component-stroke);
   border-radius: var(--td-radius-medium);
 }
 
@@ -23,10 +23,17 @@
 }
 
 .editorHeader {
-  border-bottom: 1px solid var(--workspace-stroke);
+  min-height: var(--td-comp-size-xl);
+  font-weight: 600;
+  color: var(--td-text-color-primary);
+  border-bottom: 1px solid var(--td-component-stroke);
 }
 
 .editorFooter {
+  justify-content: space-between;
+  min-height: var(--td-comp-size-m);
+  color: var(--td-text-color-secondary);
+  white-space: nowrap;
   border-top: 1px solid var(--td-component-stroke);
 }
 

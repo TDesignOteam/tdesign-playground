@@ -31,9 +31,10 @@ async function buildFrameStyles() {
 
 export async function buildFrame() {
   await mkdir(FRAME_DIRECTORY, { recursive: true });
-  const [{ outputFiles: [script] }, css] = await Promise.all([
+  const [{ outputFiles: [script, stylesheet] }, css] = await Promise.all([
     build({
       entryPoints: [RUNTIME_ENTRY],
+      outfile: 'preview.js',
       bundle: true,
       write: false,
       minify: true,
@@ -63,7 +64,7 @@ export async function buildFrame() {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 <title>TDesign 预览</title>
-<style>${css}</style>
+<style>${css}${stylesheet.text}</style>
 </head>
 <body><main id="root"></main><script>${javascript}</script></body>
 </html>`);

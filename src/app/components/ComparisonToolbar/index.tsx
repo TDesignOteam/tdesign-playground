@@ -26,21 +26,21 @@ export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPr
   return (
     <div
       className={classNames(
-        styles.toolbar,
         'flex flex-none flex-wrap gap-x-td-8 gap-y-td-4 items-center justify-between',
         'px-td-7 py-td-5 min-h-[80px] max-[620px]:p-td-5 max-[620px]:min-h-0',
+        'border border-solid border-td-stroke',
         'rounded-td-md bg-td-container',
       )}
     >
-      <div className={classNames(styles.syncControls, 'flex flex-wrap gap-x-td-7 gap-y-td-4 min-w-0 items-center max-[620px]:gap-x-td-5')}>
+      <div className={styles.syncControls}>
         <div className="flex gap-td-4 whitespace-nowrap items-center">
-          <span className={classNames(styles.toggleLabel, 'font-semibold')}>同步多个面板</span>
+          <span className={styles.toggleLabel}>同步多个面板</span>
           <Switch
             value={enabled}
             onChange={value => controls.setEnabled(value)}
           />
         </div>
-        <div className={classNames(styles.primaryControls, 'flex gap-td-2 items-center')}>
+        <div className={styles.primaryControls}>
           <label className="font-normal flex gap-td-5 whitespace-nowrap items-center">
             <span>主面板</span>
             <span className="font-normal flex-none w-[112px] block max-[620px]:w-[84px]">
@@ -64,7 +64,7 @@ export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPr
       </div>
       {multiple && (
         <div className={styles.visualDiff}>
-          <span className={classNames(styles.toggleLabel, 'font-semibold')}>高亮差异</span>
+          <span className={styles.toggleLabel}>高亮差异</span>
           <Switch
             value={visualDiff}
             onChange={value => controls.setVisualDiff(value)}
