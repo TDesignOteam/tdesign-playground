@@ -17,6 +17,8 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
     enabled: true,
     primaryId: previewIds[0],
     error: '',
+    revision: 0,
+    waiting: initial.enabled ?? true,
     visualDiff: true,
     visualResult: null,
     ...initial,
@@ -30,7 +32,7 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
     );
     const interaction = new InteractionController(
       next => setState(current => ({ ...current, ...next })),
-      { enabled: state.enabled, primaryId: state.primaryId, error: state.error },
+      { enabled: state.enabled, primaryId: state.primaryId, error: state.error, revision: state.revision, waiting: state.waiting },
       previewIds,
       (ids, readyIds, primaryId) => visual.setConnections(ids, readyIds, primaryId),
       action => visual.interactionStarted(action.type === 'scroll'),
@@ -39,6 +41,7 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
       addPreview: (id: number) => interaction.addPreview(id),
       removePreview: (id: number) => interaction.removePreview(id),
       setEnabled: (enabled: boolean) => interaction.setEnabled(enabled),
+      restart: () => interaction.restart(),
       setPrimary: (id: number) => interaction.setPrimary(id),
       setVisualDiff: (enabled: boolean) => visual.setEnabled(enabled),
       previewFailed: (id: number) => interaction.previewFailed(id),
@@ -61,8 +64,16 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
   const errorMessage = useRef<ReturnType<typeof MessagePlugin.error>>();
 
   useEffect(() => {
-    if (!state.error) return;
+    if (state.revision === 0) return;
+    MessagePlugin.info('已重置所有预览，开始新的同步对比');
+  }, [state.revision]);
+
+  useEffect(() => {
     errorMessage.current?.then(message => message.close());
+    if (!state.error) {
+      errorMessage.current = undefined;
+      return;
+    }
     errorMessage.current = MessagePlugin.error({ closeBtn: true, content: state.error, duration: 0 });
   }, [state.error]);
 

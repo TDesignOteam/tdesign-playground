@@ -22,20 +22,24 @@ interface Props {
   prPackages: string[];
   releases: string[];
   removeDisabledReason?: string;
+  revision: number;
   run: CompiledDemo | null;
+  syncEnabled: boolean;
   themeMode: ThemeMode;
   version: string;
+  waiting: boolean;
   onChange: (version: string) => void;
   onPrPackageLoaded: (source: string) => void;
+  onReloadAll: () => void;
   onRemove: () => void;
 }
 
-export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, run, onPrPackageLoaded, connection, onRemove, removeDisabledReason }) => {
+export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, run, onPrPackageLoaded, connection, onRemove, removeDisabledReason, revision, syncEnabled, waiting, onReloadAll }) => {
   const [attempt, setAttempt] = useState(0);
   const [refreshKey, setRefreshKey] = useState<string>();
   const [settledPreviewKey, setSettledPreviewKey] = useState<string | null>(null);
 
-  const previewKey = `${version}-${run?.id}-${attempt}`;
+  const previewKey = `${version}-${run?.id}-${revision}-${attempt}`;
   const loading = run !== null && settledPreviewKey !== previewKey;
   const number = previewNumber(position);
   const prOptions = isPrPackage(version) && !prPackages.includes(version) ? [version, ...prPackages] : prPackages;
@@ -43,9 +47,14 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
   const onSettled = useCallback(() => setSettledPreviewKey(previewKey), [previewKey]);
 
   function reload() {
+    if (syncEnabled) {
+      setRefreshKey(`${version}-${run?.id}-${revision + 1}-${attempt}`);
+      onReloadAll();
+      return;
+    }
     const nextAttempt = attempt + 1;
     setAttempt(nextAttempt);
-    setRefreshKey(`${version}-${run?.id}-${nextAttempt}`);
+    setRefreshKey(`${version}-${run?.id}-${revision}-${nextAttempt}`);
   }
 
   function changeVersion(source: string) {
@@ -82,7 +91,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
           预览面板
         </h3>
         <div className="ms-auto flex flex-none gap-td-2 items-center">
-          <Tooltip content="重新加载">
+          <Tooltip content={syncEnabled ? '重新加载所有面板' : '重新加载此面板'}>
             <Button
               disabled={!run || loading}
               icon={<RefreshIcon />}
@@ -120,6 +129,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
       </div>
       <VersionPreview
         key={previewKey}
+        blocked={waiting}
         connection={connection}
         panelNumber={number}
         previewId={previewId}

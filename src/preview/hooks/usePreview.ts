@@ -11,6 +11,7 @@ import type { ThemeMode } from '../../common/theme';
 import type { CompiledDemo } from '../../editor/types';
 
 export interface PreviewOptions {
+  blocked: boolean;
   connection: PreviewConnection;
   previewId: number;
   refreshPrPackage: boolean;
@@ -28,7 +29,7 @@ export interface PreviewConnection {
 
 type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
-export function usePreview({ version, refreshPrPackage, previewId, themeMode, run, onPrPackageLoaded, onSettled, connection }: PreviewOptions) {
+export function usePreview({ blocked, version, refreshPrPackage, previewId, themeMode, run, onPrPackageLoaded, onSettled, connection }: PreviewOptions) {
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
   const disconnectSync = useRef<() => void>();
@@ -39,6 +40,10 @@ export function usePreview({ version, refreshPrPackage, previewId, themeMode, ru
   const [error, setError] = useState('');
 
   const label = sourceLabel(version);
+
+  useLayoutEffect(() => {
+    if (frame.current) frame.current.inert = blocked;
+  }, [assets, blocked]);
 
   function loadPreview() {
     const target = frame.current?.contentWindow;

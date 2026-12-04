@@ -11,7 +11,7 @@ interface Props extends PreviewOptions {
 
 export const VersionPreview: FC<Props> = (props) => {
   const { frame, assets, status, error, label, loadPreview } = usePreview(props);
-  const { panelNumber, run } = props;
+  const { blocked, panelNumber, run } = props;
   return (
     <div className="flex flex-1 flex-col min-h-0 relative bg-td-container">
       {assets && (
@@ -27,6 +27,11 @@ export const VersionPreview: FC<Props> = (props) => {
       {run && status === 'loading' && (
         <div className="grid inset-0 place-items-center absolute z-1 bg-td-container">
           <Loading size="32px" text={assets ? '正在渲染预览' : `正在加载 ${label}`} />
+        </div>
+      )}
+      {status === 'ready' && blocked && (
+        <div className="grid inset-0 place-items-center absolute z-1 bg-td-container">
+          <Loading size="32px" text="等待其他面板就绪" />
         </div>
       )}
       {!run && <p className="p-td-5 text-td-secondary">等待运行示例</p>}

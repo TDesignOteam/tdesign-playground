@@ -119,11 +119,18 @@ export const App: FC<ShareResult> = ({ snapshot: shared, error: shareError }) =>
                 prPackages={workspace.prPackages}
                 releases={workspace.releases}
                 removeDisabledReason={previews.length === 1 ? '至少保留一个预览面板' : undefined}
+                revision={state.revision}
                 run={run}
+                syncEnabled={state.enabled}
                 themeMode={themeMode}
                 version={version}
-                onChange={version => workspace.changeVersion(id, version)}
+                waiting={state.waiting}
+                onChange={(version) => {
+                  workspace.changeVersion(id, version);
+                  if (state.enabled) controls.restart();
+                }}
                 onPrPackageLoaded={workspace.addPrPackage}
+                onReloadAll={controls.restart}
                 onRemove={() => {
                   if (controls.removePreview(id)) workspace.removePreview(id);
                 }}

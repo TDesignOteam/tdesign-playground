@@ -8,6 +8,8 @@ export interface InteractionState {
   enabled: boolean;
   error: string;
   primaryId: number;
+  revision: number;
+  waiting: boolean;
 }
 
 interface PreviewLink {
@@ -36,7 +38,8 @@ export class InteractionController {
   addPreview(previewId: number) {
     if (this.previews.has(previewId)) return;
     this.previews.add(previewId);
-    this.refreshConnections();
+    if (this.state.enabled) this.restart();
+    else this.refreshConnections();
   }
 
   removePreview(previewId: number) {
@@ -51,7 +54,11 @@ export class InteractionController {
   }
 
   get busy() {
-    return Boolean(this.active || this.pending.length);
+    return this.state.waiting || Boolean(this.active || this.pending.length);
+  }
+
+  private get allReady() {
+    return [...this.previews].every(id => this.links.get(id)?.ready);
   }
 
   private get followers() {
@@ -59,8 +66,17 @@ export class InteractionController {
   }
 
   setEnabled(enabled: boolean) {
+    if (enabled === this.state.enabled) return;
     this.update({ enabled, error: '' });
-    this.configureSync();
+    if (enabled) this.restart();
+    else this.refreshConnections();
+  }
+
+  restart() {
+    for (const { bridge } of this.links.values()) bridge.close();
+    this.links.clear();
+    this.update({ revision: this.state.revision + 1, error: '' });
+    this.refreshConnections();
   }
 
   setPrimary(previewId: number) {
@@ -84,7 +100,7 @@ export class InteractionController {
         link.ready = true;
         this.refreshConnections();
       } else if (data.type === 'action') {
-        if (!link.ready || previewId !== this.state.primaryId || !this.state.enabled || !this.followers.length) return;
+        if (!this.allReady || previewId !== this.state.primaryId || !this.state.enabled || !this.followers.length) return;
         this.pending.push(data.action);
         this.advance();
       } else if (data.type === 'sync-error') {
@@ -118,7 +134,7 @@ export class InteractionController {
 
   private configureSync() {
     this.clearPending();
-    const enabled = this.state.enabled && Boolean(this.links.get(this.state.primaryId)?.ready) && this.followers.length > 0;
+    const enabled = this.state.enabled && this.allReady && this.followers.length > 0;
     for (const [previewId, link] of this.links) {
       const command: SyncCommand = { type: 'sync', enabled: enabled && link.ready, primary: previewId === this.state.primaryId };
       this.send(previewId, command);
@@ -146,7 +162,7 @@ export class InteractionController {
 
   private fail(error: string) {
     this.update({ enabled: false, error });
-    this.configureSync();
+    this.refreshConnections();
   }
 
   send(previewId: number, message: unknown) {
@@ -154,6 +170,7 @@ export class InteractionController {
   }
 
   private refreshConnections() {
+    this.update({ waiting: this.state.enabled && !this.allReady });
     this.configureSync();
     this.onConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id), this.state.primaryId);
   }

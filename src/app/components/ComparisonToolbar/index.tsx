@@ -17,8 +17,11 @@ interface Props {
 }
 
 export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPrimaryChange }) => {
-  const { enabled, primaryId, visualDiff, visualResult } = state;
+  const { enabled, primaryId, visualDiff, visualResult, waiting } = state;
   const multiple = previewIds.length > 1;
+  let diffStatus = '等待对比';
+  if (waiting) diffStatus = '等待面板就绪';
+  else if (visualResult) diffStatus = visualResult.count > 0 ? `${visualResult.count} 处差异` : '暂无差异';
 
   return (
     <div
@@ -49,7 +52,7 @@ export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPr
               />
             </span>
           </label>
-          <Tooltip content="开启同步后，主面板的操作将实时同步至其它就绪面板" placement="bottom">
+          <Tooltip content="开启同步会重置所有预览，全部面板就绪后可在主面板操作；新增面板、切换版本或重新加载会重新开始对比" placement="bottom">
             <Button
               icon={<InfoCircleIcon />}
               shape="circle"
@@ -66,14 +69,12 @@ export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPr
             value={visualDiff}
             onChange={value => controls.setVisualDiff(value)}
           />
-          <Tooltip content="以主面板为基准，与其他就绪面板逐一对比，差异数量为各组对比之和">
+          <Tooltip content="以主面板为基准逐一对比，差异数量为各组对比之和；同步开启时，等待所有面板就绪后开始对比">
             <span className={styles.diffStatus}>
               {visualDiff
                 ? (
                     <Tag theme={visualResult?.count ? 'warning' : 'default'} variant="light">
-                      {visualResult && visualResult.count > 0
-                        ? `${visualResult.count} 处差异`
-                        : '暂无差异'}
+                      {diffStatus}
                     </Tag>
                   )
                 : <span className="text-td-body-sm text-td-secondary">未开启</span>}
