@@ -10,19 +10,19 @@ export interface VisualState {
 const VISUAL_SAMPLE_INTERVAL_MS = 350;
 
 export class VisualController {
-  private previews: number[] = [];
-  private readyIds = new Set<number>();
-  private primaryId?: number;
-  private visualTimer?: number;
-  private observedVisual = new Map<number, Map<string, boolean>>();
   private lastSampleId = 0;
+  private observedVisual = new Map<number, Map<string, boolean>>();
+  private previews: number[] = [];
+  private primaryId?: number;
+  private readyIds = new Set<number>();
   private sample?: { frames: Partial<Record<number, VisualSnapshot>>; id: number; started: number };
+  private visualTimer?: number;
 
   constructor(
-    private readonly onUpdate: (state: VisualState) => void,
     private state: VisualState,
-    private readonly send: (previewId: number, message: VisualCommand) => void,
     private readonly isBusy: () => boolean,
+    private readonly notifyStateChange: (state: VisualState) => void,
+    private readonly send: (previewId: number, message: VisualCommand) => void,
   ) {}
 
   private get visualPreviewIds() {
@@ -36,48 +36,14 @@ export class VisualController {
     return ids.length >= 2;
   }
 
-  setConnections(ids: number[], readyIds: number[], primaryId: number) {
+  dispose() {
     this.stopVisualSampling();
-    this.previews = ids;
-    this.primaryId = primaryId;
-    this.readyIds = new Set(readyIds);
     this.clearVisual();
-    this.update({ result: null });
-    this.startVisualSampling();
   }
 
   interactionStarted(scrolled: boolean) {
     this.sample = undefined;
     if (scrolled) this.discardUnconfirmedVisuals();
-  }
-
-  setEnabled(enabled: boolean) {
-    this.stopVisualSampling();
-    this.clearVisual();
-    this.update({ enabled, result: null });
-    this.startVisualSampling();
-  }
-
-  private startVisualSampling() {
-    if (!this.state.enabled || !this.visualReady) return;
-    this.requestVisual();
-    this.visualTimer ??= window.setInterval(() => this.requestVisual(), VISUAL_SAMPLE_INTERVAL_MS);
-  }
-
-  private stopVisualSampling() {
-    window.clearInterval(this.visualTimer);
-    this.visualTimer = undefined;
-    this.sample = undefined;
-    this.observedVisual.clear();
-  }
-
-  private requestVisual() {
-    if (!this.state.enabled || !this.visualReady || this.isBusy() || document.hidden) return;
-    const now = performance.now();
-    if (this.sample && now - this.sample.started < 1200) return;
-    const id = ++this.lastSampleId;
-    this.sample = { id, started: now, frames: {} };
-    for (const previewId of this.visualPreviewIds) this.send(previewId, { type: 'visual-sample', id });
   }
 
   receive(previewId: number, id: number, snapshot: VisualSnapshot | null) {
@@ -109,6 +75,27 @@ export class VisualController {
     if (!last || last.count !== count || last.limited !== limited) this.update({ result: { count, limited } });
   }
 
+  setConnections(ids: number[], readyIds: number[], primaryId: number) {
+    this.stopVisualSampling();
+    this.previews = ids;
+    this.primaryId = primaryId;
+    this.readyIds = new Set(readyIds);
+    this.clearVisual();
+    this.update({ result: null });
+    this.startVisualSampling();
+  }
+
+  setEnabled(enabled: boolean) {
+    this.stopVisualSampling();
+    this.clearVisual();
+    this.update({ enabled, result: null });
+    this.startVisualSampling();
+  }
+
+  private clearVisual() {
+    for (const previewId of this.previews) this.send(previewId, { type: 'visual-highlight', id: 0, marks: [] });
+  }
+
   private discardUnconfirmedVisuals() {
     for (const observed of this.observedVisual.values()) {
       for (const [key, confirmed] of observed) {
@@ -117,17 +104,30 @@ export class VisualController {
     }
   }
 
-  private clearVisual() {
-    for (const previewId of this.previews) this.send(previewId, { type: 'visual-highlight', id: 0, marks: [] });
+  private requestVisual() {
+    if (!this.state.enabled || !this.visualReady || this.isBusy() || document.hidden) return;
+    const now = performance.now();
+    if (this.sample && now - this.sample.started < 1200) return;
+    const id = ++this.lastSampleId;
+    this.sample = { id, started: now, frames: {} };
+    for (const previewId of this.visualPreviewIds) this.send(previewId, { type: 'visual-sample', id });
+  }
+
+  private startVisualSampling() {
+    if (!this.state.enabled || !this.visualReady) return;
+    this.requestVisual();
+    this.visualTimer ??= window.setInterval(() => this.requestVisual(), VISUAL_SAMPLE_INTERVAL_MS);
+  }
+
+  private stopVisualSampling() {
+    window.clearInterval(this.visualTimer);
+    this.visualTimer = undefined;
+    this.sample = undefined;
+    this.observedVisual.clear();
   }
 
   private update(patch: Partial<VisualState>) {
     this.state = { ...this.state, ...patch };
-    this.onUpdate(this.state);
-  }
-
-  dispose() {
-    this.stopVisualSampling();
-    this.clearVisual();
+    this.notifyStateChange(this.state);
   }
 }

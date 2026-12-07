@@ -18,39 +18,22 @@ interface PreviewLink {
 }
 
 export class InteractionController {
-  private readonly previews: Set<number>;
   private readonly links = new Map<number, PreviewLink>();
   private readonly pending: SyncAction[] = [];
+  private readonly previews: Set<number>;
+
+  private actionTimer?: number;
   private active?: { awaiting: Set<number>; id: number };
   private lastActionId = 0;
-  private actionTimer?: number;
 
   constructor(
-    private readonly onUpdate: (state: InteractionState) => void,
-    private state: InteractionState,
     previewIds: number[],
-    private readonly onConnectionsChange: (ids: number[], readyIds: number[], primaryId: number) => void,
-    private readonly onAction: (action: SyncAction) => void,
+    private state: InteractionState,
+    private readonly notifyAction: (action: SyncAction) => void,
+    private readonly notifyConnectionsChange: (ids: number[], readyIds: number[], primaryId: number) => void,
+    private readonly notifyStateChange: (state: InteractionState) => void,
   ) {
     this.previews = new Set(previewIds);
-  }
-
-  addPreview(previewId: number) {
-    if (this.previews.has(previewId)) return;
-    this.previews.add(previewId);
-    if (this.state.enabled) this.restart();
-    else this.refreshConnections();
-  }
-
-  removePreview(previewId: number) {
-    if (this.previews.size <= 1 || !this.previews.has(previewId)) return false;
-    this.links.get(previewId)?.bridge.close();
-    this.links.delete(previewId);
-    this.previews.delete(previewId);
-    const primaryId = this.previews.has(this.state.primaryId) ? this.state.primaryId : [...this.previews][0];
-    this.update({ primaryId });
-    this.refreshConnections();
-    return true;
   }
 
   get busy() {
@@ -65,24 +48,11 @@ export class InteractionController {
     return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready);
   }
 
-  setEnabled(enabled: boolean) {
-    if (enabled === this.state.enabled) return;
-    this.update({ enabled, error: '' });
-    if (enabled) this.restart();
+  addPreview(previewId: number) {
+    if (this.previews.has(previewId)) return;
+    this.previews.add(previewId);
+    if (this.state.enabled) this.restart();
     else this.refreshConnections();
-  }
-
-  restart() {
-    for (const { bridge } of this.links.values()) bridge.close();
-    this.links.clear();
-    this.update({ revision: this.state.revision + 1, error: '' });
-    this.refreshConnections();
-  }
-
-  setPrimary(previewId: number) {
-    if (!this.previews.has(previewId) || previewId === this.state.primaryId) return;
-    this.update({ primaryId: previewId, error: '' });
-    this.refreshConnections();
   }
 
   attach(previewId: number, bridge: MessageBridge) {
@@ -126,10 +96,70 @@ export class InteractionController {
     };
   }
 
+  dispose() {
+    this.clearPending();
+    for (const { bridge } of this.links.values()) bridge.close();
+    this.links.clear();
+  }
+
   previewFailed(previewId: number) {
     const link = this.links.get(previewId);
     if (link) link.ready = false;
     this.refreshConnections();
+  }
+
+  removePreview(previewId: number) {
+    if (this.previews.size <= 1 || !this.previews.has(previewId)) return false;
+    this.links.get(previewId)?.bridge.close();
+    this.links.delete(previewId);
+    this.previews.delete(previewId);
+    const primaryId = this.previews.has(this.state.primaryId) ? this.state.primaryId : [...this.previews][0];
+    this.update({ primaryId });
+    this.refreshConnections();
+    return true;
+  }
+
+  restart() {
+    for (const { bridge } of this.links.values()) bridge.close();
+    this.links.clear();
+    this.update({ revision: this.state.revision + 1, error: '' });
+    this.refreshConnections();
+  }
+
+  send(previewId: number, message: unknown) {
+    this.links.get(previewId)?.bridge.send(message);
+  }
+
+  setEnabled(enabled: boolean) {
+    if (enabled === this.state.enabled) return;
+    this.update({ enabled, error: '' });
+    if (enabled) this.restart();
+    else this.refreshConnections();
+  }
+
+  setPrimary(previewId: number) {
+    if (!this.previews.has(previewId) || previewId === this.state.primaryId) return;
+    this.update({ primaryId: previewId, error: '' });
+    this.refreshConnections();
+  }
+
+  private advance() {
+    if (!this.state.enabled || this.active) return;
+    const action = this.pending.shift();
+    if (!action) return;
+    const id = ++this.lastActionId;
+    const followers = this.followers;
+    if (!followers.length) return;
+    this.active = { id, awaiting: new Set(followers) };
+    this.notifyAction(action);
+    this.actionTimer = window.setTimeout(() => this.fail('操作同步超时，请检查各面板后重新开启同步。'), 7000);
+    for (const previewId of followers) this.send(previewId, { type: 'apply', id, action });
+  }
+
+  private clearPending() {
+    window.clearTimeout(this.actionTimer);
+    this.active = undefined;
+    this.pending.length = 0;
   }
 
   private configureSync() {
@@ -141,48 +171,19 @@ export class InteractionController {
     }
   }
 
-  private clearPending() {
-    window.clearTimeout(this.actionTimer);
-    this.active = undefined;
-    this.pending.length = 0;
-  }
-
-  private advance() {
-    if (!this.state.enabled || this.active) return;
-    const action = this.pending.shift();
-    if (!action) return;
-    const id = ++this.lastActionId;
-    const followers = this.followers;
-    if (!followers.length) return;
-    this.active = { id, awaiting: new Set(followers) };
-    this.onAction(action);
-    this.actionTimer = window.setTimeout(() => this.fail('操作同步超时，请检查各面板后重新开启同步。'), 7000);
-    for (const previewId of followers) this.send(previewId, { type: 'apply', id, action });
-  }
-
   private fail(error: string) {
     this.update({ enabled: false, error });
     this.refreshConnections();
   }
 
-  send(previewId: number, message: unknown) {
-    this.links.get(previewId)?.bridge.send(message);
-  }
-
   private refreshConnections() {
     this.update({ waiting: this.state.enabled && !this.allReady });
     this.configureSync();
-    this.onConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id), this.state.primaryId);
+    this.notifyConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id), this.state.primaryId);
   }
 
   private update(patch: Partial<InteractionState>) {
     this.state = { ...this.state, ...patch };
-    this.onUpdate(this.state);
-  }
-
-  dispose() {
-    this.clearPending();
-    for (const { bridge } of this.links.values()) bridge.close();
-    this.links.clear();
+    this.notifyStateChange(this.state);
   }
 }

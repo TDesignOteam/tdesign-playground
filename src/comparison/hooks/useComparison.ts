@@ -25,17 +25,17 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
   }));
   const [controls] = useState(() => {
     const visual = new VisualController(
-      next => setState(current => ({ ...current, visualDiff: next.enabled, visualResult: next.result })),
       { enabled: state.visualDiff, result: null },
-      (id, message) => interaction.send(id, message),
       () => interaction.busy,
+      next => setState(current => ({ ...current, visualDiff: next.enabled, visualResult: next.result })),
+      (id, message) => interaction.send(id, message),
     );
     const interaction = new InteractionController(
-      next => setState(current => ({ ...current, ...next })),
-      { enabled: state.enabled, primaryId: state.primaryId, error: state.error, revision: state.revision, waiting: state.waiting },
       previewIds,
-      (ids, readyIds, primaryId) => visual.setConnections(ids, readyIds, primaryId),
+      { enabled: state.enabled, primaryId: state.primaryId, error: state.error, revision: state.revision, waiting: state.waiting },
       action => visual.interactionStarted(action.type === 'scroll'),
+      (ids, readyIds, primaryId) => visual.setConnections(ids, readyIds, primaryId),
+      next => setState(current => ({ ...current, ...next })),
     );
     return {
       addPreview: (id: number) => interaction.addPreview(id),
@@ -81,5 +81,6 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
     controls.dispose();
     errorMessage.current?.then(message => message.close());
   }, [controls]);
+
   return { state, controls };
 }
