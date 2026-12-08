@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Alert, Button } from 'tdesign-react';
 
-import { applyTheme } from '../common/theme';
+import { applyTheme, loadThemePreference, saveThemePreference } from '../common/theme';
 import { useComparison } from '../comparison/hooks';
 import { EditorPanel } from '../editor/components';
 import { useCompiler } from '../editor/hooks';
@@ -181,10 +181,16 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
 export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
   const [framework, setFramework] = useState(initialFramework);
   const [settings, setSettings] = useState<Partial<Record<Framework, WorkspaceSettings>>>(() => ({ [initialFramework]: snapshot }));
-  const [themeMode, setThemeMode] = useState<ThemeMode>(snapshot?.theme ?? 'light');
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => snapshot?.theme ?? loadThemePreference());
   const [shareError, setShareError] = useState(error);
 
   useLayoutEffect(() => applyTheme(themeMode), [themeMode]);
+
+  function toggleTheme() {
+    const next = themeMode === 'dark' ? 'light' : 'dark';
+    setThemeMode(next);
+    saveThemePreference(next);
+  }
 
   return (
     <Workspace
@@ -199,7 +205,7 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
         setFramework(next);
         setShareError(undefined);
       }}
-      onToggleTheme={() => setThemeMode(mode => mode === 'dark' ? 'light' : 'dark')}
+      onToggleTheme={toggleTheme}
     />
   );
 };
