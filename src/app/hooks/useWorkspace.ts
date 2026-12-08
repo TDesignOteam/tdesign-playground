@@ -1,23 +1,21 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { applyTheme } from '../../common/theme';
-import initialDemo from '../../examples/Demo.tsx?raw';
+import { exampleSources } from '../../examples';
 import { useVersionCatalog } from '../../preview/hooks';
 import { isRelease } from '../../preview/utils';
 import { INITIAL_PREVIEW_IDS, initialPanels, nextPanelId } from '../utils';
 
-import type { ThemeMode } from '../../common/theme';
-import type { ShareSnapshot } from '../types';
+import type { Framework } from '../../common/framework';
+import type { WorkspaceSettings } from '../types';
 
-export function useWorkspace(shared?: ShareSnapshot) {
-  const initialSource = shared?.source ?? initialDemo;
+export function useWorkspace(framework: Framework, initial?: WorkspaceSettings) {
+  const initialSource = initial?.source ?? exampleSources[framework];
   const [draft, setDraft] = useState(initialSource);
-  const [panels, setPanels] = useState(() => initialPanels(shared?.panels));
-  const [themeMode, setThemeMode] = useState<ThemeMode>(shared?.theme ?? 'light');
+  const [panels, setPanels] = useState(() => initialPanels(initial?.panels));
   const [prPackages, setPrPackages] = useState<string[]>([]);
   const nextId = useRef(nextPanelId(panels));
 
-  const catalogState = useVersionCatalog();
+  const catalogState = useVersionCatalog(framework);
   const versionCatalog = catalogState.catalog;
   const previews = panels.map(({ id, version }) => ({
     id,
@@ -30,17 +28,14 @@ export function useWorkspace(shared?: ShareSnapshot) {
     setPrPackages(current => current.includes(source) ? current : [source, ...current]);
   }, []);
 
-  useLayoutEffect(() => applyTheme(themeMode), [themeMode]);
-
   return {
     initialSource,
     draft,
     setDraft,
+    panels,
     previews,
     releases,
     versionsReady,
-    themeMode,
-    setThemeMode,
     prPackages,
     addPrPackage,
     catalogState,

@@ -6,6 +6,7 @@ import { loadPreviewAssets, loadPreviewIcons } from '../services';
 import { isPrPackage, sourceLabel } from '../utils';
 
 import type { MessageBridge } from '../../common/bridge';
+import type { Framework } from '../../common/framework';
 import type { PreviewAssets, RunMessage, ThemeMessage } from '../../common/protocol';
 import type { ThemeMode } from '../../common/theme';
 import type { CompiledDemo } from '../../editor/types';
@@ -13,6 +14,7 @@ import type { CompiledDemo } from '../../editor/types';
 export interface PreviewOptions {
   blocked: boolean;
   connection: PreviewConnection;
+  framework: Framework;
   previewId: number;
   refreshPrPackage: boolean;
   run: CompiledDemo | null;
@@ -29,7 +31,7 @@ export interface PreviewConnection {
 
 type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
-export function usePreview({ blocked, version, refreshPrPackage, previewId, themeMode, run, onPrPackageLoaded, onSettled, connection }: PreviewOptions) {
+export function usePreview({ blocked, version, refreshPrPackage, previewId, themeMode, run, onPrPackageLoaded, onSettled, connection, framework }: PreviewOptions) {
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
   const disconnectSync = useRef<() => void>();
@@ -39,7 +41,7 @@ export function usePreview({ blocked, version, refreshPrPackage, previewId, them
   const [icons, setIcons] = useState<string>();
   const [error, setError] = useState('');
 
-  const label = sourceLabel(version);
+  const label = sourceLabel(version, framework);
 
   useLayoutEffect(() => {
     if (frame.current) frame.current.inert = blocked;
@@ -49,7 +51,15 @@ export function usePreview({ blocked, version, refreshPrPackage, previewId, them
     const target = frame.current?.contentWindow;
     if (!run || !assets || !target || sent.current) return;
     sent.current = true;
-    const message: RunMessage = { channel: 'tdesign-run', ...assets, javascript: run.javascript, themeMode, ...(icons === undefined ? {} : { icons }) };
+    const message: RunMessage = {
+      channel: 'tdesign-run',
+      ...assets,
+      framework,
+      javascript: run.javascript,
+      themeMode,
+      ...(run.css === undefined ? {} : { demoCss: run.css }),
+      ...(icons === undefined ? {} : { icons }),
+    };
     const channel = new MessageChannel();
     disconnectSync.current = connection.attach(previewId, createBridge(channel.port1));
     target.postMessage(message, '*', [channel.port2]);
@@ -93,13 +103,13 @@ export function usePreview({ blocked, version, refreshPrPackage, previewId, them
     if (!run) return;
     const controller = new AbortController();
     Promise.all([
-      loadPreviewAssets(version, refreshPrPackage),
-      loadPreviewIcons(run.dependencies),
+      loadPreviewAssets(framework, version, refreshPrPackage),
+      loadPreviewIcons(framework, run.dependencies),
     ]).then(([loaded, loadedIcons]) => {
       if (controller.signal.aborted) return;
       setIcons(loadedIcons);
       setAssets(loaded);
-      if (isPrPackage(version)) onPrPackageLoaded(version);
+      if (isPrPackage(version, framework)) onPrPackageLoaded(version);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       const message = error instanceof Error ? error.message : String(error);
@@ -108,7 +118,7 @@ export function usePreview({ blocked, version, refreshPrPackage, previewId, them
       connection.previewFailed(previewId);
     });
     return () => controller.abort();
-  }, [run, version, label, refreshPrPackage, onPrPackageLoaded, previewId, connection]);
+  }, [run, framework, version, label, refreshPrPackage, onPrPackageLoaded, previewId, connection]);
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;

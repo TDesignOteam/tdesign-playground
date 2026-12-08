@@ -1,5 +1,6 @@
 import { Alert, Loading } from 'tdesign-react';
 
+import { libraryPackage } from '../../../common/framework';
 import { usePreview } from '../../hooks';
 
 import type { FC } from 'react';
@@ -11,7 +12,7 @@ interface Props extends PreviewOptions {
 
 export const VersionPreview: FC<Props> = (props) => {
   const { frame, assets, status, error, label, loadPreview } = usePreview(props);
-  const { blocked, panelNumber, run } = props;
+  const { blocked, framework, panelNumber, run } = props;
   return (
     <div className="flex flex-1 flex-col min-h-0 relative bg-td-container">
       {assets && (
@@ -20,7 +21,7 @@ export const VersionPreview: FC<Props> = (props) => {
           className="border-none flex-1 h-0 w-full block"
           sandbox="allow-scripts"
           src={`${import.meta.env.BASE_URL}preview.html`}
-          title={`预览面板 ${panelNumber} · TDesign ${label}`}
+          title={`预览面板 ${panelNumber} · ${libraryPackage(framework)} ${label}`}
           onLoad={loadPreview}
         />
       )}

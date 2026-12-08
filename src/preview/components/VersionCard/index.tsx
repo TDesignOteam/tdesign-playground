@@ -10,12 +10,14 @@ import { PrPackageInput } from './PrPackageInput';
 import styles from './index.module.css';
 
 import type { FC } from 'react';
+import type { Framework } from '../../../common/framework';
 import type { ThemeMode } from '../../../common/theme';
 import type { CompiledDemo } from '../../../editor/types';
 import type { PreviewConnection } from '../../hooks';
 
 interface Props {
   connection: PreviewConnection;
+  framework: Framework;
   isPrimary: boolean;
   position: number;
   previewId: number;
@@ -34,15 +36,17 @@ interface Props {
   onRemove: () => void;
 }
 
-export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, run, onPrPackageLoaded, connection, onRemove, removeDisabledReason, revision, syncEnabled, waiting, onReloadAll }) => {
+export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, run, onPrPackageLoaded, connection, framework, onRemove, removeDisabledReason, revision, syncEnabled, waiting, onReloadAll }) => {
   const [attempt, setAttempt] = useState(0);
   const [refreshKey, setRefreshKey] = useState<string>();
   const [settledPreviewKey, setSettledPreviewKey] = useState<string | null>(null);
+  const [versionMenuVisible, setVersionMenuVisible] = useState(false);
+  const [versionSearch, setVersionSearch] = useState('');
 
   const previewKey = `${version}-${run?.id}-${revision}-${attempt}`;
   const loading = run !== null && settledPreviewKey !== previewKey;
   const number = previewNumber(position);
-  const prOptions = isPrPackage(version) && !prPackages.includes(version) ? [version, ...prPackages] : prPackages;
+  const prOptions = isPrPackage(version, framework) && !prPackages.includes(version) ? [version, ...prPackages] : prPackages;
 
   const onSettled = useCallback(() => setSettledPreviewKey(previewKey), [previewKey]);
 
@@ -62,7 +66,13 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
     onChange(source);
   }
 
-  function apply(source: string) {
+  function changeVersionMenu(visible: boolean) {
+    setVersionMenuVisible(visible);
+    if (!visible) setVersionSearch('');
+  }
+
+  function importPackage(source: string) {
+    changeVersionMenu(false);
     if (source === version) reload();
     else changeVersion(source);
   }
@@ -116,20 +126,36 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
       )}
       >
         <label className={styles.field}>
-          <span>当前版本</span>
+          <span>版本</span>
           <Select
+            className={versionMenuVisible ? styles.versionMenuOpen : undefined}
             filterable
-            options={[...prOptions.map(source => ({ value: source, label: sourceLabel(source) })), ...releases.map(release => ({ value: release, label: release }))]}
+            inputProps={{ inputClass: styles.versionInput }}
+            inputValue={versionSearch}
+            options={[...prOptions.map(source => ({ value: source, label: sourceLabel(source, framework) })), ...releases.map(release => ({ value: release, label: release }))]}
+            panelTopContent={(
+              <PrPackageInput
+                key={version}
+                framework={framework}
+                onApply={importPackage}
+                onEscape={() => changeVersionMenu(false)}
+              />
+            )}
+            popupProps={{ destroyOnClose: true, updateScrollTop: (content) => { content.scrollTop = 0; } }}
+            popupVisible={versionMenuVisible}
+            size="small"
             value={version}
             onChange={(value) => { if (typeof value === 'string' && value !== version) changeVersion(value); }}
+            onInputChange={setVersionSearch}
+            onPopupVisibleChange={changeVersionMenu}
           />
         </label>
-        <PrPackageInput key={version} version={version} onApply={apply} />
       </div>
       <VersionPreview
         key={previewKey}
         blocked={waiting}
         connection={connection}
+        framework={framework}
         panelNumber={number}
         previewId={previewId}
         refreshPrPackage={refreshKey === previewKey}

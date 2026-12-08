@@ -1,4 +1,7 @@
+import { libraryPackage } from '../../common/framework';
 import { compareReleases, isRelease, MIN_RELEASE_VERSION } from '../utils';
+
+import type { Framework } from '../../common/framework';
 
 export type VersionPair = [latest: string, previous: string];
 
@@ -12,8 +15,8 @@ interface NpmMetadata {
   versions?: Record<string, unknown>;
 }
 
-export async function loadCatalog(): Promise<VersionCatalog> {
-  const response = await fetch('https://registry.npmjs.org/tdesign-react', {
+export async function loadCatalog(framework: Framework): Promise<VersionCatalog> {
+  const response = await fetch(`https://registry.npmjs.org/${libraryPackage(framework)}`, {
     headers: { Accept: 'application/vnd.npm.install-v1+json' },
     signal: AbortSignal.timeout(8_000),
   });

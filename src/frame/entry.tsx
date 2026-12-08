@@ -1,21 +1,16 @@
 import './index.css';
 
-import { createRoot } from 'react-dom/client';
-
 import { createBridge } from '../common/bridge';
 import { isRunMessage, isThemeMessage } from '../common/protocol';
 import { applyTheme } from '../common/theme';
-import { DemoRenderer } from './components';
 import { connectInteractions } from './interaction';
-import { evaluateDemo } from './runtime';
-import { createSessionStorage } from './runtime';
+import { createSessionStorage, mountDemo } from './runtime';
 import { connectVisuals } from './visual';
 
 import type { PreviewEvent, PreviewMessage } from '../common/protocol';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Preview root element is missing.');
-const root = createRoot(container);
 
 function send(event: PreviewEvent) {
   const message: PreviewMessage = { channel: 'tdesign-preview', ...event };
@@ -42,12 +37,18 @@ const run = (event: MessageEvent<unknown>) => {
   window.removeEventListener('message', run);
   const message = event.data;
   let dispose = () => {};
+  let failed = false;
   try {
     applyTheme(message.themeMode);
     Object.defineProperty(window, 'sessionStorage', { configurable: true, value: createSessionStorage() });
     const stylesheet = document.createElement('style');
     stylesheet.textContent = message.css;
     document.head.prepend(stylesheet);
+    if (message.demoCss) {
+      const demoStyles = document.createElement('style');
+      demoStyles.textContent = message.demoCss;
+      document.head.append(demoStyles);
+    }
     const port = event.ports[0];
     const bridge = port ? createBridge(port) : undefined;
     const interaction = bridge ? connectInteractions(container, bridge) : undefined;
@@ -57,21 +58,23 @@ const run = (event: MessageEvent<unknown>) => {
       disposeVisuals?.();
       bridge?.close();
     };
-    const Demo = evaluateDemo(message);
-    root.render(
-      <DemoRenderer
-        Demo={Demo}
-        onError={(error) => {
-          dispose();
-          send({ type: 'error', data: error });
-        }}
-        onReady={() => {
-          send({ type: 'mounted' });
-          interaction?.ready();
-        }}
-      />,
-    );
-    window.addEventListener('pagehide', dispose, { once: true });
+    const unmount = mountDemo(container, message, {
+      onError(error) {
+        if (failed) return;
+        failed = true;
+        dispose();
+        send({ type: 'error', data: String(error) });
+      },
+      onReady() {
+        if (failed) return;
+        send({ type: 'mounted' });
+        interaction?.ready();
+      },
+    });
+    window.addEventListener('pagehide', () => {
+      dispose();
+      unmount();
+    }, { once: true });
   } catch (error) {
     dispose();
     send({ type: 'error', data: String(error) });

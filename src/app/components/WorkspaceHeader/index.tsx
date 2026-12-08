@@ -1,50 +1,76 @@
 import classNames from 'classnames';
 import { AddIcon, CodeIcon, MoonIcon, PlayIcon, SunnyIcon } from 'tdesign-icons-react';
-import { Button } from 'tdesign-react';
+import { Button, Select } from 'tdesign-react';
 
 import tdesignLogo from '../../../assets/tdesign-logo.svg?no-inline';
+import { isFramework, libraryPackage, RUNTIMES } from '../../../common/framework';
 import { ShareButton } from '../ShareButton';
 
 import styles from './index.module.css';
 
 import type { FC } from 'react';
+import type { Framework } from '../../../common/framework';
 import type { ThemeMode } from '../../../common/theme';
 import type { ShareSnapshot } from '../../types';
 
 interface Props {
   addDisabled: boolean;
   compiling: boolean;
+  framework: Framework;
   shareDisabled: boolean;
   snapshot: ShareSnapshot;
   sourceVisible: boolean;
   themeMode: ThemeMode;
   onAddPreview: () => void;
+  onFrameworkChange: (framework: Framework) => void;
   onRun: () => void;
   onToggleSource: () => void;
   onToggleTheme: () => void;
 }
 
-export const WorkspaceHeader: FC<Props> = ({ addDisabled, themeMode, sourceVisible, compiling, shareDisabled, snapshot, onToggleTheme, onToggleSource, onAddPreview, onRun }) => {
+const FRAMEWORK_OPTIONS = (Object.keys(RUNTIMES) as Framework[]).map(value => ({ value, label: libraryPackage(value) }));
+
+export const WorkspaceHeader: FC<Props> = ({ addDisabled, themeMode, sourceVisible, compiling, framework, shareDisabled, snapshot, onFrameworkChange, onToggleTheme, onToggleSource, onAddPreview, onRun }) => {
   return (
     <header className={styles.header}>
-      <div className={styles.headerTitle}>
-        <img className="flex-none block" alt="" height={28} src={tdesignLogo} width={28} />
-        <h1 className="text-td-title-xl font-semibold text-td-primary max-[620px]:text-td-title-lg">
-          TDesign React Playground
-        </h1>
-        <Button
-          icon={themeMode === 'dark' ? <SunnyIcon /> : <MoonIcon />}
-          shape="circle"
-          size="small"
-          variant="text"
-          onClick={onToggleTheme}
-        />
+      <div className={styles.headerContext}>
+        <div className={styles.brand}>
+          <img className="flex-none block" alt="" height={28} src={tdesignLogo} width={28} />
+          <h1 className="text-td-title-xl font-semibold text-td-primary max-[620px]:text-td-title-lg">
+            TDesign Playground
+          </h1>
+        </div>
+        <div className={styles.frameworkField}>
+          <Select
+            className={styles.frameworkSelect}
+            autoWidth
+            inputProps={{ borderless: true, inputClass: styles.frameworkInput }}
+            options={FRAMEWORK_OPTIONS}
+            popupProps={{
+              overlayInnerClassName: styles.frameworkOptions,
+              overlayInnerStyle: trigger => ({ width: trigger.getBoundingClientRect().width }),
+            }}
+            value={framework}
+            onChange={(value) => { if (isFramework(value)) onFrameworkChange(value); }}
+          />
+        </div>
       </div>
       <div className={styles.headerActions}>
-        <ShareButton
-          disabled={shareDisabled}
-          snapshot={snapshot}
-        />
+        <span className={styles.utilityActions}>
+          <span className={styles.themeAction}>
+            <Button
+              icon={themeMode === 'dark' ? <SunnyIcon /> : <MoonIcon />}
+              shape="circle"
+              variant="text"
+              onClick={onToggleTheme}
+            />
+          </span>
+          <ShareButton
+            disabled={shareDisabled}
+            framework={framework}
+            snapshot={snapshot}
+          />
+        </span>
         <span className={classNames(styles.dividedAction, styles.editorActions)}>
           <Button
             icon={<CodeIcon />}

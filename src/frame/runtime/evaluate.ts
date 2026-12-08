@@ -1,40 +1,29 @@
-import React from 'react';
-import * as jsxRuntime from 'react/jsx-runtime';
-import * as reactDom from 'react-dom';
+import { iconsPackage, libraryPackage } from '../../common/framework';
 
-import type { ComponentType } from 'react';
 import type { RunMessage } from '../../common/protocol';
 
-type TDesignModule = Record<string, unknown>;
-
-const modules = new Map<string, unknown>([
-  ['react', React],
-  ['react/jsx-runtime', jsxRuntime],
-  ['react-dom', reactDom],
-]);
-
-function requireModule(name: string) {
-  if (!modules.has(name)) {
-    throw new Error(`预览暂不支持导入 “${name}”。`);
-  }
-  return modules.get(name);
-}
-
-function evaluate(script: string): unknown {
+export function evaluateModule(script: string, modules: ReadonlyMap<string, unknown>): unknown {
   const module: { exports: unknown } = { exports: {} };
+  function requireModule(name: string) {
+    if (!modules.has(name)) throw new Error(`预览暂不支持导入 “${name}”。`);
+    return modules.get(name);
+  }
+
   // 组件库和示例代码仅在当前预览 iframe 内执行
   const runModule = new Function('require', 'module', 'exports', script);
   runModule(requireModule, module, module.exports);
   return module.exports;
 }
 
-export function evaluateDemo({ library, icons, javascript, version }: RunMessage) {
-  const tdesign = evaluate(library) as TDesignModule;
+export function evaluateDemo({ framework, library, icons, javascript, version }: RunMessage, modules: Map<string, unknown>) {
+  const libraryName = libraryPackage(framework);
+  const tdesign = evaluateModule(library, modules) as Record<string, unknown>;
   if (!tdesign.Button) throw new Error('CDN 文件未导出 TDesign 组件。');
-  // 预览导入的版本号统一采用已加载包的元数据
-  modules.set('tdesign-react', { ...tdesign, version });
-  if (icons !== undefined) modules.set('tdesign-icons-react', evaluate(icons));
-  const { default: Demo } = evaluate(javascript) as { default?: ComponentType };
-  if (!Demo) throw new Error('请从 Demo.tsx 默认导出一个 React 组件。');
-  return Demo;
+
+  // Vue 组件库的默认导入依赖产物的模块标识
+  modules.set(libraryName, framework === 'react' ? { ...tdesign, version } : Object.assign(tdesign, { version }));
+  if (icons !== undefined) modules.set(iconsPackage(framework), evaluateModule(icons, modules));
+
+  const { default: Demo } = evaluateModule(javascript, modules) as { default?: unknown };
+  return { Demo, plugin: tdesign.default };
 }

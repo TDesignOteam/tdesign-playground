@@ -1,15 +1,21 @@
+import { isFramework } from '../framework';
 import { isThemeMode } from '../theme';
 
+import type { Framework } from '../framework';
 import type { ThemeMode } from '../theme';
 
 export interface PreviewAssets {
+  compositionApi?: string;
   css: string;
   library: string;
+  runtime?: string;
   version: string;
 }
 
 export interface RunMessage extends PreviewAssets {
   channel: 'tdesign-run';
+  demoCss?: string;
+  framework: Framework;
   icons?: string;
   javascript: string;
   themeMode: ThemeMode;
@@ -26,7 +32,11 @@ export type PreviewMessage = PreviewEvent & { channel: 'tdesign-preview' };
 export function isRunMessage(value: unknown): value is RunMessage {
   if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'tdesign-run') return false;
   return 'javascript' in value && typeof value.javascript === 'string'
+    && 'framework' in value && isFramework(value.framework)
     && (!('icons' in value) || typeof value.icons === 'string')
+    && (!('demoCss' in value) || typeof value.demoCss === 'string')
+    && (!('runtime' in value) || typeof value.runtime === 'string')
+    && (!('compositionApi' in value) || typeof value.compositionApi === 'string')
     && 'library' in value && typeof value.library === 'string'
     && 'css' in value && typeof value.css === 'string'
     && 'version' in value && typeof value.version === 'string'

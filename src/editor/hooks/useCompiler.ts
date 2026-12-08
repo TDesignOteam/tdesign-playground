@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { Framework } from '../../common/framework';
 import type { CompiledDemo, CompileRequest, CompileResult } from '../types';
 
-export function useCompiler(initialSource: string, blocked: boolean) {
+export function useCompiler(framework: Framework, initialSource: string, blocked: boolean) {
   const compiler = useRef<Worker | null>(null);
   const requestId = useRef(0);
   const [run, setRun] = useState<CompiledDemo | null>(null);
@@ -13,7 +14,7 @@ export function useCompiler(initialSource: string, blocked: boolean) {
     if (!compiler.current) return;
     setCompiling(true);
     setError('');
-    const request: CompileRequest = { id: ++requestId.current, source };
+    const request: CompileRequest = { id: ++requestId.current, framework, source };
     compiler.current.postMessage(request);
   }
 
@@ -28,17 +29,17 @@ export function useCompiler(initialSource: string, blocked: boolean) {
     };
     worker.onerror = (event) => {
       setCompiling(false);
-      setError(event.message || '无法加载 TSX 编译器。请刷新页面重试。');
+      setError(event.message || '无法加载示例编译器。请刷新页面重试。');
     };
     if (!blocked) {
-      const request: CompileRequest = { id: ++requestId.current, source: initialSource };
+      const request: CompileRequest = { id: ++requestId.current, framework, source: initialSource };
       worker.postMessage(request);
     }
     return () => {
       compiler.current = null;
       worker.terminate();
     };
-  }, [initialSource, blocked]);
+  }, [initialSource, blocked, framework]);
 
   return { run, compiling, error, compile };
 }

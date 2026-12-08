@@ -1,7 +1,8 @@
-# TDesign React Playground
+# TDesign Playground
 
-用于编写 React 示例，并对照多个 TDesign React 版本的运行效果。
-支持 npm 稳定版和 PR 测试包，可同步多个预览面板的操作、查看视觉差异，并通过链接分享示例。
+用于编写和比较 `tdesign-react`、`tdesign-vue-next` 和 `tdesign-vue` 示例。
+
+均支持组件库的 npm 稳定版和 PR 测试包。可同步多个预览面板的操作、查看视觉差异，并通过链接分享示例。
 
 ## 开发与验证
 

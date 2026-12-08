@@ -1,20 +1,23 @@
 import { useState } from 'react';
 import classNames from 'classnames';
 import { ShareIcon } from 'tdesign-icons-react';
-import { Button, Dialog, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
+import { Button, Dialog, Loading, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
 
 import { createShareContent } from '../../utils';
 
 import type { FC } from 'react';
+import type { Framework } from '../../../common/framework';
 import type { ShareContent, ShareSnapshot } from '../../types';
 
 interface Props {
   disabled: boolean;
+  framework: Framework;
   snapshot: ShareSnapshot;
 }
 
-export const ShareButton: FC<Props> = ({ snapshot, disabled }) => {
+export const ShareButton: FC<Props> = ({ snapshot, disabled, framework }) => {
   const [content, setContent] = useState<ShareContent | null>(null);
+  const [badgeStatus, setBadgeStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [preparing, setPreparing] = useState(false);
   const [copying, setCopying] = useState(false);
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
@@ -23,7 +26,9 @@ export const ShareButton: FC<Props> = ({ snapshot, disabled }) => {
   async function share() {
     setPreparing(true);
     try {
-      setContent(await createShareContent(snapshot, window.location.href));
+      const nextContent = await createShareContent(snapshot, framework, window.location.href);
+      setBadgeStatus('loading');
+      setContent(nextContent);
       setFormat('link');
     } catch (error) {
       MessagePlugin.error(error instanceof Error ? error.message : '无法生成链接。');
@@ -59,12 +64,22 @@ export const ShareButton: FC<Props> = ({ snapshot, disabled }) => {
         >
           <div className="flex flex-col gap-td-4">
             <div className={classNames(
-              'flex min-h-td-comp-xxl items-center overflow-x-auto',
+              'flex min-h-td-comp-xxxl items-center overflow-x-auto',
               'p-td-5 rounded-td bg-td-secondary',
+              badgeStatus !== 'ready' && 'justify-center',
             )}
             >
-              <a className="flex-none" href={content.url} rel="noreferrer" target="_blank">
-                <img className="min-h-[20px] block" alt={content.label} referrerPolicy="no-referrer" src={content.badgeUrl} />
+              {badgeStatus === 'loading' && <Loading size="small" />}
+              {badgeStatus === 'error' && <span className="text-td-secondary">徽章加载失败</span>}
+              <a className="flex-none" hidden={badgeStatus !== 'ready'} href={content.url} rel="noreferrer" target="_blank">
+                <img
+                  className="min-h-[20px] block"
+                  alt={content.label}
+                  referrerPolicy="no-referrer"
+                  src={content.badgeUrl}
+                  onError={() => setBadgeStatus('error')}
+                  onLoad={() => setBadgeStatus('ready')}
+                />
               </a>
             </div>
             <Tabs

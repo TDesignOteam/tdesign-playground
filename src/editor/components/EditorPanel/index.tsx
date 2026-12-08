@@ -2,30 +2,45 @@ import classNames from 'classnames';
 import { InfoCircleIcon, RollbackIcon } from 'tdesign-icons-react';
 import { Button, Tag, Tooltip } from 'tdesign-react';
 
+import { iconsPackage, libraryPackage, RUNTIMES } from '../../../common/framework';
 import { SourceEditor } from '../SourceEditor';
 
 import styles from './index.module.css';
 
 import type { FC, MutableRefObject } from 'react';
 import type { EditorView } from 'codemirror';
+import type { Framework } from '../../../common/framework';
 
 interface Props {
   canReset: boolean;
   compiling: boolean;
   edited: boolean;
   editor: MutableRefObject<EditorView | null>;
+  framework: Framework;
   initialSource: string;
   onChange: (source: string) => void;
   onReset: () => void;
   onRun: () => void;
 }
 
-export const EditorPanel: FC<Props> = ({ editor, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
+const SOURCE_HINTS = {
+  react: '支持 TSX、style 属性和 JSX 内的 <style>。',
+  vue: '支持 <script> 和 <style>。',
+  'vue-next': '支持 <script>、<script setup> 和 <style>。',
+};
+
+export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
+  const runtime = RUNTIMES[framework];
+  const isReact = framework === 'react';
+  const dependencies = [runtime.package, libraryPackage(framework), iconsPackage(framework)];
+  if (isReact) dependencies.push('react-dom');
+  if (framework === 'vue') dependencies.push('@vue/composition-api');
+
   return (
     <div className={styles.editorCard}>
       <div className={classNames(styles.editorBar, styles.editorHeader)}>
         <span className="inline-flex gap-td-2 items-center">
-          <span>Demo.tsx</span>
+          <span>{isReact ? 'Demo.tsx' : 'Demo.vue'}</span>
           <Tooltip
             content={(
               <div className={classNames(
@@ -33,19 +48,12 @@ export const EditorPanel: FC<Props> = ({ editor, initialSource, compiling, edite
                 'text-td-body-sm font-normal font-sans',
               )}
               >
-                <p>可直接导入的依赖：</p>
+                <p>{SOURCE_HINTS[framework]}</p>
+                <p>可导入的依赖</p>
                 <ul className="ps-td-5 list-disc">
-                  <li>
-                    <code>react</code>
-                    、
-                    <code>react-dom</code>
-                  </li>
-                  <li><code>tdesign-react</code></li>
-                  <li><code>tdesign-icons-react</code></li>
+                  {dependencies.map(dependency => <li key={dependency}><code>{dependency}</code></li>)}
                 </ul>
-                <p>组件样式将自动加载，代码区域应避免样式导入，例如：</p>
-                <code className="block whitespace-pre-wrap wrap-anywhere">import 'tdesign-react/es/style/index.css';</code>
-                <p>其它依赖及本地文件暂不支持导入。</p>
+                <p>组件库样式自动加载。</p>
               </div>
             )}
             placement="bottom-left"
@@ -66,9 +74,9 @@ export const EditorPanel: FC<Props> = ({ editor, initialSource, compiling, edite
           还原示例
         </Button>
       </div>
-      <SourceEditor editor={editor} initialSource={initialSource} onChange={onChange} onRun={onRun} />
+      <SourceEditor editor={editor} framework={framework} initialSource={initialSource} onChange={onChange} onRun={onRun} />
       <div className={classNames(styles.editorBar, styles.editorFooter)}>
-        <span>React 18.3.1</span>
+        <span>{`${isReact ? 'React' : 'Vue'} ${runtime.version}`}</span>
         <span>
           <kbd>⌘</kbd>
           {' '}

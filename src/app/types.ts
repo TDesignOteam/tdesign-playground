@@ -17,13 +17,17 @@ export interface ShareContent {
   url: string;
 }
 
-export interface ShareSnapshot {
-  panels: SharePanel[];
+export interface WorkspaceSettings {
+  panels: WorkspacePanel[];
   primaryId: number;
   source: string;
   syncEnabled: boolean;
-  theme: ThemeMode;
   visualDiff: boolean;
+}
+
+export interface ShareSnapshot extends WorkspaceSettings {
+  panels: SharePanel[];
+  theme: ThemeMode;
 }
 
 export interface ShareResult {

@@ -28,7 +28,7 @@
 
 .field {
   display: grid;
-  grid-template-columns: var(--td-size-16) minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--td-size-3);
   align-items: center;
   min-width: 0;
@@ -37,13 +37,23 @@
   color: var(--td-text-color-secondary);
 }
 
-.prField {
-  flex: 1;
+.versionMenuOpen .versionInput:not(:focus-within) {
+  border-color: var(--td-border-level-2-color);
+  box-shadow: none;
 }
 
-.prField > span {
-  align-self: start;
-  line-height: var(--td-comp-size-m);
+.prPackage {
+  display: flex;
+  gap: var(--td-size-3);
+  align-items: flex-end;
+  padding: var(--td-size-3) var(--td-size-4);
+  background: var(--td-bg-color-secondarycontainer);
+  border-bottom: 1px solid var(--td-component-stroke);
+}
+
+.prPackageInput {
+  --td-bg-color-specialcomponent: var(--td-bg-color-container);
+  --td-bg-color-container-hover: var(--td-bg-color-container);
 }
 
 @media (width <= 1020px) {
@@ -55,14 +65,5 @@
 @media (width <= 620px) {
   .header {
     padding-inline: var(--td-size-5);
-  }
-
-  .prField {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--td-size-2);
-  }
-
-  .prField > span {
-    line-height: var(--td-line-height-body-small);
   }
 }

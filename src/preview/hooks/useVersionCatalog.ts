@@ -2,34 +2,34 @@ import { useEffect, useState } from 'react';
 
 import { loadCatalog } from '../services';
 
+import type { Framework } from '../../common/framework';
 import type { VersionCatalog } from '../services';
 
-export function useVersionCatalog() {
-  const [catalog, setCatalog] = useState<VersionCatalog | null>(null);
-  const [error, setError] = useState<string | null>(null);
+type CatalogResult = { catalog: VersionCatalog; framework: Framework } | { error: string; framework: Framework };
+
+export function useVersionCatalog(framework: Framework) {
+  const [result, setResult] = useState<CatalogResult | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    loadCatalog().then((loaded) => {
-      if (active) {
-        setCatalog(loaded);
-        setError(null);
-      }
+    loadCatalog(framework).then((catalog) => {
+      if (active) setResult({ catalog, framework });
     }).catch((error: unknown) => {
       if (!active) return;
-      setError(error instanceof Error ? error.message : String(error));
+      setResult({ error: error instanceof Error ? error.message : String(error), framework });
     });
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, framework]);
 
+  const current = result?.framework === framework ? result : null;
   return {
-    catalog,
-    error,
+    catalog: current && 'catalog' in current ? current.catalog : null,
+    error: current && 'error' in current ? current.error : null,
     retry() {
-      setError(null);
+      setResult(null);
       setAttempt(current => current + 1);
     },
   };

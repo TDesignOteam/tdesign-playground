@@ -5,51 +5,62 @@ import type { CompileRequest, CompileResult } from '../types';
 
 declare const self: DedicatedWorkerGlobalScope;
 
+function transpile(source: string, filename: string) {
+  const { outputText, diagnostics = [] } = transpileModule(source, {
+    fileName: filename === 'Demo.vue' ? 'Demo.vue.ts' : filename,
+    reportDiagnostics: true,
+    compilerOptions: {
+      jsx: JsxEmit.ReactJSX,
+      module: ModuleKind.CommonJS,
+      target: ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+  });
+  const errors = diagnostics.filter(diagnostic => diagnostic.category === DiagnosticCategory.Error);
+  if (errors.length) {
+    throw new Error(errors.map(({ file, start, messageText }) => {
+      const position = file?.getLineAndCharacterOfPosition(start ?? 0);
+      const prefix = position ? `${filename}:${position.line + 1}:${position.character + 1}  ` : '';
+      return prefix + flattenDiagnosticMessageText(messageText, '\n');
+    }).join('\n'));
+  }
+  return outputText;
+}
+
+function findDependencies(script: string) {
+  // 从转译产物提取依赖，避免纯类型导入、注释和字符串触发资源下载
+  const dependencies = new Set<string>();
+  const javascript = createSourceFile('Demo.js', script, ScriptTarget.ES2022, false, ScriptKind.JS);
+  function visit(node: Node) {
+    if (isCallExpression(node) && isIdentifier(node.expression) && node.expression.text === 'require'
+      && node.arguments.length === 1 && isStringLiteralLike(node.arguments[0])) {
+      dependencies.add(node.arguments[0].text);
+    }
+    forEachChild(node, visit);
+  }
+  visit(javascript);
+  return [...dependencies];
+}
+
 function postResult(result: CompileResult) {
   self.postMessage(result);
 }
 
-self.onmessage = ({ data }: MessageEvent<CompileRequest>) => {
-  const { id, source } = data;
+self.onmessage = async ({ data }: MessageEvent<CompileRequest>) => {
+  const { id, source, framework } = data;
 
   try {
-    const { outputText, diagnostics = [] } = transpileModule(source, {
-      fileName: 'Demo.tsx',
-      reportDiagnostics: true,
-      compilerOptions: {
-        jsx: JsxEmit.ReactJSX,
-        module: ModuleKind.CommonJS,
-        target: ScriptTarget.ES2022,
-        esModuleInterop: true,
-      },
-    });
-    const errors = diagnostics.filter(diagnostic => diagnostic.category === DiagnosticCategory.Error);
-
-    if (errors.length) {
-      postResult({
-        id,
-        error: errors.map(({ file, start, messageText }) => {
-          const position = file?.getLineAndCharacterOfPosition(start ?? 0);
-          const prefix = position ? `Demo.tsx:${position.line + 1}:${position.character + 1}  ` : '';
-          return prefix + flattenDiagnosticMessageText(messageText, '\n');
-        }).join('\n'),
-      });
+    if (framework === 'react') {
+      const javascript = transpile(source, 'Demo.tsx');
+      postResult({ ...data, javascript, dependencies: findDependencies(javascript) });
       return;
     }
 
-    // 从转译产物提取依赖，避免纯类型导入、注释和字符串触发资源下载
-    const dependencies = new Set<string>();
-    const javascript = createSourceFile('Demo.js', outputText, ScriptTarget.ES2022, false, ScriptKind.JS);
-    function visit(node: Node) {
-      if (isCallExpression(node) && isIdentifier(node.expression) && node.expression.text === 'require'
-        && node.arguments.length === 1 && isStringLiteralLike(node.arguments[0])) {
-        dependencies.add(node.arguments[0].text);
-      }
-      forEachChild(node, visit);
-    }
-    visit(javascript);
-    postResult({ id, source, javascript: outputText, dependencies: [...dependencies] });
+    const { compileVue } = await import('./compileVue');
+    const { script, css } = compileVue(source, framework);
+    const javascript = transpile(script, 'Demo.vue');
+    postResult({ ...data, css, javascript, dependencies: findDependencies(javascript) });
   } catch (error) {
-    postResult({ id, error: String(error) });
+    postResult({ id, error: error instanceof Error ? error.message : String(error) });
   }
 };

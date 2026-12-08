@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { indentWithTab } from '@codemirror/commands';
 import { javascript } from '@codemirror/lang-javascript';
+import { vue } from '@codemirror/lang-vue';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { basicSetup, EditorView } from 'codemirror';
 
 import type { FC, KeyboardEvent, MutableRefObject } from 'react';
+import type { Framework } from '../../../common/framework';
 
 interface Props {
   editor: MutableRefObject<EditorView | null>;
+  framework: Framework;
   initialSource: string;
   onChange: (source: string) => void;
   onRun: () => void;
@@ -66,7 +69,7 @@ const SOURCE_THEME = EditorView.theme({
   '.cm-line': { paddingLeft: 'var(--td-size-5)' },
 });
 
-export const SourceEditor: FC<Props> = ({ editor, initialSource, onChange, onRun }) => {
+export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, onChange, onRun }) => {
   const container = useRef<HTMLDivElement>(null);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -86,7 +89,7 @@ export const SourceEditor: FC<Props> = ({ editor, initialSource, onChange, onRun
         basicSetup,
         keymap.of([indentWithTab]),
         indentUnit.of('  '),
-        javascript({ jsx: true, typescript: true }),
+        framework === 'react' ? javascript({ jsx: true, typescript: true }) : vue(),
         SOURCE_HIGHLIGHTING,
         SOURCE_THEME,
         EditorView.editorAttributes.of(view => ({
@@ -102,7 +105,7 @@ export const SourceEditor: FC<Props> = ({ editor, initialSource, onChange, onRun
       editor.current = null;
       view.destroy();
     };
-  }, [editor, initialSource, onChange]);
+  }, [editor, framework, initialSource, onChange]);
 
   return (
     <div

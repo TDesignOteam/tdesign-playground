@@ -1,33 +1,63 @@
+import { libraryPackage, RUNTIMES } from '../../common/framework';
 import { isPrPackage, isRelease, MIN_RELEASE_VERSION } from '../utils';
+import { fetchNpmFile } from './npm';
 import { loadPrPackage } from './package';
 
+import type { Framework } from '../../common/framework';
 import type { PreviewAssets } from '../../common/protocol';
 
-const CDN_BASE_URL = 'https://cdn.jsdelivr.net/npm/tdesign-react';
-const assetsCache = new Map<string, Promise<PreviewAssets>>();
+type VueFramework = Exclude<Framework, 'react'>;
+type RuntimeAssets = Pick<PreviewAssets, 'runtime' | 'compositionApi'>;
 
-async function fetchAsset(version: string, file: string) {
-  const response = await fetch(`${CDN_BASE_URL}@${version}/dist/${file}`, {
-    signal: AbortSignal.timeout(12_000),
-  });
-  if (!response.ok) throw new Error(`${file}（HTTP ${response.status}）`);
-  const servedVersion = response.headers.get('x-jsd-version');
-  if (servedVersion && servedVersion !== version) throw new Error(`${file} 返回了 ${servedVersion}`);
-  return response.text();
+const COMPOSITION_API_VERSION = '1.7.2';
+const assetsCache = new Map<string, Promise<PreviewAssets>>();
+const runtimeCache = new Map<VueFramework, Promise<RuntimeAssets>>();
+
+async function fetchVueRuntime(framework: VueFramework): Promise<RuntimeAssets> {
+  const runtimeConfig = RUNTIMES[framework];
+  if (framework === 'vue-next') {
+    const runtime = await fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.global.prod.js');
+    return { runtime };
+  }
+
+  const [runtime, compositionApi] = await Promise.all([
+    fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.min.js'),
+    fetchNpmFile('@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js'),
+  ]);
+  return { runtime, compositionApi };
 }
 
-export function loadPreviewAssets(version: string, refreshPrPackage = false): Promise<PreviewAssets> {
-  if (isPrPackage(version)) return loadPrPackage(version, refreshPrPackage);
+function loadRuntime(framework: Framework) {
+  if (framework === 'react') return Promise.resolve({});
+  const cached = runtimeCache.get(framework);
+  if (cached) return cached;
+
+  const runtime = fetchVueRuntime(framework).catch((error: unknown) => {
+    runtimeCache.delete(framework);
+    throw error;
+  });
+  runtimeCache.set(framework, runtime);
+  return runtime;
+}
+
+export function loadPreviewAssets(framework: Framework, version: string, refreshPrPackage = false): Promise<PreviewAssets> {
+  if (isPrPackage(version, framework)) {
+    return Promise.all([loadPrPackage(framework, version, refreshPrPackage), loadRuntime(framework)])
+      .then(([assets, runtime]) => ({ ...assets, ...runtime }));
+  }
   if (!isRelease(version)) return Promise.reject(new Error(`请选择 ${MIN_RELEASE_VERSION} 及以上的稳定版本。`));
 
-  const cached = assetsCache.get(version);
+  const packageName = libraryPackage(framework);
+  const key = `${packageName}@${version}`;
+  const cached = assetsCache.get(key);
   if (cached) return cached;
 
   const assets = Promise.all([
-    fetchAsset(version, 'tdesign.min.js'),
-    fetchAsset(version, 'tdesign.min.css'),
-  ]).then(([library, css]) => ({ version, library, css })).catch((error) => {
-    if (assetsCache.get(version) === assets) assetsCache.delete(version);
+    fetchNpmFile(packageName, version, 'dist/tdesign.min.js'),
+    fetchNpmFile(packageName, version, 'dist/tdesign.min.css'),
+    loadRuntime(framework),
+  ]).then(([library, css, runtime]) => ({ version, library, css, ...runtime })).catch((error: unknown) => {
+    if (assetsCache.get(key) === assets) assetsCache.delete(key);
     throw error;
   });
 
@@ -36,6 +66,6 @@ export function loadPreviewAssets(version: string, refreshPrPackage = false): Pr
     const oldest = assetsCache.keys().next().value;
     if (oldest !== undefined) assetsCache.delete(oldest);
   }
-  assetsCache.set(version, assets);
+  assetsCache.set(key, assets);
   return assets;
 }

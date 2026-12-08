@@ -1,4 +1,12 @@
+import { libraryPackage } from '../../common/framework';
+
+import type { Framework } from '../../common/framework';
 import type { PreviewAssets } from '../../common/protocol';
+
+export interface PrPackageRequest {
+  framework: Framework;
+  url: string;
+}
 
 export type PrPackageResult = { assets: PreviewAssets } | { error: string };
 
@@ -13,7 +21,7 @@ const PACKAGE_FILE_LIMITS = new Map([
 ]);
 const decoder = new TextDecoder();
 
-async function extractPackage(stream: ReadableStream<Uint8Array>): Promise<PreviewAssets> {
+async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Framework): Promise<PreviewAssets> {
   const reader = stream.getReader();
   const files = new Map<string, string>();
   let chunk: Uint8Array = new Uint8Array();
@@ -80,8 +88,9 @@ async function extractPackage(stream: ReadableStream<Uint8Array>): Promise<Previ
   const metadata = JSON.parse(getFile('package/package.json')) as { name?: unknown; version?: unknown };
   const library = getFile('package/dist/tdesign.min.js');
   const css = getFile('package/dist/tdesign.min.css');
-  if (metadata.name !== 'tdesign-react' || typeof metadata.version !== 'string') {
-    throw new Error('链接指向的包不是有效的 tdesign-react 构建。');
+  const packageName = libraryPackage(framework);
+  if (metadata.name !== packageName || typeof metadata.version !== 'string') {
+    throw new Error(`请使用 ${packageName} 的有效测试包。`);
   }
   return {
     version: metadata.version,
@@ -90,7 +99,7 @@ async function extractPackage(stream: ReadableStream<Uint8Array>): Promise<Previ
   };
 }
 
-self.onmessage = async ({ data: url }: MessageEvent<string>) => {
+self.onmessage = async ({ data: { framework, url } }: MessageEvent<PrPackageRequest>) => {
   try {
     const response = await fetch(url, {
       cache: 'no-store',
@@ -109,7 +118,7 @@ self.onmessage = async ({ data: url }: MessageEvent<string>) => {
       },
     });
     const stream = response.body.pipeThrough(limit).pipeThrough(new DecompressionStream('gzip'));
-    const result: PrPackageResult = { assets: await extractPackage(stream) };
+    const result: PrPackageResult = { assets: await extractPackage(stream, framework) };
     self.postMessage(result);
   } catch (error) {
     const result: PrPackageResult = { error: error instanceof Error ? error.message : String(error) };

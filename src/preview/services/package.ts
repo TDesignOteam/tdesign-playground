@@ -1,5 +1,6 @@
+import type { Framework } from '../../common/framework';
 import type { PreviewAssets } from '../../common/protocol';
-import type { PrPackageResult } from '../workers/pr-package.worker';
+import type { PrPackageRequest, PrPackageResult } from '../workers/pr-package.worker';
 
 const CACHE_NAME = 'tdesign-playground-pr-packages';
 const MAX_ENTRIES = 6;
@@ -14,7 +15,7 @@ interface CachedPackage {
 const memory = new Map<string, CachedPackage>();
 const pending = new Map<string, { refresh: boolean; result: Promise<CachedPackage> }>();
 
-function downloadPrPackage(url: string) {
+function downloadPrPackage(request: PrPackageRequest) {
   return new Promise<PreviewAssets>((resolve, reject) => {
     const worker = new Worker(new URL('../workers/pr-package.worker.ts', import.meta.url), { type: 'module' });
 
@@ -31,7 +32,7 @@ function downloadPrPackage(url: string) {
       finish();
       reject(new Error('无法启动测试包解析器。'));
     };
-    worker.postMessage(url);
+    worker.postMessage(request);
   });
 }
 
@@ -76,13 +77,13 @@ async function saveCache(cache: Cache | undefined, url: string, entry: CachedPac
   }
 }
 
-async function loadPackage(url: string, refresh: boolean) {
+async function loadPackage(framework: Framework, url: string, refresh: boolean) {
   const cache = await openCache();
   if (!refresh) {
     const cached = await loadCachedPackage(cache, url);
     if (cached) return cached;
   }
-  const assets = await downloadPrPackage(url);
+  const assets = await downloadPrPackage({ framework, url });
   const ref = url.slice(url.lastIndexOf('@') + 1);
   const expiresAt = Date.now() + (/^\d+$/.test(ref) ? 5 * MINUTE : 7 * DAY);
   const entry = { assets, expiresAt };
@@ -90,7 +91,7 @@ async function loadPackage(url: string, refresh: boolean) {
   return entry;
 }
 
-export async function loadPrPackage(url: string, refresh: boolean): Promise<PreviewAssets> {
+export async function loadPrPackage(framework: Framework, url: string, refresh: boolean): Promise<PreviewAssets> {
   const active = pending.get(url);
   if (active && (!refresh || active.refresh)) return (await active.result).assets;
   const cached = memory.get(url);
@@ -99,7 +100,7 @@ export async function loadPrPackage(url: string, refresh: boolean): Promise<Prev
   const result = (async () => {
     // 手动刷新在已有加载完成后更新缓存，避免旧请求覆盖新结果
     await active?.result.catch(() => {});
-    const load = () => loadPackage(url, refresh);
+    const load = () => loadPackage(framework, url, refresh);
     const entry = await (navigator.locks ? navigator.locks.request(`${CACHE_NAME}:${url}`, load) : load());
     memory.delete(url);
     memory.set(url, entry);
