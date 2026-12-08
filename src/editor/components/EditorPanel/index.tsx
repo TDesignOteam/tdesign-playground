@@ -1,7 +1,8 @@
 import classNames from 'classnames';
 import { InfoCircleIcon, RollbackIcon } from 'tdesign-icons-react';
-import { Button, Tag, Tooltip } from 'tdesign-react';
+import { Tag } from 'tdesign-react';
 
+import { IconButton } from '../../../common/components/IconButton';
 import { iconsPackage, libraryPackage, RUNTIMES } from '../../../common/framework';
 import { SourceEditor } from '../SourceEditor';
 
@@ -41,8 +42,10 @@ export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compi
       <div className={classNames(styles.editorBar, styles.editorHeader)}>
         <span className="inline-flex gap-td-2 items-center">
           <span>{isReact ? 'Demo.tsx' : 'Demo.vue'}</span>
-          <Tooltip
-            content={(
+          <IconButton
+            icon={<InfoCircleIcon />}
+            placement="bottom-left"
+            tooltip={(
               <div className={classNames(
                 'flex flex-col gap-td-4 max-w-[320px]',
                 'text-td-body-sm font-normal font-sans',
@@ -56,23 +59,16 @@ export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compi
                 <p>组件库样式自动加载。</p>
               </div>
             )}
-            placement="bottom-left"
-          >
-            <Button icon={<InfoCircleIcon />} shape="square" size="small" variant="text" />
-          </Tooltip>
+          />
         </span>
         {edited && <Tag size="small" theme="warning" variant="light">有未运行的修改</Tag>}
-        <Button
+        <IconButton
           className="ms-auto flex-none"
           disabled={compiling || !canReset}
           icon={<RollbackIcon />}
-          size="small"
-          tag="button"
-          variant="text"
+          tooltip="还原示例"
           onClick={onReset}
-        >
-          还原示例
-        </Button>
+        />
       </div>
       <SourceEditor editor={editor} framework={framework} initialSource={initialSource} onChange={onChange} onRun={onRun} />
       <div className={classNames(styles.editorBar, styles.editorFooter)}>

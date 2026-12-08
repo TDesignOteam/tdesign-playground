@@ -43,6 +43,10 @@
     justify-content: space-between;
   }
 
+  .primaryControls {
+    margin-inline-start: auto;
+  }
+
   .visualDiff {
     margin-inline-start: 0;
   }
@@ -60,12 +64,5 @@
 @media (width <= 620px) {
   .syncControls {
     column-gap: var(--td-size-5);
-  }
-}
-
-@media (width <= 400px) {
-  .primaryControls {
-    justify-content: flex-end;
-    width: 100%;
   }
 }

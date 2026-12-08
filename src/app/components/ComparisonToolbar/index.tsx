@@ -1,7 +1,8 @@
 import classNames from 'classnames';
 import { InfoCircleIcon } from 'tdesign-icons-react';
-import { Button, Select, Switch, Tag, Tooltip } from 'tdesign-react';
+import { Select, Switch, Tag, Tooltip } from 'tdesign-react';
 
+import { IconButton } from '../../../common/components/IconButton';
 import { previewNumber } from '../../../preview/utils';
 
 import styles from './index.module.css';
@@ -18,7 +19,6 @@ interface Props {
 
 export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPrimaryChange }) => {
   const { enabled, primaryId, visualDiff, visualResult, waiting } = state;
-  const multiple = previewIds.length > 1;
   let diffStatus = '等待对比';
   if (waiting) diffStatus = '等待面板就绪';
   else if (visualResult) diffStatus = visualResult.count > 0 ? `${visualResult.count} 处差异` : '暂无差异';
@@ -41,47 +41,38 @@ export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPr
           />
         </div>
         <div className={styles.primaryControls}>
-          <label className="font-normal flex gap-td-5 whitespace-nowrap items-center">
-            <span>主面板</span>
-            <span className="font-normal flex-none w-[112px] block max-[620px]:w-[84px]">
-              <Select
-                options={previewIds.map((id, index) => ({ value: id, label: previewNumber(index + 1) }))}
-                readOnly={!multiple}
-                value={primaryId}
-                onChange={(id) => { if (typeof id === 'number') onPrimaryChange(id); }}
-              />
-            </span>
-          </label>
-          <Tooltip content="开启同步会重置所有预览，全部面板就绪后可在主面板操作；新增面板、切换版本或重新加载会重新开始对比" placement="bottom">
-            <Button
-              icon={<InfoCircleIcon />}
-              shape="circle"
-              size="small"
-              variant="text"
-            />
-          </Tooltip>
+          <Select
+            className="flex-[0_0_128px] min-w-0"
+            label={<span className="text-td-secondary">主面板</span>}
+            options={previewIds.map((id, index) => ({ value: id, label: previewNumber(index + 1) }))}
+            value={primaryId}
+            onChange={(id) => { if (typeof id === 'number') onPrimaryChange(id); }}
+          />
+          <IconButton
+            icon={<InfoCircleIcon />}
+            placement="bottom"
+            tooltip="全部就绪后，主面板的操作会同步到其它面板"
+          />
         </div>
       </div>
-      {multiple && (
-        <div className={styles.visualDiff}>
-          <span className={styles.toggleLabel}>高亮差异</span>
-          <Switch
-            value={visualDiff}
-            onChange={value => controls.setVisualDiff(value)}
-          />
-          <Tooltip content="以主面板为基准逐一对比，差异数量为各组对比之和；同步开启时，等待所有面板就绪后开始对比">
-            <span className={styles.diffStatus}>
-              {visualDiff
-                ? (
-                    <Tag theme={visualResult?.count ? 'warning' : 'default'} variant="light">
-                      {diffStatus}
-                    </Tag>
-                  )
-                : <span className="text-td-body-sm text-td-secondary">未开启</span>}
-            </span>
-          </Tooltip>
-        </div>
-      )}
+      <div className={styles.visualDiff}>
+        <span className={styles.toggleLabel}>高亮差异</span>
+        <Switch
+          value={visualDiff}
+          onChange={value => controls.setVisualDiff(value)}
+        />
+        <Tooltip content="与主面板对比，显示差异总数">
+          <span className={styles.diffStatus}>
+            {visualDiff
+              ? (
+                  <Tag theme={visualResult?.count ? 'warning' : 'default'} variant="light">
+                    {diffStatus}
+                  </Tag>
+                )
+              : <span className="text-td-body-sm text-td-secondary">未开启</span>}
+          </span>
+        </Tooltip>
+      </div>
     </div>
   );
 };

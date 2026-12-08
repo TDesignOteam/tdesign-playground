@@ -7,7 +7,7 @@ import { useComparison } from '../comparison/hooks';
 import { EditorPanel } from '../editor/components';
 import { useCompiler } from '../editor/hooks';
 import { exampleSources } from '../examples';
-import { VersionCard } from '../preview/components';
+import { PreviewLoading, VersionCard } from '../preview/components';
 import { ComparisonToolbar, PreviewGrid, WorkspaceHeader } from './components';
 import { useWorkspace, useWorkspaceLayout } from './hooks';
 
@@ -36,7 +36,8 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
   const editor = useRef<EditorView | null>(null);
   const workspace = useWorkspace(framework, initial);
   const { draft, previews, versionsReady, catalogState } = workspace;
-  const layout = useWorkspaceLayout(previews);
+  const multiplePreviews = previews.length > 1;
+  const layout = useWorkspaceLayout(previews, versionsReady);
   const { run, compiling, error: compileError, compile } = useCompiler(framework, workspace.initialSource, Boolean(shareError));
   const { state, controls } = useComparison(previews.map(panel => panel.id), initial
     ? {
@@ -45,20 +46,25 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
         visualDiff: initial.visualDiff,
       }
     : {});
+  const syncPreviews = multiplePreviews && state.enabled;
+  const canRerun = run?.trigger === 'manual' && draft === run.source;
   const initialDemo = exampleSources[framework];
   const settings = { source: draft, primaryId: state.primaryId, syncEnabled: state.enabled, visualDiff: state.visualDiff };
+  const loadingVersions = !versionsReady && !catalogState.error;
 
   function runSource() {
-    compile(editor.current?.state.doc.toString() ?? draft);
+    if (compiling) return;
+    compile(editor.current?.state.doc.toString() ?? draft, 'manual');
   }
 
   function resetSource() {
     const view = editor.current;
     if (view) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: initialDemo } });
-    compile(initialDemo);
+    compile(initialDemo, 'automatic');
   }
 
   function addPreview() {
+    layout.captureLayout();
     const id = workspace.addPreview();
     controls.addPreview(id);
     layout.revealAddedPreview(id);
@@ -68,6 +74,7 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
     <div className={styles.workspace}>
       <WorkspaceHeader
         addDisabled={!catalogState.catalog}
+        canRerun={canRerun}
         compiling={compiling}
         framework={framework}
         shareDisabled={!versionsReady}
@@ -85,21 +92,21 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
         <Alert className="mx-td-5 mt-td-4 max-h-[min(12rem,30dvh)] overflow-auto" message={<pre className="text-td-body-sm whitespace-pre-wrap wrap-anywhere">{compileError}</pre>} theme="error" />
       )}
       {versionsReady && (
-        <div className="mt-td-8 flex-none [margin-inline:var(--workspace-inset)] max-[620px]:mt-td-5">
-          <ComparisonToolbar
-            controls={controls}
-            previewIds={previews.map(panel => panel.id)}
-            state={state}
-            onPrimaryChange={(id) => {
-              controls.setPrimary(id);
-              layout.revealPreview(id);
-            }}
-          />
-        </div>
-      )}
-      {!catalogState.catalog && !catalogState.error && (
-        <div className="text-td-body-sm mt-td-4 flex-none [margin-inline:var(--workspace-inset)] text-td-secondary">
-          正在同步 npm 版本
+        <div
+          ref={(element) => { if (element) element.inert = !multiplePreviews; }}
+          className={classNames(styles.comparison, { [styles.comparisonVisible]: multiplePreviews })}
+        >
+          <div className={styles.comparisonContent}>
+            <ComparisonToolbar
+              controls={controls}
+              previewIds={previews.map(panel => panel.id)}
+              state={state}
+              onPrimaryChange={(id) => {
+                controls.setPrimary(id);
+                layout.revealPreview(id);
+              }}
+            />
+          </div>
         </div>
       )}
       {catalogState.error && (
@@ -126,36 +133,42 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
             initialSource={workspace.initialSource}
             onChange={workspace.setDraft}
             onReset={resetSource}
-            onRun={() => { if (!compiling) runSource(); }}
+            onRun={runSource}
           />
         </section>
+        {loadingVersions && (
+          <section className={styles.previewLoading}>
+            <PreviewLoading text="正在加载版本" />
+          </section>
+        )}
         {versionsReady && (
           <PreviewGrid layout={layout} previews={previews}>
             {({ id, position, version }) => (
               <VersionCard
+                compiling={compiling}
                 connection={controls}
                 framework={framework}
                 isPrimary={state.primaryId === id}
-                position={position}
+                position={multiplePreviews ? position : undefined}
                 previewId={id}
                 prPackages={workspace.prPackages}
                 releases={workspace.releases}
-                removeDisabledReason={previews.length === 1 ? '至少保留一个预览面板' : undefined}
+                removeDisabled={!multiplePreviews}
                 revision={state.revision}
                 run={run}
-                syncEnabled={state.enabled}
+                syncEnabled={syncPreviews}
                 themeMode={themeMode}
                 version={version}
-                waiting={state.waiting}
+                waiting={syncPreviews && state.waiting}
                 onChange={(version) => {
                   workspace.changeVersion(id, version);
-                  if (state.enabled) controls.restart();
+                  if (syncPreviews) controls.restart();
                 }}
                 onPrPackageLoaded={workspace.addPrPackage}
                 onReloadAll={controls.restart}
-                onRemove={() => {
+                onRemove={() => layout.dismissPreview(id, () => {
                   if (controls.removePreview(id)) workspace.removePreview(id);
-                }}
+                })}
               />
             )}
           </PreviewGrid>

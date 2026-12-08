@@ -15,6 +15,7 @@ import type { ShareSnapshot } from '../../types';
 
 interface Props {
   addDisabled: boolean;
+  canRerun: boolean;
   compiling: boolean;
   framework: Framework;
   shareDisabled: boolean;
@@ -30,7 +31,10 @@ interface Props {
 
 const FRAMEWORK_OPTIONS = (Object.keys(RUNTIMES) as Framework[]).map(value => ({ value, label: libraryPackage(value) }));
 
-export const WorkspaceHeader: FC<Props> = ({ addDisabled, themeMode, sourceVisible, compiling, framework, shareDisabled, snapshot, onFrameworkChange, onToggleTheme, onToggleSource, onAddPreview, onRun }) => {
+export const WorkspaceHeader: FC<Props> = ({ addDisabled, canRerun, themeMode, sourceVisible, compiling, framework, shareDisabled, snapshot, onFrameworkChange, onToggleTheme, onToggleSource, onAddPreview, onRun }) => {
+  let runLabel = canRerun ? '重新运行' : '运行';
+  if (compiling) runLabel = '正在编译';
+
   return (
     <header className={styles.header}>
       <div className={styles.headerContext}>
@@ -91,7 +95,7 @@ export const WorkspaceHeader: FC<Props> = ({ addDisabled, themeMode, sourceVisib
         </span>
         <span className={styles.dividedAction}>
           <Button className={styles.runButton} icon={<PlayIcon />} loading={compiling} onClick={onRun}>
-            {compiling ? '正在编译' : '运行'}
+            {runLabel}
           </Button>
         </span>
       </div>

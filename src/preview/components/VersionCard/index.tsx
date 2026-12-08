@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import classNames from 'classnames';
-import { DeleteIcon, RefreshIcon } from 'tdesign-icons-react';
-import { Button, Select, Tooltip } from 'tdesign-react';
+import { DeleteIcon } from 'tdesign-icons-react';
+import { Select } from 'tdesign-react';
 
+import { IconButton } from '../../../common/components/IconButton';
 import { isPrPackage, previewNumber, sourceLabel } from '../../utils';
 import { VersionPreview } from '../VersionPreview';
 import { PrPackageInput } from './PrPackageInput';
@@ -16,14 +17,15 @@ import type { CompiledDemo } from '../../../editor/types';
 import type { PreviewConnection } from '../../hooks';
 
 interface Props {
+  compiling: boolean;
   connection: PreviewConnection;
   framework: Framework;
   isPrimary: boolean;
-  position: number;
+  position?: number;
   previewId: number;
   prPackages: string[];
   releases: string[];
-  removeDisabledReason?: string;
+  removeDisabled: boolean;
   revision: number;
   run: CompiledDemo | null;
   syncEnabled: boolean;
@@ -36,21 +38,17 @@ interface Props {
   onRemove: () => void;
 }
 
-export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, run, onPrPackageLoaded, connection, framework, onRemove, removeDisabledReason, revision, syncEnabled, waiting, onReloadAll }) => {
+export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, compiling, run, onPrPackageLoaded, connection, framework, onRemove, removeDisabled, revision, syncEnabled, waiting, onReloadAll }) => {
   const [attempt, setAttempt] = useState(0);
   const [refreshKey, setRefreshKey] = useState<string>();
-  const [settledPreviewKey, setSettledPreviewKey] = useState<string | null>(null);
   const [versionMenuVisible, setVersionMenuVisible] = useState(false);
   const [versionSearch, setVersionSearch] = useState('');
 
   const previewKey = `${version}-${run?.id}-${revision}-${attempt}`;
-  const loading = run !== null && settledPreviewKey !== previewKey;
-  const number = previewNumber(position);
+  const number = position === undefined ? undefined : previewNumber(position);
   const prOptions = isPrPackage(version, framework) && !prPackages.includes(version) ? [version, ...prPackages] : prPackages;
 
-  const onSettled = useCallback(() => setSettledPreviewKey(previewKey), [previewKey]);
-
-  function reload() {
+  function refreshPackage() {
     if (syncEnabled) {
       setRefreshKey(`${version}-${run?.id}-${revision + 1}-${attempt}`);
       onReloadAll();
@@ -73,7 +71,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
 
   function importPackage(source: string) {
     changeVersionMenu(false);
-    if (source === version) reload();
+    if (source === version) refreshPackage();
     else changeVersion(source);
   }
 
@@ -85,43 +83,22 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
           'text-td-title-sm font-semibold',
         )}
         >
-          <span className={classNames(
-            'grid h-td-comp-xs min-w-td-9 place-items-center',
-            'px-td-2 rounded-td-md bg-td-light',
-            'text-td font-medium tabular-nums',
+          {number && (
+            <span className={classNames(
+              'grid h-td-comp-xs min-w-td-9 place-items-center',
+              'px-td-2 rounded-td-md bg-td-light',
+              'text-td font-medium tabular-nums',
+            )}
+            >
+              {number}
+            </span>
           )}
-          >
-            {number}
-          </span>
-          预览面板
+          预览
         </h3>
-        <div className="ms-auto flex flex-none gap-td-2 items-center">
-          <Tooltip content={syncEnabled ? '重新加载所有面板' : '重新加载此面板'}>
-            <Button
-              disabled={!run || loading}
-              icon={<RefreshIcon />}
-              loading={loading}
-              shape="square"
-              size="small"
-              tag="button"
-              variant="text"
-              onClick={reload}
-            />
-          </Tooltip>
-          <Tooltip content="删除面板">
-            <Button
-              disabled={Boolean(removeDisabledReason)}
-              icon={<DeleteIcon />}
-              shape="square"
-              size="small"
-              variant="text"
-              onClick={onRemove}
-            />
-          </Tooltip>
-        </div>
+        <IconButton className="ms-auto flex-none" disabled={removeDisabled} icon={<DeleteIcon />} tooltip="删除面板" onClick={onRemove} />
       </header>
       <div className={classNames(
-        'px-td-6 pb-td-6 pt-td-3 flex-none max-[620px]:px-td-5',
+        'px-td-6 py-td-5 flex-none max-[620px]:px-td-5',
         'border-b border-b-solid border-td-stroke',
       )}
       >
@@ -154,6 +131,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
       <VersionPreview
         key={previewKey}
         blocked={waiting}
+        compiling={compiling}
         connection={connection}
         framework={framework}
         panelNumber={number}
@@ -163,7 +141,6 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
         themeMode={themeMode}
         version={version}
         onPrPackageLoaded={onPrPackageLoaded}
-        onSettled={onSettled}
       />
     </article>
   );

@@ -64,11 +64,6 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
   const errorMessage = useRef<ReturnType<typeof MessagePlugin.error>>();
 
   useEffect(() => {
-    if (state.revision === 0) return;
-    MessagePlugin.info('已重置所有预览，开始新的同步对比');
-  }, [state.revision]);
-
-  useEffect(() => {
     errorMessage.current?.then(message => message.close());
     if (!state.error) {
       errorMessage.current = undefined;

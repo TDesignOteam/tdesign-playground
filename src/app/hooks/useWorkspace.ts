@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { exampleSources } from '../../examples';
 import { useVersionCatalog } from '../../preview/hooks';
 import { isRelease } from '../../preview/utils';
-import { INITIAL_PREVIEW_IDS, initialPanels, nextPanelId } from '../utils';
+import { initialPanels, nextPanelId } from '../utils';
 
 import type { Framework } from '../../common/framework';
 import type { WorkspaceSettings } from '../types';
@@ -19,7 +19,7 @@ export function useWorkspace(framework: Framework, initial?: WorkspaceSettings) 
   const versionCatalog = catalogState.catalog;
   const previews = panels.map(({ id, version }) => ({
     id,
-    version: version ?? versionCatalog?.defaults[id === INITIAL_PREVIEW_IDS[0] ? 0 : 1] ?? '',
+    version: version ?? versionCatalog?.latest ?? '',
   }));
   const releases = [...new Set([...(versionCatalog?.releases ?? []), ...previews.map(({ version }) => version).filter(isRelease)])];
   const versionsReady = previews.every(({ version }) => Boolean(version));
@@ -41,7 +41,7 @@ export function useWorkspace(framework: Framework, initial?: WorkspaceSettings) 
     catalogState,
     addPreview() {
       const id = nextId.current++;
-      setPanels(current => [...current, { id, version: versionCatalog?.defaults[0] }]);
+      setPanels(current => [...current, { id, version: versionCatalog?.latest }]);
       return id;
     },
     removePreview(id: number) {

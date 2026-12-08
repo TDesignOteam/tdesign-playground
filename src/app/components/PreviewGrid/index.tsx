@@ -1,5 +1,4 @@
 import { Fragment } from 'react';
-import classNames from 'classnames';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 
 import styles from './index.module.css';
@@ -14,7 +13,7 @@ interface Props {
 }
 
 export const PreviewGrid: FC<Props> = ({ previews, layout, children }) => {
-  const { previewGrid, previewTrackWidth, narrowLayout, enteringPreviewId } = layout;
+  const { previewGrid, previewTrackWidth, narrowLayout } = layout;
   return (
     <section className="flex flex-col min-h-0 min-w-0">
       <div ref={previewGrid} className={styles.previewScroll}>
@@ -28,7 +27,7 @@ export const PreviewGrid: FC<Props> = ({ previews, layout, children }) => {
                 {index > 0 && <Separator className={styles.previewSeparator} />}
                 <Panel
                   id={String(id)}
-                  className={classNames(styles.previewPanel, { [styles.enteringPreview]: enteringPreviewId === id })}
+                  className={styles.previewPanel}
                   minSize={360}
                 >
                   {children({ id, position: index + 1, version })}

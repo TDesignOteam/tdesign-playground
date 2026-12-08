@@ -21,7 +21,6 @@ export interface PreviewOptions {
   themeMode: ThemeMode;
   version: string;
   onPrPackageLoaded: (source: string) => void;
-  onSettled: () => void;
 }
 
 export interface PreviewConnection {
@@ -31,7 +30,7 @@ export interface PreviewConnection {
 
 type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
-export function usePreview({ blocked, version, refreshPrPackage, previewId, themeMode, run, onPrPackageLoaded, onSettled, connection, framework }: PreviewOptions) {
+export function usePreview({ blocked, version, refreshPrPackage, previewId, themeMode, run, onPrPackageLoaded, connection, framework }: PreviewOptions) {
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
   const disconnectSync = useRef<() => void>();
@@ -64,10 +63,6 @@ export function usePreview({ blocked, version, refreshPrPackage, previewId, them
     disconnectSync.current = connection.attach(previewId, createBridge(channel.port1));
     target.postMessage(message, '*', [channel.port2]);
   }
-
-  useLayoutEffect(() => {
-    if (status !== 'loading') onSettled();
-  }, [onSettled, status]);
 
   useLayoutEffect(() => {
     if (!sent.current) return;
@@ -113,7 +108,7 @@ export function usePreview({ blocked, version, refreshPrPackage, previewId, them
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       const message = error instanceof Error ? error.message : String(error);
-      setError(`无法加载 ${label}。可点击「重新加载」重试。\n${message}`);
+      setError(`无法加载 ${label}。请点击右上角的运行按钮重试。\n${message}`);
       setStatus('error');
       connection.previewFailed(previewId);
     });
