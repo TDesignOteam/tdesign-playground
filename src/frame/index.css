@@ -1,18 +1,18 @@
 :root {
-  font: var(--td-font-body-medium, 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  font: var(--td-font-body-medium);
   color: #202638;
   color-scheme: light;
   background: #f8f9fc;
 }
 
 :root[theme-mode='dark'] {
-  color: var(--td-text-color-primary, #ffffffde);
+  color: var(--td-text-color-primary);
   color-scheme: dark;
-  background: var(--td-bg-color-page, #181818);
+  background: var(--td-bg-color-page);
 }
 
 body {
-  padding: var(--td-size-6, 16px);
+  padding: var(--td-size-6);
   margin: 0;
 }
 

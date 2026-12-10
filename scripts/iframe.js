@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { createGenerator } from 'unocss';
 
-import frameUnoConfig from './uno.js';
+import unoConfig from '../uno.config.ts';
 
 const FRAME_DIRECTORY = new URL('../.generated/public/', import.meta.url);
 const RUNTIME_ENTRY = fileURLToPath(new URL('../src/frame/entry.tsx', import.meta.url));
@@ -22,7 +22,7 @@ async function collectFrameSources(directory) {
 
 async function buildFrameStyles() {
   const [generator, source] = await Promise.all([
-    createGenerator(frameUnoConfig),
+    createGenerator(unoConfig),
     collectFrameSources(new URL('../src/frame/', import.meta.url)),
   ]);
   const { css } = await generator.generate(source, { minify: true });
