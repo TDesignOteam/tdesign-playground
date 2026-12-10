@@ -31,7 +31,7 @@ export function isPrPackage(source: unknown, framework: Framework): source is st
 export function sourceLabel(source: string, framework: Framework) {
   const ref = prPackageRef(source, framework);
   if (!ref) return source;
-  return /^[0-9]{1,9}$/.test(ref) ? `PR #${ref}` : `Commit ${ref.slice(0, 7)}`;
+  return /^[0-9]{1,9}$/.test(ref) ? `PR ${ref}` : `Commit ${ref.slice(0, 7)}`;
 }
 
 export function compareReleases(a: string, b: string) {
