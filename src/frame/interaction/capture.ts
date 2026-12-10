@@ -39,7 +39,7 @@ function mouseTarget(root: Element, candidate: EventTarget | null, hover = false
   if (!(candidate instanceof Element)) return null;
   if (candidate === root || candidate === document.body || candidate === document.documentElement) return 'background' as const;
 
-  // 浮层文本可随版本变化，悬停时使用稳定锚点和元素路径定位
+  // 浮层内容可能因面板而异，根节点外的悬停定位跳过文本锚点
   return captureTarget(root, candidate, { anchorText: !hover || root.contains(candidate) }) ?? null;
 }
 

@@ -1,23 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 import type { Framework } from '../../common/framework';
-import type { CompiledDemo, CompileRequest, CompileResult } from '../types';
+import type { CompilationState, CompileRequest, CompileResult, RunTrigger } from '../types';
 
-type RunTrigger = 'automatic' | 'manual';
-type Run = CompiledDemo & { trigger: RunTrigger };
-
-export function useCompiler(framework: Framework, initialSource: string, blocked: boolean) {
+export function useCompiler(
+  framework: Framework,
+  initialSource: string,
+  blocked: boolean,
+  update: (patch: Partial<CompilationState>) => void,
+) {
   const compiler = useRef<Worker | null>(null);
   const requestId = useRef(0);
   const requestTrigger = useRef<RunTrigger>('automatic');
-  const [run, setRun] = useState<Run | null>(null);
-  const [compiling, setCompiling] = useState(!blocked);
-  const [error, setError] = useState('');
 
   function compile(source: string, trigger: RunTrigger) {
     if (!compiler.current) return;
-    setCompiling(true);
-    setError('');
+    update({ compiling: true, error: '' });
     requestTrigger.current = trigger;
     const request: CompileRequest = { id: ++requestId.current, framework, source };
     compiler.current.postMessage(request);
@@ -28,13 +26,11 @@ export function useCompiler(framework: Framework, initialSource: string, blocked
     compiler.current = worker;
     worker.onmessage = ({ data }: MessageEvent<CompileResult>) => {
       if (data.id !== requestId.current) return;
-      setCompiling(false);
-      if ('error' in data) setError(data.error);
-      else setRun({ ...data, trigger: requestTrigger.current });
+      if ('error' in data) update({ compiling: false, error: data.error });
+      else update({ compiling: false, run: { ...data, trigger: requestTrigger.current } });
     };
     worker.onerror = (event) => {
-      setCompiling(false);
-      setError(event.message || '无法加载示例编译器。请刷新页面重试。');
+      update({ compiling: false, error: event.message || '无法加载示例编译器。请刷新页面重试。' });
     };
     if (!blocked) {
       requestTrigger.current = 'automatic';
@@ -45,7 +41,7 @@ export function useCompiler(framework: Framework, initialSource: string, blocked
       compiler.current = null;
       worker.terminate();
     };
-  }, [initialSource, blocked, framework]);
+  }, [initialSource, blocked, framework, update]);
 
-  return { run, compiling, error, compile };
+  return compile;
 }

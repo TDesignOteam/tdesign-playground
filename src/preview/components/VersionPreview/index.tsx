@@ -1,23 +1,40 @@
 import classNames from 'classnames';
 import { Alert } from 'tdesign-react';
+import { useShallow } from 'zustand/shallow';
 
 import { libraryPackage } from '../../../common/framework';
 import { usePreview } from '../../hooks';
+import { usePreviewWorkspace } from '../../workspace';
 import { PreviewLoading } from '../PreviewLoading';
 
 import type { FC } from 'react';
 import type { PreviewOptions } from '../../hooks';
 
-interface Props extends Omit<PreviewOptions, 'blocked'> {
-  compiling: boolean;
+interface Props extends Pick<PreviewOptions, 'previewId' | 'refreshPrPackage' | 'version'> {
   locked: boolean;
   panelNumber?: string;
   waiting: boolean;
 }
 
 export const VersionPreview: FC<Props> = (props) => {
-  const { compiling, framework, locked, panelNumber, run, waiting } = props;
-  const { frame, assets, status, error, label, loadPreview } = usePreview({ ...props, blocked: waiting || locked });
+  const { locked, panelNumber, waiting } = props;
+  const { addPrPackage, compiling, connection, framework, run, themeMode } = usePreviewWorkspace(useShallow(state => ({
+    addPrPackage: state.addPrPackage,
+    compiling: state.compilation.compiling,
+    connection: state.controls,
+    framework: state.framework,
+    run: state.compilation.run,
+    themeMode: state.themeMode,
+  })));
+  const { frame, assets, status, error, label, loadPreview } = usePreview({
+    ...props,
+    blocked: waiting || locked,
+    connection,
+    framework,
+    run,
+    themeMode,
+    onPrPackageLoaded: addPrPackage,
+  });
   const title = panelNumber ? `预览 ${panelNumber}` : '预览';
   let loadingText: string | undefined;
   if (!run) {

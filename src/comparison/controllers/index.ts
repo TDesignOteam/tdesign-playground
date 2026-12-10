@@ -1,2 +1,1 @@
-export * from './interaction';
-export * from './visual';
+export * from './comparison';

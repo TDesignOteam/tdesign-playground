@@ -1,36 +1,28 @@
 import { useEffect, useState } from 'react';
 
 import { loadCatalog } from '../services';
+import { usePreviewWorkspace } from '../workspace';
 
-import type { Framework } from '../../common/framework';
-import type { VersionCatalog } from '../services';
-
-type CatalogResult = { catalog: VersionCatalog; framework: Framework } | { error: string; framework: Framework };
-
-export function useVersionCatalog(framework: Framework) {
-  const [result, setResult] = useState<CatalogResult | null>(null);
+export function useVersionCatalog() {
+  const framework = usePreviewWorkspace(state => state.framework);
+  const setCatalog = usePreviewWorkspace(state => state.setCatalog);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     loadCatalog(framework).then((catalog) => {
-      if (active) setResult({ catalog, framework });
+      if (active) setCatalog({ catalog, error: null });
     }).catch((error: unknown) => {
       if (!active) return;
-      setResult({ error: error instanceof Error ? error.message : String(error), framework });
+      setCatalog({ catalog: null, error: error instanceof Error ? error.message : String(error) });
     });
     return () => {
       active = false;
     };
-  }, [attempt, framework]);
+  }, [attempt, framework, setCatalog]);
 
-  const current = result?.framework === framework ? result : null;
-  return {
-    catalog: current && 'catalog' in current ? current.catalog : null,
-    error: current && 'error' in current ? current.error : null,
-    retry() {
-      setResult(null);
-      setAttempt(current => current + 1);
-    },
+  return () => {
+    setCatalog({ catalog: null, error: null });
+    setAttempt(current => current + 1);
   };
 }

@@ -7,9 +7,9 @@ import type { FC, ReactNode } from 'react';
 import type { useWorkspaceLayout } from '../../hooks';
 
 interface Props {
-  children: (preview: { id: number; position: number; version: string }) => ReactNode;
+  children: (preview: { id: number; position: number }) => ReactNode;
   layout: ReturnType<typeof useWorkspaceLayout>;
-  previews: { id: number; version: string }[];
+  previews: { id: number }[];
 }
 
 export const PreviewGrid: FC<Props> = ({ previews, layout, children }) => {
@@ -22,7 +22,7 @@ export const PreviewGrid: FC<Props> = ({ previews, layout, children }) => {
           style={{ minWidth: previewTrackWidth }}
         >
           <Group className={styles.previewGroup} disabled={narrowLayout}>
-            {previews.map(({ id, version }, index) => (
+            {previews.map(({ id }, index) => (
               <Fragment key={id}>
                 {index > 0 && <Separator className={styles.previewSeparator} />}
                 <Panel
@@ -30,7 +30,7 @@ export const PreviewGrid: FC<Props> = ({ previews, layout, children }) => {
                   className={styles.previewPanel}
                   minSize={360}
                 >
-                  {children({ id, position: index + 1, version })}
+                  {children({ id, position: index + 1 })}
                 </Panel>
               </Fragment>
             ))}

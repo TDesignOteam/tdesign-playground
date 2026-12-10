@@ -13,3 +13,11 @@ export interface CompiledDemo extends CompileRequest {
 }
 
 export type CompileResult = CompiledDemo | { error: string; id: number };
+
+export type RunTrigger = 'automatic' | 'manual';
+
+export interface CompilationState {
+  compiling: boolean;
+  error: string;
+  run: (CompiledDemo & { trigger: RunTrigger }) | null;
+}

@@ -2,68 +2,64 @@ import { useState } from 'react';
 import classNames from 'classnames';
 import { DeleteIcon, ErrorCircleIcon, LockOnIcon } from 'tdesign-icons-react';
 import { Select } from 'tdesign-react';
+import { useShallow } from 'zustand/shallow';
 
 import { IconButton } from '../../../common/components/IconButton';
 import { isPrPackage, previewNumber, sourceLabel } from '../../utils';
+import { isPreviewSyncEnabled, previewReleases, usePreviewWorkspace } from '../../workspace';
 import { VersionPreview } from '../VersionPreview';
 import { PrPackageInput } from './PrPackageInput';
 
 import styles from './index.module.css';
 
 import type { FC } from 'react';
-import type { Framework } from '../../../common/framework';
-import type { ThemeMode } from '../../../common/theme';
-import type { CompiledDemo } from '../../../editor/types';
-import type { PreviewConnection } from '../../hooks';
 
 interface Props {
-  compiling: boolean;
-  connection: PreviewConnection;
-  framework: Framework;
-  isPrimary: boolean;
   position?: number;
   previewId: number;
-  prPackages: string[];
-  releases: string[];
-  removeDisabled: boolean;
-  revision: number;
-  run: CompiledDemo | null;
-  syncEnabled: boolean;
-  syncError?: string;
-  themeMode: ThemeMode;
-  version: string;
-  waiting: boolean;
-  onChange: (version: string) => void;
-  onPrPackageLoaded: (source: string) => void;
-  onReloadAll: () => void;
   onRemove: () => void;
 }
 
-export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, compiling, run, onPrPackageLoaded, connection, framework, onRemove, removeDisabled, revision, syncEnabled, syncError, waiting, onReloadAll }) => {
+export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
+  const { changeVersion, framework, isPrimary, prPackages, reload, removeDisabled, revision, runId, syncEnabled, syncError, version, waiting } = usePreviewWorkspace(useShallow(state => ({
+    changeVersion: state.changeVersion,
+    framework: state.framework,
+    isPrimary: state.comparison.primaryId === previewId,
+    prPackages: state.prPackages,
+    reload: state.controls.restart,
+    removeDisabled: state.panels.length < 2,
+    revision: state.comparison.revision,
+    runId: state.compilation.run?.id,
+    syncEnabled: isPreviewSyncEnabled(state),
+    syncError: state.comparison.paused[previewId],
+    version: state.panels.find(panel => panel.id === previewId)?.version ?? state.catalogState.catalog?.latest ?? '',
+    waiting: isPreviewSyncEnabled(state) && state.comparison.waiting,
+  })));
+  const releases = usePreviewWorkspace(useShallow(previewReleases));
   const [attempt, setAttempt] = useState(0);
   const [refreshKey, setRefreshKey] = useState<string>();
   const [versionMenuVisible, setVersionMenuVisible] = useState(false);
   const [versionSearch, setVersionSearch] = useState('');
 
   const previewLocked = syncEnabled && !isPrimary;
-  const previewKey = `${version}-${run?.id}-${revision}-${attempt}`;
+  const previewKey = `${version}-${runId}-${revision}-${attempt}`;
   const number = position === undefined ? undefined : previewNumber(position);
   const prOptions = isPrPackage(version, framework) && !prPackages.includes(version) ? [version, ...prPackages] : prPackages;
 
   function refreshPackage() {
     if (syncEnabled) {
-      setRefreshKey(`${version}-${run?.id}-${revision + 1}-${attempt}`);
-      onReloadAll();
+      setRefreshKey(`${version}-${runId}-${revision + 1}-${attempt}`);
+      reload();
       return;
     }
     const nextAttempt = attempt + 1;
     setAttempt(nextAttempt);
-    setRefreshKey(`${version}-${run?.id}-${revision}-${nextAttempt}`);
+    setRefreshKey(`${version}-${runId}-${revision}-${nextAttempt}`);
   }
 
-  function changeVersion(source: string) {
+  function selectVersion(source: string) {
     setRefreshKey(undefined);
-    onChange(source);
+    changeVersion(previewId, source);
   }
 
   function changeVersionMenu(visible: boolean) {
@@ -74,7 +70,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
   function importPackage(source: string) {
     changeVersionMenu(false);
     if (source === version) refreshPackage();
-    else changeVersion(source);
+    else selectVersion(source);
   }
 
   return (
@@ -139,7 +135,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
             popupVisible={versionMenuVisible}
             size="small"
             value={version}
-            onChange={(value) => { if (typeof value === 'string' && value !== version) changeVersion(value); }}
+            onChange={(value) => { if (typeof value === 'string' && value !== version) selectVersion(value); }}
             onInputChange={setVersionSearch}
             onPopupVisibleChange={changeVersionMenu}
           />
@@ -147,18 +143,12 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
       </div>
       <VersionPreview
         key={previewKey}
-        compiling={compiling}
-        connection={connection}
-        framework={framework}
         locked={previewLocked}
         panelNumber={number}
         previewId={previewId}
         refreshPrPackage={refreshKey === previewKey}
-        run={run}
-        themeMode={themeMode}
         version={version}
         waiting={waiting}
-        onPrPackageLoaded={onPrPackageLoaded}
       />
     </article>
   );

@@ -1,15 +1,16 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
-import { Alert, Button } from 'tdesign-react';
+import { Alert, Button, MessagePlugin } from 'tdesign-react';
 
 import { applyTheme, loadThemePreference, saveThemePreference } from '../common/theme';
-import { useComparison } from '../comparison/hooks';
 import { EditorPanel } from '../editor/components';
 import { useCompiler } from '../editor/hooks';
 import { exampleSources } from '../examples';
 import { PreviewLoading, VersionCard } from '../preview/components';
+import { useVersionCatalog } from '../preview/hooks';
+import { createPreviewWorkspace, previewVersion, PreviewWorkspaceContext, usePreviewWorkspace } from '../preview/workspace';
 import { ComparisonToolbar, PreviewGrid, WorkspaceHeader } from './components';
-import { useWorkspace, useWorkspaceLayout } from './hooks';
+import { useWorkspaceLayout } from './hooks';
 
 import styles from './App.module.css';
 
@@ -32,25 +33,30 @@ interface Props extends ShareResult {
   initialFramework: Framework;
 }
 
-const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMode, onFrameworkChange, onToggleTheme }) => {
+const WorkspaceContent: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMode, onFrameworkChange, onToggleTheme }) => {
   const editor = useRef<EditorView | null>(null);
-  const workspace = useWorkspace(framework, initial);
-  const { draft, previews, versionsReady, catalogState } = workspace;
+  const initialDemo = exampleSources[framework];
+  const initialSource = initial?.source ?? initialDemo;
+  const [draft, setDraft] = useState(initialSource);
+  const panels = usePreviewWorkspace(state => state.panels);
+  const { catalog, error: catalogError } = usePreviewWorkspace(state => state.catalogState);
+  const { run, compiling, error: compileError } = usePreviewWorkspace(state => state.compilation);
+  const updateCompilation = usePreviewWorkspace(state => state.updateCompilation);
+  const primaryId = usePreviewWorkspace(state => state.comparison.primaryId);
+  const syncEnabled = usePreviewWorkspace(state => state.comparison.enabled);
+  const visualDiff = usePreviewWorkspace(state => state.comparison.visualDiff);
+  const controls = usePreviewWorkspace(state => state.controls);
+  const addPanel = usePreviewWorkspace(state => state.addPreview);
+  const removePanel = usePreviewWorkspace(state => state.removePreview);
+  const retryCatalog = useVersionCatalog();
+  const compile = useCompiler(framework, initialSource, Boolean(shareError), updateCompilation);
+  const previews = useMemo(() => panels.map(panel => ({ id: panel.id, version: previewVersion(panel, catalog) })), [panels, catalog]);
+  const versionsReady = previews.every(panel => Boolean(panel.version));
   const multiplePreviews = previews.length > 1;
   const layout = useWorkspaceLayout(previews, versionsReady);
-  const { run, compiling, error: compileError, compile } = useCompiler(framework, workspace.initialSource, Boolean(shareError));
-  const { state, controls } = useComparison(previews.map(panel => panel.id), initial
-    ? {
-        primaryId: initial.primaryId,
-        enabled: initial.syncEnabled,
-        visualDiff: initial.visualDiff,
-      }
-    : {});
-  const syncPreviews = multiplePreviews && state.enabled;
   const canRerun = run?.trigger === 'manual' && draft === run.source;
-  const initialDemo = exampleSources[framework];
-  const settings = { source: draft, primaryId: state.primaryId, syncEnabled: state.enabled, visualDiff: state.visualDiff };
-  const loadingVersions = !versionsReady && !catalogState.error;
+  const settings = { source: draft, primaryId, syncEnabled, visualDiff };
+  const loadingVersions = !versionsReady && !catalogError;
 
   function runSource() {
     if (compiling) return;
@@ -65,15 +71,14 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
 
   function addPreview() {
     layout.captureLayout();
-    const id = workspace.addPreview();
-    controls.addPreview(id);
+    const id = addPanel();
     layout.revealAddedPreview(id);
   }
 
   return (
     <div className={styles.workspace}>
       <WorkspaceHeader
-        addDisabled={!catalogState.catalog}
+        addDisabled={!catalog}
         canRerun={canRerun}
         compiling={compiling}
         framework={framework}
@@ -82,7 +87,7 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
         sourceVisible={layout.sourceVisible}
         themeMode={themeMode}
         onAddPreview={addPreview}
-        onFrameworkChange={next => onFrameworkChange(next, { ...settings, panels: versionsReady ? previews : workspace.panels })}
+        onFrameworkChange={next => onFrameworkChange(next, { ...settings, panels: versionsReady ? previews : panels })}
         onRun={runSource}
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
@@ -98,9 +103,6 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
         >
           <div className={styles.comparisonContent}>
             <ComparisonToolbar
-              controls={controls}
-              previewIds={previews.map(panel => panel.id)}
-              state={state}
               onPrimaryChange={(id) => {
                 controls.setPrimary(id);
                 layout.revealPreview(id);
@@ -109,14 +111,14 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
           </div>
         </div>
       )}
-      {catalogState.error && (
+      {catalogError && (
         <Alert
           className="mx-td-5 mt-td-4 flex-none"
           message={(
             <>
               无法获取 npm 版本列表：
-              {catalogState.error}
-              <Button size="small" variant="text" onClick={catalogState.retry}>重试</Button>
+              {catalogError}
+              <Button size="small" variant="text" onClick={retryCatalog}>重试</Button>
             </>
           )}
           theme="error"
@@ -130,8 +132,8 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
             edited={Boolean(run && draft !== run.source)}
             editor={editor}
             framework={framework}
-            initialSource={workspace.initialSource}
-            onChange={workspace.setDraft}
+            initialSource={initialSource}
+            onChange={setDraft}
             onReset={resetSource}
             onRun={runSource}
           />
@@ -142,40 +144,55 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
           </section>
         )}
         {versionsReady && (
-          <PreviewGrid layout={layout} previews={previews}>
-            {({ id, position, version }) => (
+          <PreviewGrid layout={layout} previews={panels}>
+            {({ id, position }) => (
               <VersionCard
-                compiling={compiling}
-                connection={controls}
-                framework={framework}
-                isPrimary={state.primaryId === id}
                 position={multiplePreviews ? position : undefined}
                 previewId={id}
-                prPackages={workspace.prPackages}
-                releases={workspace.releases}
-                removeDisabled={!multiplePreviews}
-                revision={state.revision}
-                run={run}
-                syncEnabled={syncPreviews}
-                syncError={state.paused[id]}
-                themeMode={themeMode}
-                version={version}
-                waiting={syncPreviews && state.waiting}
-                onChange={(version) => {
-                  workspace.changeVersion(id, version);
-                  if (syncPreviews) controls.restart();
-                }}
-                onPrPackageLoaded={workspace.addPrPackage}
-                onReloadAll={controls.restart}
-                onRemove={() => layout.dismissPreview(id, () => {
-                  if (controls.removePreview(id)) workspace.removePreview(id);
-                })}
+                onRemove={() => layout.dismissPreview(id, () => removePanel(id))}
               />
             )}
           </PreviewGrid>
         )}
       </main>
     </div>
+  );
+};
+
+const Workspace: FC<WorkspaceProps> = (props) => {
+  const { framework, initial, shareError, themeMode } = props;
+  const [store] = useState(() => createPreviewWorkspace({
+    blocked: Boolean(shareError),
+    comparison: initial && { primaryId: initial.primaryId, enabled: initial.syncEnabled, visualDiff: initial.visualDiff },
+    framework,
+    panels: initial?.panels,
+    themeMode,
+  }));
+
+  useLayoutEffect(() => {
+    if (store.getState().themeMode !== themeMode) store.setState({ themeMode });
+  }, [store, themeMode]);
+
+  useEffect(() => {
+    let errorMessage: ReturnType<typeof MessagePlugin.error> | undefined;
+    const unsubscribe = store.subscribe(({ comparison }, previous) => {
+      if (comparison.error === previous.comparison.error) return;
+      errorMessage?.then(message => message.close());
+      errorMessage = comparison.error
+        ? MessagePlugin.error({ closeBtn: true, content: comparison.error, duration: 0 })
+        : undefined;
+    });
+    return () => {
+      unsubscribe();
+      store.getState().controls.dispose();
+      errorMessage?.then(message => message.close());
+    };
+  }, [store]);
+
+  return (
+    <PreviewWorkspaceContext.Provider value={store}>
+      <WorkspaceContent {...props} />
+    </PreviewWorkspaceContext.Provider>
   );
 };
 

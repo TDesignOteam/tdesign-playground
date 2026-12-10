@@ -1,9 +1,5 @@
 import type { ThemeMode } from '../common/theme';
-
-export interface WorkspacePanel {
-  id: number;
-  version?: string;
-}
+import type { WorkspacePanel } from '../preview/workspace';
 
 export interface SharePanel {
   id: number;

@@ -4,21 +4,20 @@ import { Select, Switch, Tag } from 'tdesign-react';
 
 import { IconButton } from '../../../common/components/IconButton';
 import { previewNumber } from '../../../preview/utils';
+import { usePreviewWorkspace } from '../../../preview/workspace';
 
 import styles from './index.module.css';
 
 import type { FC } from 'react';
-import type { ComparisonState, useComparison } from '../../../comparison/hooks';
 
 interface Props {
-  controls: ReturnType<typeof useComparison>['controls'];
-  previewIds: number[];
-  state: ComparisonState;
   onPrimaryChange: (previewId: number) => void;
 }
 
-export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPrimaryChange }) => {
-  const { enabled, primaryId, visualDiff, visualResult, waiting } = state;
+export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
+  const controls = usePreviewWorkspace(state => state.controls);
+  const panels = usePreviewWorkspace(state => state.panels);
+  const { enabled, primaryId, visualDiff, visualResult, waiting } = usePreviewWorkspace(state => state.comparison);
   let diffStatus = '等待对比';
   if (waiting) diffStatus = '等待面板就绪';
   else if (visualResult) diffStatus = visualResult.count > 0 ? `${visualResult.count} 处差异` : '暂无差异';
@@ -36,7 +35,7 @@ export const ComparisonToolbar: FC<Props> = ({ controls, state, previewIds, onPr
         <Select
           className="flex-[0_0_128px] min-w-0"
           label={<span className="text-td-secondary">主面板</span>}
-          options={previewIds.map((id, index) => ({ value: id, label: previewNumber(index + 1) }))}
+          options={panels.map(({ id }, index) => ({ value: id, label: previewNumber(index + 1) }))}
           value={primaryId}
           onChange={(id) => { if (typeof id === 'number') onPrimaryChange(id); }}
         />
