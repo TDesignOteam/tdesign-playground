@@ -44,14 +44,14 @@ export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
 
   return (
     <form
-      className={styles.prPackage}
+      className={styles.pkgInput}
       onKeyDown={(event) => { if (event.key === 'Escape') onEscape(); }}
       onSubmit={apply}
     >
       <label className="flex flex-1 flex-col gap-td-2 min-w-0">
         <Input
           borderless
-          inputClass={styles.prPackageInput}
+          inputClass={styles.pkgInputField}
           placeholder="粘贴 pkg.pr.new 链接或该包的 npm i 命令"
           prefixIcon={<LinkIcon />}
           size="small"

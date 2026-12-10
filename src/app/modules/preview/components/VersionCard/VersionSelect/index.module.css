@@ -14,7 +14,7 @@
   box-shadow: none;
 }
 
-.prPackage {
+.pkgInput {
   display: flex;
   gap: var(--td-size-3);
   align-items: flex-end;
@@ -23,7 +23,7 @@
   border-bottom: 1px solid var(--td-component-stroke);
 }
 
-.prPackageInput {
+.pkgInputField {
   --td-bg-color-specialcomponent: var(--td-bg-color-container);
   --td-bg-color-container-hover: var(--td-bg-color-container);
 }
