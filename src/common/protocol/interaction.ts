@@ -1,5 +1,6 @@
 import { STABLE_ANCHOR_FIELDS } from '../dom';
 export const ANCHOR_FIELDS = [...STABLE_ANCHOR_FIELDS, 'id', 'label', 'name', 'placeholder', 'text'] as const;
+export const MOUSE_EVENTS = ['mousedown', 'mouseup', 'contextmenu', 'dblclick'] as const;
 export type AnchorField = (typeof ANCHOR_FIELDS)[number];
 
 export interface ElementStep {
@@ -23,12 +24,32 @@ export type FieldValue = string | boolean | string[];
 
 type MouseTarget = SyncTarget | 'background';
 
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface MouseDetails extends Point {
+  button: number;
+  buttons: number;
+  detail: number;
+}
+
+export interface TextSelection {
+  direction: 'forward' | 'backward' | 'none';
+  end: number;
+  start: number;
+}
+
 export type SyncAction =
-  | { target: MouseTarget; type: 'click' }
-  | { event: 'mousedown' | 'mouseup'; target: MouseTarget; type: 'mouse' }
-  | { buttons: number; from: MouseTarget | null; target: MouseTarget | null; type: 'hover'; x: number; y: number }
-  | { data?: string | null; inputType?: string; target: SyncTarget; type: 'input'; value: FieldValue }
+  | (MouseDetails & { target: MouseTarget; type: 'click' })
+  | (MouseDetails & { event: (typeof MOUSE_EVENTS)[number]; target: MouseTarget; type: 'mouse' })
+  | (Point & { type: 'drag' })
+  | (Point & { buttons: number; from: MouseTarget | null; target: MouseTarget | null; type: 'hover' })
+  | { event: 'keydown' | 'keyup'; target: MouseTarget; type: 'escape' }
+  | { data?: string | null; inputType?: string; selection?: TextSelection; target: SyncTarget; type: 'input'; value: FieldValue }
   | { target: SyncTarget; type: 'change'; value: FieldValue }
+  | { selection: TextSelection; target: SyncTarget; type: 'selection' }
   | { target: SyncTarget | null; type: 'focus'; visible: boolean }
   | { left: number; target: SyncTarget | 'viewport'; top: number; type: 'scroll' };
 
@@ -71,8 +92,21 @@ function isFieldValue(value: unknown): value is FieldValue {
     && value.every(item => typeof item === 'string') && value.join('').length <= 20_000;
 }
 
+function hasPoint(value: object): value is Point {
+  return 'x' in value && Number.isFinite(value.x) && 'y' in value && Number.isFinite(value.y);
+}
+
+function isSelection(value: unknown): value is TextSelection {
+  if (!value || typeof value !== 'object') return false;
+  return 'start' in value && typeof value.start === 'number' && Number.isSafeInteger(value.start) && value.start >= 0
+    && 'end' in value && typeof value.end === 'number' && Number.isSafeInteger(value.end) && value.end >= value.start
+    && 'direction' in value && (value.direction === 'forward' || value.direction === 'backward' || value.direction === 'none');
+}
+
 export function isSyncAction(value: unknown): value is SyncAction {
-  if (!value || typeof value !== 'object' || !('target' in value) || !('type' in value)) return false;
+  if (!value || typeof value !== 'object' || !('type' in value)) return false;
+  if (value.type === 'drag') return hasPoint(value);
+  if (!('target' in value)) return false;
   if (value.type === 'focus') {
     return (value.target === null || isTarget(value.target)) && 'visible' in value && typeof value.visible === 'boolean';
   }
@@ -81,20 +115,28 @@ export function isSyncAction(value: unknown): value is SyncAction {
       && 'left' in value && Number.isFinite(value.left) && 'top' in value && Number.isFinite(value.top);
   }
   if (value.type === 'click' || value.type === 'mouse') {
-    return isMouseTarget(value.target) && (value.type === 'click'
-      || ('event' in value && (value.event === 'mousedown' || value.event === 'mouseup')));
+    return isMouseTarget(value.target) && hasPoint(value)
+      && 'button' in value && Number.isInteger(value.button)
+      && 'buttons' in value && Number.isInteger(value.buttons)
+      && 'detail' in value && Number.isInteger(value.detail)
+      && (value.type === 'click' || ('event' in value && MOUSE_EVENTS.some(event => event === value.event)));
+  }
+  if (value.type === 'escape') {
+    return isMouseTarget(value.target) && 'event' in value && (value.event === 'keydown' || value.event === 'keyup');
   }
   if (value.type === 'hover') {
     return (value.target === null || isMouseTarget(value.target))
       && 'from' in value && (value.from === null || isMouseTarget(value.from))
       && 'buttons' in value && typeof value.buttons === 'number' && Number.isInteger(value.buttons)
       && value.buttons >= 0 && value.buttons <= 31
-      && 'x' in value && Number.isFinite(value.x) && 'y' in value && Number.isFinite(value.y);
+      && hasPoint(value);
   }
   if (!isTarget(value.target)) return false;
+  if (value.type === 'selection') return 'selection' in value && isSelection(value.selection);
   if (!('value' in value) || !isFieldValue(value.value)) return false;
   if (value.type === 'change') return true;
   return value.type === 'input'
+    && (!('selection' in value) || isSelection(value.selection))
     && (!('inputType' in value) || (typeof value.inputType === 'string' && value.inputType.length <= 64))
     && (!('data' in value) || value.data === null || (typeof value.data === 'string' && value.data.length <= 20_000));
 }

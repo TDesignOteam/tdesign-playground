@@ -7,6 +7,7 @@ import type { SyncAction, SyncCommand } from '../../common/protocol';
 export interface InteractionState {
   enabled: boolean;
   error: string;
+  paused: Record<number, string>;
   primaryId: number;
   revision: number;
   waiting: boolean;
@@ -45,7 +46,7 @@ export class InteractionController {
   }
 
   private get followers() {
-    return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready);
+    return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready && !this.state.paused[id]);
   }
 
   addPreview(previewId: number) {
@@ -71,21 +72,14 @@ export class InteractionController {
         this.refreshConnections();
       } else if (data.type === 'action') {
         if (!this.allReady || previewId !== this.state.primaryId || !this.state.enabled || !this.followers.length) return;
-        this.pending.push(data.action);
+        if (data.action.type === 'drag' && this.pending.at(-1)?.type === 'drag') this.pending[this.pending.length - 1] = data.action;
+        else this.pending.push(data.action);
         this.advance();
       } else if (data.type === 'sync-error') {
         if (link.ready && previewId === this.state.primaryId && this.state.enabled) this.fail(`主面板同步失败：${data.error}`);
       } else if (this.active?.id === data.id && this.active.awaiting.delete(previewId)) {
-        if (data.error) {
-          const position = [...this.previews].indexOf(previewId) + 1;
-          this.fail(`预览面板 ${previewNumber(position)} 同步失败：${data.error}`);
-          return;
-        }
-        if (this.active.awaiting.size === 0) {
-          window.clearTimeout(this.actionTimer);
-          this.active = undefined;
-          this.advance();
-        }
+        if (data.error) this.pause(previewId, data.error);
+        if (this.active.awaiting.size === 0) this.completeAction();
       }
     });
     return () => {
@@ -113,16 +107,20 @@ export class InteractionController {
     this.links.get(previewId)?.bridge.close();
     this.links.delete(previewId);
     this.previews.delete(previewId);
-    const primaryId = this.previews.has(this.state.primaryId) ? this.state.primaryId : [...this.previews][0];
-    this.update({ primaryId });
-    this.refreshConnections();
+    const previousPrimary = this.state.primaryId;
+    const primaryId = this.previews.has(previousPrimary) ? previousPrimary : [...this.previews][0];
+    const paused = { ...this.state.paused };
+    delete paused[previewId];
+    this.update({ primaryId, paused, error: '' });
+    if (primaryId !== previousPrimary && Object.keys(paused).length) this.restart();
+    else this.refreshConnections();
     return true;
   }
 
   restart() {
     for (const { bridge } of this.links.values()) bridge.close();
     this.links.clear();
-    this.update({ revision: this.state.revision + 1, error: '' });
+    this.update({ revision: this.state.revision + 1, error: '', paused: {} });
     this.refreshConnections();
   }
 
@@ -132,7 +130,7 @@ export class InteractionController {
 
   setEnabled(enabled: boolean) {
     if (enabled === this.state.enabled) return;
-    this.update({ enabled, error: '' });
+    this.update({ enabled, error: '', paused: {} });
     if (enabled) this.restart();
     else this.refreshConnections();
   }
@@ -140,19 +138,26 @@ export class InteractionController {
   setPrimary(previewId: number) {
     if (!this.previews.has(previewId) || previewId === this.state.primaryId) return;
     this.update({ primaryId: previewId, error: '' });
-    this.refreshConnections();
+    if (Object.keys(this.state.paused).length) this.restart();
+    else this.refreshConnections();
   }
 
   private advance() {
     if (!this.state.enabled || this.active) return;
+    const followers = this.followers;
+    if (!followers.length) {
+      this.configureSync();
+      return;
+    }
     const action = this.pending.shift();
     if (!action) return;
     const id = ++this.lastActionId;
-    const followers = this.followers;
-    if (!followers.length) return;
     this.active = { id, awaiting: new Set(followers) };
     this.notifyAction(action);
-    this.actionTimer = window.setTimeout(() => this.fail('操作同步超时，请检查各面板后重新开启同步。'), 7000);
+    this.actionTimer = window.setTimeout(() => {
+      for (const previewId of this.active?.awaiting ?? []) this.pause(previewId, '操作同步超时');
+      this.completeAction();
+    }, 7000);
     for (const previewId of followers) this.send(previewId, { type: 'apply', id, action });
   }
 
@@ -162,18 +167,33 @@ export class InteractionController {
     this.pending.length = 0;
   }
 
+  private completeAction() {
+    window.clearTimeout(this.actionTimer);
+    this.active = undefined;
+    this.advance();
+  }
+
   private configureSync() {
     this.clearPending();
     const enabled = this.state.enabled && this.allReady && this.followers.length > 0;
     for (const [previewId, link] of this.links) {
-      const command: SyncCommand = { type: 'sync', enabled: enabled && link.ready, primary: previewId === this.state.primaryId };
+      const command: SyncCommand = { type: 'sync', enabled: enabled && link.ready && !this.state.paused[previewId], primary: previewId === this.state.primaryId };
       this.send(previewId, command);
     }
   }
 
   private fail(error: string) {
-    this.update({ enabled: false, error });
+    this.update({ enabled: false, error, paused: {} });
     this.refreshConnections();
+  }
+
+  private pause(previewId: number, reason: string) {
+    const position = [...this.previews].indexOf(previewId) + 1;
+    this.send(previewId, { type: 'sync', enabled: false, primary: false });
+    this.update({
+      paused: { ...this.state.paused, [previewId]: reason },
+      error: `预览面板 ${previewNumber(position)} 同步已暂停：${reason}`,
+    });
   }
 
   private refreshConnections() {

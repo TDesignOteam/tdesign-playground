@@ -1,7 +1,8 @@
 import { isSyncCommand } from '../../common/protocol';
 import { captureInteractions } from './capture';
 import { createFocusMirror } from './focus';
-import { applyAction } from './replay';
+import { applyAction, createMouseReplay } from './replay';
+import { createHoverMirror } from './styles';
 
 import type { MessageBridge } from '../../common/bridge';
 
@@ -10,6 +11,7 @@ export function connectInteractions(root: HTMLElement, bridge: MessageBridge) {
   let primary = false;
   let current: AbortController | undefined;
   const mirrorFocus = createFocusMirror();
+  const replay = { focus: mirrorFocus, hover: createHoverMirror(), mouse: createMouseReplay() };
   const capture = captureInteractions(root, bridge.send, mirrorFocus);
   const unsubscribe = bridge.subscribe((message) => {
     if (!isSyncCommand(message)) return;
@@ -18,6 +20,8 @@ export function connectInteractions(root: HTMLElement, bridge: MessageBridge) {
       primary = message.primary;
       current?.abort();
       current = undefined;
+      replay.hover(null);
+      replay.mouse.reset();
       capture.configure(enabled && primary);
       return;
     }
@@ -25,7 +29,7 @@ export function connectInteractions(root: HTMLElement, bridge: MessageBridge) {
     current?.abort();
     const controller = new AbortController();
     current = controller;
-    applyAction(root, message.action, mirrorFocus, controller.signal).then(() => {
+    applyAction(root, message.action, replay, controller.signal).then(() => {
       if (!controller.signal.aborted) bridge.send({ type: 'result', id: message.id });
     }, (error: unknown) => {
       if (controller.signal.aborted) return;
@@ -38,6 +42,8 @@ export function connectInteractions(root: HTMLElement, bridge: MessageBridge) {
     dispose() {
       unsubscribe();
       current?.abort();
+      replay.hover(null);
+      replay.mouse.reset();
       capture.dispose();
     },
   };

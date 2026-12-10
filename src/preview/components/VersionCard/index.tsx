@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import classNames from 'classnames';
-import { DeleteIcon, LockOnIcon } from 'tdesign-icons-react';
+import { DeleteIcon, ErrorCircleIcon, LockOnIcon } from 'tdesign-icons-react';
 import { Select } from 'tdesign-react';
 
 import { IconButton } from '../../../common/components/IconButton';
@@ -29,6 +29,7 @@ interface Props {
   revision: number;
   run: CompiledDemo | null;
   syncEnabled: boolean;
+  syncError?: string;
   themeMode: ThemeMode;
   version: string;
   waiting: boolean;
@@ -38,7 +39,7 @@ interface Props {
   onRemove: () => void;
 }
 
-export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, compiling, run, onPrPackageLoaded, connection, framework, onRemove, removeDisabled, revision, syncEnabled, waiting, onReloadAll }) => {
+export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version, themeMode, releases, prPackages, onChange, compiling, run, onPrPackageLoaded, connection, framework, onRemove, removeDisabled, revision, syncEnabled, syncError, waiting, onReloadAll }) => {
   const [attempt, setAttempt] = useState(0);
   const [refreshKey, setRefreshKey] = useState<string>();
   const [versionMenuVisible, setVersionMenuVisible] = useState(false);
@@ -99,8 +100,9 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
         {previewLocked && (
           <IconButton
             className="flex-none"
-            icon={<LockOnIcon />}
-            tooltip="请在主面板操作"
+            icon={syncError ? <ErrorCircleIcon /> : <LockOnIcon />}
+            theme={syncError ? 'warning' : undefined}
+            tooltip={syncError ? `同步已暂停：${syncError}。重新开启同步可重试。` : '请在主面板操作'}
           />
         )}
         <IconButton

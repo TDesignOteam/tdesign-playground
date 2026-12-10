@@ -17,6 +17,7 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
     enabled: true,
     primaryId: previewIds[0],
     error: '',
+    paused: {},
     revision: 0,
     waiting: initial.enabled ?? true,
     visualDiff: true,
@@ -32,7 +33,7 @@ export function useComparison(previewIds: number[], initial: Partial<ComparisonS
     );
     const interaction = new InteractionController(
       previewIds,
-      { enabled: state.enabled, primaryId: state.primaryId, error: state.error, revision: state.revision, waiting: state.waiting },
+      { enabled: state.enabled, primaryId: state.primaryId, error: state.error, paused: state.paused, revision: state.revision, waiting: state.waiting },
       action => visual.interactionStarted(action.type === 'scroll'),
       (ids, readyIds, primaryId) => visual.setConnections(ids, readyIds, primaryId),
       next => setState(current => ({ ...current, ...next })),

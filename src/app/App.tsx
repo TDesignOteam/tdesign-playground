@@ -157,6 +157,7 @@ const Workspace: FC<WorkspaceProps> = ({ framework, initial, shareError, themeMo
                 revision={state.revision}
                 run={run}
                 syncEnabled={syncPreviews}
+                syncError={state.paused[id]}
                 themeMode={themeMode}
                 version={version}
                 waiting={syncPreviews && state.waiting}

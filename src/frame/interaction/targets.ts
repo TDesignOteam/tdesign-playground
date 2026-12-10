@@ -106,6 +106,15 @@ export function captureTarget(root: Element, element: Element, { anchorText = tr
     }
   }
 
+  if (repeated && anchorText) {
+    // 同名控件优先使用容器文本定位，避免按列表顺序选择其它记录
+    const candidates = matchesFor(root, scope, repeated.anchor);
+    for (let current = (semantic ?? element).parentElement; current && current !== base; current = current.parentElement) {
+      if (candidates.filter(candidate => current?.contains(candidate)).length > 1) break;
+      const anchor = toAnchor(root, scope, current, 'text');
+      if (anchor?.count === 1) return { scope, anchor, path: pathFrom(current, element) };
+    }
+  }
   if (repeated) return { scope, anchor: repeated.anchor, path: pathFrom(repeated.element, element) };
   return { scope, path: pathFrom(base, element) };
 }
@@ -113,9 +122,10 @@ export function captureTarget(root: Element, element: Element, { anchorText = tr
 export function resolveTarget(root: Element, target: SyncTarget): Element | undefined {
   let current = target.scope === 'demo' ? root : document.body;
   if (target.anchor) {
+    if (target.anchor.count !== 1) return;
     const matches = matchesFor(root, target.scope, target.anchor);
-    if (matches.length !== target.anchor.count) return;
-    current = matches[target.anchor.index];
+    if (matches.length !== 1) return;
+    current = matches[0];
   }
   for (const step of target.path) {
     const matches = Array.from(current.children).filter(child => child.localName === step.tag);
@@ -135,6 +145,12 @@ export function editableFrom(element: Element): Editable | undefined {
   let host = element;
   while (host.parentElement?.isContentEditable) host = host.parentElement;
   return host;
+}
+
+export function dragScale(element: Element) {
+  // 滑块以轨道比例计算值，普通拖动保留 CSS 像素距离
+  const bounds = element.closest('.t-slider')?.getBoundingClientRect();
+  return { width: bounds?.width || 1, height: bounds?.height || 1 };
 }
 
 export function labelControlFor(element: Element) {
