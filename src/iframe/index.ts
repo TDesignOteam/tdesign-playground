@@ -32,7 +32,7 @@ addEventListener('unhandledrejection', ({ reason }) => {
 });
 
 const run = (event: MessageEvent<unknown>) => {
-  if (window.parent === window || location.origin !== 'null') return;
+  if (window.parent === window || window.origin !== 'null') return;
   if (event.source !== window.parent || !isRunMessage(event.data)) return;
   removeEventListener('message', run);
   const message = event.data;
