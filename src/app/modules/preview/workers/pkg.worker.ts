@@ -3,12 +3,12 @@ import { libraryPackage } from '../../../../common/framework';
 import type { Framework } from '../../../../common/framework';
 import type { PreviewAssets } from '../../../../common/protocol';
 
-export interface PrPackageRequest {
+export interface PkgRequest {
   framework: Framework;
   url: string;
 }
 
-export type PrPackageResult = { assets: PreviewAssets } | { error: string };
+export type PkgResult = { assets: PreviewAssets } | { error: string };
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -99,7 +99,7 @@ async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Fra
   };
 }
 
-self.onmessage = async ({ data: { framework, url } }: MessageEvent<PrPackageRequest>) => {
+self.onmessage = async ({ data: { framework, url } }: MessageEvent<PkgRequest>) => {
   try {
     const response = await fetch(url, {
       cache: 'no-store',
@@ -118,10 +118,10 @@ self.onmessage = async ({ data: { framework, url } }: MessageEvent<PrPackageRequ
       },
     });
     const stream = response.body.pipeThrough(limit).pipeThrough(new DecompressionStream('gzip'));
-    const result: PrPackageResult = { assets: await extractPackage(stream, framework) };
+    const result: PkgResult = { assets: await extractPackage(stream, framework) };
     self.postMessage(result);
   } catch (error) {
-    const result: PrPackageResult = { error: error instanceof Error ? error.message : String(error) };
+    const result: PkgResult = { error: error instanceof Error ? error.message : String(error) };
     self.postMessage(result);
   }
 };

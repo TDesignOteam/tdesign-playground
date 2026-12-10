@@ -4,20 +4,20 @@ import { MessageBridge } from '../../../../../common/bridge';
 import { isPreviewMessage } from '../../../../../common/protocol';
 import { useWorkspacePreview } from '../../../../store/workspace';
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
-import { formatPkgLabel, isPrPkg } from '../../utils';
+import { formatPkgLabel, isPkg } from '../../utils';
 
 import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common/protocol';
 
 export interface PreviewOptions {
   blocked: boolean;
   previewId: number;
-  refreshPrPackage: boolean;
+  refreshPkg: boolean;
   version: string;
 }
 
 type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
-export function usePreview({ blocked, previewId, refreshPrPackage, version }: PreviewOptions) {
+export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewOptions) {
   const { artifact, compiling, controls, framework, themeMode, addPkg } = useWorkspacePreview();
 
   const frame = useRef<HTMLIFrameElement>(null);
@@ -69,13 +69,13 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
     if (!artifact) return;
     const controller = new AbortController();
     Promise.all([
-      loadPreviewAssets(framework, version, refreshPrPackage),
+      loadPreviewAssets(framework, version, refreshPkg),
       loadPreviewIcons(framework, artifact.dependencies),
     ]).then(([loaded, loadedIcons]) => {
       if (controller.signal.aborted) return;
       setIcons(loadedIcons);
       setAssets(loaded);
-      if (isPrPkg(version, framework)) addPkg(version);
+      if (isPkg(version, framework)) addPkg(version);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       const message = error instanceof Error ? error.message : String(error);
@@ -84,7 +84,7 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
       controls.previewFailed(previewId);
     });
     return () => controller.abort();
-  }, [artifact, framework, version, label, refreshPrPackage, addPkg, previewId, controls]);
+  }, [artifact, framework, version, label, refreshPkg, addPkg, previewId, controls]);
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;

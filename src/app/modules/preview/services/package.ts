@@ -1,8 +1,8 @@
 import type { Framework } from '../../../../common/framework';
 import type { PreviewAssets } from '../../../../common/protocol';
-import type { PrPackageRequest, PrPackageResult } from '../workers/pr-package.worker';
+import type { PkgRequest, PkgResult } from '../workers/pkg.worker';
 
-const CACHE_NAME = 'tdesign-playground-pr-packages';
+const CACHE_NAME = 'tdesign-playground-pkgs';
 const MAX_ENTRIES = 6;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -15,15 +15,15 @@ interface CachedPackage {
 const memory = new Map<string, CachedPackage>();
 const pending = new Map<string, { refresh: boolean; result: Promise<CachedPackage> }>();
 
-function downloadPrPackage(request: PrPackageRequest) {
+function downloadPkg(request: PkgRequest) {
   return new Promise<PreviewAssets>((resolve, reject) => {
-    const worker = new Worker(new URL('../workers/pr-package.worker.ts', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('../workers/pkg.worker.ts', import.meta.url), { type: 'module' });
 
     function finish() {
       worker.terminate();
     }
 
-    worker.onmessage = ({ data }: MessageEvent<PrPackageResult>) => {
+    worker.onmessage = ({ data }: MessageEvent<PkgResult>) => {
       finish();
       if ('error' in data) reject(new Error(data.error));
       else resolve(data.assets);
@@ -83,7 +83,7 @@ async function loadPackage(framework: Framework, url: string, refresh: boolean) 
     const cached = await loadCachedPackage(cache, url);
     if (cached) return cached;
   }
-  const assets = await downloadPrPackage({ framework, url });
+  const assets = await downloadPkg({ framework, url });
   const ref = url.slice(url.lastIndexOf('@') + 1);
   const expiresAt = Date.now() + (/^\d+$/.test(ref) ? 5 * MINUTE : 7 * DAY);
   const entry = { assets, expiresAt };
@@ -91,7 +91,7 @@ async function loadPackage(framework: Framework, url: string, refresh: boolean) 
   return entry;
 }
 
-export async function loadPrPackage(framework: Framework, url: string, refresh: boolean): Promise<PreviewAssets> {
+export async function loadPkg(framework: Framework, url: string, refresh: boolean): Promise<PreviewAssets> {
   const active = pending.get(url);
   if (active && (!refresh || active.refresh)) return (await active.result).assets;
   const cached = memory.get(url);

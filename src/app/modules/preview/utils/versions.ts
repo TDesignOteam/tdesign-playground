@@ -28,7 +28,7 @@ export function isRelease(version: unknown): version is string {
     && compareReleases(version, MIN_RELEASE_VERSION) >= 0;
 }
 
-export function isPrPkg(source: unknown, framework: Framework): source is string {
+export function isPkg(source: unknown, framework: Framework): source is string {
   return Boolean(pkgRef(source, framework));
 }
 

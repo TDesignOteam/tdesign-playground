@@ -3,7 +3,7 @@ import classNames from 'classnames';
 import { Select } from 'tdesign-react';
 
 import { useWorkspaceVersions } from '../../../../../store/workspace';
-import { formatPkgLabel, isPrPkg, isRelease, resolveVersion } from '../../../utils';
+import { formatPkgLabel, isPkg, isRelease, resolveVersion } from '../../../utils';
 import { PkgInput } from './PkgInput';
 
 import styles from './index.module.css';
@@ -22,7 +22,7 @@ export const VersionSelect: FC<Props> = ({ version, onSelect }) => {
   const [search, setSearch] = useState('');
 
   const options = useMemo(() => {
-    const availablePackages = isPrPkg(version, framework) && !packages.includes(version)
+    const availablePackages = isPkg(version, framework) && !packages.includes(version)
       ? [version, ...packages]
       : packages;
     const selectedReleases = panels

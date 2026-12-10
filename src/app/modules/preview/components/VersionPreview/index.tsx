@@ -8,7 +8,7 @@ import { usePreview } from './usePreview';
 import type { FC } from 'react';
 import type { PreviewOptions } from './usePreview';
 
-interface Props extends Pick<PreviewOptions, 'previewId' | 'refreshPrPackage' | 'version'> {
+interface Props extends Pick<PreviewOptions, 'previewId' | 'refreshPkg' | 'version'> {
   locked: boolean;
   panelNumber?: string;
   waiting: boolean;

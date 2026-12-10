@@ -1,7 +1,7 @@
 import { libraryPackage, RUNTIMES } from '../../../../common/framework';
-import { isPrPkg, isRelease, MIN_RELEASE_VERSION } from '../utils';
+import { isPkg, isRelease, MIN_RELEASE_VERSION } from '../utils';
 import { fetchNpmFile } from './npm';
-import { loadPrPackage } from './package';
+import { loadPkg } from './package';
 
 import type { Framework } from '../../../../common/framework';
 import type { PreviewAssets } from '../../../../common/protocol';
@@ -40,9 +40,9 @@ function loadRuntime(framework: Framework) {
   return runtime;
 }
 
-export function loadPreviewAssets(framework: Framework, version: string, refreshPrPackage = false): Promise<PreviewAssets> {
-  if (isPrPkg(version, framework)) {
-    return Promise.all([loadPrPackage(framework, version, refreshPrPackage), loadRuntime(framework)])
+export function loadPreviewAssets(framework: Framework, version: string, refreshPkg = false): Promise<PreviewAssets> {
+  if (isPkg(version, framework)) {
+    return Promise.all([loadPkg(framework, version, refreshPkg), loadRuntime(framework)])
       .then(([assets, runtime]) => ({ ...assets, ...runtime }));
   }
   if (!isRelease(version)) return Promise.reject(new Error(`请选择 ${MIN_RELEASE_VERSION} 及以上的稳定版本。`));

@@ -64,7 +64,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
         locked={panel.locked}
         panelNumber={number}
         previewId={previewId}
-        refreshPrPackage={panel.refreshPrPackage}
+        refreshPkg={panel.refreshPkg}
         version={panel.version}
         waiting={panel.waiting}
       />

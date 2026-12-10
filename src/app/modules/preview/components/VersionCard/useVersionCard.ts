@@ -46,7 +46,7 @@ export function useVersionCard(previewId: number) {
     isPrimary,
     locked,
     previewKey,
-    refreshPrPackage: refreshKey === previewKey,
+    refreshPkg: refreshKey === previewKey,
     removeDisabled,
     syncError,
     version,

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LinkIcon } from 'tdesign-icons-react';
 import { Button, Input, MessagePlugin } from 'tdesign-react';
 
-import { isPrPkg } from '../../../utils';
+import { isPkg } from '../../../utils';
 
 import styles from './index.module.css';
 
@@ -23,7 +23,7 @@ function extractPkgLink(value: string, framework: Framework) {
   const argumentsToCheck = INSTALL_COMMAND.test(text) ? text.split(/\s+/).slice(2) : [text];
   const links = argumentsToCheck
     .map(argument => argument.replace(QUOTED_ARGUMENT, '$2').replace(/^https\\:/i, 'https:'))
-    .filter(link => isPrPkg(link, framework));
+    .filter(link => isPkg(link, framework));
   if (links.length === 1) return links[0];
 }
 

@@ -1,6 +1,6 @@
 import { isFramework, libraryPackage } from '../../../common/framework';
 import { isThemeMode } from '../../../common/theme';
-import { formatPkgLabel, isPrPkg, isRelease } from '../preview/utils';
+import { formatPkgLabel, isPkg, isRelease } from '../preview/utils';
 
 import type { Framework } from '../../../common/framework';
 import type { ShareContent, SharePanel, ShareResult, ShareSnapshot } from './types';
@@ -23,7 +23,7 @@ function isPanel(value: unknown, framework: Framework): value is SharePanel {
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
   if (isRelease(version)) return true;
-  return isPrPkg(version, framework);
+  return isPkg(version, framework);
 }
 
 function isSnapshot(value: unknown, framework: Framework): value is ShareSnapshot {
