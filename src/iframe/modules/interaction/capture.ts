@@ -269,7 +269,8 @@ export class InteractionCapture {
       if (container instanceof Document || container === document.scrollingElement) {
         action = { type: 'scroll', target: 'viewport', left: scrollX, top: scrollY };
       } else {
-        const target = this.pendingScroll.get(container)?.target ?? this.targets.capture(container);
+        // 滚动容器和外层包装节点可能共享后代文本，不能用文本区分
+        const target = this.pendingScroll.get(container)?.target ?? this.targets.capture(container, false);
         if (!target || target === 'viewport') return;
 
         action = { type: 'scroll', target, left: container.scrollLeft, top: container.scrollTop };
