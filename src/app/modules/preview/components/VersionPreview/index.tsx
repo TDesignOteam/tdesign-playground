@@ -27,7 +27,7 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
   } else if (status === 'loading') {
     loadingText = assets ? '正在渲染' : `正在加载 ${label}`;
   } else if (status === 'ready' && waiting) {
-    loadingText = '等待其他面板就绪';
+    loadingText = '等待其它面板就绪';
   }
 
   return (
