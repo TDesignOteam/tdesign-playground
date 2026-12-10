@@ -4,7 +4,7 @@ import { MessageBridge } from '../common/bridge';
 import { isRunMessage, isThemeMessage } from '../common/protocol';
 import { applyTheme } from '../common/theme';
 import { InteractionSession } from './modules/interaction';
-import { createSessionStorage, mountDemo } from './modules/runtime';
+import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
 import type { PreviewEvent, PreviewMessage } from '../common/protocol';
@@ -41,8 +41,6 @@ const run = (event: MessageEvent<unknown>) => {
   let failed = false;
   try {
     applyTheme(message.themeMode);
-    // 沙箱文档访问原生 sessionStorage 会抛出安全错误，改为当前预览内的内存实现
-    Object.defineProperty(window, 'sessionStorage', { configurable: true, value: createSessionStorage() });
     const stylesheet = document.createElement('style');
     stylesheet.textContent = message.css;
     document.head.prepend(stylesheet);
