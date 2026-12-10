@@ -68,11 +68,12 @@ function compileVue2(source: string) {
   if (styles.some(style => style.scoped)) renderOptions.push(`options._scopeId = ${JSON.stringify(SCOPE_ID)};`);
 
   const compiled = `
-{
-  const component = exports.default ??= {};
-  const options = typeof component === 'function' ? component.options : component;
-  ${renderOptions.join('\n  ')}
-}`;
+    {
+      const component = exports.default ??= {};
+      const options = typeof component === 'function' ? component.options : component;
+      ${renderOptions.join('\n  ')}
+    }
+  `;
   return { script: (script?.content ?? '') + compiled, css: compileStyles(styles) };
 }
 
