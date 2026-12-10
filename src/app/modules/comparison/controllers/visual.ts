@@ -16,7 +16,7 @@ export class VisualController {
   private primaryId?: number;
   private readyIds = new Set<number>();
   private sample?: { frames: Partial<Record<number, VisualSnapshot>>; id: number; started: number };
-  private visualTimer?: number;
+  private visualTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private state: VisualState,
@@ -116,11 +116,11 @@ export class VisualController {
   private startVisualSampling() {
     if (!this.state.enabled || !this.visualReady) return;
     this.requestVisual();
-    this.visualTimer ??= window.setInterval(() => this.requestVisual(), VISUAL_SAMPLE_INTERVAL_MS);
+    this.visualTimer ??= setInterval(() => this.requestVisual(), VISUAL_SAMPLE_INTERVAL_MS);
   }
 
   private stopVisualSampling() {
-    window.clearInterval(this.visualTimer);
+    clearInterval(this.visualTimer);
     this.visualTimer = undefined;
     this.sample = undefined;
     this.observedVisual.clear();

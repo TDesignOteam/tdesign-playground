@@ -10,7 +10,7 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
   const previewGrid = useRef<HTMLDivElement>(null);
 
   const [sourceVisible, setSourceVisible] = useState(true);
-  const [narrowLayout, setNarrowLayout] = useState(() => window.matchMedia(NARROW_VIEWPORT).matches);
+  const [narrowLayout, setNarrowLayout] = useState(() => matchMedia(NARROW_VIEWPORT).matches);
   const [gridWidth, setGridWidth] = useState(0);
 
   const previewMotion = usePreviewMotion(previewGrid, previews);
@@ -22,7 +22,7 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
   const previewTrackWidth = previewCount * panelWidth + (previewCount - 1) * SEPARATOR_WIDTH;
 
   useEffect(() => {
-    const query = window.matchMedia(NARROW_VIEWPORT);
+    const query = matchMedia(NARROW_VIEWPORT);
     const update = () => setNarrowLayout(query.matches);
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);

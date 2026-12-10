@@ -17,12 +17,12 @@ function send(event: PreviewEvent) {
   window.parent.postMessage(message, '*');
 }
 
-window.addEventListener('error', (event) => {
+addEventListener('error', (event) => {
   if (event.filename?.startsWith('chrome-extension://')) return;
   send({ type: 'error', data: String(event.error ?? event.message) });
 });
 
-window.addEventListener('unhandledrejection', ({ reason }) => {
+addEventListener('unhandledrejection', ({ reason }) => {
   // 仅上报预览自身的异常，排除浏览器扩展注入脚本产生的拒绝事件
   const rejection: unknown = reason;
   const stack = rejection && typeof rejection === 'object' && 'stack' in rejection ? rejection.stack : undefined;
@@ -32,9 +32,9 @@ window.addEventListener('unhandledrejection', ({ reason }) => {
 });
 
 const run = (event: MessageEvent<unknown>) => {
-  if (window.parent === window || window.origin !== 'null') return;
+  if (window.parent === window || location.origin !== 'null') return;
   if (event.source !== window.parent || !isRunMessage(event.data)) return;
-  window.removeEventListener('message', run);
+  removeEventListener('message', run);
   const message = event.data;
   let dispose = () => {};
   let failed = false;
@@ -71,7 +71,7 @@ const run = (event: MessageEvent<unknown>) => {
         interaction?.ready();
       },
     });
-    window.addEventListener('pagehide', () => {
+    addEventListener('pagehide', () => {
       dispose();
       unmount();
     }, { once: true });
@@ -81,7 +81,7 @@ const run = (event: MessageEvent<unknown>) => {
   }
 };
 
-window.addEventListener('message', run);
-window.addEventListener('message', (event: MessageEvent<unknown>) => {
+addEventListener('message', run);
+addEventListener('message', (event: MessageEvent<unknown>) => {
   if (event.source === window.parent && isThemeMessage(event.data)) applyTheme(event.data.themeMode);
 });

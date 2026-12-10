@@ -23,7 +23,7 @@ export class InteractionController {
   private readonly pending: SyncAction[] = [];
   private readonly previews: Set<number>;
 
-  private actionTimer?: number;
+  private actionTimer?: ReturnType<typeof setTimeout>;
   private active?: { awaiting: Set<number>; id: number };
   private lastActionId = 0;
 
@@ -159,7 +159,7 @@ export class InteractionController {
     const id = ++this.lastActionId;
     this.active = { id, awaiting: new Set(followers) };
     this.notifyAction(action);
-    this.actionTimer = window.setTimeout(() => {
+    this.actionTimer = setTimeout(() => {
       for (const previewId of this.active?.awaiting ?? []) this.pause(previewId, '操作同步超时');
       this.completeAction();
     }, 7000);
@@ -167,13 +167,13 @@ export class InteractionController {
   }
 
   private clearPending() {
-    window.clearTimeout(this.actionTimer);
+    clearTimeout(this.actionTimer);
     this.active = undefined;
     this.pending.length = 0;
   }
 
   private completeAction() {
-    window.clearTimeout(this.actionTimer);
+    clearTimeout(this.actionTimer);
     this.active = undefined;
     this.advance();
   }

@@ -153,12 +153,12 @@ function applyScroll(container: Window | Element, action: ScrollAction, signal: 
   return new Promise<void>((resolve) => {
     // 在下一次操作前为原生滚动监听器预留渲染时机
     const frame = requestAnimationFrame(finish);
-    const timeout = window.setTimeout(finish, 100);
+    const timeout = setTimeout(finish, 100);
     signal.addEventListener('abort', finish, { once: true });
 
     function finish() {
       cancelAnimationFrame(frame);
-      window.clearTimeout(timeout);
+      clearTimeout(timeout);
       signal.removeEventListener('abort', finish);
       resolve();
     }

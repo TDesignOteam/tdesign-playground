@@ -8,8 +8,8 @@ export function mountApp(container: HTMLElement) {
   let activeKey: string | undefined;
 
   async function openWorkspace() {
-    const hash = shareHash(window.location.hash);
-    const framework = shareFramework(window.location.search);
+    const hash = shareHash(location.hash);
+    const framework = shareFramework(location.search);
     const key = `${framework ?? 'invalid'}:${hash}`;
     if (key === activeKey) return;
     activeKey = key;
@@ -19,6 +19,6 @@ export function mountApp(container: HTMLElement) {
   }
 
   openWorkspace();
-  window.addEventListener('hashchange', openWorkspace);
-  window.addEventListener('popstate', openWorkspace);
+  addEventListener('hashchange', openWorkspace);
+  addEventListener('popstate', openWorkspace);
 }

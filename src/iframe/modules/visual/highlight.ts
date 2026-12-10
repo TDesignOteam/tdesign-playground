@@ -47,7 +47,7 @@ export class PreviewHighlighter {
     if (!this.host.isConnected) {
       document.body.append(this.host);
       document.addEventListener('scroll', this.queuePaint, true);
-      window.addEventListener('resize', this.queuePaint);
+      addEventListener('resize', this.queuePaint);
     }
     this.queuePaint();
   }
@@ -58,7 +58,7 @@ export class PreviewHighlighter {
     this.shadow.replaceChildren();
     this.host.remove();
     document.removeEventListener('scroll', this.queuePaint, true);
-    window.removeEventListener('resize', this.queuePaint);
+    removeEventListener('resize', this.queuePaint);
   }
 
   private readonly paint = () => {

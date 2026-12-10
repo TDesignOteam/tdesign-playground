@@ -45,7 +45,7 @@ export class InteractionCapture {
   private readonly pendingScroll = new Map<Element | Document, ScrollAction>();
 
   private checkedByClick: HTMLInputElement | undefined;
-  private clickTimer: number | undefined;
+  private clickTimer: ReturnType<typeof setTimeout> | undefined;
   private dragFrame = 0;
   private dragOrigin: DragOrigin | undefined;
   private enabled = false;
@@ -54,7 +54,7 @@ export class InteractionCapture {
   private lastInput: string | undefined;
   private lastSelection: { field: Element; key: string } | undefined;
   private pendingDrag: DragAction | undefined;
-  private scrollTimer: number | undefined;
+  private scrollTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly targets: InteractionTargets,
@@ -206,8 +206,8 @@ export class InteractionCapture {
       const control = this.labelControl ?? element;
       if (control.matches('input[type="file"]')) return;
       if (control instanceof HTMLInputElement && control.matches(CHECK_INPUT_SELECTOR)) this.checkedByClick = control;
-      window.clearTimeout(this.clickTimer);
-      this.clickTimer = window.setTimeout(this.clearClick, 0);
+      clearTimeout(this.clickTimer);
+      this.clickTimer = setTimeout(this.clearClick, 0);
     }
 
     if (event.type === 'mouseup' && event.button === 0) {
@@ -232,7 +232,7 @@ export class InteractionCapture {
     try {
       let action: ScrollAction;
       if (container instanceof Document || container === document.scrollingElement) {
-        action = { type: 'scroll', target: 'viewport', left: window.scrollX, top: window.scrollY };
+        action = { type: 'scroll', target: 'viewport', left: scrollX, top: scrollY };
       } else {
         const target = this.pendingScroll.get(container)?.target ?? this.targets.capture(container);
         if (!target || target === 'viewport') return;
@@ -242,7 +242,7 @@ export class InteractionCapture {
       const source = action.target === 'viewport' ? document : container;
       this.pendingScroll.delete(source);
       this.pendingScroll.set(source, action);
-      this.scrollTimer ??= window.setTimeout(this.flushScroll, SCROLL_INTERVAL_MS);
+      this.scrollTimer ??= setTimeout(this.flushScroll, SCROLL_INTERVAL_MS);
     } catch (error) {
       this.syncError(error);
     }
@@ -290,13 +290,13 @@ export class InteractionCapture {
     this.lastSelection = undefined;
     this.hasCapturedFocus = false;
     this.lastInput = undefined;
-    window.clearTimeout(this.clickTimer);
+    clearTimeout(this.clickTimer);
     this.clearClick();
     this.focus.apply(null);
   }
 
   private resetScroll() {
-    window.clearTimeout(this.scrollTimer);
+    clearTimeout(this.scrollTimer);
     this.scrollTimer = undefined;
     this.pendingScroll.clear();
   }

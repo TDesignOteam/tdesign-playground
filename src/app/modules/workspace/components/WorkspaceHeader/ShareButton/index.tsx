@@ -27,7 +27,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
     if (!snapshot) return;
     setPreparing(true);
     try {
-      const nextContent = await createShareContent(snapshot, framework, window.location.href);
+      const nextContent = await createShareContent(snapshot, framework, location.href);
       setBadgeStatus('loading');
       setContent(nextContent);
       setFormat('link');

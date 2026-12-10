@@ -48,7 +48,7 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
         />
       )}
       {loadingText && <PreviewLoading text={loadingText} />}
-      {!hasCompiled && !compiling && <p className="p-td-5 flex-1 grid place-items-center text-td-secondary">点击「重新运行」预览示例</p>}
+      {!hasCompiled && !compiling && <p className="p-td-5 flex-1 grid place-items-center text-td-secondary">点击 “重新运行” 预览示例</p>}
       {error && (
         <Alert
           className="flex-none max-h-[40%] overflow-auto"
@@ -59,7 +59,7 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
       {status === 'timeout' && (
         <Alert
           className="flex-none max-h-[40%] overflow-auto"
-          message="预览未响应，请点击右上角的「重新运行」重试"
+          message="预览未响应，请点击右上角的 “重新运行” 按钮"
           theme="warning"
         />
       )}

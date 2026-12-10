@@ -24,7 +24,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
 
   function captureLayout() {
     const grid = gridRef.current;
-    if (!grid || previousLayout.current || window.matchMedia(REDUCED_MOTION).matches) return;
+    if (!grid || previousLayout.current || matchMedia(REDUCED_MOTION).matches) return;
     previousLayout.current = measureLayout(grid);
   }
 
@@ -33,12 +33,12 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
     if (!grid || (!previousLayout.current && !addedPreviews.current.size)) return;
 
     // 等待面板组完成尺寸分配，再读取最终位置并开始滚动
-    const frame = window.requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       const before = previousLayout.current;
       const added = addedPreviews.current;
       previousLayout.current = undefined;
       addedPreviews.current = new Set();
-      const reduced = window.matchMedia(REDUCED_MOTION).matches;
+      const reduced = matchMedia(REDUCED_MOTION).matches;
 
       for (const animation of moving.current) animation.cancel();
       moving.current = [];
@@ -90,7 +90,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
       if (revealAdded) grid.scrollTo({ left: scrollEnd, behavior: reduced ? 'instant' : 'smooth' });
     });
 
-    return () => window.cancelAnimationFrame(frame);
+    return () => cancelAnimationFrame(frame);
   }, [gridRef, layoutKey]);
 
   useEffect(() => {
@@ -110,7 +110,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
       if (previews.length - leaving.current.size <= 1) return;
       const card = gridRef.current?.querySelector<HTMLElement>(`[data-preview-id="${id}"]`);
       if (card && leaving.current.has(card)) return;
-      if (!card || window.matchMedia(REDUCED_MOTION).matches) {
+      if (!card || matchMedia(REDUCED_MOTION).matches) {
         remove();
         return;
       }

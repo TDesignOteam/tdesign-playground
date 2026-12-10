@@ -58,10 +58,10 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
       }
     }
 
-    window.addEventListener('message', receive);
+    addEventListener('message', receive);
     return () => {
       detach.current?.();
-      window.removeEventListener('message', receive);
+      removeEventListener('message', receive);
     };
   }, [run, previewId, controls]);
 
@@ -79,7 +79,7 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       const message = error instanceof Error ? error.message : String(error);
-      setError(`无法加载 ${label}。请点击右上角的「重新运行」重试。\n${message}`);
+      setError(`无法加载 ${label}。请点击右上角的 “重新运行” 重试。\n${message}`);
       setStatus('error');
       controls.previewFailed(previewId);
     });
@@ -88,10 +88,10 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;
-    const timeout = window.setTimeout(() => {
+    const timeout = setTimeout(() => {
       setStatus(current => current === 'loading' ? 'timeout' : current);
     }, 10_000);
-    return () => window.clearTimeout(timeout);
+    return () => clearTimeout(timeout);
   }, [assets, status]);
 
   function runPreview() {
