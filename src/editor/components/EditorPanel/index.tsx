@@ -44,7 +44,6 @@ export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compi
           <span>{isReact ? 'Demo.tsx' : 'Demo.vue'}</span>
           <IconButton
             icon={<InfoCircleIcon />}
-            placement="bottom-left"
             tooltip={(
               <div className={classNames(
                 'flex flex-col gap-td-4 max-w-[320px]',

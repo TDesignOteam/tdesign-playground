@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import { Alert } from 'tdesign-react';
 
 import { libraryPackage } from '../../../common/framework';
@@ -7,26 +8,33 @@ import { PreviewLoading } from '../PreviewLoading';
 import type { FC } from 'react';
 import type { PreviewOptions } from '../../hooks';
 
-interface Props extends PreviewOptions {
+interface Props extends Omit<PreviewOptions, 'blocked'> {
   compiling: boolean;
+  locked: boolean;
   panelNumber?: string;
+  waiting: boolean;
 }
 
 export const VersionPreview: FC<Props> = (props) => {
-  const { frame, assets, status, error, label, loadPreview } = usePreview(props);
-  const { blocked, compiling, framework, panelNumber, run } = props;
+  const { compiling, framework, locked, panelNumber, run, waiting } = props;
+  const { frame, assets, status, error, label, loadPreview } = usePreview({ ...props, blocked: waiting || locked });
   const title = panelNumber ? `预览 ${panelNumber}` : '预览';
   let loadingText: string | undefined;
   if (!run) {
     if (compiling) loadingText = '正在编译示例';
   } else if (status === 'loading') {
     loadingText = assets ? '正在渲染预览' : `正在加载 ${label}`;
-  } else if (status === 'ready' && blocked) {
+  } else if (status === 'ready' && waiting) {
     loadingText = '等待其他面板就绪';
   }
 
   return (
-    <div className="flex flex-1 flex-col min-h-0 relative bg-td-container">
+    <div
+      className={classNames(
+        'flex flex-1 flex-col min-h-0 relative bg-td-container',
+        { 'cursor-not-allowed': locked && !waiting && status === 'ready' },
+      )}
+    >
       {assets && (
         <iframe
           ref={frame}

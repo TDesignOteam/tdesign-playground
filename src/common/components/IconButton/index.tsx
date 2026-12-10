@@ -1,24 +1,22 @@
 import { Button, Tooltip } from 'tdesign-react';
 
 import type { FC, ReactElement, ReactNode } from 'react';
-import type { TooltipProps } from 'tdesign-react';
+import type { ButtonProps } from 'tdesign-react';
 
 interface Props {
   className?: string;
   disabled?: boolean;
   icon: ReactElement;
   loading?: boolean;
-  placement?: TooltipProps['placement'];
+  theme?: ButtonProps['theme'];
   tooltip: ReactNode;
   onClick?: () => void;
 }
 
-export const IconButton: FC<Props> = ({ className, disabled, icon, loading, placement, tooltip, onClick }) => {
+export const IconButton: FC<Props> = ({ className, disabled, icon, loading, theme, tooltip, onClick }) => {
   const inactive = Boolean(disabled || loading);
-
-  // 重置提示以关闭禁用前已展开的浮层
   return (
-    <Tooltip key={inactive ? 'inactive' : 'active'} content={tooltip} disabled={inactive} placement={placement}>
+    <Tooltip key={inactive ? 'inactive' : 'active'} content={tooltip} disabled={inactive}>
       <Button
         className={className}
         disabled={inactive}
@@ -27,6 +25,7 @@ export const IconButton: FC<Props> = ({ className, disabled, icon, loading, plac
         shape="circle"
         size="small"
         tag="button"
+        theme={theme}
         variant="text"
         onClick={onClick}
       />

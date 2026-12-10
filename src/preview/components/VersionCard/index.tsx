@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import classNames from 'classnames';
-import { DeleteIcon } from 'tdesign-icons-react';
+import { DeleteIcon, LockOnIcon } from 'tdesign-icons-react';
 import { Select } from 'tdesign-react';
 
 import { IconButton } from '../../../common/components/IconButton';
@@ -44,6 +44,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
   const [versionMenuVisible, setVersionMenuVisible] = useState(false);
   const [versionSearch, setVersionSearch] = useState('');
 
+  const previewLocked = syncEnabled && !isPrimary;
   const previewKey = `${version}-${run?.id}-${revision}-${attempt}`;
   const number = position === undefined ? undefined : previewNumber(position);
   const prOptions = isPrPackage(version, framework) && !prPackages.includes(version) ? [version, ...prPackages] : prPackages;
@@ -95,7 +96,21 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
           )}
           预览
         </h3>
-        <IconButton className="ms-auto flex-none" disabled={removeDisabled} icon={<DeleteIcon />} tooltip="删除面板" onClick={onRemove} />
+        {previewLocked && (
+          <IconButton
+            className="flex-none"
+            icon={<LockOnIcon />}
+            tooltip="请在主面板操作"
+          />
+        )}
+        <IconButton
+          className="ms-auto flex-none"
+          disabled={removeDisabled}
+          icon={<DeleteIcon />}
+          theme="danger"
+          tooltip="删除面板"
+          onClick={onRemove}
+        />
       </header>
       <div className={classNames(
         'px-td-6 py-td-5 flex-none max-[620px]:px-td-5',
@@ -130,16 +145,17 @@ export const VersionCard: FC<Props> = ({ previewId, position, isPrimary, version
       </div>
       <VersionPreview
         key={previewKey}
-        blocked={waiting}
         compiling={compiling}
         connection={connection}
         framework={framework}
+        locked={previewLocked}
         panelNumber={number}
         previewId={previewId}
         refreshPrPackage={refreshKey === previewKey}
         run={run}
         themeMode={themeMode}
         version={version}
+        waiting={waiting}
         onPrPackageLoaded={onPrPackageLoaded}
       />
     </article>
