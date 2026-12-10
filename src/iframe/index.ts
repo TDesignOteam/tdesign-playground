@@ -7,7 +7,14 @@ import { InteractionSession } from './modules/interaction';
 import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
-import type { PreviewEvent, PreviewMessage } from '../common/protocol';
+import type { PreviewEvent, PreviewMessage, RunMessage } from '../common/protocol';
+
+const SOURCE_MAP_DIRECTIVE = /\n?\/[/*][#@]\s*sourceMappingURL=\S+\s*(?:\*\/)?\s*$/;
+const SOURCE_MAP_FIELDS = ['compositionApi', 'css', 'demoCss', 'icons', 'javascript', 'library', 'runtime'] as const satisfies readonly (keyof RunMessage)[];
+
+function stripSourceMap(source: string) {
+  return source.replace(SOURCE_MAP_DIRECTIVE, '');
+}
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Preview root element is missing.');
@@ -34,9 +41,18 @@ addEventListener('unhandledrejection', ({ reason }) => {
 const run = (event: MessageEvent<unknown>) => {
   if (window.parent === window || window.origin !== 'null') return;
   if (event.source !== window.parent || !isRunMessage(event.data)) return;
+
   // 每个预览文档只执行一次运行指令
   removeEventListener('message', run);
+
   const message = event.data;
+
+  // 避免产物末尾的 sourceMappingURL 会相对预览文档发起请求，并被内容安全策略拦截
+  for (const field of SOURCE_MAP_FIELDS) {
+    const source = message[field];
+    if (source) message[field] = stripSourceMap(source);
+  }
+
   let dispose = () => {};
   let failed = false;
   try {
