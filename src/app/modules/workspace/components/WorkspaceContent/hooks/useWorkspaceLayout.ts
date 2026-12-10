@@ -32,6 +32,7 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
   useLayoutEffect(() => {
     const grid = previewGrid.current;
     if (!grid) return;
+
     const observer = new ResizeObserver(() => setGridWidth(grid.clientWidth));
     observer.observe(grid);
     setGridWidth(grid.clientWidth);
@@ -50,10 +51,15 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
       const grid = previewGrid.current;
       const card = grid?.querySelector(`[data-preview-id="${id}"]`);
       if (!grid || !card) return;
+
       const track = grid.getBoundingClientRect();
       const panel = card.getBoundingClientRect();
-      if (panel.left < track.left) grid.scrollLeft += panel.left - track.left;
-      else if (panel.right > track.right) grid.scrollLeft += panel.right - track.right;
+
+      if (panel.left < track.left) {
+        grid.scrollLeft += panel.left - track.left;
+      } else if (panel.right > track.right) {
+        grid.scrollLeft += panel.right - track.right;
+      }
     },
   };
 }

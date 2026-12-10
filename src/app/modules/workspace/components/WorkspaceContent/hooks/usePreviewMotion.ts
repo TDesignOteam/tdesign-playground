@@ -7,6 +7,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 function measureLayout(grid: HTMLElement) {
   const layout = new Map<HTMLElement, DOMRect>();
+
   for (const element of grid.querySelectorAll<HTMLElement>('[data-preview-id], [data-separator]')) {
     const item = element.hasAttribute('data-separator') ? element : element.parentElement;
     if (item) layout.set(item, item.getBoundingClientRect());
@@ -25,6 +26,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
   function captureLayout() {
     const grid = gridRef.current;
     if (!grid || previousLayout.current || matchMedia(REDUCED_MOTION).matches) return;
+
     previousLayout.current = measureLayout(grid);
   }
 
@@ -40,7 +42,10 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
       addedPreviews.current = new Set();
       const reduced = matchMedia(REDUCED_MOTION).matches;
 
-      for (const animation of moving.current) animation.cancel();
+      for (const animation of moving.current) {
+        animation.cancel();
+      }
+
       moving.current = [];
 
       const scrollEnd = added.size ? grid.scrollWidth - grid.clientWidth : 0;
@@ -49,13 +54,16 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
       if (!reduced) {
         const newSeparators: HTMLElement[] = [];
         let trailingOffset = 0;
+
         for (const [item, last] of measureLayout(grid)) {
           const first = before?.get(item);
           const separator = item.hasAttribute('data-separator');
+
           if (!first) {
             if (separator) newSeparators.push(item);
             continue;
           }
+
           if (!last.width) continue;
 
           const offset = first.left - last.left;
@@ -70,6 +78,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
           const keyframes = widthChanged
             ? [{ ...start, ...sizing, width: `${first.width}px` }, { ...end, ...sizing, width: `${last.width}px` }]
             : [start, end];
+
           moving.current.push(item.animate(keyframes, MOTION));
         }
 
@@ -79,9 +88,13 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
           { opacity: 0, transform: `translateX(${entryOffset}px)` },
           { opacity: 1, transform: 'none' },
         ];
+
         if (added.size) {
-          for (const separator of newSeparators) moving.current.push(separator.animate(entry, MOTION));
+          for (const separator of newSeparators) {
+            moving.current.push(separator.animate(entry, MOTION));
+          }
         }
+
         for (const id of added) {
           grid.querySelector<HTMLElement>(`[data-preview-id="${id}"]`)?.animate(entry, MOTION);
         }
@@ -89,15 +102,20 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
 
       if (revealAdded) grid.scrollTo({ left: scrollEnd, behavior: reduced ? 'instant' : 'smooth' });
     });
-
     return () => cancelAnimationFrame(frame);
   }, [gridRef, layoutKey]);
 
   useEffect(() => {
     const departures = leaving.current;
+
     return () => {
-      for (const animation of moving.current) animation.cancel();
-      for (const animation of departures.values()) animation.cancel();
+      for (const animation of moving.current) {
+        animation.cancel();
+      }
+
+      for (const animation of departures.values()) {
+        animation.cancel();
+      }
     };
   }, []);
 
@@ -108,18 +126,22 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, previews: {
     },
     dismissPreview(id: number, remove: () => void) {
       if (previews.length - leaving.current.size <= 1) return;
+
       const card = gridRef.current?.querySelector<HTMLElement>(`[data-preview-id="${id}"]`);
       if (card && leaving.current.has(card)) return;
+
       if (!card || matchMedia(REDUCED_MOTION).matches) {
         remove();
         return;
       }
+
       card.inert = true;
       const { opacity, transform } = getComputedStyle(card);
       const animation = card.animate([
         { opacity, transform },
         { opacity: 0, transform: 'translateX(16px)' },
       ], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+
       leaving.current.set(card, animation);
       animation.onfinish = () => {
         leaving.current.delete(card);

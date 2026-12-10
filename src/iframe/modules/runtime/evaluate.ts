@@ -4,6 +4,7 @@ import type { RunMessage } from '../../../common/protocol';
 
 export function evaluateModule(script: string, modules: ReadonlyMap<string, unknown>): unknown {
   const module: { exports: unknown } = { exports: {} };
+
   function requireModule(name: string) {
     if (!modules.has(name)) throw new Error(`预览暂不支持导入 “${name}”。`);
     return modules.get(name);

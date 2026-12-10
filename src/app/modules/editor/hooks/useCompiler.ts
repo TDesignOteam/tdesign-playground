@@ -15,6 +15,7 @@ export function useCompiler(
   const compile = useCallback((source: string) => {
     const worker = compiler.current;
     if (!worker) return;
+
     update({ compiling: true, error: '' });
     const request: CompileRequest = { id: ++requestId.current, framework, source };
     worker.postMessage(request);
@@ -26,13 +27,20 @@ export function useCompiler(
     worker.onmessage = ({ data }: MessageEvent<CompileResult>) => {
       // 忽略已终止的编译器，以及被更新请求取代的结果
       if (compiler.current !== worker || data.id !== requestId.current) return;
-      if ('error' in data) update({ compiling: false, error: data.error });
-      else update({ compiling: false, artifact: data });
+
+      if ('error' in data) {
+        update({ compiling: false, error: data.error });
+      } else {
+        update({ compiling: false, artifact: data });
+      }
     };
+
     worker.onerror = (event) => {
       if (compiler.current !== worker) return;
+
       update({ compiling: false, error: event.message || '无法加载示例编译器。请刷新页面重试。' });
     };
+
     if (!blocked) {
       const request: CompileRequest = { id: ++requestId.current, framework, source: initialSource };
       worker.postMessage(request);

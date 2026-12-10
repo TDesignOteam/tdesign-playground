@@ -22,6 +22,7 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
 
   const title = panelNumber ? `预览 ${panelNumber}` : '预览';
   let loadingText: string | undefined;
+
   if (!hasCompiled) {
     if (compiling) loadingText = '正在编译示例';
   } else if (status === 'loading') {
@@ -29,7 +30,6 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
   } else if (status === 'ready' && waiting) {
     loadingText = '等待其它面板就绪';
   }
-
   return (
     <div
       className={classNames(

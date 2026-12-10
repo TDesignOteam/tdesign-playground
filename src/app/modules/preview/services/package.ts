@@ -25,13 +25,18 @@ function downloadPkg(request: PkgRequest) {
 
     worker.onmessage = ({ data }: MessageEvent<PkgResult>) => {
       finish();
-      if ('error' in data) reject(new Error(data.error));
-      else resolve(data.assets);
+      if ('error' in data) {
+        reject(new Error(data.error));
+      } else {
+        resolve(data.assets);
+      }
     };
+
     worker.onerror = () => {
       finish();
       reject(new Error('无法启动测试包解析器。'));
     };
+
     worker.postMessage(request);
   });
 }
@@ -39,7 +44,9 @@ function downloadPkg(request: PkgRequest) {
 function isFresh(entry: unknown): entry is CachedPackage {
   if (!entry || typeof entry !== 'object' || !('expiresAt' in entry) || !('assets' in entry)
     || typeof entry.expiresAt !== 'number' || !Number.isFinite(entry.expiresAt) || entry.expiresAt <= Date.now()) return false;
+
   const assets = entry.assets;
+
   return Boolean(assets && typeof assets === 'object'
     && 'version' in assets && typeof assets.version === 'string'
     && 'library' in assets && typeof assets.library === 'string' && assets.library
@@ -66,6 +73,7 @@ async function loadCachedPackage(cache: Cache | undefined, url: string) {
 
 async function saveCache(cache: Cache | undefined, url: string, entry: CachedPackage) {
   if (!cache) return;
+
   try {
     await cache.put(url, new Response(JSON.stringify(entry), {
       headers: { 'Content-Type': 'application/json' },
@@ -79,10 +87,12 @@ async function saveCache(cache: Cache | undefined, url: string, entry: CachedPac
 
 async function loadPackage(framework: Framework, url: string, refresh: boolean) {
   const cache = await openCache();
+
   if (!refresh) {
     const cached = await loadCachedPackage(cache, url);
     if (cached) return cached;
   }
+
   const assets = await downloadPkg({ framework, url });
   const ref = url.slice(url.lastIndexOf('@') + 1);
   // 数字引用仍可能更新，因此短时缓存，提交标识在有效期内保持不变
@@ -95,6 +105,7 @@ async function loadPackage(framework: Framework, url: string, refresh: boolean) 
 export async function loadPkg(framework: Framework, url: string, refresh: boolean): Promise<PreviewAssets> {
   const active = pending.get(url);
   if (active && (!refresh || active.refresh)) return (await active.result).assets;
+
   const cached = memory.get(url);
   if (!refresh && isFresh(cached)) return cached.assets;
 
@@ -112,6 +123,7 @@ export async function loadPkg(framework: Framework, url: string, refresh: boolea
     }
     return entry;
   })();
+
   pending.set(url, { refresh, result });
   try {
     return (await result).assets;

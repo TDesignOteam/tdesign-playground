@@ -18,6 +18,7 @@ const COMPONENT = '_sfc_main';
 
 function checkErrors(errors: unknown[]) {
   if (!errors.length) return;
+
   throw new Error(errors.map(error => error instanceof Error ? error.message : String(error)).join('\n'));
 }
 
@@ -32,12 +33,14 @@ function compileStyles(styles: Block[]) {
     checkBlock(style, ['css']);
     if (style.module) throw new Error('预览暂不支持 CSS Modules。');
     if (!style.content.trim()) return '';
+
     const { code, errors } = compileStyle({
       filename: FILENAME,
       id: SCOPE_ID,
       source: style.content,
       scoped: style.scoped,
     });
+
     checkErrors(errors);
     return code;
   }).filter(Boolean).join('\n');
@@ -53,6 +56,7 @@ function compileVue2(source: string) {
   if (script && 'setup' in script.attrs) throw new Error('Vue 2 示例使用普通 script。');
 
   const renderOptions: string[] = [];
+
   if (template?.content.trim()) {
     const { errors, render, staticRenderFns } = compile(template.content);
     checkErrors(errors);
@@ -60,6 +64,7 @@ function compileVue2(source: string) {
     renderOptions.push(`options.render = new Function(${JSON.stringify(render)});`);
     renderOptions.push(`options.staticRenderFns = ${JSON.stringify(staticRenderFns)}.map(code => new Function(code));`);
   }
+
   if (styles.some(style => style.scoped)) renderOptions.push(`options._scopeId = ${JSON.stringify(SCOPE_ID)};`);
 
   const compiled = `
@@ -88,6 +93,7 @@ function compileVue3(source: string) {
       templateOptions: { transformAssetUrls: false },
     }).content
     : `const ${COMPONENT} = {};`];
+
   if (template && !scriptSetup) {
     const { code, errors } = compileTemplate({
       ast: template.ast,
@@ -98,9 +104,11 @@ function compileVue3(source: string) {
       source: template.content,
       transformAssetUrls: false,
     });
+
     checkErrors(errors);
     parts.push(code.replace(/^export function render\(/m, 'function _sfc_render('), `${COMPONENT}.render = _sfc_render;`);
   }
+
   if (scoped) parts.push(`${COMPONENT}.__scopeId = ${JSON.stringify(SCOPE_ID)};`);
   parts.push(`export default ${COMPONENT};`);
   return { script: parts.join('\n'), css: compileStyles(styles) };

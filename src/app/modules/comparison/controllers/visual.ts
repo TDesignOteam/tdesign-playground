@@ -51,28 +51,36 @@ export class VisualController {
 
   receive(previewId: number, id: number, snapshot: VisualSnapshot | null) {
     if (!this.sample || this.sample.id !== id || !this.visualPreviewIds.includes(previewId)) return;
+
     if (snapshot === null) {
       this.sample = undefined;
       this.discardUnconfirmedVisuals();
       return;
     }
+
     this.sample.frames[previewId] = snapshot;
     const [primaryId, ...followerIds] = this.visualPreviewIds;
     if (this.visualPreviewIds.some(previewId => !this.sample?.frames[previewId])) return;
+
     const frames = this.sample.frames;
     this.sample = undefined;
     const primary = frames[primaryId]!;
     const primaryMarks = new Set<number>();
     let count = 0;
     let limited = primary.limited;
+
     for (const followerId of followerIds) {
       const result = compareVisuals(primary, frames[followerId]!, this.observedVisual.get(followerId) ?? new Map());
       this.observedVisual.set(followerId, result.observed);
-      for (const mark of result.leftMarks) primaryMarks.add(mark);
+      for (const mark of result.leftMarks) {
+        primaryMarks.add(mark);
+      }
+
       this.send(followerId, { type: 'visual-highlight', id, marks: result.rightMarks });
       count += result.count;
       limited ||= result.limited;
     }
+
     this.send(primaryId, { type: 'visual-highlight', id, marks: [...primaryMarks] });
     const last = this.state.result;
     if (!last || last.count !== count || last.limited !== limited) this.update({ result: { count, limited } });
@@ -96,7 +104,9 @@ export class VisualController {
   }
 
   private clearVisual() {
-    for (const previewId of this.previews) this.send(previewId, { type: 'visual-highlight', id: 0, marks: [] });
+    for (const previewId of this.previews) {
+      this.send(previewId, { type: 'visual-highlight', id: 0, marks: [] });
+    }
   }
 
   private discardUnconfirmedVisuals() {
@@ -109,15 +119,20 @@ export class VisualController {
 
   private requestVisual() {
     if (!this.state.enabled || !this.visualReady || this.isBusy() || document.hidden) return;
+
     const now = performance.now();
     if (this.sample && now - this.sample.started < 1200) return;
+
     const id = ++this.lastSampleId;
     this.sample = { id, started: now, frames: {} };
-    for (const previewId of this.visualPreviewIds) this.send(previewId, { type: 'visual-sample', id });
+    for (const previewId of this.visualPreviewIds) {
+      this.send(previewId, { type: 'visual-sample', id });
+    }
   }
 
   private startVisualSampling() {
     if (!this.state.enabled || !this.visualReady) return;
+
     this.requestVisual();
     this.visualTimer ??= setInterval(() => this.requestVisual(), VISUAL_SAMPLE_INTERVAL_MS);
   }

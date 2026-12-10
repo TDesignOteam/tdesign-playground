@@ -20,11 +20,16 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
   const options = panels.map(({ id }, index) => ({ value: id, label: previewNumber(index + 1) }));
 
   let status = '等待对比';
-  if (waiting) status = '等待面板就绪';
-  else if (count !== undefined) status = count > 0 ? `${count} 处差异` : '暂无差异';
+
+  if (waiting) {
+    status = '等待面板就绪';
+  } else if (count !== undefined) {
+    status = count > 0 ? `${count} 处差异` : '暂无差异';
+  }
 
   function selectPrimary(id: unknown) {
     if (typeof id !== 'number') return;
+
     controls.setPrimary(id);
     onPrimaryChange(id);
   }

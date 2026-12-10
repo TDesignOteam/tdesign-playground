@@ -13,6 +13,7 @@ async function loadLatestIcons(packageName: string) {
   });
   if (!metadataResponse.ok) throw new Error(`无法查询 ${packageName} 最新版（npm HTTP ${metadataResponse.status}）`);
   const metadata: unknown = await metadataResponse.json();
+
   if (!metadata || typeof metadata !== 'object'
     || !('name' in metadata) || metadata.name !== packageName
     || !('version' in metadata) || typeof metadata.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(metadata.version)) {
@@ -25,6 +26,7 @@ export function loadPreviewIcons(framework: Framework, dependencies: readonly st
   const packageName = iconsPackage(framework);
   // 示例未引用图标包时不下载
   if (!dependencies.includes(packageName)) return Promise.resolve(undefined);
+
   const cached = iconsCache.get(packageName);
   if (cached) return cached;
 
@@ -32,6 +34,7 @@ export function loadPreviewIcons(framework: Framework, dependencies: readonly st
     iconsCache.delete(packageName);
     throw error;
   });
+
   iconsCache.set(packageName, icons);
   return icons;
 }

@@ -146,6 +146,7 @@ export function isSyncAction(value: unknown): value is SyncAction {
 
 export function isSyncCommand(value: unknown): value is SyncCommand {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
+
   if (value.type === 'sync') {
     return 'enabled' in value && typeof value.enabled === 'boolean' && 'primary' in value && typeof value.primary === 'boolean';
   }

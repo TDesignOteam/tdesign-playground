@@ -12,6 +12,7 @@ export function mountApp(container: HTMLElement) {
     const framework = shareFramework(location.search);
     const key = `${framework ?? 'invalid'}:${hash}`;
     if (key === activeKey) return;
+
     activeKey = key;
 
     const result = await parseShare(hash, framework);

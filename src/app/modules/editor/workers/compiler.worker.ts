@@ -18,6 +18,7 @@ function transpile(source: string, filename: string) {
     },
   });
   const errors = diagnostics.filter(diagnostic => diagnostic.category === DiagnosticCategory.Error);
+
   if (errors.length) {
     throw new Error(errors.map(({ file, start, messageText }) => {
       const position = file?.getLineAndCharacterOfPosition(start ?? 0);
@@ -32,13 +33,16 @@ function findDependencies(script: string) {
   // 从转译产物提取依赖，避免纯类型导入、注释和字符串触发资源下载
   const dependencies = new Set<string>();
   const javascript = createSourceFile('Demo.js', script, ScriptTarget.ES2022, false, ScriptKind.JS);
+
   function visit(node: Node) {
     if (isCallExpression(node) && isIdentifier(node.expression) && node.expression.text === 'require'
       && node.arguments.length === 1 && isStringLiteralLike(node.arguments[0])) {
       dependencies.add(node.arguments[0].text);
     }
+
     forEachChild(node, visit);
   }
+
   visit(javascript);
   return [...dependencies];
 }

@@ -27,6 +27,5 @@ export async function loadCatalog(framework: Framework): Promise<VersionCatalog>
   const tagged = metadata['dist-tags']?.latest;
   const latest = typeof tagged === 'string' && releases.includes(tagged) ? tagged : releases[0];
   if (!latest) throw new Error(`npm 未返回 ${MIN_RELEASE_VERSION} 及以上的稳定版本。`);
-
   return { latest, releases };
 }

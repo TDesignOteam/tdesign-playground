@@ -34,11 +34,13 @@ export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const url = extractPkgLink(input, framework);
+
     if (!url) {
       setInvalid(true);
       MessagePlugin.error('请输入有效的 pkg.pr.new 链接');
       return;
     }
+
     onApply(url);
   }
 
@@ -64,6 +66,7 @@ export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
           onPaste={({ e, pasteValue }) => {
             const url = extractPkgLink(pasteValue, framework);
             if (!url) return;
+
             e.preventDefault();
             setInvalid(false);
             setInput(url);

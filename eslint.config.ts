@@ -15,6 +15,11 @@ const typeMemberOrder = {
   groups: ['unknown', 'method'],
 };
 
+// 提前退出，return 和 throw 同等对待
+const earlyExit = {
+  selector: 'IfStatement[consequent.type="ReturnStatement"], IfStatement[consequent.type="ThrowStatement"]',
+};
+
 export default defineConfig(
   globalIgnores(['.generated/', '.vercel/', 'dist/']),
   {
@@ -97,6 +102,52 @@ export default defineConfig(
     plugins: { jsdoc, 'simple-import-sort': simpleImportSort },
     rules: {
       curly: ['error', 'multi-line'],
+      // if-else 的每个分支和 for 循环都要使用花括号，单独的单行 if 可省略
+      'no-restricted-syntax': ['error', {
+        selector: 'IfStatement[alternate][consequent.type!="BlockStatement"]',
+        message: 'if-else 的分支必须使用花括号',
+      }, {
+        selector: 'IfStatement > :not(BlockStatement):not(IfStatement).alternate',
+        message: 'else 分支必须使用花括号',
+      }, {
+        selector: 'IfStatement > IfStatement.alternate[consequent.type!="BlockStatement"]',
+        message: 'else if 分支必须使用花括号',
+      }, {
+        selector: 'ForStatement[body.type!="BlockStatement"]',
+        message: 'for 循环必须使用花括号',
+      }, {
+        selector: 'ForInStatement[body.type!="BlockStatement"]',
+        message: 'for 循环必须使用花括号',
+      }, {
+        selector: 'ForOfStatement[body.type!="BlockStatement"]',
+        message: 'for 循环必须使用花括号',
+      }],
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: '*', next: ['function', 'class'] },
+        { blankLine: 'always', prev: ['function', 'class', 'block-like'], next: '*' },
+        { blankLine: 'never', prev: ['function', 'class', 'block-like'], next: 'return' },
+        // 函数声明和后续渲染之间空行
+        { blankLine: 'always', prev: 'function', next: 'return' },
+        // 提前 return 与后续逻辑之间空行，连续的提前退出和随后的 return 保持紧挨
+        { blankLine: 'always', prev: { selector: 'IfStatement[consequent.type="ReturnStatement"]' }, next: '*' },
+        { blankLine: 'never', prev: earlyExit, next: earlyExit },
+        { blankLine: 'never', prev: earlyExit, next: 'return' },
+        { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
+        { blankLine: 'any', prev: ['const', 'let', 'var'], next: ['const', 'let', 'var'] },
+        { blankLine: 'never', prev: ['const', 'let', 'var'], next: [
+          { selector: 'IfStatement', lineMode: 'singleline' },
+          { selector: 'ReturnStatement', lineMode: 'singleline' },
+        ] },
+        { blankLine: 'never', prev: { selector: 'VariableDeclaration', lineMode: 'singleline' }, next: { selector: 'ExpressionStatement', lineMode: 'singleline' } },
+        { blankLine: 'always', prev: '*', next: ['export', 'interface', 'type', 'enum'] },
+        { blankLine: 'always', prev: ['export', 'interface', 'type', 'enum'], next: '*' },
+        { blankLine: 'any', prev: ['export', 'interface', 'type', 'enum'], next: ['export', 'interface', 'type', 'enum'] },
+        { blankLine: 'always', prev: 'import', next: '*' },
+        { blankLine: 'any', prev: 'import', next: 'import' },
+        { blankLine: 'always', prev: 'directive', next: '*' },
+        { blankLine: 'any', prev: 'directive', next: 'directive' },
+      ],
       'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
       'no-nested-ternary': 'error',
       'simple-import-sort/imports': ['error', {

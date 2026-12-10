@@ -22,11 +22,15 @@ export class FocusMirror {
       next?.toggleAttribute(FOCUS_VISIBLE_ATTRIBUTE, visible);
       return;
     }
+
     const previous = this.active;
     this.active = next;
     previous?.removeAttribute(FOCUS_ATTRIBUTE);
     previous?.removeAttribute(FOCUS_VISIBLE_ATTRIBUTE);
-    for (const ancestor of this.ancestors) ancestor.removeAttribute(FOCUS_WITHIN_ATTRIBUTE);
+    for (const ancestor of this.ancestors) {
+      ancestor.removeAttribute(FOCUS_WITHIN_ATTRIBUTE);
+    }
+
     this.ancestors = [];
     if (previous) emitFocus(previous, 'blur', next);
     if (!next) return;
@@ -38,6 +42,7 @@ export class FocusMirror {
       node.setAttribute(FOCUS_WITHIN_ATTRIBUTE, '');
       this.ancestors.push(node);
     }
+
     emitFocus(next, 'focus', previous);
   }
 }

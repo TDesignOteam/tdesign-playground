@@ -37,6 +37,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
 
   useLayoutEffect(() => {
     if (!sent.current) return;
+
     const message: ThemeMessage = { channel: 'tdesign-theme', themeMode };
     frame.current?.contentWindow?.postMessage(message, '*');
   }, [themeMode]);
@@ -47,6 +48,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
     function receive(event: MessageEvent<unknown>) {
       // 只接受当前预览 iframe 的消息，沙箱文档上报的源是不透明源
       if (event.source !== frame.current?.contentWindow || event.origin !== 'null') return;
+
       const message = event.data;
       if (!isPreviewMessage(message)) return;
 
@@ -68,17 +70,21 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
 
   useEffect(() => {
     if (!artifact) return;
+
     const controller = new AbortController();
+
     Promise.all([
       loadPreviewAssets(framework, version, refreshPkg),
       loadPreviewIcons(framework, artifact.dependencies),
     ]).then(([loaded, loadedIcons]) => {
       if (controller.signal.aborted) return;
+
       setIcons(loadedIcons);
       setAssets(loaded);
       if (isPkg(version, framework)) addPkg(version);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
+
       const message = error instanceof Error ? error.message : String(error);
       setError(`无法加载 ${label}。请点击右上角的 “重新运行” 重试。\n${message}`);
       setStatus('error');
@@ -89,6 +95,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;
+
     // 资源已加载但预览未回报挂载时，标记为超时
     const timeout = setTimeout(() => {
       setStatus(current => current === 'loading' ? 'timeout' : current);
@@ -99,6 +106,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
   function runPreview() {
     const target = frame.current?.contentWindow;
     if (!artifact || !assets || !target || sent.current) return;
+
     sent.current = true;
     const message: RunMessage = {
       channel: 'tdesign-run',

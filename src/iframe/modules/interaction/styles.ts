@@ -27,6 +27,7 @@ class InteractionStyles {
         if (selector !== rule.selectorText) rule.selectorText = selector;
         this.extendedSelectors.set(rule, rule.selectorText);
       }
+
       if ('cssRules' in rule && rule.cssRules instanceof CSSRuleList) this.extendSelectors(rule.cssRules);
     }
   }
@@ -40,13 +41,16 @@ export class HoverMirror {
   apply(element: Element | null) {
     if (element) interactionStyles.extend();
     const next = new Set<Element>();
+
     for (let current = element; current; current = current.parentElement) {
       next.add(current);
       if (!this.hovered.has(current)) current.setAttribute(HOVER_ATTRIBUTE, '');
     }
+
     for (const current of this.hovered) {
       if (!next.has(current)) current.removeAttribute(HOVER_ATTRIBUTE);
     }
+
     this.hovered = next;
   }
 }

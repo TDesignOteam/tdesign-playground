@@ -51,6 +51,7 @@ export class ComparisonController {
     const unsubscribe = bridge.subscribe((message) => {
       if (isVisualEvent(message)) this.visual.receive(id, message.id, message.snapshot);
     });
+
     return () => {
       unsubscribe();
       detach();

@@ -10,10 +10,12 @@ export function useVersionCatalog() {
 
   useEffect(() => {
     let active = true;
+
     loadCatalog(framework).then((catalog) => {
       if (active) setCatalog({ catalog, error: null });
     }).catch((error: unknown) => {
       if (!active) return;
+
       setCatalog({ catalog: null, error: error instanceof Error ? error.message : String(error) });
     });
     return () => {

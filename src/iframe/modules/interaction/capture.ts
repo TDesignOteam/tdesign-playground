@@ -26,6 +26,7 @@ function getFieldValue(element: Editable): FieldValue {
 
 function getSelection(element: Element): TextSelection | undefined {
   if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return;
+
   const { selectionStart, selectionEnd, selectionDirection } = element;
   if (selectionStart === null || selectionEnd === null) return;
   return { start: selectionStart, end: selectionEnd, direction: selectionDirection ?? 'none' };
@@ -62,10 +63,23 @@ export class InteractionCapture {
     private readonly focus: FocusMirror,
   ) {
     const options = { capture: true, signal: this.listeners.signal };
-    for (const name of EVENTS) document.addEventListener(name, this.captureEvent, options);
-    for (const name of HOVER_EVENTS) document.addEventListener(name, this.captureHover, options);
-    for (const name of KEY_EVENTS) document.addEventListener(name, this.captureEscape, options);
-    for (const name of SELECTION_EVENTS) document.addEventListener(name, this.captureSelection, options);
+
+    for (const name of EVENTS) {
+      document.addEventListener(name, this.captureEvent, options);
+    }
+
+    for (const name of HOVER_EVENTS) {
+      document.addEventListener(name, this.captureHover, options);
+    }
+
+    for (const name of KEY_EVENTS) {
+      document.addEventListener(name, this.captureEscape, options);
+    }
+
+    for (const name of SELECTION_EVENTS) {
+      document.addEventListener(name, this.captureSelection, options);
+    }
+
     document.addEventListener('mousemove', this.captureDrag, options);
     document.addEventListener('focusin', this.captureFocus, options);
     document.addEventListener('focusout', this.captureFocus, options);
@@ -84,6 +98,7 @@ export class InteractionCapture {
 
   private readonly captureDrag = (event: MouseEvent) => {
     if (!this.enabled || !event.isTrusted || !this.dragOrigin || !(event.buttons & 1)) return;
+
     this.dragOrigin.moved = true;
     this.pendingDrag = dragPosition(event, this.dragOrigin);
     this.dragFrame ||= requestAnimationFrame(this.flushDrag);
@@ -91,15 +106,18 @@ export class InteractionCapture {
 
   private readonly captureEscape = (event: KeyboardEvent) => {
     if (!this.enabled || !event.isTrusted || event.isComposing || event.key !== 'Escape') return;
+
     const target = this.targets.mouse(event.target) ?? 'background';
     const action: SyncAction = { type: 'escape', event: event.type === 'keydown' ? 'keydown' : 'keyup', target };
     if (!isSyncAction(action)) return;
+
     this.flushScroll();
     this.send({ type: 'action', action });
   };
 
   private readonly captureEvent = (event: Event) => {
     if (!this.enabled || !event.isTrusted || !(event.target instanceof Element)) return;
+
     try {
       const element = event.target;
       const mouseEvent = MOUSE_EVENTS.find(name => name === event.type);
@@ -112,10 +130,12 @@ export class InteractionCapture {
       if (action.type === 'input') {
         const key = JSON.stringify([action.target, action.value, action.selection]);
         if (this.lastInput === key) return;
+
         this.lastInput = key;
       } else {
         this.lastInput = undefined;
       }
+
       this.flushScroll();
       this.send({ type: 'action', action });
     } catch (error) {
@@ -125,8 +145,10 @@ export class InteractionCapture {
 
   private captureFieldAction(event: Event, element: Element): SyncAction | undefined {
     if (event instanceof InputEvent && event.isComposing) return;
+
     const field = editableFrom(element);
     if (!field || field === this.checkedByClick) return;
+
     const target = this.targets.capture(field);
     if (!target) return;
 
@@ -141,15 +163,18 @@ export class InteractionCapture {
 
   private readonly captureFocus = (event: FocusEvent) => {
     if (!event.isTrusted) return;
+
     if (!this.enabled) {
       if (event.type === 'focusin') this.focus.apply(null);
       return;
     }
+
     try {
       const candidate = event.type === 'focusin' ? event.target : event.relatedTarget;
       const target = candidate instanceof Element ? this.targets.capture(candidate) : undefined;
       if (event.type === 'focusout' && target) return;
       if (!target && !this.hasCapturedFocus) return;
+
       const action: SyncAction = {
         type: 'focus',
         target: target ?? null,
@@ -166,10 +191,11 @@ export class InteractionCapture {
 
   private readonly captureHover = (event: MouseEvent) => {
     if (!this.enabled || !event.isTrusted || !(event.target instanceof Element)) return;
-    const entering = event.type === 'mouseover';
 
+    const entering = event.type === 'mouseover';
     // 文档内的移入和移出成对触发，只记录移出。来自文档外的移入单独记录
     if (entering && event.relatedTarget instanceof Element) return;
+
     try {
       const previous = entering ? null : event.target;
       const next = entering ? event.target : event.relatedTarget;
@@ -187,6 +213,7 @@ export class InteractionCapture {
         ...mousePosition(reference, event),
       };
       if (!isSyncAction(action)) return;
+
       this.flushScroll();
       this.send({ type: 'action', action });
     } catch (error) {
@@ -202,9 +229,11 @@ export class InteractionCapture {
     if (event.type === 'click') {
       // 原生 label 激活可能再次触发关联控件的 click 事件
       if (element === this.labelControl) return;
+
       this.labelControl = labelControlFor(element);
       const control = this.labelControl ?? element;
       if (control.matches('input[type="file"]')) return;
+
       if (control instanceof HTMLInputElement && control.matches(CHECK_INPUT_SELECTOR)) this.checkedByClick = control;
       clearTimeout(this.clickTimer);
       this.clickTimer = setTimeout(this.clearClick, 0);
@@ -215,11 +244,14 @@ export class InteractionCapture {
       this.flushDrag();
       this.dragOrigin = undefined;
     }
+
     const target = this.targets.mouse(element);
     if (!target) return;
+
     if (event.type === 'mousedown' && event.button === 0) {
       this.dragOrigin = { ...dragScale(element), x: event.clientX, y: event.clientY, moved: false };
     }
+
     const details = { ...mousePosition(element, event), button: event.button, buttons: event.buttons, detail: event.detail, target };
     return mouseEvent ? { ...details, type: 'mouse', event: mouseEvent } : { ...details, type: 'click' };
   }
@@ -227,17 +259,22 @@ export class InteractionCapture {
   private readonly captureScroll = (event: Event) => {
     if (!event.isTrusted) return;
     if (!this.enabled) return;
+
     const container = event.target;
     if (!(container instanceof Document) && !(container instanceof Element)) return;
+
     try {
       let action: ScrollAction;
+
       if (container instanceof Document || container === document.scrollingElement) {
         action = { type: 'scroll', target: 'viewport', left: scrollX, top: scrollY };
       } else {
         const target = this.pendingScroll.get(container)?.target ?? this.targets.capture(container);
         if (!target || target === 'viewport') return;
+
         action = { type: 'scroll', target, left: container.scrollLeft, top: container.scrollTop };
       }
+
       if (!isSyncAction(action)) throw new Error('滚动目标超出长度限制。');
       const source = action.target === 'viewport' ? document : container;
       this.pendingScroll.delete(source);
@@ -250,17 +287,23 @@ export class InteractionCapture {
 
   private readonly captureSelection = (event: Event) => {
     if (!this.enabled || !event.isTrusted) return;
+
     const candidate = event.target instanceof Element ? event.target : document.activeElement;
     const field = candidate && editableFrom(candidate);
     if (!field) return;
+
     const selection = getSelection(field);
     if (!selection) return;
+
     const key = JSON.stringify(selection);
     if (this.lastSelection?.field === field && this.lastSelection.key === key) return;
+
     const target = this.targets.capture(field);
     if (!target) return;
+
     const action: SyncAction = { type: 'selection', selection, target };
     if (!isSyncAction(action)) return;
+
     this.lastSelection = { field, key };
     this.send({ type: 'action', action });
   };
@@ -278,7 +321,10 @@ export class InteractionCapture {
   };
 
   private readonly flushScroll = () => {
-    for (const action of this.pendingScroll.values()) this.send({ type: 'action', action });
+    for (const action of this.pendingScroll.values()) {
+      this.send({ type: 'action', action });
+    }
+
     this.resetScroll();
   };
 

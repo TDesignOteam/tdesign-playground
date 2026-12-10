@@ -21,7 +21,6 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
   const [workspace, setWorkspace] = useState(() => createWorkspace(initialFramework, themeMode, snapshot, error));
 
   const { framework, initialSource, shareError, store } = workspace;
-
   useLayoutEffect(() => applyTheme(themeMode), [themeMode]);
 
   useLayoutEffect(() => {
@@ -32,6 +31,7 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
     let errorMessage: ReturnType<typeof MessagePlugin.error> | undefined;
     const unsubscribe = store.subscribe(({ comparison }, previous) => {
       if (comparison.error === previous.comparison.error) return;
+
       errorMessage?.then(message => message.close());
       errorMessage = comparison.error
         ? MessagePlugin.error({ closeBtn: true, content: comparison.error, duration: 0 })
@@ -47,6 +47,7 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
 
   function changeFramework(next: Framework, current: WorkspaceSettings) {
     if (next === framework) return;
+
     setSettings(saved => ({ ...saved, [framework]: current }));
     setWorkspace(createWorkspace(next, themeMode, settings[next]));
   }
@@ -84,6 +85,5 @@ function createWorkspace(framework: Framework, themeMode: ThemeMode, initial?: W
     panels: initial?.panels,
     themeMode,
   });
-
   return { framework, initialSource: initial?.source, shareError, store };
 }

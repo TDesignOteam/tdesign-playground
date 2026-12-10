@@ -19,7 +19,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isPanel(value: unknown, framework: Framework): value is SharePanel {
   if (!isRecord(value)) return false;
+
   const { id, version } = value;
+
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
   if (isRelease(version)) return true;
@@ -28,10 +30,14 @@ function isPanel(value: unknown, framework: Framework): value is SharePanel {
 
 function isSnapshot(value: unknown, framework: Framework): value is ShareSnapshot {
   if (!isRecord(value)) return false;
+
   const { source, panels, primaryId, syncEnabled, visualDiff, theme } = value;
+
   if (typeof source !== 'string' || !Array.isArray(panels) || !panels.length || panels.length > MAX_PANELS
     || !panels.every(panel => isPanel(panel, framework))) return false;
+
   const ids = new Set(panels.map(panel => panel.id));
+
   return ids.size === panels.length && typeof primaryId === 'number' && ids.has(primaryId)
     && typeof syncEnabled === 'boolean' && typeof visualDiff === 'boolean' && isThemeMode(theme);
 }
@@ -44,18 +50,25 @@ async function createShareUrl(snapshot: ShareSnapshot, framework: Framework, pag
   let bytes = new TextEncoder().encode(JSON.stringify(snapshot));
   if (bytes.length > MAX_JSON_BYTES) throw new Error(tooLarge);
   let format = 1;
+
   // 压缩后更短时使用压缩格式，否则保留原始 JSON
   if (typeof CompressionStream !== 'undefined') {
     const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
     const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
+
     if (compressed.length < bytes.length) {
       bytes = compressed;
       format = 2;
     }
   }
+
   if (bytes.length > MAX_PAYLOAD_BYTES) throw new Error('生成的链接过长，请精简源码后再试。');
   let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
+
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+
   const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const url = new URL(pageUrl);
   // 分享链接只保留框架参数，去掉当前页面的其它查询条件
@@ -95,10 +108,12 @@ async function decompressJson(bytes: Uint8Array<ArrayBuffer>) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let length = 0;
   let json = '';
+
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) return json + decoder.decode();
+
       length += value.length;
       if (length > MAX_JSON_BYTES) throw new Error('分享内容解压后过大。');
       json += decoder.decode(value, { stream: true });
@@ -113,8 +128,10 @@ export async function parseShare(hash: string, framework: Framework | undefined)
   if (!framework) return { error: INVALID_LINK };
   // 按 Base64 展开后的上限估算哈希长度，先于解码拒绝超限链接
   if (hash.length > SHARE_PREFIX.length + 2 + MAX_PAYLOAD_BYTES * 4 / 3) return { error: INVALID_LINK };
+
   const match = /^#share=([12])\.([A-Za-z0-9_-]+)$/.exec(hash);
   if (!match) return { error: INVALID_LINK };
+
   try {
     const binary = atob(match[2].replace(/-/g, '+').replace(/_/g, '/'));
     const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));

@@ -15,6 +15,7 @@ export class MessageBridge {
 
   close() {
     if (this.closed) return;
+
     this.closed = true;
     this.listeners.clear();
     this.port.removeEventListener('message', this.receive);
@@ -28,6 +29,7 @@ export class MessageBridge {
   subscribe(listener: Listener) {
     // 通道已关闭时返回空的取消函数，避免调用方区分状态
     if (this.closed) return () => {};
+
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
@@ -35,6 +37,8 @@ export class MessageBridge {
   }
 
   private readonly receive = ({ data }: MessageEvent<unknown>) => {
-    for (const listener of this.listeners) listener(data);
+    for (const listener of this.listeners) {
+      listener(data);
+    }
   };
 }

@@ -124,7 +124,6 @@ function isPanelSyncEnabled({ comparison, panels }: WorkspaceState) {
 function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) {
   const store = useContext(WorkspaceContext);
   if (!store) throw new Error('工作区尚未初始化。');
-
   return useStore(store, useShallow(selector));
 }
 

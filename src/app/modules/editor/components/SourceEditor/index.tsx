@@ -82,6 +82,7 @@ export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, onCh
 
   useEffect(() => {
     if (!container.current) return;
+
     const view = new EditorView({
       doc: initialSource,
       parent: container.current,
@@ -100,6 +101,7 @@ export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, onCh
         }),
       ],
     });
+
     editor.current = view;
     return () => {
       editor.current = null;

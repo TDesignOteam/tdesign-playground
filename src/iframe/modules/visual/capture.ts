@@ -29,6 +29,7 @@ const INTERACTIVE_CONTROL_SELECTOR = 'button,input,select,textarea,a[href],summa
 function anchor(element: Element) {
   for (const attribute of ANCHOR_ATTRIBUTES) {
     const value = element.getAttribute(attribute);
+
     if (value && value.length <= 200 && (attribute !== 'id' || !/^(?::|_r_)/.test(value))) {
       return JSON.stringify([attribute, value]);
     }
@@ -38,9 +39,11 @@ function anchor(element: Element) {
 function fieldAppearance(element: Element) {
   if (element instanceof HTMLInputElement) {
     if (element.matches(CHECK_INPUT_SELECTOR)) return [element.type, element.checked, element.indeterminate, element.disabled];
+
     const value = element.type === 'password' || element.type === 'file' ? '' : element.value;
     return [element.type, value, value ? '' : element.placeholder, element.disabled];
   }
+
   if (element instanceof HTMLTextAreaElement) return [element.value, element.value ? '' : element.placeholder, element.disabled];
   if (element instanceof HTMLSelectElement) return [Array.from(element.selectedOptions, option => option.label), element.disabled];
   if (element instanceof HTMLImageElement) return [element.currentSrc || element.src, element.alt];
@@ -51,12 +54,16 @@ function fieldAppearance(element: Element) {
 function fingerprint(values: unknown[]) {
   const text = JSON.stringify(values);
   let hash = 2166136261;
-  for (let index = 0; index < text.length; index++) hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
+
+  for (let index = 0; index < text.length; index++) {
+    hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
+  }
   return hash >>> 0;
 }
 
 function generatedContent(element: Element, pseudo: string) {
   const style = getComputedStyle(element, pseudo);
+
   return style.content === 'none' || style.content === 'normal'
     ? null
     : [
@@ -85,12 +92,14 @@ function interactionRegions(root: Element) {
       }
     }
   }
+
   for (const element of regions) {
     // 预览空白区域的悬停不应暂停整个示例的差异比较
     if (element === root || element === document.body || element === document.documentElement) {
       regions.delete(element);
       continue;
     }
+
     for (let parent = element.parentElement; parent && parent !== root && parent !== document.body; parent = parent.parentElement) {
       ancestors.add(parent);
     }
@@ -110,25 +119,30 @@ export function capture(root: Element) {
 
   function visitChildren(children: Element[], parent: string, scope: string, counts: Map<string, number>, depth: number, inRegion = false) {
     const indexes = new Map<string, number>();
+
     for (const element of children) {
       if (++scanned > MAX_SCANNED_ELEMENTS || elements.length >= MAX_VISUAL_NODES || depth > 40) {
         snapshot.limited = true;
         return;
       }
+
       if (element.matches(SKIPPED_ELEMENTS_SELECTOR)) continue;
       const tag = element.localName;
       const index = indexes.get(tag) ?? 0;
       indexes.set(tag, index + 1);
       const id = anchor(element);
       const key = id && counts.get(id) === 1 ? `${scope}:${id}` : `${parent}/${tag}:${index}`;
+
       if (key.length > 1024) {
         snapshot.limited = true;
         continue;
       }
+
       const style = getComputedStyle(element);
       if (style.display === 'none' || style.opacity === '0' || style.contentVisibility === 'hidden') continue;
       const insideRegion = inRegion || regions.has(element);
       const rect = element.getBoundingClientRect();
+
       if (style.visibility === 'visible' && rect.width > 0 && rect.height > 0) {
         const text = Array.from(element.childNodes, node => node.nodeType === Node.TEXT_NODE ? node.textContent : '')
           .join('').replace(/\s+/g, ' ').trim().slice(0, 4000);
@@ -139,6 +153,7 @@ export function capture(root: Element) {
           || Number.parseFloat(style.borderBottomWidth) > 0 || Number.parseFloat(style.borderLeftWidth) > 0
           || style.boxShadow !== 'none' || style.outlineStyle !== 'none');
         const visual = element.matches(VISUAL_ELEMENTS_SELECTOR) || element.hasAttribute('contenteditable');
+
         if (text || painted || visual || before || after) {
           const appearance = fingerprint([
             before,
@@ -147,6 +162,7 @@ export function capture(root: Element) {
             ...(element instanceof SVGElement ? SVG_PROPERTIES.map(name => style[name]) : []),
             ...(text || visual ? TEXT_PROPERTIES.map(name => style[name]) : []),
           ]);
+
           snapshot.nodes.push({
             key,
             content: text || visual ? fingerprint([text, ...fieldAppearance(element)]) : null,
@@ -157,6 +173,7 @@ export function capture(root: Element) {
           elements.push(element);
         }
       }
+
       if (element.childElementCount) visitChildren(Array.from(element.children), key, scope, counts, depth + 1, insideRegion);
     }
   }
@@ -164,15 +181,19 @@ export function capture(root: Element) {
   for (const { name, children } of scopes) {
     const counts = new Map<string, number>();
     let candidates = 0;
+
     for (const child of children) {
       const walker = document.createTreeWalker(child, NodeFilter.SHOW_ELEMENT);
+
       for (let node: Node | null = child; node && candidates < MAX_SCANNED_ELEMENTS; node = walker.nextNode()) {
         candidates++;
         const id = anchor(node as Element);
         if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
       }
+
       if (candidates === MAX_SCANNED_ELEMENTS) break;
     }
+
     visitChildren(children, name, name, counts, 0);
   }
   return { snapshot, elements };

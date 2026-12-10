@@ -4,20 +4,24 @@ function visibleBox(element: Element) {
   let top = Math.max(0, rect.top);
   let right = Math.min(document.documentElement.clientWidth, rect.right);
   let bottom = Math.min(document.documentElement.clientHeight, rect.bottom);
+
   // 沿溢出裁剪的祖先收紧可见区域，避免高亮画出滚动容器
   for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
     const { overflowX, overflowY } = getComputedStyle(parent);
     if (overflowX === 'visible' && overflowY === 'visible') continue;
     const bounds = parent.getBoundingClientRect();
+
     if (overflowX !== 'visible') {
       left = Math.max(left, bounds.left);
       right = Math.min(right, bounds.right);
     }
+
     if (overflowY !== 'visible') {
       top = Math.max(top, bounds.top);
       bottom = Math.min(bottom, bounds.bottom);
     }
   }
+
   if (right > left && bottom > top) return { left, top, width: right - left, height: bottom - top };
 }
 
@@ -46,11 +50,13 @@ export class PreviewHighlighter {
       this.clear();
       return;
     }
+
     if (!this.host.isConnected) {
       document.body.append(this.host);
       document.addEventListener('scroll', this.queuePaint, true);
       addEventListener('resize', this.queuePaint);
     }
+
     this.queuePaint();
   }
 
@@ -66,6 +72,7 @@ export class PreviewHighlighter {
   private readonly paint = () => {
     this.animation = 0;
     const boxes = document.createDocumentFragment();
+
     for (const element of this.highlighted) {
       if (!element.isConnected) continue;
       const box = visibleBox(element);
@@ -74,6 +81,7 @@ export class PreviewHighlighter {
       mark.style.cssText = `position:absolute;box-sizing:border-box;pointer-events:none;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;border:2px solid #d35a06;border-radius:var(--td-radius-default);background:#d35a0617`;
       boxes.append(mark);
     }
+
     this.shadow.replaceChildren(boxes);
   };
 

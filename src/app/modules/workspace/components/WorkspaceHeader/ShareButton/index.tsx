@@ -26,6 +26,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
 
   async function share() {
     if (!snapshot) return;
+
     setPreparing(true);
     try {
       const nextContent = await createShareContent(snapshot, framework, location.href);
@@ -42,6 +43,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
 
   async function copy() {
     if (!text) return;
+
     setCopying(true);
     try {
       await navigator.clipboard.writeText(text);

@@ -20,6 +20,7 @@ export function useWorkspaceSource(framework: Framework, source: string | undefi
 
   function runSource() {
     if (compiling) return;
+
     compile(editor.current?.state.doc.toString() ?? draft);
   }
 

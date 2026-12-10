@@ -35,14 +35,21 @@ export class InteractionSession {
 
   private readonly receive = (message: unknown) => {
     if (!isSyncCommand(message)) return;
+
     if (message.type === 'sync') {
-      if (!message.enabled) this.role = 'disabled';
-      else this.role = message.primary ? 'primary' : 'follower';
+      if (!message.enabled) {
+        this.role = 'disabled';
+      } else {
+        this.role = message.primary ? 'primary' : 'follower';
+      }
+
       this.resetReplay();
       this.capture.configure(this.role === 'primary');
       return;
     }
+
     if (this.role !== 'follower') return;
+
     this.current?.abort();
     const controller = new AbortController();
     this.current = controller;
@@ -50,6 +57,7 @@ export class InteractionSession {
       if (!controller.signal.aborted) this.bridge.send({ type: 'result', id: message.id });
     }, (error: unknown) => {
       if (controller.signal.aborted) return;
+
       const detail = error instanceof Error ? error.message : String(error);
       this.bridge.send({ type: 'result', id: message.id, error: detail.slice(0, 500) });
     });

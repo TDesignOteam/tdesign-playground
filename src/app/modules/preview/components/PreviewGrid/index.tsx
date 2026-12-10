@@ -18,6 +18,7 @@ interface Props {
 
 export const PreviewGrid: FC<Props> = ({ previews, layout, children }) => {
   const { minPreviewWidth, narrowLayout, previewGrid, previewTrackWidth } = layout;
+
   return (
     <section className="flex flex-col min-h-0 min-w-0">
       <div ref={previewGrid} className={styles.previewScroll}>

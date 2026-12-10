@@ -30,6 +30,7 @@ async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Fra
 
   async function consumeBytes(size: number, result?: Uint8Array) {
     let copied = 0;
+
     while (copied < size) {
       if (offset === chunk.length) {
         const next = await reader.read();
@@ -39,6 +40,7 @@ async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Fra
         total += chunk.length;
         if (total > 128 * BYTES_PER_MIB) throw new Error('测试包解压后超过 128 MB。');
       }
+
       const count = Math.min(size - copied, chunk.length - offset);
       if (result) result.set(chunk.subarray(offset, offset + count), copied);
       copied += count;
@@ -52,6 +54,7 @@ async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Fra
 
   try {
     const header = new Uint8Array(512);
+
     while (files.size < PACKAGE_FILE_LIMITS.size) {
       await consumeBytes(header.length, header);
       if (header.every(byte => byte === 0)) break;
@@ -74,6 +77,7 @@ async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Fra
         // 只保留预览所需文件，其余条目按长度跳过
         await consumeBytes(size);
       }
+
       // TAR 条目按 512 字节对齐
       await consumeBytes((512 - size % 512) % 512);
     }
@@ -91,6 +95,7 @@ async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Fra
   const library = getFile('package/dist/tdesign.min.js');
   const css = getFile('package/dist/tdesign.min.css');
   const packageName = libraryPackage(framework);
+
   if (metadata.name !== packageName || typeof metadata.version !== 'string') {
     throw new Error(`请使用 ${packageName} 的有效测试包。`);
   }

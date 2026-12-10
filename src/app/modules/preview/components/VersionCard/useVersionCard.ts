@@ -29,6 +29,7 @@ export function useVersionCard(previewId: number) {
       controls.restart();
       return;
     }
+
     const nextAttempt = attempt + 1;
     setAttempt(nextAttempt);
     setRefreshKey(`${version}-${artifactId}-${revision}-${nextAttempt}`);
@@ -39,6 +40,7 @@ export function useVersionCard(previewId: number) {
       refreshPackage();
       return;
     }
+
     setRefreshKey(undefined);
     updateVersion(previewId, source);
   }

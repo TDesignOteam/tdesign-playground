@@ -28,14 +28,17 @@ export class VisualSession {
 
   private readonly receive = (message: unknown) => {
     if (!isVisualCommand(message)) return;
+
     if (message.type === 'visual-sample') {
       let snapshot = null;
+
       if (!this.scrolled) {
         const result = capture(this.root);
         this.sampleId = message.id;
         this.elements = result.elements;
         snapshot = result.snapshot;
       }
+
       this.scrolled = false;
       this.bridge.send({ type: 'visual-snapshot', id: message.id, snapshot });
     } else if (message.id === 0 || message.id === this.sampleId) {

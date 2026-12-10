@@ -19,9 +19,11 @@ function normalize(text: string | null | undefined) {
 
 function isAvailable(element: Element) {
   if (element.closest(`[hidden],${FADING_POPUP_SELECTOR}`)) return false;
+
   if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) {
     if (Array.from(element.labels ?? []).some(isAvailable)) return true;
   }
+
   const style = getComputedStyle(element);
   return style.visibility === 'visible' && (element.getClientRects().length > 0 || style.display === 'contents');
 }
@@ -41,10 +43,12 @@ function anchorValue(element: Element, field: AnchorField) {
       : undefined;
     return normalize(labels) || normalize(formLabel);
   }
+
   if (field === 'text') {
     if (element instanceof HTMLElement && element.isContentEditable) return '';
     return normalize(element.textContent) || normalize(element.getAttribute('title'));
   }
+
   const value = element.getAttribute(field) ?? '';
   if (field === 'id' && /^(?::|_r_)/.test(value)) return '';
   return value;
@@ -52,6 +56,7 @@ function anchorValue(element: Element, field: AnchorField) {
 
 function pathFrom(base: Element, element: Element): ElementStep[] {
   const steps: ElementStep[] = [];
+
   for (let current = element; current !== base && current.parentElement; current = current.parentElement) {
     const tag = current.localName;
     const siblings = Array.from(current.parentElement.children).filter(child => child.localName === tag);
@@ -66,6 +71,7 @@ export class InteractionTargets {
   capture(element: Element, anchorText = true): SyncTarget | undefined {
     const scope = this.root.contains(element) ? 'demo' : 'portal';
     if (!this.includes(element, scope) || !isAvailable(element)) return;
+
     const base = scope === 'demo' ? this.root : document.body;
     let repeated: { anchor: ElementAnchor; element: Element } | undefined;
 
@@ -73,17 +79,20 @@ export class InteractionTargets {
       for (const by of STABLE_ANCHOR_FIELDS) {
         const anchor = this.toAnchor(scope, current, by);
         if (anchor?.count === 1) return { scope, anchor, path: pathFrom(current, element) };
+
         if (anchor && !repeated) repeated = { element: current, anchor };
       }
     }
 
     const semantic = element.closest(SEMANTIC_CONTROL_SELECTOR);
+
     for (const current of new Set([semantic, element])) {
       if (!current || !this.includes(current, scope)) continue;
       for (const by of SEMANTIC_FIELDS) {
         if (by === 'text' && !anchorText) continue;
         const anchor = this.toAnchor(scope, current, by);
         if (anchor?.count === 1) return { scope, anchor, path: pathFrom(current, element) };
+
         if (anchor && !repeated) repeated = { element: current, anchor };
       }
     }
@@ -91,12 +100,14 @@ export class InteractionTargets {
     if (repeated && anchorText) {
       // 同名控件优先使用容器文本定位，避免按列表顺序选择其它记录
       const candidates = this.matchesFor(scope, repeated.anchor);
+
       for (let current = (semantic ?? element).parentElement; current && current !== base; current = current.parentElement) {
         if (candidates.filter(candidate => current?.contains(candidate)).length > 1) break;
         const anchor = this.toAnchor(scope, current, 'text');
         if (anchor?.count === 1) return { scope, anchor, path: pathFrom(current, element) };
       }
     }
+
     if (repeated) return { scope, anchor: repeated.anchor, path: pathFrom(repeated.element, element) };
     return { scope, path: pathFrom(base, element) };
   }
@@ -112,17 +123,23 @@ export class InteractionTargets {
 
   resolve(target: SyncTarget): Element | undefined {
     let current = target.scope === 'demo' ? this.root : document.body;
+
     if (target.anchor) {
       if (target.anchor.count !== 1) return;
+
       const matches = this.matchesFor(target.scope, target.anchor);
       if (matches.length !== 1) return;
+
       current = matches[0];
     }
+
     for (const step of target.path) {
       const matches = Array.from(current.children).filter(child => child.localName === step.tag);
       if (matches.length !== step.count) return;
+
       current = matches[step.index];
     }
+
     if (this.includes(current, target.scope) && isAvailable(current)) return current;
   }
 
@@ -134,6 +151,7 @@ export class InteractionTargets {
 
   private matchesFor(scope: SyncTarget['scope'], anchor: Pick<ElementAnchor, 'tag' | 'by' | 'value'>) {
     const searchRoot = scope === 'demo' ? this.root : document.body;
+
     return Array.from(searchRoot.getElementsByTagName(anchor.tag)).filter(element => (
       this.includes(element, scope) && anchorValue(element, anchor.by) === anchor.value && isAvailable(element)
     ));
@@ -142,6 +160,7 @@ export class InteractionTargets {
   private toAnchor(scope: SyncTarget['scope'], element: Element, by: AnchorField): ElementAnchor | undefined {
     const value = anchorValue(element, by);
     if (!value || value.length > 300) return;
+
     const key = { tag: element.localName, by, value };
     const matches = this.matchesFor(scope, key);
     const index = matches.indexOf(element);
@@ -154,9 +173,12 @@ export function editableFrom(element: Element): Editable | undefined {
     if (!element.matches(`${PRIVATE_INPUT_SELECTOR},${BUTTON_INPUT_SELECTOR}`)) return element;
     return;
   }
+
   if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return element;
   if (!(element instanceof HTMLElement) || !element.isContentEditable) return;
+
   let host = element;
+
   while (host.parentElement?.isContentEditable) host = host.parentElement;
   return host;
 }

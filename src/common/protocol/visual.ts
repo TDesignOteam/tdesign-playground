@@ -42,6 +42,7 @@ export function isVisualCommand(value: unknown): value is VisualCommand {
   if (!value || typeof value !== 'object' || !('type' in value)
     || !('id' in value) || !Number.isSafeInteger(value.id)) return false;
   if (value.type === 'visual-sample') return true;
+
   if (value.type === 'visual-highlight') {
     if (!('marks' in value) || !Array.isArray(value.marks)) return false;
     if (value.marks.length > MAX_VISUAL_NODES) return false;

@@ -55,9 +55,13 @@ export class InteractionController {
 
   addPreview(previewId: number) {
     if (this.previews.has(previewId)) return;
+
     this.previews.add(previewId);
-    if (this.state.enabled) this.restart();
-    else this.refreshConnections();
+    if (this.state.enabled) {
+      this.restart();
+    } else {
+      this.refreshConnections();
+    }
   }
 
   attach(previewId: number, bridge: MessageBridge) {
@@ -66,6 +70,7 @@ export class InteractionController {
       bridge.close();
       return () => {};
     }
+
     this.links.get(previewId)?.bridge.close();
     const link = { bridge, ready: false };
     this.links.set(previewId, link);
@@ -84,6 +89,7 @@ export class InteractionController {
           return;
         case 'sync-error':
           if (!link.ready || previewId !== this.state.primaryId || !this.state.enabled) return;
+
           this.fail(`主面板同步失败：${data.error}`);
           return;
         case 'result':
@@ -95,6 +101,7 @@ export class InteractionController {
     return () => {
       bridge.close();
       if (this.links.get(previewId) !== link) return;
+
       this.links.delete(previewId);
       this.refreshConnections();
     };
@@ -102,7 +109,10 @@ export class InteractionController {
 
   dispose() {
     this.clearPending();
-    for (const { bridge } of this.links.values()) bridge.close();
+    for (const { bridge } of this.links.values()) {
+      bridge.close();
+    }
+
     this.links.clear();
   }
 
@@ -114,6 +124,7 @@ export class InteractionController {
 
   removePreview(previewId: number) {
     if (this.previews.size <= 1 || !this.previews.has(previewId)) return false;
+
     this.links.get(previewId)?.bridge.close();
     this.links.delete(previewId);
     this.previews.delete(previewId);
@@ -123,14 +134,20 @@ export class InteractionController {
     delete pauseReasons[previewId];
     this.update({ primaryId, pauseReasons, error: '' });
     // 主面板变更且仍有暂停记录时，重新建立同步
-    if (primaryId !== previousPrimary && Object.keys(pauseReasons).length) this.restart();
-    else this.refreshConnections();
+    if (primaryId !== previousPrimary && Object.keys(pauseReasons).length) {
+      this.restart();
+    } else {
+      this.refreshConnections();
+    }
     return true;
   }
 
   restart() {
     // 关闭现有通道并递增修订号，使预览按新修订重新挂载
-    for (const { bridge } of this.links.values()) bridge.close();
+    for (const { bridge } of this.links.values()) {
+      bridge.close();
+    }
+
     this.links.clear();
     this.update({ revision: this.state.revision + 1, error: '', pauseReasons: {} });
     this.refreshConnections();
@@ -142,36 +159,53 @@ export class InteractionController {
 
   setEnabled(enabled: boolean) {
     if (enabled === this.state.enabled) return;
+
     this.update({ enabled, error: '', pauseReasons: {} });
-    if (enabled) this.restart();
-    else this.refreshConnections();
+    if (enabled) {
+      this.restart();
+    } else {
+      this.refreshConnections();
+    }
   }
 
   setPrimary(previewId: number) {
     if (!this.previews.has(previewId) || previewId === this.state.primaryId) return;
+
     this.update({ primaryId: previewId, error: '' });
-    if (Object.keys(this.state.pauseReasons).length) this.restart();
-    else this.refreshConnections();
+    if (Object.keys(this.state.pauseReasons).length) {
+      this.restart();
+    } else {
+      this.refreshConnections();
+    }
   }
 
   private advance() {
     if (!this.state.enabled || this.active) return;
+
     const followers = this.followers;
+
     if (!followers.length) {
       this.configureSync();
       return;
     }
+
     const action = this.pending.shift();
     if (!action) return;
+
     const id = ++this.lastActionId;
     this.active = { id, awaiting: new Set(followers) };
     this.notifyAction(action);
     // 跟随面板超时未回报时暂停该面板，并继续后续操作
     this.actionTimer = setTimeout(() => {
-      for (const previewId of this.active?.awaiting ?? []) this.pause(previewId, '操作同步超时');
+      for (const previewId of this.active?.awaiting ?? []) {
+        this.pause(previewId, '操作同步超时');
+      }
+
       this.completeAction();
     }, 7000);
-    for (const previewId of followers) this.send(previewId, { type: 'apply', id, action });
+    for (const previewId of followers) {
+      this.send(previewId, { type: 'apply', id, action });
+    }
   }
 
   private clearPending() {
@@ -190,12 +224,14 @@ export class InteractionController {
     this.clearPending();
     // 全部就绪且存在可跟随面板时才开启同步
     const enabled = this.state.enabled && this.allReady && this.followers.length > 0;
+
     for (const [previewId, link] of this.links) {
       const command: SyncCommand = {
         type: 'sync',
         enabled: enabled && link.ready && !this.state.pauseReasons[previewId],
         primary: previewId === this.state.primaryId,
       };
+
       this.send(previewId, command);
     }
   }
@@ -205,12 +241,14 @@ export class InteractionController {
     if (!this.allReady || !this.followers.length) return;
 
     const lastIndex = this.pending.length - 1;
+
     // 连续拖动只保留最新位置，避免队列堆积
     if (action.type === 'drag' && this.pending[lastIndex]?.type === 'drag') {
       this.pending[lastIndex] = action;
     } else {
       this.pending.push(action);
     }
+
     this.advance();
   }
 

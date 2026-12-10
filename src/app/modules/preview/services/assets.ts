@@ -15,6 +15,7 @@ const runtimeCache = new Map<VueFramework, Promise<RuntimeAssets>>();
 
 async function fetchVueRuntime(framework: VueFramework): Promise<RuntimeAssets> {
   const runtimeConfig = RUNTIMES[framework];
+
   if (framework === 'vue-next') {
     const runtime = await fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.global.prod.js');
     return { runtime };
@@ -29,6 +30,7 @@ async function fetchVueRuntime(framework: VueFramework): Promise<RuntimeAssets> 
 
 function loadRuntime(framework: Framework) {
   if (framework === 'react') return Promise.resolve({});
+
   const cached = runtimeCache.get(framework);
   if (cached) return cached;
 
@@ -36,6 +38,7 @@ function loadRuntime(framework: Framework) {
     runtimeCache.delete(framework);
     throw error;
   });
+
   runtimeCache.set(framework, runtime);
   return runtime;
 }
@@ -45,6 +48,7 @@ export function loadPreviewAssets(framework: Framework, version: string, refresh
     return Promise.all([loadPkg(framework, version, refreshPkg), loadRuntime(framework)])
       .then(([assets, runtime]) => ({ ...assets, ...runtime }));
   }
+
   if (!isRelease(version)) return Promise.reject(new Error(`请选择 ${MIN_RELEASE_VERSION} 及以上的稳定版本。`));
 
   const packageName = libraryPackage(framework);
@@ -66,6 +70,7 @@ export function loadPreviewAssets(framework: Framework, version: string, refresh
     const oldest = assetsCache.keys().next().value;
     if (oldest !== undefined) assetsCache.delete(oldest);
   }
+
   assetsCache.set(key, assets);
   return assets;
 }
