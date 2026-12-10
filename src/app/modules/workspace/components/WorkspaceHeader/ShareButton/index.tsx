@@ -16,6 +16,7 @@ interface Props {
 
 export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
   const [content, setContent] = useState<ShareContent | null>(null);
+  const [visible, setVisible] = useState(false);
   const [badgeStatus, setBadgeStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
   const [preparing, setPreparing] = useState(false);
@@ -31,6 +32,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
       setBadgeStatus('loading');
       setContent(nextContent);
       setFormat('link');
+      setVisible(true);
     } catch (error) {
       MessagePlugin.error(error instanceof Error ? error.message : '无法生成链接。');
     } finally {
@@ -54,15 +56,18 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
   return (
     <>
       <Button disabled={!snapshot} icon={<ShareIcon />} loading={preparing} variant="outline" onClick={share}>分享</Button>
-      {content && (
-        <Dialog
-          footer={false}
-          header="分享"
-          placement="center"
-          visible
-          width="min(640px, calc(100vw - 32px))"
-          onClose={() => setContent(null)}
-        >
+      <Dialog
+        destroyOnClose
+        footer={false}
+        header="分享"
+        placement="center"
+        visible={visible}
+        width="min(640px, calc(100vw - 32px))"
+        onClose={() => setVisible(false)}
+        // 退场动画结束后再释放分享内容
+        onClosed={() => setContent(null)}
+      >
+        {content && (
           <div className="flex flex-col gap-td-4">
             <div className={classNames(
               'flex min-h-td-comp-xxxl items-center overflow-x-auto',
@@ -105,8 +110,8 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
               </Button>
             </div>
           </div>
-        </Dialog>
-      )}
+        )}
+      </Dialog>
     </>
   );
 };
