@@ -12,6 +12,9 @@ export interface PreviewAssets {
   version: string;
 }
 
+/**
+ * 父页面发给预览 iframe 的运行指令
+ */
 export interface RunMessage extends PreviewAssets {
   channel: 'tdesign-run';
   demoCss?: string;
@@ -26,6 +29,9 @@ export interface ThemeMessage {
   themeMode: ThemeMode;
 }
 
+/**
+ * 预览 iframe 上报给父页面的生命周期事件
+ */
 export type PreviewEvent = { type: 'mounted' } | { data: string; type: 'error' };
 export type PreviewMessage = PreviewEvent & { channel: 'tdesign-preview' };
 

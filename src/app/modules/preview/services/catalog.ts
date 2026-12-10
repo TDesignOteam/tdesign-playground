@@ -15,6 +15,7 @@ interface NpmMetadata {
 
 export async function loadCatalog(framework: Framework): Promise<VersionCatalog> {
   const response = await fetch(`https://registry.npmjs.org/${libraryPackage(framework)}`, {
+    // 使用精简元数据，只读取版本列表和 latest 标签
     headers: { Accept: 'application/vnd.npm.install-v1+json' },
     signal: AbortSignal.timeout(8_000),
   });

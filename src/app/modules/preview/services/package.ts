@@ -85,6 +85,7 @@ async function loadPackage(framework: Framework, url: string, refresh: boolean) 
   }
   const assets = await downloadPkg({ framework, url });
   const ref = url.slice(url.lastIndexOf('@') + 1);
+  // 数字引用仍可能更新，因此短时缓存，提交标识在有效期内保持不变
   const expiresAt = Date.now() + (/^\d+$/.test(ref) ? 5 * MINUTE : 7 * DAY);
   const entry = { assets, expiresAt };
   await saveCache(cache, url, entry);
@@ -101,6 +102,7 @@ export async function loadPkg(framework: Framework, url: string, refresh: boolea
     // 手动刷新在已有加载完成后更新缓存，避免旧请求覆盖新结果
     await active?.result.catch(() => {});
     const load = () => loadPackage(framework, url, refresh);
+    // 同一地址的下载在多个标签页之间互斥，避免并发写入缓存
     const entry = await (navigator.locks ? navigator.locks.request(`${CACHE_NAME}:${url}`, load) : load());
     memory.delete(url);
     memory.set(url, entry);

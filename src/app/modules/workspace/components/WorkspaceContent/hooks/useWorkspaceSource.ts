@@ -33,6 +33,7 @@ export function useWorkspaceSource(framework: Framework, source: string | undefi
     canReset: draft !== example,
     compiling,
     draft,
+    // 草稿与最近一次编译产物不一致时视为已编辑
     edited: Boolean(artifact && draft !== artifact.source),
     editor,
     error,

@@ -44,6 +44,7 @@ async function createShareUrl(snapshot: ShareSnapshot, framework: Framework, pag
   let bytes = new TextEncoder().encode(JSON.stringify(snapshot));
   if (bytes.length > MAX_JSON_BYTES) throw new Error(tooLarge);
   let format = 1;
+  // 压缩后更短时使用压缩格式，否则保留原始 JSON
   if (typeof CompressionStream !== 'undefined') {
     const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
     const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -57,6 +58,7 @@ async function createShareUrl(snapshot: ShareSnapshot, framework: Framework, pag
   for (const byte of bytes) binary += String.fromCharCode(byte);
   const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const url = new URL(pageUrl);
+  // 分享链接只保留框架参数，去掉当前页面的其它查询条件
   url.search = '';
   if (framework !== 'react') url.searchParams.set('framework', framework);
   url.hash = `${SHARE_PREFIX}${format}.${encoded}`;
@@ -109,6 +111,7 @@ async function decompressJson(bytes: Uint8Array<ArrayBuffer>) {
 export async function parseShare(hash: string, framework: Framework | undefined): Promise<ShareResult> {
   if (!shareHash(hash)) return {};
   if (!framework) return { error: INVALID_LINK };
+  // 按 Base64 展开后的上限估算哈希长度，先于解码拒绝超限链接
   if (hash.length > SHARE_PREFIX.length + 2 + MAX_PAYLOAD_BYTES * 4 / 3) return { error: INVALID_LINK };
   const match = /^#share=([12])\.([A-Za-z0-9_-]+)$/.exec(hash);
   if (!match) return { error: INVALID_LINK };

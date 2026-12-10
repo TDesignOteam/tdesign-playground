@@ -45,6 +45,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
     if (!artifact) return;
 
     function receive(event: MessageEvent<unknown>) {
+      // 只接受当前预览 iframe 的消息，沙箱文档上报的源是不透明源
       if (event.source !== frame.current?.contentWindow || event.origin !== 'null') return;
       const message = event.data;
       if (!isPreviewMessage(message)) return;
@@ -88,6 +89,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;
+    // 资源已加载但预览未回报挂载时，标记为超时
     const timeout = setTimeout(() => {
       setStatus(current => current === 'loading' ? 'timeout' : current);
     }, 10_000);
@@ -107,6 +109,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
       ...(artifact.css === undefined ? {} : { demoCss: artifact.css }),
       ...(icons === undefined ? {} : { icons }),
     };
+    // 把同步通道的一端交给预览，另一端留在父页面
     const channel = new MessageChannel();
     detach.current = controls.attach(previewId, new MessageBridge(channel.port1));
     target.postMessage(message, '*', [channel.port2]);

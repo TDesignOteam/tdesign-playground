@@ -76,7 +76,7 @@ function actionColor(name: 'brand' | 'warning' | 'error' | 'success') {
 }
 
 /**
- * 只生成指定属性的工具类，避免文字角色被当成背景色
+ * 生成指定属性的工具类
  */
 function paintRules(prefix: string, property: string, tokens: Record<string, string>): Rule[] {
   return Object.entries(tokens).map(([name, variable]) => [`${prefix}-td-${name}`, { [property]: `var(${variable})` }]);

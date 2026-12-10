@@ -7,6 +7,7 @@ declare const self: DedicatedWorkerGlobalScope;
 
 function transpile(source: string, filename: string) {
   const { outputText, diagnostics = [] } = transpileModule(source, {
+    // Vue 单文件脚本以 TypeScript 文件名交给编译器，以启用类型检查
     fileName: filename === 'Demo.vue' ? 'Demo.vue.ts' : filename,
     reportDiagnostics: true,
     compilerOptions: {

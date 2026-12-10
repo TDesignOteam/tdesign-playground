@@ -18,6 +18,9 @@ interface PreviewLink {
   ready: boolean;
 }
 
+/**
+ * 按序把主面板操作回放到跟随面板
+ */
 export class InteractionController {
   private readonly links = new Map<number, PreviewLink>();
   private readonly pending: SyncAction[] = [];
@@ -38,6 +41,7 @@ export class InteractionController {
   }
 
   get busy() {
+    // 队列未清空或面板尚未全部就绪时，视觉采样需要让路
     return this.state.waiting || Boolean(this.active || this.pending.length);
   }
 
@@ -57,6 +61,7 @@ export class InteractionController {
   }
 
   attach(previewId: number, bridge: MessageBridge) {
+    // 已移除的面板不再接入同步通道
     if (!this.previews.has(previewId)) {
       bridge.close();
       return () => {};
@@ -117,12 +122,14 @@ export class InteractionController {
     const pauseReasons = { ...this.state.pauseReasons };
     delete pauseReasons[previewId];
     this.update({ primaryId, pauseReasons, error: '' });
+    // 主面板变更且仍有暂停记录时，重新建立同步
     if (primaryId !== previousPrimary && Object.keys(pauseReasons).length) this.restart();
     else this.refreshConnections();
     return true;
   }
 
   restart() {
+    // 关闭现有通道并递增修订号，使预览按新修订重新挂载
     for (const { bridge } of this.links.values()) bridge.close();
     this.links.clear();
     this.update({ revision: this.state.revision + 1, error: '', pauseReasons: {} });
@@ -159,6 +166,7 @@ export class InteractionController {
     const id = ++this.lastActionId;
     this.active = { id, awaiting: new Set(followers) };
     this.notifyAction(action);
+    // 跟随面板超时未回报时暂停该面板，并继续后续操作
     this.actionTimer = setTimeout(() => {
       for (const previewId of this.active?.awaiting ?? []) this.pause(previewId, '操作同步超时');
       this.completeAction();
@@ -180,6 +188,7 @@ export class InteractionController {
 
   private configureSync() {
     this.clearPending();
+    // 全部就绪且存在可跟随面板时才开启同步
     const enabled = this.state.enabled && this.allReady && this.followers.length > 0;
     for (const [previewId, link] of this.links) {
       const command: SyncCommand = {
@@ -196,6 +205,7 @@ export class InteractionController {
     if (!this.allReady || !this.followers.length) return;
 
     const lastIndex = this.pending.length - 1;
+    // 连续拖动只保留最新位置，避免队列堆积
     if (action.type === 'drag' && this.pending[lastIndex]?.type === 'drag') {
       this.pending[lastIndex] = action;
     } else {

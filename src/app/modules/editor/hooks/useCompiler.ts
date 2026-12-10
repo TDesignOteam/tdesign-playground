@@ -24,6 +24,7 @@ export function useCompiler(
     const worker = new Worker(new URL('../workers/compiler.worker.ts', import.meta.url), { type: 'module' });
     compiler.current = worker;
     worker.onmessage = ({ data }: MessageEvent<CompileResult>) => {
+      // 忽略已终止的编译器，以及被更新请求取代的结果
       if (compiler.current !== worker || data.id !== requestId.current) return;
       if ('error' in data) update({ compiling: false, error: data.error });
       else update({ compiling: false, artifact: data });

@@ -34,12 +34,14 @@ addEventListener('unhandledrejection', ({ reason }) => {
 const run = (event: MessageEvent<unknown>) => {
   if (window.parent === window || window.origin !== 'null') return;
   if (event.source !== window.parent || !isRunMessage(event.data)) return;
+  // 每个预览文档只执行一次运行指令
   removeEventListener('message', run);
   const message = event.data;
   let dispose = () => {};
   let failed = false;
   try {
     applyTheme(message.themeMode);
+    // 沙箱文档访问原生 sessionStorage 会抛出安全错误，改为当前预览内的内存实现
     Object.defineProperty(window, 'sessionStorage', { configurable: true, value: createSessionStorage() });
     const stylesheet = document.createElement('style');
     stylesheet.textContent = message.css;

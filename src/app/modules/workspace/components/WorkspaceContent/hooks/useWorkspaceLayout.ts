@@ -16,6 +16,7 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
   const previewMotion = usePreviewMotion(previewGrid, previews);
 
   const previewCount = previews.length;
+  // 超过两个面板时按约两列排布并允许横向滚动，更少时保持最小宽度
   const panelWidth = previewCount > 2
     ? Math.max(MIN_PREVIEW_WIDTH, (gridWidth - SEPARATOR_WIDTH) / 2)
     : MIN_PREVIEW_WIDTH;

@@ -23,6 +23,7 @@ export function useVersionCard(previewId: number) {
   const previewKey = `${version}-${artifactId}-${revision}-${attempt}`;
 
   function refreshPackage() {
+    // 同步开启时通过重启推进修订号，否则只重试当前面板
     if (syncEnabled) {
       setRefreshKey(`${version}-${artifactId}-${revision + 1}-${attempt}`);
       controls.restart();

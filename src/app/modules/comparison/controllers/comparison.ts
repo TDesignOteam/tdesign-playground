@@ -11,6 +11,9 @@ export interface ComparisonState extends InteractionState {
   visualResult: VisualState['result'];
 }
 
+/**
+ * 协调交互同步与视觉比较，并在交互进行时暂停采样
+ */
 export class ComparisonController {
   private readonly interaction: InteractionController;
   private readonly visual: VisualController;
@@ -32,6 +35,7 @@ export class ComparisonController {
         revision: state.revision,
         waiting: state.waiting,
       },
+      // 滚动会改变布局，通知视觉比较丢弃尚未确认的差异
       action => this.visual.interactionStarted(action.type === 'scroll'),
       (ids, readyIds, primaryId) => this.visual.setConnections(ids, readyIds, primaryId),
       update,

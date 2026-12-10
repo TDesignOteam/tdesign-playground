@@ -1,4 +1,8 @@
+/**
+ * 提供仅存在于当前预览文档的 sessionStorage
+ */
 export function createSessionStorage(): Storage {
+  // 沙箱文档访问原生 sessionStorage 会抛出安全错误，改为内存实现
   const entries = new Map<string, string>();
   const storage: Storage = Object.create({
     get length() {

@@ -56,6 +56,7 @@ interface WorkspaceState {
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
 
 export function createWorkspaceStore({ blocked, comparison, framework, panels = [{ id: 1 }], themeMode }: Options) {
+  // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
     enabled: true,
@@ -77,6 +78,7 @@ export function createWorkspaceStore({ blocked, comparison, framework, panels = 
     return {
       catalogState: { catalog: null, error: null },
       comparison: initialComparison,
+      // 分享内容无效时不自动编译，等待用户重新运行
       compilation: { compiling: !blocked, error: '', artifact: null },
       controls,
       framework,
@@ -85,6 +87,7 @@ export function createWorkspaceStore({ blocked, comparison, framework, panels = 
       themeMode,
 
       addPkg(source) {
+        // 同一测试包只保留一份，新加入的排在前面
         set(state => state.packages.includes(source) ? state : { packages: [source, ...state.packages] });
       },
 
@@ -97,6 +100,7 @@ export function createWorkspaceStore({ blocked, comparison, framework, panels = 
 
       updateVersion(id, version) {
         set(state => ({ panels: state.panels.map(panel => panel.id === id ? { id, version } : panel) }));
+        // 多面板同步开启时，版本变化需要重新建立同步
         if (isPanelSyncEnabled(get())) controls.restart();
       },
 
@@ -114,6 +118,9 @@ function isPanelSyncEnabled({ comparison, panels }: WorkspaceState) {
   return panels.length > 1 && comparison.enabled;
 }
 
+/**
+ * 按选择器订阅当前工作区，并在浅比较不变时跳过渲染
+ */
 function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) {
   const store = useContext(WorkspaceContext);
   if (!store) throw new Error('工作区尚未初始化。');

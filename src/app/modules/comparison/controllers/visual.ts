@@ -9,6 +9,9 @@ export interface VisualState {
 
 const VISUAL_SAMPLE_INTERVAL_MS = 350;
 
+/**
+ * 按固定间隔采集各面板外观
+ */
 export class VisualController {
   private lastSampleId = 0;
   private observedVisual = new Map<number, Map<string, boolean>>();

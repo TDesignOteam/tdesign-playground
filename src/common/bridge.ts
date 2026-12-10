@@ -1,11 +1,15 @@
 type Listener = (message: unknown) => void;
 
+/**
+ * 在父页面与预览 iframe 之间转发 MessagePort 通道
+ */
 export class MessageBridge {
   private readonly listeners = new Set<Listener>();
   private closed = false;
 
   constructor(private readonly port: MessagePort) {
     port.addEventListener('message', this.receive);
+    // 先启动端口，否则已排队的消息不会派发
     port.start();
   }
 
@@ -22,6 +26,7 @@ export class MessageBridge {
   }
 
   subscribe(listener: Listener) {
+    // 通道已关闭时返回空的取消函数，避免调用方区分状态
     if (this.closed) return () => {};
     this.listeners.add(listener);
     return () => {

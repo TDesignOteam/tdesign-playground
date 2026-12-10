@@ -6,6 +6,7 @@ import type { Framework } from '../../../../common/framework';
 const iconsCache = new Map<string, Promise<string>>();
 
 async function loadLatestIcons(packageName: string) {
+  // latest 标签的地址不变，跳过 HTTP 缓存才能读到新发布的稳定版
   const metadataResponse = await fetch(`https://registry.npmjs.org/${packageName}/latest`, {
     cache: 'no-store',
     signal: AbortSignal.timeout(12_000),
@@ -22,6 +23,7 @@ async function loadLatestIcons(packageName: string) {
 
 export function loadPreviewIcons(framework: Framework, dependencies: readonly string[]): Promise<string | undefined> {
   const packageName = iconsPackage(framework);
+  // 示例未引用图标包时不下载
   if (!dependencies.includes(packageName)) return Promise.resolve(undefined);
   const cached = iconsCache.get(packageName);
   if (cached) return cached;

@@ -5,6 +5,8 @@ export function compareVisuals(left: VisualSnapshot, right: VisualSnapshot, prev
   const rightMarks: number[] = [];
   const observed = new Map<string, boolean>();
   const rightByKey = new Map(right.nodes.map((node, index) => [node.key, { node, index }]));
+
+  // 宽度接近时比较位移，避免面板尺寸不同造成的整页偏移被记为差异
   const layoutComparable = Math.abs(left.width - right.width) <= 2;
   const limited = left.limited || right.limited;
 

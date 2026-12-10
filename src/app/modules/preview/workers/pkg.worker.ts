@@ -71,8 +71,10 @@ async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Fra
         await consumeBytes(size, contents);
         files.set(path, decoder.decode(contents));
       } else {
+        // 只保留预览所需文件，其余条目按长度跳过
         await consumeBytes(size);
       }
+      // TAR 条目按 512 字节对齐
       await consumeBytes((512 - size % 512) % 512);
     }
   } finally {
@@ -101,6 +103,7 @@ async function extractPackage(stream: ReadableStream<Uint8Array>, framework: Fra
 
 self.onmessage = async ({ data: { framework, url } }: MessageEvent<PkgRequest>) => {
   try {
+    // 禁止重定向和凭据，避免测试包地址被替换或携带当前站点状态
     const response = await fetch(url, {
       cache: 'no-store',
       credentials: 'omit',

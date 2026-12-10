@@ -4,6 +4,7 @@ function visibleBox(element: Element) {
   let top = Math.max(0, rect.top);
   let right = Math.min(document.documentElement.clientWidth, rect.right);
   let bottom = Math.min(document.documentElement.clientHeight, rect.bottom);
+  // 沿溢出裁剪的祖先收紧可见区域，避免高亮画出滚动容器
   for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
     const { overflowX, overflowY } = getComputedStyle(parent);
     if (overflowX === 'visible' && overflowY === 'visible') continue;
@@ -27,6 +28,7 @@ export class PreviewHighlighter {
   private highlighted: Element[] = [];
 
   constructor() {
+    // 隔离示例样式，并置于最上层且不拦截指针事件
     this.host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;contain:strict';
   }
 
