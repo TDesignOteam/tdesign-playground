@@ -14,7 +14,7 @@ export function useWorkspaceSource(framework: Framework, source: string | undefi
   const editor = useRef<EditorView | null>(null);
   const [draft, setDraft] = useState(initialSource);
 
-  const { run, compiling, error, updateCompilation } = useWorkspaceCompilation();
+  const { artifact, compiling, error, updateCompilation } = useWorkspaceCompilation();
 
   const compile = useCompiler(framework, initialSource, blocked, updateCompilation);
 
@@ -33,7 +33,7 @@ export function useWorkspaceSource(framework: Framework, source: string | undefi
     canReset: draft !== example,
     compiling,
     draft,
-    edited: Boolean(run && draft !== run.source),
+    edited: Boolean(artifact && draft !== artifact.source),
     editor,
     error,
     initialSource,

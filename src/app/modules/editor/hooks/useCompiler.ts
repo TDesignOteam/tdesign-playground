@@ -26,7 +26,7 @@ export function useCompiler(
     worker.onmessage = ({ data }: MessageEvent<CompileResult>) => {
       if (compiler.current !== worker || data.id !== requestId.current) return;
       if ('error' in data) update({ compiling: false, error: data.error });
-      else update({ compiling: false, run: data });
+      else update({ compiling: false, artifact: data });
     };
     worker.onerror = (event) => {
       if (compiler.current !== worker) return;

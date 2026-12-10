@@ -15,7 +15,7 @@ export interface CompiledDemo extends CompileRequest {
 export type CompileResult = CompiledDemo | { error: string; id: number };
 
 export interface CompilationState {
+  artifact: CompiledDemo | null;
   compiling: boolean;
   error: string;
-  run: CompiledDemo | null;
 }

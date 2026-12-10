@@ -18,7 +18,7 @@ export interface PreviewOptions {
 type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, refreshPrPackage, version }: PreviewOptions) {
-  const { compiling, controls, framework, run, themeMode, addPkg } = useWorkspacePreview();
+  const { artifact, compiling, controls, framework, themeMode, addPkg } = useWorkspacePreview();
 
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
@@ -42,7 +42,7 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
   }, [themeMode]);
 
   useLayoutEffect(() => {
-    if (!run) return;
+    if (!artifact) return;
 
     function receive(event: MessageEvent<unknown>) {
       if (event.source !== frame.current?.contentWindow || event.origin !== 'null') return;
@@ -63,14 +63,14 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
       detach.current?.();
       removeEventListener('message', receive);
     };
-  }, [run, previewId, controls]);
+  }, [artifact, previewId, controls]);
 
   useEffect(() => {
-    if (!run) return;
+    if (!artifact) return;
     const controller = new AbortController();
     Promise.all([
       loadPreviewAssets(framework, version, refreshPrPackage),
-      loadPreviewIcons(framework, run.dependencies),
+      loadPreviewIcons(framework, artifact.dependencies),
     ]).then(([loaded, loadedIcons]) => {
       if (controller.signal.aborted) return;
       setIcons(loadedIcons);
@@ -84,7 +84,7 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
       controls.previewFailed(previewId);
     });
     return () => controller.abort();
-  }, [run, framework, version, label, refreshPrPackage, addPkg, previewId, controls]);
+  }, [artifact, framework, version, label, refreshPrPackage, addPkg, previewId, controls]);
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;
@@ -96,15 +96,15 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
 
   function runPreview() {
     const target = frame.current?.contentWindow;
-    if (!run || !assets || !target || sent.current) return;
+    if (!artifact || !assets || !target || sent.current) return;
     sent.current = true;
     const message: RunMessage = {
       channel: 'tdesign-run',
       ...assets,
       framework,
-      javascript: run.javascript,
+      javascript: artifact.javascript,
       themeMode,
-      ...(run.css === undefined ? {} : { demoCss: run.css }),
+      ...(artifact.css === undefined ? {} : { demoCss: artifact.css }),
       ...(icons === undefined ? {} : { icons }),
     };
     const channel = new MessageChannel();
@@ -118,7 +118,7 @@ export function usePreview({ blocked, previewId, refreshPrPackage, version }: Pr
     error,
     frame,
     framework,
-    hasCompiled: Boolean(run),
+    hasCompiled: Boolean(artifact),
     label,
     status,
     runPreview,

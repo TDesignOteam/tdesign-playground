@@ -77,7 +77,7 @@ export function createWorkspaceStore({ blocked, comparison, framework, panels = 
     return {
       catalogState: { catalog: null, error: null },
       comparison: initialComparison,
-      compilation: { compiling: !blocked, error: '', run: null },
+      compilation: { compiling: !blocked, error: '', artifact: null },
       controls,
       framework,
       packages: [],
@@ -176,7 +176,7 @@ export function useWorkspacePreview() {
     compiling: compilation.compiling,
     controls,
     framework,
-    run: compilation.run,
+    artifact: compilation.artifact,
     themeMode,
     addPkg,
   }));
@@ -195,7 +195,7 @@ export function useWorkspacePanel(previewId: number) {
       locked: syncEnabled && !isPrimary,
       removeDisabled: panels.length < 2,
       revision: comparison.revision,
-      runId: compilation.run?.id,
+      artifactId: compilation.artifact?.id,
       syncEnabled,
       syncError: comparison.pauseReasons[previewId],
       version: resolveVersion(panel?.version, catalogState.catalog?.latest),

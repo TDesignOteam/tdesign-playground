@@ -9,7 +9,7 @@ export function useVersionCard(previewId: number) {
     locked,
     removeDisabled,
     revision,
-    runId,
+    artifactId,
     syncEnabled,
     syncError,
     version,
@@ -20,17 +20,17 @@ export function useVersionCard(previewId: number) {
   const [attempt, setAttempt] = useState(0);
   const [refreshKey, setRefreshKey] = useState<string>();
 
-  const previewKey = `${version}-${runId}-${revision}-${attempt}`;
+  const previewKey = `${version}-${artifactId}-${revision}-${attempt}`;
 
   function refreshPackage() {
     if (syncEnabled) {
-      setRefreshKey(`${version}-${runId}-${revision + 1}-${attempt}`);
+      setRefreshKey(`${version}-${artifactId}-${revision + 1}-${attempt}`);
       controls.restart();
       return;
     }
     const nextAttempt = attempt + 1;
     setAttempt(nextAttempt);
-    setRefreshKey(`${version}-${runId}-${revision}-${nextAttempt}`);
+    setRefreshKey(`${version}-${artifactId}-${revision}-${nextAttempt}`);
   }
 
   function selectVersion(source: string) {
