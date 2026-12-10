@@ -7,6 +7,9 @@ import type { createFocusMirror } from './focus';
 
 type Editable = NonNullable<ReturnType<typeof editableFrom>>;
 type ScrollAction = Extract<SyncAction, { type: 'scroll' }>;
+
+const EVENTS = ['mousedown', 'mouseup', 'click', 'input', 'change', 'compositionend'] as const;
+const HOVER_EVENTS = ['mouseover', 'mouseout'] as const;
 const SCROLL_INTERVAL_MS = 60;
 
 function getFieldValue(element: Editable): FieldValue {
@@ -14,6 +17,14 @@ function getFieldValue(element: Editable): FieldValue {
   if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) return element.checked;
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value;
   return element.innerText;
+}
+
+function hoverTarget(root: Element, candidate: EventTarget | null) {
+  if (!(candidate instanceof Element)) return null;
+  if (candidate === root || candidate === document.body || candidate === document.documentElement) return 'background';
+
+  // 浮层文本可随版本变化，悬停时使用稳定锚点和元素路径定位
+  return captureTarget(root, candidate, { anchorText: root.contains(candidate) }) ?? null;
 }
 
 export function captureInteractions(
@@ -100,6 +111,38 @@ export function captureInteractions(
     }
   }
 
+  function captureHover(event: MouseEvent) {
+    if (!enabled || !event.isTrusted || !(event.target instanceof Element)) return;
+    const entering = event.type === 'mouseover';
+
+    // 文档内的移入和移出成对触发，只记录移出。来自文档外的移入单独记录
+    if (entering && event.relatedTarget instanceof Element) return;
+    try {
+      const previous = entering ? null : event.target;
+      const next = entering ? event.target : event.relatedTarget;
+      const from = hoverTarget(root, previous);
+      const target = hoverTarget(root, next);
+      const reference = from ? previous : next;
+      if (from === target || !(reference instanceof Element)) return;
+
+      // 按事件元素的尺寸记录相对坐标，保留鼠标离开元素的方向
+      const { left, top, width, height } = reference.getBoundingClientRect();
+      const action: SyncAction = {
+        type: 'hover',
+        from,
+        target,
+        buttons: event.buttons,
+        x: (event.clientX - left) / (width || 1),
+        y: (event.clientY - top) / (height || 1),
+      };
+      if (!isSyncAction(action)) return;
+      flushScroll();
+      send({ type: 'action', action });
+    } catch (error) {
+      syncError(error);
+    }
+  }
+
   function captureEvent(event: Event) {
     if (!enabled || !event.isTrusted || !(event.target instanceof Element)) return;
     try {
@@ -149,9 +192,8 @@ export function captureInteractions(
     }
   }
 
-  for (const name of ['mousedown', 'mouseup', 'click', 'input', 'change', 'compositionend']) {
-    document.addEventListener(name, captureEvent, true);
-  }
+  for (const name of EVENTS) document.addEventListener(name, captureEvent, true);
+  for (const name of HOVER_EVENTS) document.addEventListener(name, captureHover, true);
   document.addEventListener('focusin', captureFocus, true);
   document.addEventListener('focusout', captureFocus, true);
   document.addEventListener('scroll', captureScroll, true);
@@ -169,9 +211,8 @@ export function captureInteractions(
     dispose() {
       resetScroll();
       window.clearTimeout(clickTimer);
-      for (const name of ['mousedown', 'mouseup', 'click', 'input', 'change', 'compositionend']) {
-        document.removeEventListener(name, captureEvent, true);
-      }
+      for (const name of EVENTS) document.removeEventListener(name, captureEvent, true);
+      for (const name of HOVER_EVENTS) document.removeEventListener(name, captureHover, true);
       document.removeEventListener('focusin', captureFocus, true);
       document.removeEventListener('focusout', captureFocus, true);
       document.removeEventListener('scroll', captureScroll, true);

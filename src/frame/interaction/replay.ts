@@ -5,6 +5,7 @@ import type { FieldValue, SyncAction, SyncTarget } from '../../common/protocol';
 import type { createFocusMirror } from './focus';
 
 type Editable = NonNullable<ReturnType<typeof editableFrom>>;
+type HoverAction = Extract<SyncAction, { type: 'hover' }>;
 type ScrollAction = Extract<SyncAction, { type: 'scroll' }>;
 
 function writeValue(element: Editable, value: FieldValue) {
@@ -59,6 +60,45 @@ function applyClick(element: Element) {
   }
 }
 
+function hoverElement(root: Element, target: HoverAction['target']) {
+  if (target === null) return null;
+  if (target === 'background') return document.body;
+  return resolveTarget(root, target) ?? null;
+}
+
+function hoverBoundary(element: Element | null, relatedTarget: Element | null) {
+  const path: Element[] = [];
+  for (let current = element; current && !current.contains(relatedTarget); current = current.parentElement) {
+    path.push(current);
+  }
+  return path;
+}
+
+function applyHover(root: Element, action: HoverAction) {
+  const from = hoverElement(root, action.from);
+  const target = hoverElement(root, action.target);
+  if (from === target) return;
+
+  const leaving = hoverBoundary(from, target);
+  const entering = hoverBoundary(target, from).reverse();
+  const bounds = (action.from === null ? target : from)?.getBoundingClientRect();
+  const position = bounds
+    ? {
+        clientX: bounds.left + action.x * (bounds.width || 1),
+        clientY: bounds.top + action.y * (bounds.height || 1),
+      }
+    : {};
+  const leave = { ...position, view: window, buttons: action.buttons, relatedTarget: target };
+  const enter = { ...position, view: window, buttons: action.buttons, relatedTarget: from };
+  const bubbles = { bubbles: true, cancelable: true, composed: true };
+
+  // 原生监听器使用非冒泡的移入移出事件，React 通过冒泡事件合成对应的处理器
+  from?.dispatchEvent(new MouseEvent('mouseout', { ...leave, ...bubbles }));
+  for (const element of leaving) element.dispatchEvent(new MouseEvent('mouseleave', leave));
+  target?.dispatchEvent(new MouseEvent('mouseover', { ...enter, ...bubbles }));
+  for (const element of entering) element.dispatchEvent(new MouseEvent('mouseenter', enter));
+}
+
 async function findTarget(root: Element, target: SyncTarget, signal: AbortSignal) {
   const deadline = performance.now() + 2500;
   while (performance.now() < deadline) {
@@ -94,6 +134,11 @@ export async function applyAction(
   mirrorFocus: ReturnType<typeof createFocusMirror>,
   signal: AbortSignal,
 ) {
+  if (action.type === 'hover') {
+    signal.throwIfAborted();
+    applyHover(root, action);
+    return;
+  }
   if (action.type === 'scroll') {
     const container = action.target === 'viewport' ? window : await findTarget(root, action.target, signal);
     await applyScroll(container, action, signal);

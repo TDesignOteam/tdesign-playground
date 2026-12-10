@@ -81,7 +81,7 @@ function toAnchor(root: Element, scope: SyncTarget['scope'], element: Element, b
   if (index >= 0) return { ...key, index, count: matches.length };
 }
 
-export function captureTarget(root: Element, element: Element): SyncTarget | undefined {
+export function captureTarget(root: Element, element: Element, { anchorText = true } = {}): SyncTarget | undefined {
   const scope = root.contains(element) ? 'demo' : 'portal';
   if (!includes(root, element, scope) || !isAvailable(element)) return;
   const base = scope === 'demo' ? root : document.body;
@@ -99,6 +99,7 @@ export function captureTarget(root: Element, element: Element): SyncTarget | und
   for (const current of new Set([semantic, element])) {
     if (!current || !includes(root, current, scope)) continue;
     for (const by of SEMANTIC_FIELDS) {
+      if (by === 'text' && !anchorText) continue;
       const anchor = toAnchor(root, scope, current, by);
       if (anchor?.count === 1) return { scope, anchor, path: pathFrom(current, element) };
       if (anchor && !repeated) repeated = { element: current, anchor };

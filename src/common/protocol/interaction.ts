@@ -26,6 +26,7 @@ type MouseTarget = SyncTarget | 'background';
 export type SyncAction =
   | { target: MouseTarget; type: 'click' }
   | { event: 'mousedown' | 'mouseup'; target: MouseTarget; type: 'mouse' }
+  | { buttons: number; from: MouseTarget | null; target: MouseTarget | null; type: 'hover'; x: number; y: number }
   | { data?: string | null; inputType?: string; target: SyncTarget; type: 'input'; value: FieldValue }
   | { target: SyncTarget; type: 'change'; value: FieldValue }
   | { target: SyncTarget | null; type: 'focus'; visible: boolean }
@@ -59,6 +60,10 @@ function isTarget(value: unknown): value is SyncTarget {
   return 'anchor' in value ? isElementAnchor(value.anchor) : value.path.length > 0;
 }
 
+function isMouseTarget(value: unknown): value is MouseTarget {
+  return value === 'background' || isTarget(value);
+}
+
 function isFieldValue(value: unknown): value is FieldValue {
   if (typeof value === 'boolean') return true;
   if (typeof value === 'string') return value.length <= 20_000;
@@ -76,8 +81,15 @@ export function isSyncAction(value: unknown): value is SyncAction {
       && 'left' in value && Number.isFinite(value.left) && 'top' in value && Number.isFinite(value.top);
   }
   if (value.type === 'click' || value.type === 'mouse') {
-    return (value.target === 'background' || isTarget(value.target)) && (value.type === 'click'
+    return isMouseTarget(value.target) && (value.type === 'click'
       || ('event' in value && (value.event === 'mousedown' || value.event === 'mouseup')));
+  }
+  if (value.type === 'hover') {
+    return (value.target === null || isMouseTarget(value.target))
+      && 'from' in value && (value.from === null || isMouseTarget(value.from))
+      && 'buttons' in value && typeof value.buttons === 'number' && Number.isInteger(value.buttons)
+      && value.buttons >= 0 && value.buttons <= 31
+      && 'x' in value && Number.isFinite(value.x) && 'y' in value && Number.isFinite(value.y);
   }
   if (!isTarget(value.target)) return false;
   if (!('value' in value) || !isFieldValue(value.value)) return false;
