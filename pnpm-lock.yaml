@@ -69,6 +69,9 @@ importers:
       '@stylistic/eslint-plugin':
         specifier: 6.0.1
         version: 6.0.1(eslint@10.16.0(jiti@2.7.0))
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
       '@types/react':
         specifier: 18.3.32
         version: 18.3.32
@@ -119,10 +122,10 @@ importers:
         version: 8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
       unocss:
         specifier: 66.6.8
-        version: 66.6.8(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))
+        version: 66.6.8(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0))
       vite:
         specifier: 8.4.0
-        version: 8.4.0(esbuild@0.28.2)(jiti@2.7.0)
+        version: 8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)
 
 packages:
 
@@ -859,6 +862,9 @@ packages:
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
+
+  '@types/node@22.20.8':
+    resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
 
   '@types/prop-types@15.7.15':
     resolution: {integrity: sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==}
@@ -2083,6 +2089,9 @@ packages:
   unconfig@7.5.0:
     resolution: {integrity: sha512-oi8Qy2JV4D3UQ0PsopR28CzdQ3S/5A1zwsUwp/rosSbfhJ5z7b90bIyTwi/F7hCLD4SGcZVjDzd4XoUQcEanvA==}
 
+  undici-types@6.21.0:
+    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+
   unicorn-magic@0.4.1:
     resolution: {integrity: sha512-lzlXPoVB0Uy/FvTaUgX39RbixYiSKoc3JSoSf01+0c2B6FR3qdYIPN7Qjo/AV7n6sqLCk0509cT3LRj1oSZ1+A==}
     engines: {node: '>=20'}
@@ -2864,6 +2873,10 @@ snapshots:
 
   '@types/json-schema@7.0.15': {}
 
+  '@types/node@22.20.8':
+    dependencies:
+      undici-types: 6.21.0
+
   '@types/prop-types@15.7.15': {}
 
   '@types/react-dom@18.3.7(@types/react@18.3.32)':
@@ -3116,7 +3129,7 @@ snapshots:
     dependencies:
       '@unocss/core': 66.6.8
 
-  '@unocss/vite@66.6.8(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))':
+  '@unocss/vite@66.6.8(vite@8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0))':
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@unocss/config': 66.6.8
@@ -3127,7 +3140,7 @@ snapshots:
       pathe: 2.0.3
       tinyglobby: 0.2.17
       unplugin-utils: 0.3.2
-      vite: 8.4.0(esbuild@0.28.2)(jiti@2.7.0)
+      vite: 8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)
 
   '@vue/compiler-core@3.5.47':
     dependencies:
@@ -4238,9 +4251,11 @@ snapshots:
       quansync: 1.0.0
       unconfig-core: 7.5.0
 
+  undici-types@6.21.0: {}
+
   unicorn-magic@0.4.1: {}
 
-  unocss@66.6.8(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0)):
+  unocss@66.6.8(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)):
     dependencies:
       '@unocss/cli': 66.6.8
       '@unocss/core': 66.6.8
@@ -4258,7 +4273,7 @@ snapshots:
       '@unocss/transformer-compile-class': 66.6.8
       '@unocss/transformer-directives': 66.6.8
       '@unocss/transformer-variant-group': 66.6.8
-      '@unocss/vite': 66.6.8(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))
+      '@unocss/vite': 66.6.8(vite@8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0))
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
@@ -4290,7 +4305,7 @@ snapshots:
 
   validator@13.15.35: {}
 
-  vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0):
+  vite@8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -4298,6 +4313,7 @@ snapshots:
       rolldown: 1.3.4
       tinyglobby: 0.2.17
     optionalDependencies:
+      '@types/node': 22.20.8
       esbuild: 0.28.2
       fsevents: 2.3.3
       jiti: 2.7.0

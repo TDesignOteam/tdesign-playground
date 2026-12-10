@@ -1,0 +1,126 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+import { MessageBridge } from '../../../../../common/bridge';
+import { isPreviewMessage } from '../../../../../common/protocol';
+import { useWorkspacePreview } from '../../../../store/workspace';
+import { loadPreviewAssets, loadPreviewIcons } from '../../services';
+import { formatPkgLabel, isPrPkg } from '../../utils';
+
+import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common/protocol';
+
+export interface PreviewOptions {
+  blocked: boolean;
+  previewId: number;
+  refreshPrPackage: boolean;
+  version: string;
+}
+
+type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
+
+export function usePreview({ blocked, previewId, refreshPrPackage, version }: PreviewOptions) {
+  const { compiling, controls, framework, run, themeMode, addPkg } = useWorkspacePreview();
+
+  const frame = useRef<HTMLIFrameElement>(null);
+  const sent = useRef(false);
+  const detach = useRef<() => void>();
+
+  const [status, setStatus] = useState<PreviewStatus>('loading');
+  const [assets, setAssets] = useState<PreviewAssets | null>(null);
+  const [icons, setIcons] = useState<string>();
+  const [error, setError] = useState('');
+
+  const label = formatPkgLabel(version, framework);
+
+  useLayoutEffect(() => {
+    if (frame.current) frame.current.inert = blocked;
+  }, [assets, blocked]);
+
+  useLayoutEffect(() => {
+    if (!sent.current) return;
+    const message: ThemeMessage = { channel: 'tdesign-theme', themeMode };
+    frame.current?.contentWindow?.postMessage(message, '*');
+  }, [themeMode]);
+
+  useLayoutEffect(() => {
+    if (!run) return;
+
+    function receive(event: MessageEvent<unknown>) {
+      if (event.source !== frame.current?.contentWindow || event.origin !== 'null') return;
+      const message = event.data;
+      if (!isPreviewMessage(message)) return;
+
+      if (message.type === 'mounted') {
+        setStatus('ready');
+      } else {
+        setError(message.data);
+        setStatus('error');
+        controls.previewFailed(previewId);
+      }
+    }
+
+    window.addEventListener('message', receive);
+    return () => {
+      detach.current?.();
+      window.removeEventListener('message', receive);
+    };
+  }, [run, previewId, controls]);
+
+  useEffect(() => {
+    if (!run) return;
+    const controller = new AbortController();
+    Promise.all([
+      loadPreviewAssets(framework, version, refreshPrPackage),
+      loadPreviewIcons(framework, run.dependencies),
+    ]).then(([loaded, loadedIcons]) => {
+      if (controller.signal.aborted) return;
+      setIcons(loadedIcons);
+      setAssets(loaded);
+      if (isPrPkg(version, framework)) addPkg(version);
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      const message = error instanceof Error ? error.message : String(error);
+      setError(`无法加载 ${label}。请点击右上角的「重新运行」重试。\n${message}`);
+      setStatus('error');
+      controls.previewFailed(previewId);
+    });
+    return () => controller.abort();
+  }, [run, framework, version, label, refreshPrPackage, addPkg, previewId, controls]);
+
+  useEffect(() => {
+    if (!assets || status !== 'loading') return;
+    const timeout = window.setTimeout(() => {
+      setStatus(current => current === 'loading' ? 'timeout' : current);
+    }, 10_000);
+    return () => window.clearTimeout(timeout);
+  }, [assets, status]);
+
+  function runPreview() {
+    const target = frame.current?.contentWindow;
+    if (!run || !assets || !target || sent.current) return;
+    sent.current = true;
+    const message: RunMessage = {
+      channel: 'tdesign-run',
+      ...assets,
+      framework,
+      javascript: run.javascript,
+      themeMode,
+      ...(run.css === undefined ? {} : { demoCss: run.css }),
+      ...(icons === undefined ? {} : { icons }),
+    };
+    const channel = new MessageChannel();
+    detach.current = controls.attach(previewId, new MessageBridge(channel.port1));
+    target.postMessage(message, '*', [channel.port2]);
+  }
+
+  return {
+    assets,
+    compiling,
+    error,
+    frame,
+    framework,
+    hasCompiled: Boolean(run),
+    label,
+    status,
+    runPreview,
+  };
+}

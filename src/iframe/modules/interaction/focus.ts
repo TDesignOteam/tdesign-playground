@@ -1,0 +1,43 @@
+import { interactionStyles } from './styles';
+
+const FOCUS_ATTRIBUTE = 'data-playground-focus';
+const FOCUS_WITHIN_ATTRIBUTE = 'data-playground-focus-within';
+const FOCUS_VISIBLE_ATTRIBUTE = 'data-playground-focus-visible';
+
+function emitFocus(element: Element, type: 'focus' | 'blur', relatedTarget: Element | null) {
+  element.dispatchEvent(new FocusEvent(type, { relatedTarget, composed: true }));
+  element.dispatchEvent(new FocusEvent(type === 'focus' ? 'focusin' : 'focusout', { relatedTarget, bubbles: true, composed: true }));
+}
+
+/**
+ * 同步跟随面板的焦点样式和焦点事件
+ */
+export class FocusMirror {
+  private active: Element | null = null;
+  private ancestors: Element[] = [];
+
+  apply(next: Element | null, visible = false) {
+    if (next) interactionStyles.extend();
+    if (this.active === next) {
+      next?.toggleAttribute(FOCUS_VISIBLE_ATTRIBUTE, visible);
+      return;
+    }
+    const previous = this.active;
+    this.active = next;
+    previous?.removeAttribute(FOCUS_ATTRIBUTE);
+    previous?.removeAttribute(FOCUS_VISIBLE_ATTRIBUTE);
+    for (const ancestor of this.ancestors) ancestor.removeAttribute(FOCUS_WITHIN_ATTRIBUTE);
+    this.ancestors = [];
+    if (previous) emitFocus(previous, 'blur', next);
+    if (!next) return;
+
+    // 通过属性还原焦点样式，避免移动主面板的真实焦点
+    next.setAttribute(FOCUS_ATTRIBUTE, '');
+    next.toggleAttribute(FOCUS_VISIBLE_ATTRIBUTE, visible);
+    for (let node: Element | null = next; node; node = node.parentElement) {
+      node.setAttribute(FOCUS_WITHIN_ATTRIBUTE, '');
+      this.ancestors.push(node);
+    }
+    emitFocus(next, 'focus', previous);
+  }
+}

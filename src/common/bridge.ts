@@ -1,34 +1,35 @@
-export interface MessageBridge {
-  close: () => void;
-  send: (message: unknown) => void;
-  subscribe: (receive: (message: unknown) => void) => () => void;
-}
+type Listener = (message: unknown) => void;
 
-export function createBridge(port: MessagePort): MessageBridge {
-  const listeners = new Set<(message: unknown) => void>();
-  let closed = false;
-  const receive = ({ data }: MessageEvent<unknown>) => {
-    for (const listener of listeners) listener(data);
-  };
-  port.addEventListener('message', receive);
-  port.start();
-  return {
-    send(message) {
-      if (!closed) port.postMessage(message);
-    },
-    subscribe(listener) {
-      if (closed) return () => {};
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    close() {
-      if (closed) return;
-      closed = true;
-      listeners.clear();
-      port.removeEventListener('message', receive);
-      port.close();
-    },
+export class MessageBridge {
+  private readonly listeners = new Set<Listener>();
+  private closed = false;
+
+  constructor(private readonly port: MessagePort) {
+    port.addEventListener('message', this.receive);
+    port.start();
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.listeners.clear();
+    this.port.removeEventListener('message', this.receive);
+    this.port.close();
+  }
+
+  send(message: unknown) {
+    if (!this.closed) this.port.postMessage(message);
+  }
+
+  subscribe(listener: Listener) {
+    if (this.closed) return () => {};
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private readonly receive = ({ data }: MessageEvent<unknown>) => {
+    for (const listener of this.listeners) listener(data);
   };
 }

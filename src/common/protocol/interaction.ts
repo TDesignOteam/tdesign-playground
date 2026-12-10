@@ -1,4 +1,5 @@
 import { STABLE_ANCHOR_FIELDS } from '../dom';
+
 export const ANCHOR_FIELDS = [...STABLE_ANCHOR_FIELDS, 'id', 'label', 'name', 'placeholder', 'text'] as const;
 export const MOUSE_EVENTS = ['mousedown', 'mouseup', 'contextmenu', 'dblclick'] as const;
 export type AnchorField = (typeof ANCHOR_FIELDS)[number];
@@ -107,38 +108,40 @@ export function isSyncAction(value: unknown): value is SyncAction {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
   if (value.type === 'drag') return hasPoint(value);
   if (!('target' in value)) return false;
-  if (value.type === 'focus') {
-    return (value.target === null || isTarget(value.target)) && 'visible' in value && typeof value.visible === 'boolean';
+
+  switch (value.type) {
+    case 'focus':
+      return (value.target === null || isTarget(value.target)) && 'visible' in value && typeof value.visible === 'boolean';
+    case 'scroll':
+      return (value.target === 'viewport' || isTarget(value.target))
+        && 'left' in value && Number.isFinite(value.left) && 'top' in value && Number.isFinite(value.top);
+    case 'click':
+    case 'mouse':
+      return isMouseTarget(value.target) && hasPoint(value)
+        && 'button' in value && Number.isInteger(value.button)
+        && 'buttons' in value && Number.isInteger(value.buttons)
+        && 'detail' in value && Number.isInteger(value.detail)
+        && (value.type === 'click' || ('event' in value && MOUSE_EVENTS.some(event => event === value.event)));
+    case 'escape':
+      return isMouseTarget(value.target) && 'event' in value && (value.event === 'keydown' || value.event === 'keyup');
+    case 'hover':
+      return (value.target === null || isMouseTarget(value.target))
+        && 'from' in value && (value.from === null || isMouseTarget(value.from))
+        && 'buttons' in value && typeof value.buttons === 'number' && Number.isInteger(value.buttons)
+        && value.buttons >= 0 && value.buttons <= 31
+        && hasPoint(value);
+    case 'selection':
+      return isTarget(value.target) && 'selection' in value && isSelection(value.selection);
+    case 'change':
+    case 'input':
+      if (!isTarget(value.target) || !('value' in value) || !isFieldValue(value.value)) return false;
+      if (value.type === 'change') return true;
+      return (!('selection' in value) || isSelection(value.selection))
+        && (!('inputType' in value) || (typeof value.inputType === 'string' && value.inputType.length <= 64))
+        && (!('data' in value) || value.data === null || (typeof value.data === 'string' && value.data.length <= 20_000));
+    default:
+      return false;
   }
-  if (value.type === 'scroll') {
-    return (value.target === 'viewport' || isTarget(value.target))
-      && 'left' in value && Number.isFinite(value.left) && 'top' in value && Number.isFinite(value.top);
-  }
-  if (value.type === 'click' || value.type === 'mouse') {
-    return isMouseTarget(value.target) && hasPoint(value)
-      && 'button' in value && Number.isInteger(value.button)
-      && 'buttons' in value && Number.isInteger(value.buttons)
-      && 'detail' in value && Number.isInteger(value.detail)
-      && (value.type === 'click' || ('event' in value && MOUSE_EVENTS.some(event => event === value.event)));
-  }
-  if (value.type === 'escape') {
-    return isMouseTarget(value.target) && 'event' in value && (value.event === 'keydown' || value.event === 'keyup');
-  }
-  if (value.type === 'hover') {
-    return (value.target === null || isMouseTarget(value.target))
-      && 'from' in value && (value.from === null || isMouseTarget(value.from))
-      && 'buttons' in value && typeof value.buttons === 'number' && Number.isInteger(value.buttons)
-      && value.buttons >= 0 && value.buttons <= 31
-      && hasPoint(value);
-  }
-  if (!isTarget(value.target)) return false;
-  if (value.type === 'selection') return 'selection' in value && isSelection(value.selection);
-  if (!('value' in value) || !isFieldValue(value.value)) return false;
-  if (value.type === 'change') return true;
-  return value.type === 'input'
-    && (!('selection' in value) || isSelection(value.selection))
-    && (!('inputType' in value) || (typeof value.inputType === 'string' && value.inputType.length <= 64))
-    && (!('data' in value) || value.data === null || (typeof value.data === 'string' && value.data.length <= 20_000));
 }
 
 export function isSyncCommand(value: unknown): value is SyncCommand {
@@ -152,9 +155,18 @@ export function isSyncCommand(value: unknown): value is SyncCommand {
 
 export function isSyncEvent(value: unknown): value is SyncEvent {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
-  if (value.type === 'ready') return true;
-  if (value.type === 'action') return 'action' in value && isSyncAction(value.action);
-  if (value.type === 'sync-error') return 'error' in value && typeof value.error === 'string' && value.error.length <= 500;
-  return value.type === 'result' && 'id' in value && Number.isSafeInteger(value.id)
-    && (!('error' in value) || (typeof value.error === 'string' && value.error.length <= 500));
+
+  switch (value.type) {
+    case 'ready':
+      return true;
+    case 'action':
+      return 'action' in value && isSyncAction(value.action);
+    case 'sync-error':
+      return 'error' in value && typeof value.error === 'string' && value.error.length <= 500;
+    case 'result':
+      return 'id' in value && Number.isSafeInteger(value.id)
+        && (!('error' in value) || (typeof value.error === 'string' && value.error.length <= 500));
+    default:
+      return false;
+  }
 }

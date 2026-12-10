@@ -1,0 +1,206 @@
+import { createContext, useContext } from 'react';
+import { useStore } from 'zustand';
+import { useShallow } from 'zustand/shallow';
+import { createStore } from 'zustand/vanilla';
+
+import { ComparisonController } from '../modules/comparison/controllers';
+import { resolveVersion } from '../modules/preview/utils';
+
+import type { StoreApi } from 'zustand/vanilla';
+import type { Framework } from '../../common/framework';
+import type { ThemeMode } from '../../common/theme';
+import type { ComparisonState } from '../modules/comparison';
+import type { CompilationState } from '../modules/editor';
+import type { VersionCatalog } from '../modules/preview';
+
+interface WorkspacePanel {
+  id: number;
+  version?: string;
+}
+
+export interface WorkspaceSettings {
+  panels: WorkspacePanel[];
+  primaryId: number;
+  source: string;
+  syncEnabled: boolean;
+  visualDiff: boolean;
+}
+
+interface Options {
+  blocked: boolean;
+  comparison?: Partial<Pick<ComparisonState, 'enabled' | 'primaryId' | 'visualDiff'>>;
+  framework: Framework;
+  panels?: WorkspacePanel[];
+  themeMode: ThemeMode;
+}
+
+type CatalogState = { catalog: VersionCatalog | null; error: string | null };
+
+interface WorkspaceState {
+  catalogState: CatalogState;
+  comparison: ComparisonState;
+  compilation: CompilationState;
+  controls: ComparisonController;
+  framework: Framework;
+  packages: string[];
+  panels: WorkspacePanel[];
+  themeMode: ThemeMode;
+  addPkg: (source: string) => void;
+  addPreview: () => number;
+  removePreview: (id: number) => void;
+  setCatalog: (state: CatalogState) => void;
+  updateCompilation: (patch: Partial<CompilationState>) => void;
+  updateVersion: (id: number, version: string) => void;
+}
+
+export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
+
+export function createWorkspaceStore({ blocked, comparison, framework, panels = [{ id: 1 }], themeMode }: Options) {
+  let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
+  const initialComparison: ComparisonState = {
+    enabled: true,
+    primaryId: panels[0].id,
+    error: '',
+    pauseReasons: {},
+    revision: 0,
+    waiting: comparison?.enabled ?? true,
+    visualDiff: true,
+    visualResult: null,
+    ...comparison,
+  };
+
+  return createStore<WorkspaceState>()((set, get) => {
+    const controls = new ComparisonController(panels.map(panel => panel.id), initialComparison, patch => (
+      set(state => ({ comparison: { ...state.comparison, ...patch } }))
+    ));
+
+    return {
+      catalogState: { catalog: null, error: null },
+      comparison: initialComparison,
+      compilation: { compiling: !blocked, error: '', run: null },
+      controls,
+      framework,
+      packages: [],
+      panels,
+      themeMode,
+
+      addPkg(source) {
+        set(state => state.packages.includes(source) ? state : { packages: [source, ...state.packages] });
+      },
+
+      addPreview() {
+        const id = nextId++;
+        set(state => ({ panels: [...state.panels, { id, version: state.catalogState.catalog?.latest }] }));
+        controls.addPreview(id);
+        return id;
+      },
+
+      updateVersion(id, version) {
+        set(state => ({ panels: state.panels.map(panel => panel.id === id ? { id, version } : panel) }));
+        if (isPanelSyncEnabled(get())) controls.restart();
+      },
+
+      removePreview(id) {
+        if (controls.removePreview(id)) set(state => ({ panels: state.panels.filter(panel => panel.id !== id) }));
+      },
+
+      setCatalog: catalogState => set({ catalogState }),
+      updateCompilation: patch => set(state => ({ compilation: { ...state.compilation, ...patch } })),
+    };
+  });
+}
+
+function isPanelSyncEnabled({ comparison, panels }: WorkspaceState) {
+  return panels.length > 1 && comparison.enabled;
+}
+
+function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) {
+  const store = useContext(WorkspaceContext);
+  if (!store) throw new Error('工作区尚未初始化。');
+
+  return useStore(store, useShallow(selector));
+}
+
+export function useWorkspaceHeader() {
+  return useWorkspaceStore(({ catalogState, comparison, framework, panels }) => ({
+    catalogReady: Boolean(catalogState.catalog),
+    framework,
+    panels,
+    primaryId: comparison.primaryId,
+    syncEnabled: comparison.enabled,
+    visualDiff: comparison.visualDiff,
+  }));
+}
+
+export function useWorkspaceCompilation() {
+  return useWorkspaceStore(({ compilation, updateCompilation }) => ({ ...compilation, updateCompilation }));
+}
+
+export function useWorkspaceCatalog() {
+  return useWorkspaceStore(({ framework, setCatalog }) => ({ framework, setCatalog }));
+}
+
+export function useWorkspacePanelList() {
+  return useWorkspaceStore(({ addPreview, catalogState, panels, removePreview }) => ({
+    error: catalogState.error,
+    latest: catalogState.catalog?.latest,
+    panels,
+    addPreview,
+    removePreview,
+  }));
+}
+
+export function useWorkspaceComparison() {
+  return useWorkspaceStore(({ comparison, controls, panels }) => ({
+    controls,
+    count: comparison.visualResult?.count,
+    enabled: comparison.enabled,
+    panels,
+    primaryId: comparison.primaryId,
+    visualDiff: comparison.visualDiff,
+    waiting: comparison.waiting,
+  }));
+}
+
+export function useWorkspaceVersions() {
+  return useWorkspaceStore(({ catalogState, framework, packages, panels }) => ({
+    catalog: catalogState.catalog,
+    framework,
+    packages,
+    panels,
+  }));
+}
+
+export function useWorkspacePreview() {
+  return useWorkspaceStore(({ compilation, controls, framework, themeMode, addPkg }) => ({
+    compiling: compilation.compiling,
+    controls,
+    framework,
+    run: compilation.run,
+    themeMode,
+    addPkg,
+  }));
+}
+
+export function useWorkspacePanel(previewId: number) {
+  return useWorkspaceStore((state) => {
+    const { catalogState, comparison, compilation, controls, panels, updateVersion } = state;
+    const panel = panels.find(({ id }) => id === previewId);
+    const isPrimary = comparison.primaryId === previewId;
+    const syncEnabled = isPanelSyncEnabled(state);
+
+    return {
+      controls,
+      isPrimary,
+      locked: syncEnabled && !isPrimary,
+      removeDisabled: panels.length < 2,
+      revision: comparison.revision,
+      runId: compilation.run?.id,
+      syncEnabled,
+      syncError: comparison.pauseReasons[previewId],
+      version: resolveVersion(panel?.version, catalogState.catalog?.latest),
+      waiting: syncEnabled && comparison.waiting,
+      updateVersion,
+    };
+  });
+}

@@ -1,5 +1,5 @@
-import { version as vueNextVersion } from '@vue/compiler-sfc/package.json';
 import { version as vueVersion } from 'vue-template-compiler/package.json';
+import { version as vueNextVersion } from '@vue/compiler-sfc/package.json';
 
 export const RUNTIMES = {
   react: { package: 'react', version: '18.3.1' },

@@ -1,0 +1,40 @@
+import classNames from 'classnames';
+import { Button, Tooltip } from 'tdesign-react';
+
+import styles from './index.module.css';
+
+import type { FC, ReactElement, ReactNode } from 'react';
+import type { ButtonProps } from 'tdesign-react';
+
+interface CommonProps {
+  className?: string;
+  icon: ReactElement;
+  tooltip: ReactNode;
+}
+
+type Props = CommonProps & (
+  | { disabled?: boolean; loading?: boolean; theme?: ButtonProps['theme']; onClick: () => void }
+  | { disabled?: never; loading?: never; onClick?: never; theme?: 'warning' }
+);
+
+export const TooltipIcon: FC<Props> = ({ className, disabled, icon, loading, theme, tooltip, onClick }) => {
+  const readOnly = !onClick;
+  const inactive = Boolean(disabled || loading);
+
+  return (
+    <Tooltip key={inactive ? 'inactive' : 'active'} content={tooltip} disabled={inactive}>
+      <Button
+        className={classNames(className, readOnly && styles.readOnly)}
+        disabled={inactive}
+        icon={icon}
+        loading={loading}
+        shape="circle"
+        size="small"
+        tag={readOnly ? 'div' : 'button'}
+        theme={theme}
+        variant="text"
+        onClick={onClick}
+      />
+    </Tooltip>
+  );
+};

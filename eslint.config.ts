@@ -1,6 +1,3 @@
-import js from '@eslint/js';
-import stylistic from '@stylistic/eslint-plugin';
-import unocss from '@unocss/eslint-config/flat';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import jsdoc from 'eslint-plugin-jsdoc';
 import perfectionist from 'eslint-plugin-perfectionist';
@@ -8,23 +5,25 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
+import unocss from '@unocss/eslint-config/flat';
 
 const typeMemberOrder = {
   type: 'alphabetical',
   ignoreCase: true,
-  groups: ['unknown', 'callbacks'],
-  customGroups: [{ groupName: 'callbacks', elementNamePattern: '^on[A-Z]' }],
+  groups: ['unknown', 'method'],
 };
 
 export default defineConfig(
   globalIgnores(['.generated/', '.vercel/', 'dist/']),
   {
-    files: ['*.js', '*.ts', 'scripts/**/*.js'],
+    files: ['*.js', '*.ts', 'scripts/**/*.{js,ts}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['*.ts', 'src/**/*.{ts,tsx}'],
+    files: ['*.ts', 'scripts/**/*.ts', 'src/**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     rules: {
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'separate-type-imports' }],
@@ -104,10 +103,10 @@ export default defineConfig(
         groups: [
           ['^\\u0000'],
           ['^node:'],
-          ['^react(?:-dom)?(?:/|$)', '^@?\\w'],
+          ['^react(?:-dom)?(?:/|$)', '^\\w', '^@\\w'],
           ['^\\.'],
           ['^.+\\.module\\.css$'],
-          ['^node:.*\\u0000$', '^react(?:-dom)?(?:/.*)?\\u0000$', '^@?\\w.*\\u0000$', '^.+\\u0000$'],
+          ['^node:.*\\u0000$', '^react(?:-dom)?(?:/.*)?\\u0000$', '^\\w.*\\u0000$', '^@\\w.*\\u0000$', '^.+\\u0000$'],
         ],
       }],
       'simple-import-sort/exports': 'error',
