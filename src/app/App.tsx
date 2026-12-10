@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { MessagePlugin } from 'tdesign-react';
 
-import { applyTheme, isThemeMode } from '../common/theme';
+import { applyTheme, loadThemePreference, saveThemePreference } from '../common/theme';
 import { WorkspaceContent } from './modules/workspace';
 import { createWorkspaceStore, WorkspaceContext } from './store/workspace';
 
@@ -14,8 +14,6 @@ import type { WorkspaceSettings } from './store/workspace';
 interface Props extends ShareResult {
   initialFramework: Framework;
 }
-
-const THEME_STORAGE_KEY = 'tdesign-playground-theme';
 
 export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => snapshot?.theme ?? loadThemePreference());
@@ -88,22 +86,4 @@ function createWorkspace(framework: Framework, themeMode: ThemeMode, initial?: W
   });
 
   return { framework, initialSource: initial?.source, shareError, store };
-}
-
-function loadThemePreference() {
-  try {
-    const mode = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (isThemeMode(mode)) return mode;
-  } catch {
-    // 存储不可用时使用默认主题
-  }
-  return 'light';
-}
-
-function saveThemePreference(mode: ThemeMode) {
-  try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, mode);
-  } catch {
-    // 存储不可用时仍允许切换当前页面的主题
-  }
 }
