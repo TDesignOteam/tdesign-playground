@@ -1,4 +1,3 @@
-import classNames from 'classnames';
 import { AddIcon, CodeIcon, MoonIcon, PlayIcon, SunnyIcon } from 'tdesign-icons-react';
 import { Button, Select } from 'tdesign-react';
 
@@ -7,13 +6,13 @@ import { isFramework, libraryPackage, RUNTIMES } from '../../../../../common/fra
 import { useWorkspaceHeader } from '../../../../store/workspace';
 import { ShareButton } from './ShareButton';
 
-import styles from './index.module.css';
-
 import type { FC } from 'react';
 import type { Framework } from '../../../../../common/framework';
 import type { ThemeMode } from '../../../../../common/theme';
 import type { WorkspaceSettings } from '../../../../store/workspace';
 import type { SharePanel } from '../../../share';
+
+import './index.less';
 
 interface Props {
   compiling: boolean;
@@ -52,22 +51,22 @@ export const WorkspaceHeader: FC<Props> = ({
   };
 
   return (
-    <header className={styles.header}>
-      <div className={styles.headerContext}>
-        <div className={styles.brand}>
+    <header className="workspace-header">
+      <div className="workspace-header__context">
+        <div className="workspace-header__brand">
           <img className="flex-none block" alt="" height={28} src={tdesignLogo} width={28} />
           <h1 className="text-td-title-xl font-semibold text-td-primary max-[620px]:text-td-title-lg">
             TDesign Playground
           </h1>
         </div>
-        <div className={styles.frameworkField}>
+        <div className="workspace-header__framework-field">
           <Select
-            className={styles.frameworkSelect}
+            className="workspace-header__framework-select"
             autoWidth
-            inputProps={{ borderless: true, inputClass: styles.frameworkInput }}
+            inputProps={{ borderless: true, inputClass: 'workspace-header__framework-input' }}
             options={FRAMEWORK_OPTIONS}
             popupProps={{
-              overlayInnerClassName: styles.frameworkOptions,
+              overlayInnerClassName: 'workspace-header__framework-options',
               overlayInnerStyle: trigger => ({ width: trigger.getBoundingClientRect().width }),
             }}
             value={framework}
@@ -75,9 +74,9 @@ export const WorkspaceHeader: FC<Props> = ({
           />
         </div>
       </div>
-      <div className={styles.headerActions}>
-        <span className={styles.utilityActions}>
-          <span className={styles.themeAction}>
+      <div className="workspace-header__actions">
+        <span className="workspace-header__utility-actions">
+          <span className="workspace-header__theme-action">
             <Button
               icon={themeMode === 'dark' ? <SunnyIcon /> : <MoonIcon />}
               shape="circle"
@@ -90,7 +89,7 @@ export const WorkspaceHeader: FC<Props> = ({
             snapshot={snapshot}
           />
         </span>
-        <span className={classNames(styles.dividedAction, styles.editorActions)}>
+        <span className="workspace-header__divided-action workspace-header__divided-action--editor">
           <Button
             icon={<CodeIcon />}
             variant="outline"
@@ -108,8 +107,8 @@ export const WorkspaceHeader: FC<Props> = ({
             添加面板
           </Button>
         </span>
-        <span className={styles.dividedAction}>
-          <Button className={styles.runButton} icon={<PlayIcon size="24" />} loading={compiling} onClick={onRun}>
+        <span className="workspace-header__divided-action">
+          <Button className="min-w-[88px] max-[620px]:w-full" icon={<PlayIcon size="24" />} loading={compiling} onClick={onRun}>
             重新运行
           </Button>
         </span>

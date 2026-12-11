@@ -6,11 +6,11 @@ import { iconsPackage, libraryPackage, RUNTIMES } from '../../../../../common/fr
 import { TooltipIcon } from '../../../../components';
 import { SourceEditor } from '../SourceEditor';
 
-import styles from './index.module.css';
-
 import type { FC, MutableRefObject } from 'react';
 import type { EditorView } from 'codemirror';
 import type { Framework } from '../../../../../common/framework';
+
+import './index.less';
 
 interface Props {
   canReset: boolean;
@@ -30,6 +30,12 @@ const SOURCE_HINTS = {
   'vue-next': '支持 <script>、<script setup> 和 <style>。',
 };
 
+const BAR_CLASS = classNames(
+  'px-td-5 flex gap-td-4 items-center',
+  'text-td-body-sm font-mono bg-td-secondary',
+);
+const SHORTCUT_KEY_CLASS = 'px-td-2 border border-solid border-td-stroke rounded-td-sm';
+
 export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
   const runtime = RUNTIMES[framework];
   const isReact = framework === 'react';
@@ -38,8 +44,13 @@ export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compi
   if (framework === 'vue') dependencies.push('@vue/composition-api');
 
   return (
-    <div className={styles.editorCard}>
-      <div className={classNames(styles.editorBar, styles.editorHeader)}>
+    <div className="editor-panel">
+      <div className={classNames(
+        BAR_CLASS,
+        'font-semibold min-h-td-comp-xl text-td-primary',
+        'border-b border-b-solid border-td-stroke',
+      )}
+      >
         <div className="inline-flex gap-td-2 items-center">
           <span>{isReact ? 'Demo.tsx' : 'Demo.vue'}</span>
           <TooltipIcon
@@ -62,7 +73,7 @@ export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compi
         </div>
         {edited && <Tag size="small" theme="warning" variant="light">有未运行的修改</Tag>}
         <TooltipIcon
-          className="ms-auto flex-none"
+          className="editor-panel__reset"
           disabled={compiling || !canReset}
           icon={<RollbackIcon />}
           tooltip="还原示例"
@@ -70,14 +81,19 @@ export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compi
         />
       </div>
       <SourceEditor editor={editor} framework={framework} initialSource={initialSource} onChange={onChange} onRun={onRun} />
-      <div className={classNames(styles.editorBar, styles.editorFooter)}>
+      <div className={classNames(
+        BAR_CLASS,
+        'min-h-td-comp-m whitespace-nowrap justify-between text-td-secondary',
+        'border-t border-t-solid border-td-stroke',
+      )}
+      >
         <span>{`${isReact ? 'React' : 'Vue'} ${runtime.version}`}</span>
         <span>
-          <kbd>⌘</kbd>
+          <kbd className={SHORTCUT_KEY_CLASS}>⌘</kbd>
           {' '}
           +
           {' '}
-          <kbd>Enter</kbd>
+          <kbd className={SHORTCUT_KEY_CLASS}>Enter</kbd>
           {' '}
           运行
         </span>

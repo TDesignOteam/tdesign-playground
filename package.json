@@ -8,9 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "lint:fix": "pnpm lint:eslint && pnpm lint:css",
-    "lint:check": "eslint . --max-warnings 0 && stylelint \"src/**/*.css\" --max-warnings 0",
+    "lint:check": "eslint . --max-warnings 0 && stylelint \"src/**/*.{css,less}\" --max-warnings 0",
     "lint:eslint": "eslint . --fix --max-warnings 0",
-    "lint:css": "stylelint \"src/**/*.css\" --fix --max-warnings 0"
+    "lint:css": "stylelint \"src/**/*.{css,less}\" --fix --max-warnings 0"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",
@@ -47,6 +47,8 @@
     "eslint-plugin-simple-import-sort": "12.1.1",
     "globals": "16.5.0",
     "jiti": "2.7.0",
+    "less": "4.9.1",
+    "postcss-less": "8.1.0",
     "stylelint": "17.16.0",
     "stylelint-config-recess-order": "7.10.2",
     "stylelint-config-standard": "40.0.0",

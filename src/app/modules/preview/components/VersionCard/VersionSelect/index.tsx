@@ -6,9 +6,9 @@ import { useWorkspaceVersions } from '../../../../../store/workspace';
 import { formatPkgLabel, isPkg, isRelease, resolveVersion } from '../../../utils';
 import { PkgInput } from './PkgInput';
 
-import styles from './index.module.css';
-
 import type { FC } from 'react';
+
+import './index.less';
 
 interface Props {
   version: string;
@@ -47,17 +47,16 @@ export const VersionSelect: FC<Props> = ({ version, onSelect }) => {
   }
 
   return (
-    <div className={classNames(
-      'px-td-6 py-td-5 flex-none max-[620px]:px-td-5',
-      'border-b border-b-solid border-td-stroke',
-    )}
-    >
-      <label className={styles.field}>
+    <div className={classNames('version-select', { 'version-select--open': visible })}>
+      <label className={classNames(
+        'gap-td-3 grid grid-cols-[max-content_minmax(0,1fr)] min-w-0 items-center',
+        'text-td-body-sm text-td-secondary',
+      )}
+      >
         <span>版本</span>
         <Select
-          className={visible ? styles.versionMenuOpen : undefined}
           filterable
-          inputProps={{ inputClass: styles.versionInput }}
+          inputProps={{ inputClass: 'version-select__input' }}
           inputValue={search}
           options={options}
           panelTopContent={(

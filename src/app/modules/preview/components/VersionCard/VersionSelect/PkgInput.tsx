@@ -1,10 +1,9 @@
 import { useState } from 'react';
+import classNames from 'classnames';
 import { LinkIcon } from 'tdesign-icons-react';
 import { Button, Input, MessagePlugin } from 'tdesign-react';
 
 import { isPkg } from '../../../utils';
-
-import styles from './index.module.css';
 
 import type { FC, FormEvent } from 'react';
 import type { Framework } from '../../../../../../common/framework';
@@ -46,14 +45,17 @@ export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
 
   return (
     <form
-      className={styles.pkgInput}
+      className={classNames(
+        'px-td-4 py-td-3 flex gap-td-3 items-end',
+        'border-b border-b-solid bg-td-secondary border-td-stroke',
+      )}
       onKeyDown={(event) => { if (event.key === 'Escape') onEscape(); }}
       onSubmit={apply}
     >
       <label className="flex flex-1 flex-col gap-td-2 min-w-0">
         <Input
           borderless
-          inputClass={styles.pkgInputField}
+          inputClass="version-select__package-input"
           placeholder="粘贴 pkg.pr.new 链接或该包的 npm i 命令"
           prefixIcon={<LinkIcon />}
           size="small"

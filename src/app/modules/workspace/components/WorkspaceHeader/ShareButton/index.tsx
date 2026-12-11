@@ -74,7 +74,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
             <div className={classNames(
               'flex min-h-td-comp-xxxl items-center overflow-x-auto',
               'p-td-5 rounded-td bg-td-secondary',
-              badgeStatus !== 'ready' && 'justify-center',
+              { 'justify-center': badgeStatus !== 'ready' },
             )}
             >
               {badgeStatus === 'loading' && <Loading size="small" />}

@@ -1,0 +1,99 @@
+.workspace {
+  --workspace-inset: clamp(var(--td-size-5), 1.7vw, var(--td-size-8));
+
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 38rem;
+  background: var(--td-bg-color-page);
+
+  @media (width <= 1020px) {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  &__comparison {
+    display: grid;
+    visibility: hidden;
+    flex: none;
+    grid-template-rows: 0fr;
+    margin-inline: var(--workspace-inset);
+    opacity: 0;
+
+    &--visible {
+      visibility: visible;
+      grid-template-rows: 1fr;
+      margin-block-start: var(--td-size-8);
+      opacity: 1;
+
+      @media (width <= 620px) {
+        margin-block-start: var(--td-size-5);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        grid-template-rows 280ms ease-out,
+        margin-block-start 280ms ease-out,
+        opacity 280ms ease-out,
+        visibility 280ms;
+    }
+  }
+
+  &__content {
+    --source-width: clamp(17rem, 24vw, 29rem);
+    --source-height: max(26rem, 65dvh);
+
+    display: grid;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0) minmax(0, 1fr);
+    min-height: 0;
+    padding: var(--td-size-7) var(--workspace-inset) var(--td-size-6);
+
+    &--source-visible {
+      grid-template-columns: minmax(0, var(--source-width)) minmax(0, 1fr);
+      column-gap: var(--td-size-6);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: grid-template-columns 240ms ease-in-out, column-gap 240ms ease-in-out;
+    }
+
+    @media (width <= 1020px) {
+      grid-template-rows: none;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    @media (width <= 620px) {
+      padding-top: var(--td-size-5);
+    }
+  }
+
+  &__source-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+
+    .workspace__content--source-visible > & {
+      opacity: 1;
+
+      @media (width <= 1020px) {
+        max-height: var(--source-height);
+        margin-bottom: var(--td-size-6);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: max-height 240ms ease-in-out, margin-bottom 240ms ease-in-out, opacity 240ms ease-in-out;
+    }
+
+    @media (width <= 1020px) {
+      max-height: 0;
+    }
+  }
+}

@@ -1,10 +1,10 @@
 import classNames from 'classnames';
 import { Button, Tooltip } from 'tdesign-react';
 
-import styles from './index.module.css';
-
 import type { FC, ReactElement, ReactNode } from 'react';
 import type { ButtonProps } from 'tdesign-react';
+
+import './index.less';
 
 interface CommonProps {
   className?: string;
@@ -24,7 +24,7 @@ export const TooltipIcon: FC<Props> = ({ className, disabled, icon, loading, the
   return (
     <Tooltip key={inactive ? 'inactive' : 'active'} content={tooltip} disabled={inactive}>
       <Button
-        className={classNames(className, readOnly && styles.readOnly)}
+        className={classNames('tooltip-icon', { 'tooltip-icon--read-only': readOnly }, className)}
         disabled={inactive}
         icon={icon}
         loading={loading}

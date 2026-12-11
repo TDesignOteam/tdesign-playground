@@ -1,0 +1,25 @@
+.comparison-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--td-size-4) var(--td-size-7);
+  align-items: center;
+  min-height: 80px;
+  padding: var(--td-size-5) var(--td-size-7);
+  background: var(--td-bg-color-container);
+  border: 1px solid var(--td-component-stroke);
+  border-radius: var(--td-radius-medium);
+
+  @media (width <= 620px) {
+    min-height: 0;
+    padding: var(--td-size-5);
+  }
+
+  &__diff-status {
+    font-variant-numeric: tabular-nums;
+
+    @media (width <= 760px) {
+      margin-inline-start: auto;
+    }
+  }
+}

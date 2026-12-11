@@ -6,9 +6,9 @@ import { TooltipIcon } from '../../../../components';
 import { useWorkspaceComparison } from '../../../../store/workspace';
 import { previewNumber } from '../../../preview';
 
-import styles from './index.module.css';
-
 import type { FC } from 'react';
+
+import './index.less';
 
 interface Props {
   onPrimaryChange: (previewId: number) => void;
@@ -44,15 +44,12 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
   };
 
   return (
-    <div
-      className={classNames(
-        'flex flex-none flex-wrap gap-x-td-7 gap-y-td-4 items-center',
-        'px-td-7 py-td-5 min-h-[80px] max-[620px]:p-td-5 max-[620px]:min-h-0',
-        'border border-solid border-td-stroke',
-        'rounded-td-md bg-td-container',
+    <div className="comparison-toolbar">
+      <div className={classNames(
+        'flex flex-wrap gap-x-td-7 gap-y-td-4 items-center max-[620px]:gap-x-td-5',
+        'min-w-0 max-[760px]:w-full',
       )}
-    >
-      <div className={styles.syncControls}>
+      >
         <Select
           className="flex-[0_0_128px] min-w-0"
           label={<span className="text-td-secondary">主面板</span>}
@@ -61,7 +58,7 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
           onChange={primary.select}
         />
         <div className="flex gap-td-4 whitespace-nowrap items-center">
-          <span className={styles.toggleLabel}>同步多个面板</span>
+          <span className="font-semibold max-[760px]:[min-inline-size:6em]">同步多个面板</span>
           <Switch
             value={sync.enabled}
             onChange={sync.setEnabled}
@@ -72,8 +69,13 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
           />
         </div>
       </div>
-      <div className={styles.visualDiff}>
-        <span className={styles.toggleLabel}>高亮差异</span>
+      <div className={classNames(
+        'flex flex-none gap-td-4 whitespace-nowrap items-center',
+        'ps-td-7 max-[760px]:ps-0 max-[760px]:w-full',
+        'border-s border-s-solid border-td-stroke max-[760px]:border-s-0',
+      )}
+      >
+        <span className="font-semibold max-[760px]:[min-inline-size:6em]">高亮差异</span>
         <Switch
           value={diff.enabled}
           onChange={diff.setEnabled}
@@ -83,7 +85,7 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
           tooltip="与主面板对比，显示差异总数"
         />
         {diff.enabled && (
-          <Tag className={styles.diffStatus} theme={diff.count ? 'warning' : 'default'} variant="light">
+          <Tag className="comparison-toolbar__diff-status" theme={diff.count ? 'warning' : 'default'} variant="light">
             {diff.status}
           </Tag>
         )}

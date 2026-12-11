@@ -1,0 +1,23 @@
+.editor-panel {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: var(--source-width);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--td-bg-color-container);
+  border: 1px solid var(--td-component-stroke);
+  border-radius: var(--td-radius-medium);
+
+  @media (width <= 1020px) {
+    flex: none;
+    width: 100%;
+    height: var(--source-height);
+  }
+
+  &__reset {
+    flex: none;
+    margin-inline-start: auto;
+  }
+}

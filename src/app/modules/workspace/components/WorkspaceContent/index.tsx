@@ -7,12 +7,12 @@ import { PreviewGrid, PreviewLoading, VersionCard } from '../../../preview';
 import { WorkspaceHeader } from '../WorkspaceHeader';
 import { useWorkspacePanels, useWorkspaceSource } from './hooks';
 
-import styles from './index.module.css';
-
 import type { FC } from 'react';
 import type { Framework } from '../../../../../common/framework';
 import type { ThemeMode } from '../../../../../common/theme';
 import type { WorkspaceSettings } from '../../../../store/workspace';
+
+import './index.less';
 
 interface Props {
   framework: Framework;
@@ -30,7 +30,7 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
   const { layout } = previews;
 
   return (
-    <div className={styles.workspace}>
+    <div className="workspace">
       <WorkspaceHeader
         compiling={source.compiling}
         draft={source.draft}
@@ -54,9 +54,9 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
       {previews.versions && (
         <div
           ref={(element) => { if (element) element.inert = !previews.multiple; }}
-          className={classNames(styles.comparison, { [styles.comparisonVisible]: previews.multiple })}
+          className={classNames('workspace__comparison', { 'workspace__comparison--visible': previews.multiple })}
         >
-          <div className={styles.comparisonContent}>
+          <div className="min-h-0 overflow-hidden">
             <ComparisonToolbar onPrimaryChange={layout.revealPreview} />
           </div>
         </div>
@@ -74,8 +74,8 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
           theme="error"
         />
       )}
-      <main className={classNames(styles.content, { [styles.sourceVisible]: layout.sourceVisible })}>
-        <section className={styles.sourcePanel}>
+      <main className={classNames('workspace__content', { 'workspace__content--source-visible': layout.sourceVisible })}>
+        <section className="workspace__source-panel">
           <EditorPanel
             canReset={source.canReset}
             compiling={source.compiling}
@@ -89,7 +89,11 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
           />
         </section>
         {previews.loading && (
-          <section className={styles.previewLoading}>
+          <section className={classNames(
+            'min-w-0 relative overflow-hidden max-[1020px]:min-h-[12rem]',
+            'border rounded-td-md border-solid bg-td-container border-td-stroke',
+          )}
+          >
             <PreviewLoading text="正在加载版本" />
           </section>
         )}

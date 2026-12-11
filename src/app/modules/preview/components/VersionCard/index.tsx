@@ -7,9 +7,9 @@ import { VersionPreview } from '../VersionPreview';
 import { useVersionCard } from './useVersionCard';
 import { VersionSelect } from './VersionSelect';
 
-import styles from './index.module.css';
-
 import type { FC } from 'react';
+
+import './index.less';
 
 interface Props {
   position?: number;
@@ -23,8 +23,11 @@ export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
   const number = position === undefined ? undefined : previewNumber(position);
 
   return (
-    <article className={classNames(styles.card, { [styles.primary]: panel.isPrimary })} data-preview-id={previewId}>
-      <header className={styles.header}>
+    <article
+      className={classNames('version-card', { 'version-card--primary': panel.isPrimary })}
+      data-preview-id={previewId}
+    >
+      <header className="version-card__header">
         <h3 className={classNames(
           'flex flex-none gap-td-4 min-w-0 whitespace-nowrap items-center',
           'text-td-title-sm font-semibold',
@@ -50,7 +53,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
           />
         )}
         <TooltipIcon
-          className="ms-auto flex-none"
+          className="version-card__remove"
           disabled={panel.removeDisabled}
           icon={<DeleteIcon />}
           theme="danger"
