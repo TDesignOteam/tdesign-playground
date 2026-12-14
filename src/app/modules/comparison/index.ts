@@ -1,3 +1,4 @@
 export { ComparisonToolbar } from './components/ComparisonToolbar';
-export type { ComparisonState } from './controllers';
 export { ComparisonController } from './controllers';
+
+export type { ComparisonState } from './controllers';

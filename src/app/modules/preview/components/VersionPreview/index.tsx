@@ -8,6 +8,8 @@ import { usePreview } from './usePreview';
 import type { FC } from 'react';
 import type { PreviewOptions } from './usePreview';
 
+import './index.less';
+
 interface Props extends Pick<PreviewOptions, 'previewId' | 'refreshPkg' | 'version'> {
   locked: boolean;
   panelNumber?: string;
@@ -33,8 +35,8 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
   return (
     <div
       className={classNames(
-        'flex flex-1 flex-col min-h-0 relative bg-td-container',
-        { 'cursor-not-allowed': locked && !waiting && status === 'ready' },
+        'version-preview',
+        { 'version-preview--locked': locked && !waiting && status === 'ready' },
       )}
     >
       {assets && (

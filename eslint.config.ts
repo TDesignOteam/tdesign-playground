@@ -37,7 +37,6 @@ export default defineConfig(
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: {
-      perfectionist,
       'react-hooks': { meta: reactHooks.meta, rules: reactHooks.rules },
     },
     rules: {
@@ -99,7 +98,7 @@ export default defineConfig(
       braceStyle: '1tbs',
       quoteProps: 'as-needed',
     })],
-    plugins: { jsdoc, 'simple-import-sort': simpleImportSort },
+    plugins: { jsdoc, perfectionist, 'simple-import-sort': simpleImportSort },
     rules: {
       curly: ['error', 'multi-line'],
       // if-else 的每个分支和 for 循环都要使用花括号，单独的单行 if 可省略
@@ -150,6 +149,13 @@ export default defineConfig(
       ],
       'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
       'no-nested-ternary': 'error',
+      'perfectionist/sort-exports': ['error', {
+        type: 'natural',
+        groups: ['value-export', 'type-export'],
+        newlinesBetween: 1,
+        partitionByComment: true,
+      }],
+      'perfectionist/sort-named-exports': ['error', { type: 'natural' }],
       'simple-import-sort/imports': ['error', {
         groups: [
           ['^\\u0000'],
@@ -160,7 +166,6 @@ export default defineConfig(
           ['^\\u0000.*\\.less$'],
         ],
       }],
-      'simple-import-sort/exports': 'error',
     },
   },
 );

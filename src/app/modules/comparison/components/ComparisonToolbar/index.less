@@ -15,6 +15,38 @@
     padding: var(--td-size-5);
   }
 
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--td-size-4) var(--td-size-7);
+    align-items: center;
+    min-width: 0;
+
+    @media (width <= 760px) {
+      width: 100%;
+    }
+
+    @media (width <= 620px) {
+      column-gap: var(--td-size-5);
+    }
+  }
+
+  &__diff {
+    display: flex;
+    flex: none;
+    gap: var(--td-size-4);
+    align-items: center;
+    padding-inline-start: var(--td-size-7);
+    white-space: nowrap;
+    border-inline-start: 1px solid var(--td-component-stroke);
+
+    @media (width <= 760px) {
+      width: 100%;
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+  }
+
   &__diff-status {
     font-variant-numeric: tabular-nums;
 

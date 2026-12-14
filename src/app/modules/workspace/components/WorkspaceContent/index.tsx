@@ -89,11 +89,7 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
           />
         </section>
         {previews.loading && (
-          <section className={classNames(
-            'min-w-0 relative overflow-hidden max-[1020px]:min-h-[12rem]',
-            'border rounded-td-md border-solid bg-td-container border-td-stroke',
-          )}
-          >
+          <section className="workspace__preview-loading">
             <PreviewLoading text="正在加载版本" />
           </section>
         )}

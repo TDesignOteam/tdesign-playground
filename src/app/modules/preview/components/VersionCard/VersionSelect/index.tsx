@@ -48,11 +48,7 @@ export const VersionSelect: FC<Props> = ({ version, onSelect }) => {
 
   return (
     <div className={classNames('version-select', { 'version-select--open': visible })}>
-      <label className={classNames(
-        'gap-td-3 grid grid-cols-[max-content_minmax(0,1fr)] min-w-0 items-center',
-        'text-td-body-sm text-td-secondary',
-      )}
-      >
+      <label className="version-select__field">
         <span>版本</span>
         <Select
           filterable

@@ -9,6 +9,8 @@ import type { FC } from 'react';
 import type { Framework } from '../../../../../../common/framework';
 import type { ShareContent, ShareSnapshot } from '../../../../share';
 
+import './index.less';
+
 interface Props {
   framework: Framework;
   snapshot?: ShareSnapshot;
@@ -71,12 +73,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
       >
         {content && (
           <div className="flex flex-col gap-td-4">
-            <div className={classNames(
-              'flex min-h-td-comp-xxxl items-center overflow-x-auto',
-              'p-td-5 rounded-td bg-td-secondary',
-              { 'justify-center': badgeStatus !== 'ready' },
-            )}
-            >
+            <div className={classNames('share-dialog__badge', { 'share-dialog__badge--placeholder': badgeStatus !== 'ready' })}>
               {badgeStatus === 'loading' && <Loading size="small" />}
               {badgeStatus === 'error' && <span className="text-td-secondary">徽章加载失败</span>}
               <a className="flex-none" hidden={badgeStatus !== 'ready'} href={content.url} rel="noreferrer" target="_blank">

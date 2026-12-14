@@ -96,4 +96,17 @@
       max-height: 0;
     }
   }
+
+  &__preview-loading {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    background-color: var(--td-bg-color-container);
+    border: 1px solid var(--td-component-stroke);
+    border-radius: var(--td-radius-medium);
+
+    @media (width <= 1020px) {
+      min-height: 12rem;
+    }
+  }
 }

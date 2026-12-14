@@ -7,9 +7,30 @@
     padding-inline: var(--td-size-5);
   }
 
+  &__field {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--td-size-3);
+    align-items: center;
+    min-width: 0;
+    font-size: var(--td-font-size-body-small);
+    line-height: var(--td-line-height-body-small);
+    color: var(--td-text-color-secondary);
+  }
+
   &--open &__input:not(:focus-within) {
     border-color: var(--td-border-level-2-color);
     box-shadow: none;
+  }
+
+  &__package-form {
+    display: flex;
+    gap: var(--td-size-3);
+    align-items: flex-end;
+    padding-block: var(--td-size-3);
+    padding-inline: var(--td-size-4);
+    background-color: var(--td-bg-color-secondarycontainer);
+    border-bottom: 1px solid var(--td-component-stroke);
   }
 
   &__package-input {

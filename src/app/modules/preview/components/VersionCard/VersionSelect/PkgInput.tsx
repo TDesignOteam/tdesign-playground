@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import classNames from 'classnames';
 import { LinkIcon } from 'tdesign-icons-react';
 import { Button, Input, MessagePlugin } from 'tdesign-react';
 
@@ -45,10 +44,7 @@ export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
 
   return (
     <form
-      className={classNames(
-        'px-td-4 py-td-3 flex gap-td-3 items-end',
-        'border-b border-b-solid bg-td-secondary border-td-stroke',
-      )}
+      className="version-select__package-form"
       onKeyDown={(event) => { if (event.key === 'Escape') onEscape(); }}
       onSubmit={apply}
     >

@@ -28,20 +28,9 @@ export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
       data-preview-id={previewId}
     >
       <header className="version-card__header">
-        <h3 className={classNames(
-          'flex flex-none gap-td-4 min-w-0 whitespace-nowrap items-center',
-          'text-td-title-sm font-semibold',
-        )}
-        >
+        <h3 className="version-card__title">
           {number && (
-            <span className={classNames(
-              'grid h-td-comp-xs min-w-td-9 place-items-center',
-              'px-td-2 rounded-td-md bg-td-light',
-              'text-td font-medium tabular-nums',
-            )}
-            >
-              {number}
-            </span>
+            <span className="version-card__number">{number}</span>
           )}
           预览
         </h3>

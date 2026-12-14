@@ -1,4 +1,3 @@
-import classNames from 'classnames';
 import { InfoCircleIcon } from 'tdesign-icons-react';
 import { Select, Switch, Tag } from 'tdesign-react';
 
@@ -49,11 +48,7 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
 
   return (
     <div className="comparison-toolbar">
-      <div className={classNames(
-        'flex flex-wrap gap-x-td-7 gap-y-td-4 items-center max-[620px]:gap-x-td-5',
-        'min-w-0 max-[760px]:w-full',
-      )}
-      >
+      <div className="comparison-toolbar__controls">
         <Select
           className="flex-[0_0_128px] min-w-0"
           label={<span className="text-td-secondary">主面板</span>}
@@ -73,12 +68,7 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
           />
         </div>
       </div>
-      <div className={classNames(
-        'flex flex-none gap-td-4 whitespace-nowrap items-center',
-        'ps-td-7 max-[760px]:ps-0 max-[760px]:w-full',
-        'border-s border-s-solid border-td-stroke max-[760px]:border-s-0',
-      )}
-      >
+      <div className="comparison-toolbar__diff">
         <span className="font-semibold max-[760px]:[min-inline-size:6em]">高亮差异</span>
         <Switch
           value={diff.enabled}
