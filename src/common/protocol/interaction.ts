@@ -2,6 +2,7 @@ import { STABLE_ANCHOR_FIELDS } from '../dom';
 
 export const ANCHOR_FIELDS = [...STABLE_ANCHOR_FIELDS, 'id', 'label', 'name', 'placeholder', 'text'] as const;
 export const MOUSE_EVENTS = ['mousedown', 'mouseup', 'contextmenu', 'dblclick'] as const;
+export const NAVIGATION_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Enter', 'Escape', 'Home', 'PageDown', 'PageUp'] as const;
 export type AnchorField = (typeof ANCHOR_FIELDS)[number];
 
 export interface ElementStep {
@@ -22,6 +23,7 @@ export interface SyncTarget {
 }
 
 export type FieldValue = string | boolean | string[];
+export type ViewportScrollLeft = number | 'start' | 'end' | null;
 
 type MouseTarget = SyncTarget | 'background';
 
@@ -47,12 +49,13 @@ export type SyncAction =
   | (MouseDetails & { event: (typeof MOUSE_EVENTS)[number]; target: MouseTarget; type: 'mouse' })
   | (Point & { type: 'drag' })
   | (Point & { buttons: number; from: MouseTarget | null; target: MouseTarget | null; type: 'hover' })
-  | { event: 'keydown' | 'keyup'; target: MouseTarget; type: 'escape' }
+  | { code: string; event: 'keydown' | 'keyup'; key: (typeof NAVIGATION_KEYS)[number]; repeat: boolean; shiftKey: boolean; target: MouseTarget; type: 'key' }
   | { data?: string | null; inputType?: string; selection?: TextSelection; target: SyncTarget; type: 'input'; value: FieldValue }
   | { target: SyncTarget; type: 'change'; value: FieldValue }
   | { selection: TextSelection; target: SyncTarget; type: 'selection' }
   | { target: SyncTarget | null; type: 'focus'; visible: boolean }
-  | { left: number; target: SyncTarget | 'viewport'; top: number; type: 'scroll' };
+  | { left: ViewportScrollLeft; target: 'viewport'; top: number; type: 'scroll' }
+  | { left: number; target: SyncTarget; top: number; type: 'scroll' };
 
 export type SyncCommand =
   | { enabled: boolean; primary: boolean; type: 'sync' }
@@ -113,8 +116,12 @@ export function isSyncAction(value: unknown): value is SyncAction {
     case 'focus':
       return (value.target === null || isTarget(value.target)) && 'visible' in value && typeof value.visible === 'boolean';
     case 'scroll':
-      return (value.target === 'viewport' || isTarget(value.target))
-        && 'left' in value && Number.isFinite(value.left) && 'top' in value && Number.isFinite(value.top);
+      if (!('left' in value) || !('top' in value) || !Number.isFinite(value.top)) return false;
+
+      if (value.target === 'viewport') {
+        return Number.isFinite(value.left) || value.left === 'start' || value.left === 'end' || value.left === null;
+      }
+      return isTarget(value.target) && Number.isFinite(value.left);
     case 'click':
     case 'mouse':
       return isMouseTarget(value.target) && hasPoint(value)
@@ -122,8 +129,12 @@ export function isSyncAction(value: unknown): value is SyncAction {
         && 'buttons' in value && Number.isInteger(value.buttons)
         && 'detail' in value && Number.isInteger(value.detail)
         && (value.type === 'click' || ('event' in value && MOUSE_EVENTS.some(event => event === value.event)));
-    case 'escape':
-      return isMouseTarget(value.target) && 'event' in value && (value.event === 'keydown' || value.event === 'keyup');
+    case 'key':
+      return isMouseTarget(value.target) && 'event' in value && (value.event === 'keydown' || value.event === 'keyup')
+        && 'key' in value && NAVIGATION_KEYS.some(key => key === value.key)
+        && 'code' in value && typeof value.code === 'string' && value.code.length <= 32
+        && 'repeat' in value && typeof value.repeat === 'boolean'
+        && 'shiftKey' in value && typeof value.shiftKey === 'boolean';
     case 'hover':
       return (value.target === null || isMouseTarget(value.target))
         && 'from' in value && (value.from === null || isMouseTarget(value.from))

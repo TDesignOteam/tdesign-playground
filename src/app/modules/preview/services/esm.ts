@@ -7,7 +7,7 @@ const FILE_LIMITS = {
   'dist/tdesign.min.css': 4 * 1024 * 1024,
 };
 
-async function readFile(response: Response, file: keyof typeof FILE_LIMITS) {
+async function getFileText(response: Response, file: keyof typeof FILE_LIMITS) {
   if (!response.ok) throw new Error(`esm.sh 加载 ${file} 失败（HTTP ${response.status}）。`);
   if (response.headers.get('content-type')?.startsWith('text/html')) {
     throw new Error(`esm.sh 未返回有效的 ${file}。`);
@@ -39,7 +39,7 @@ async function fetchFile(base: string, file: keyof typeof FILE_LIMITS, query = '
       redirect: isPr ? 'follow' : 'error',
       signal,
     });
-    const text = await readFile(response, file);
+    const text = await getFileText(response, file);
     return { text, url: response.url };
   } catch (error) {
     if (signal.aborted) throw new Error(`从 esm.sh 加载 ${file} 超时。`, { cause: error });

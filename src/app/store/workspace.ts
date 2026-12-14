@@ -109,7 +109,11 @@ export function createWorkspaceStore({ blocked, comparison, framework, panels = 
       },
 
       setCatalog: catalogState => set({ catalogState }),
-      updateCompilation: patch => set(state => ({ compilation: { ...state.compilation, ...patch } })),
+      updateCompilation(patch) {
+        // 新产物将重新挂载所有预览，先重置旧通道和暂停记录
+        if (patch.artifact && get().compilation.artifact) controls.restart();
+        set(state => ({ compilation: { ...state.compilation, ...patch } }));
+      },
     };
   });
 }
@@ -164,6 +168,7 @@ export function useWorkspaceComparison() {
     failedIds: comparison.failedIds,
     panels,
     primaryId: comparison.primaryId,
+    syncPaused: Object.keys(comparison.syncErrors).length > 0,
     visualDiff: comparison.visualDiff,
     waiting: comparison.waiting,
   }));

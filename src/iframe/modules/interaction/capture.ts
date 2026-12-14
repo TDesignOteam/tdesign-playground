@@ -1,8 +1,9 @@
 import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
-import { isSyncAction, MOUSE_EVENTS } from '../../../common/protocol';
+import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS } from '../../../common/protocol';
+import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { dragScale, editableFrom, labelControlFor } from './targets';
 
-import type { FieldValue, SyncAction, SyncEvent, TextSelection } from '../../../common/protocol';
+import type { FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 
@@ -41,6 +42,16 @@ function dragPosition(event: MouseEvent, origin: DragOrigin): DragAction {
   return { type: 'drag', x: (event.clientX - origin.x) / origin.width, y: (event.clientY - origin.y) / origin.height };
 }
 
+function getViewportScrollLeft(canvas: HTMLElement): ViewportScrollLeft {
+  const end = viewportScrollEnd();
+  if (end === 0) return null;
+
+  const distance = Math.sign(end) * scrollX;
+  if (distance <= 0.5) return 'start';
+  if (distance >= Math.abs(end) - 0.5) return 'end';
+  return scrollX - canvasOffset(canvas);
+}
+
 export class InteractionCapture {
   private readonly listeners = new AbortController();
   private readonly pendingScroll = new Map<Element | Document, ScrollAction>();
@@ -59,6 +70,7 @@ export class InteractionCapture {
 
   constructor(
     private readonly targets: InteractionTargets,
+    private readonly canvas: HTMLElement,
     private readonly send: (event: SyncEvent) => void,
     private readonly focus: FocusMirror,
   ) {
@@ -73,7 +85,7 @@ export class InteractionCapture {
     }
 
     for (const name of KEY_EVENTS) {
-      document.addEventListener(name, this.captureEscape, options);
+      document.addEventListener(name, this.captureKey, options);
     }
 
     for (const name of SELECTION_EVENTS) {
@@ -102,17 +114,6 @@ export class InteractionCapture {
     this.dragOrigin.moved = true;
     this.pendingDrag = dragPosition(event, this.dragOrigin);
     this.dragFrame ||= requestAnimationFrame(this.flushDrag);
-  };
-
-  private readonly captureEscape = (event: KeyboardEvent) => {
-    if (!this.enabled || !event.isTrusted || event.isComposing || event.key !== 'Escape') return;
-
-    const target = this.targets.mouse(event.target) ?? 'background';
-    const action: SyncAction = { type: 'escape', event: event.type === 'keydown' ? 'keydown' : 'keyup', target };
-    if (!isSyncAction(action)) return;
-
-    this.flushScroll();
-    this.send({ type: 'action', action });
   };
 
   private readonly captureEvent = (event: Event) => {
@@ -221,6 +222,31 @@ export class InteractionCapture {
     }
   };
 
+  private readonly captureKey = (event: KeyboardEvent) => {
+    if (!this.enabled || !event.isTrusted || event.isComposing) return;
+
+    const key = NAVIGATION_KEYS.find(key => key === event.key);
+    if (!key) return;
+    if (key !== 'Escape' && (event.altKey || event.ctrlKey || event.metaKey)) return;
+
+    const target = this.targets.mouse(event.target) ?? (key === 'Escape' ? 'background' : null);
+    if (!target) return;
+
+    const action: SyncAction = {
+      type: 'key',
+      event: event.type === 'keydown' ? 'keydown' : 'keyup',
+      key,
+      code: event.code,
+      repeat: event.repeat,
+      shiftKey: event.shiftKey,
+      target,
+    };
+    if (!isSyncAction(action)) return;
+
+    this.flushScroll();
+    this.send({ type: 'action', action });
+  };
+
   private captureMouseAction(
     event: MouseEvent,
     element: Element,
@@ -267,7 +293,7 @@ export class InteractionCapture {
       let action: ScrollAction;
 
       if (container instanceof Document || container === document.scrollingElement) {
-        action = { type: 'scroll', target: 'viewport', left: scrollX, top: scrollY };
+        action = { type: 'scroll', target: 'viewport', left: getViewportScrollLeft(this.canvas), top: scrollY };
       } else {
         // 滚动容器和外层包装节点可能共享后代文本，不能用文本区分
         const target = this.pendingScroll.get(container)?.target ?? this.targets.capture(container, false);

@@ -1,5 +1,5 @@
 import { InfoCircleIcon } from 'tdesign-icons-react';
-import { Select, Switch, Tag } from 'tdesign-react';
+import { Button, Select, Switch, Tag, Tooltip } from 'tdesign-react';
 
 import { TooltipIcon } from '../../../../components';
 import { useWorkspaceComparison } from '../../../../store/workspace';
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
-  const { controls, count, enabled, failedIds, panels, primaryId, visualDiff, waiting } = useWorkspaceComparison();
+  const { controls, count, enabled, failedIds, panels, primaryId, syncPaused, visualDiff, waiting } = useWorkspaceComparison();
 
   const options = panels.map(({ id }, index) => ({ value: id, label: previewNumber(index + 1) }));
 
@@ -57,7 +57,7 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
           onChange={primary.select}
         />
         <div className="flex gap-td-4 whitespace-nowrap items-center">
-          <span className="font-semibold max-[760px]:[min-inline-size:6em]">同步多个面板</span>
+          <span className="font-semibold max-[760px]:[min-inline-size:6em]">{`同步 ${panels.length} 个面板`}</span>
           <Switch
             value={sync.enabled}
             onChange={sync.setEnabled}
@@ -67,6 +67,13 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
             tooltip="操作主面板，其它面板会同步逻辑"
           />
         </div>
+        {syncPaused && (
+          <Tooltip content="重新加载所有预览，从初始状态开始同步">
+            <Button size="small" variant="outline" onClick={() => controls.restart()}>
+              重新同步
+            </Button>
+          </Tooltip>
+        )}
       </div>
       <div className="comparison-toolbar__diff">
         <span className="font-semibold max-[760px]:[min-inline-size:6em]">高亮差异</span>

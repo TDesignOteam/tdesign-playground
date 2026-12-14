@@ -45,7 +45,9 @@ export class InteractionController {
   }
 
   private get canSync() {
-    return this.state.enabled && !this.state.waiting && this.links.get(this.state.primaryId)?.ready === true
+    const { enabled, primaryId, syncErrors, waiting } = this.state;
+
+    return enabled && !waiting && syncErrors[primaryId] === undefined && this.links.get(primaryId)?.ready === true
       && this.followers.length > 0;
   }
 
@@ -90,7 +92,7 @@ export class InteractionController {
           this.enqueueAction(previewId, data.action);
           return;
         case 'sync-error':
-          if (!link.ready || previewId !== this.state.primaryId || !this.state.enabled) return;
+          if (previewId !== this.state.primaryId || !this.canSync) return;
 
           this.fail(previewId, data.error);
           return;
@@ -267,7 +269,7 @@ export class InteractionController {
     const syncErrors = { ...this.state.syncErrors, [previewId]: error };
 
     if (previewId === this.state.primaryId) {
-      this.update({ enabled: false, syncErrors });
+      this.update({ syncErrors });
       this.refreshConnections();
       return;
     }

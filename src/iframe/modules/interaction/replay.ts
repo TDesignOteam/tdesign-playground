@@ -1,15 +1,15 @@
 import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
+import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { HoverMirror } from './styles';
 import { dragScale, editableFrom, labelControlFor } from './targets';
 
-import type { FieldValue, SyncAction, SyncTarget, TextSelection } from '../../../common/protocol';
+import type { FieldValue, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 
 type Editable = NonNullable<ReturnType<typeof editableFrom>>;
 type HoverAction = Extract<SyncAction, { type: 'hover' }>;
 type MouseAction = Extract<SyncAction, { type: 'click' | 'mouse' }>;
-type ScrollAction = Extract<SyncAction, { type: 'scroll' }>;
 type DragAction = Extract<SyncAction, { type: 'drag' }>;
 type FieldAction = Extract<SyncAction, { type: 'change' | 'input' }>;
 type MousePoint = { clientX: number; clientY: number };
@@ -164,9 +164,16 @@ function hoverBoundary(element: Element | null, relatedTarget: Element | null) {
   return path;
 }
 
-function applyScroll(container: Window | Element, action: ScrollAction, signal: AbortSignal) {
+function resolveViewportScrollLeft(left: ViewportScrollLeft, canvas: HTMLElement) {
+  if (left === null) return scrollX;
+  if (left === 'start') return 0;
+  if (left === 'end') return viewportScrollEnd();
+  return left + canvasOffset(canvas);
+}
+
+function applyScroll(container: Window | Element, left: number, top: number, signal: AbortSignal) {
   signal.throwIfAborted();
-  container.scrollTo({ left: action.left, top: action.top, behavior: 'instant' });
+  container.scrollTo({ left, top, behavior: 'instant' });
   return new Promise<void>((resolve) => {
     // 在下一次操作前为原生滚动监听器预留渲染时机
     const frame = requestAnimationFrame(finish);
@@ -186,7 +193,7 @@ export class InteractionReplay {
   private readonly hover = new HoverMirror();
   private readonly mouse = new MouseReplay();
 
-  constructor(private readonly targets: InteractionTargets, private readonly focus: FocusMirror) {}
+  constructor(private readonly targets: InteractionTargets, private readonly canvas: HTMLElement, private readonly focus: FocusMirror) {}
 
   async apply(action: SyncAction, signal: AbortSignal) {
     signal.throwIfAborted();
@@ -198,8 +205,16 @@ export class InteractionReplay {
         this.applyHover(action);
         return;
       case 'scroll': {
-        const container = action.target === 'viewport' ? window : await this.findTarget(action.target, signal);
-        await applyScroll(container, action, signal);
+        if (action.target === 'viewport') {
+          await applyScroll(window, resolveViewportScrollLeft(action.left, this.canvas), action.top, signal);
+          return;
+        }
+
+        // 浮层可能已经关闭，跳过已消失容器的滚动以继续回放后续操作
+        const container = action.target.scope === 'portal'
+          ? this.targets.resolve(action.target)
+          : await this.findTarget(action.target, signal);
+        if (container) await applyScroll(container, action.left, action.top, signal);
         return;
       }
     }
@@ -214,14 +229,15 @@ export class InteractionReplay {
     const element = target === 'background' ? document.body : await this.findTarget(target, signal);
     signal.throwIfAborted();
 
-    // 原始鼠标事件和 Escape 在目标禁用时仍可回放
+    // 原始鼠标事件和导航按键仍可由禁用元素的祖先处理
     if (action.type === 'mouse') {
       this.mouse.apply(element, action);
       return;
     }
 
-    if (action.type === 'escape') {
-      element.dispatchEvent(new KeyboardEvent(action.event, { ...MOUSE_OPTIONS, key: 'Escape', code: 'Escape', view: window }));
+    if (action.type === 'key') {
+      const { key, code, repeat, shiftKey } = action;
+      element.dispatchEvent(new KeyboardEvent(action.event, { ...MOUSE_OPTIONS, key, code, repeat, shiftKey, view: window }));
       return;
     }
 

@@ -98,9 +98,15 @@ export class InteractionTargets {
     }
 
     if (repeated && anchorText) {
-      // 同名控件优先使用容器文本定位，避免按列表顺序选择其它记录
       const candidates = this.matchesFor(scope, repeated.anchor);
+      const innermost = candidates.at(-1);
 
+      // 嵌套布局容器共享文本时，通过节点路径定位具体容器
+      if (!semantic && repeated.anchor.by === 'text' && innermost && candidates.every(candidate => candidate.contains(innermost))) {
+        return { scope, path: pathFrom(base, element) };
+      }
+
+      // 同名控件优先使用容器文本定位，避免按列表顺序选择其它记录
       for (let current = (semantic ?? element).parentElement; current && current !== base; current = current.parentElement) {
         if (candidates.filter(candidate => current?.contains(candidate)).length > 1) break;
         const anchor = this.toAnchor(scope, current, 'text');
@@ -114,7 +120,7 @@ export class InteractionTargets {
 
   mouse(candidate: EventTarget | null, hover = false) {
     if (!(candidate instanceof Element)) return null;
-    if (candidate === this.root || candidate === document.body || candidate === document.documentElement) return 'background' as const;
+    if (candidate.contains(this.root)) return 'background' as const;
 
     // 浮层展示内容可能不同，悬停和普通内容跳过文本锚点
     const anchorText = this.root.contains(candidate) || (!hover && candidate.closest(PORTAL_CONTROL_SELECTOR) !== null);
@@ -145,7 +151,7 @@ export class InteractionTargets {
 
   private includes(element: Element, scope: SyncTarget['scope']) {
     if (scope === 'demo') return element !== this.root && this.root.contains(element);
-    return document.body !== element && document.body.contains(element) && !this.root.contains(element)
+    return document.body.contains(element) && !element.contains(this.root) && !this.root.contains(element)
       && !element.closest('playground-visual-diff,script,style');
   }
 

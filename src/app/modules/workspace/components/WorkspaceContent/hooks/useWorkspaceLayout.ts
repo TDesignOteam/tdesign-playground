@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { usePreviewMotion } from './usePreviewMotion';
 
-const MIN_PREVIEW_WIDTH = 360;
+const DEFAULT_PREVIEW_WIDTH = 320;
+const MIN_PREVIEW_WIDTH = 280;
 const SEPARATOR_WIDTH = 16;
 const NARROW_VIEWPORT = '(max-width: 1020px)';
 
@@ -15,12 +16,11 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
 
   const previewMotion = usePreviewMotion(previewGrid, previews);
 
-  const previewCount = previews.length;
-  // 超过两个面板时按约两列排布并允许横向滚动，更少时保持最小宽度
-  const panelWidth = previewCount > 2
-    ? Math.max(MIN_PREVIEW_WIDTH, (gridWidth - SEPARATOR_WIDTH) / 2)
-    : MIN_PREVIEW_WIDTH;
-  const previewTrackWidth = previewCount * panelWidth + (previewCount - 1) * SEPARATOR_WIDTH;
+  // 窄屏至少能完整显示一个面板
+  const previewWidth = Math.min(DEFAULT_PREVIEW_WIDTH, gridWidth || DEFAULT_PREVIEW_WIDTH);
+  const previewTrackWidth = previews.length * previewWidth + (previews.length - 1) * SEPARATOR_WIDTH;
+  // 桌面上将拖拽下限设在默认宽度以下，使轨道溢出时仍有调整空间
+  const minPreviewWidth = narrowLayout ? previewWidth : MIN_PREVIEW_WIDTH;
 
   useEffect(() => {
     const query = matchMedia(NARROW_VIEWPORT);
@@ -41,7 +41,7 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
 
   return {
     ...previewMotion,
-    minPreviewWidth: MIN_PREVIEW_WIDTH,
+    minPreviewWidth,
     previewGrid,
     sourceVisible,
     narrowLayout,

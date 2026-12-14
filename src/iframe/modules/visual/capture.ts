@@ -1,5 +1,6 @@
 import { CHECK_INPUT_SELECTOR, STABLE_ANCHOR_FIELDS } from '../../../common/dom';
 import { MAX_VISUAL_NODES } from '../../../common/protocol';
+import { canvasOffset, followsCanvas } from '../canvas';
 
 import type { VisualSnapshot } from '../../../common/protocol';
 
@@ -107,17 +108,18 @@ function interactionRegions(root: Element) {
   return { regions, ancestors };
 }
 
-export function capture(root: Element) {
+export function capture(root: Element, canvas: HTMLElement) {
   const snapshot: VisualSnapshot = { width: document.documentElement.clientWidth, nodes: [], limited: false };
   const elements: Element[] = [];
   const { regions, ancestors } = interactionRegions(root);
+  const offset = canvasOffset(canvas);
   const scopes = [
-    { name: 'demo', children: Array.from(root.children) },
-    { name: 'portal', children: Array.from(document.body.children).filter(element => element !== root && !element.matches(SKIPPED_ELEMENTS_SELECTOR)) },
+    { name: 'demo', children: Array.from(root.children), offset },
+    { name: 'portal', children: Array.from(document.body.children).filter(element => element !== canvas && !element.matches(SKIPPED_ELEMENTS_SELECTOR)), offset: 0 },
   ];
   let scanned = 0;
 
-  function visitChildren(children: Element[], parent: string, scope: string, counts: Map<string, number>, depth: number, inRegion = false) {
+  function visitChildren(children: Element[], parent: string, scope: string, counts: Map<string, number>, depth: number, offset: number, inRegion = false) {
     const indexes = new Map<string, number>();
 
     for (const element of children) {
@@ -141,6 +143,8 @@ export function capture(root: Element) {
       const style = getComputedStyle(element);
       if (style.display === 'none' || style.opacity === '0' || style.contentVisibility === 'hidden') continue;
       const insideRegion = inRegion || regions.has(element);
+      // 抵消预览画布的偏移，比较示例自身的坐标
+      const nodeOffset = offset && followsCanvas(element, style.position, canvas) ? offset : 0;
       const rect = element.getBoundingClientRect();
 
       if (style.visibility === 'visible' && rect.width > 0 && rect.height > 0) {
@@ -167,18 +171,18 @@ export function capture(root: Element) {
             key,
             content: text || visual ? fingerprint([text, ...fieldAppearance(element)]) : null,
             appearance,
-            box: [rect.left + scrollX, rect.top + scrollY, rect.width, rect.height],
+            box: [rect.left + scrollX - nodeOffset, rect.top + scrollY, rect.width, rect.height],
             interacting: insideRegion || ancestors.has(element),
           });
           elements.push(element);
         }
       }
 
-      if (element.childElementCount) visitChildren(Array.from(element.children), key, scope, counts, depth + 1, insideRegion);
+      if (element.childElementCount) visitChildren(Array.from(element.children), key, scope, counts, depth + 1, nodeOffset, insideRegion);
     }
   }
 
-  for (const { name, children } of scopes) {
+  for (const { name, children, offset } of scopes) {
     const counts = new Map<string, number>();
     let candidates = 0;
 
@@ -194,7 +198,7 @@ export function capture(root: Element) {
       if (candidates === MAX_SCANNED_ELEMENTS) break;
     }
 
-    visitChildren(children, name, name, counts, 0);
+    visitChildren(children, name, name, counts, 0, offset);
   }
   return { snapshot, elements };
 }

@@ -34,11 +34,11 @@ export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
           )}
           预览
         </h3>
-        {panel.locked && (
+        {(syncError || panel.locked) && (
           <TooltipIcon
             icon={syncError ? <ErrorCircleIcon /> : <LockOnIcon />}
             theme={syncError ? 'warning' : undefined}
-            tooltip={syncError ? `同步已暂停：${syncError}。重新开启同步可重试。` : '请在主面板操作'}
+            tooltip={syncError ? `同步已暂停：${syncError}` : '请在主面板操作'}
           />
         )}
         <TooltipIcon

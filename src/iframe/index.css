@@ -12,8 +12,14 @@
 }
 
 body {
-  padding: var(--td-size-6);
+  padding: var(--td-size-8);
   margin: 0;
+}
+
+#preview-canvas[data-overflow] {
+  /* 内容无法收窄时，保留示例原宽并将两侧留白计入滚动范围 */
+  box-sizing: content-box;
+  width: 100%;
 }
 
 :where([data-playground-focus-visible]) {

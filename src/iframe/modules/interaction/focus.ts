@@ -15,6 +15,7 @@ function emitFocus(element: Element, type: 'focus' | 'blur', relatedTarget: Elem
 export class FocusMirror {
   private active: Element | null = null;
   private ancestors: Element[] = [];
+  private restoreFocus: (() => void) | undefined;
 
   apply(next: Element | null, visible = false) {
     if (next) interactionStyles.extend();
@@ -44,5 +45,24 @@ export class FocusMirror {
     }
 
     emitFocus(next, 'focus', previous);
+  }
+
+  setFollowing(following: boolean) {
+    if (!following) {
+      this.restoreFocus?.();
+      this.restoreFocus = undefined;
+      return;
+    }
+
+    if (this.restoreFocus) return;
+
+    // 组件处理回放事件时可能调用原生 focus，使键盘焦点离开主面板
+    const prototype = HTMLElement.prototype;
+    const focus = prototype.focus;
+    const ignoreFocus = () => {};
+    prototype.focus = ignoreFocus;
+    this.restoreFocus = () => {
+      if (prototype.focus === ignoreFocus) prototype.focus = focus;
+    };
   }
 }

@@ -69,7 +69,9 @@ export async function buildFrame() {
         <style>${css}${stylesheet.text}</style>
       </head>
       <body>
-        <main id="root"></main>
+        <div id="preview-canvas">
+          <main id="root"></main>
+        </div>
         <script>${javascript}</script>
       </body>
     </html>

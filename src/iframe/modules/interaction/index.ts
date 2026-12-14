@@ -10,16 +10,16 @@ type Role = 'disabled' | 'follower' | 'primary';
 
 export class InteractionSession {
   private readonly capture: InteractionCapture;
+  private readonly focus = new FocusMirror();
   private readonly replay: InteractionReplay;
   private readonly unsubscribe: () => void;
   private current: AbortController | undefined;
   private role: Role = 'disabled';
 
-  constructor(root: HTMLElement, private readonly bridge: MessageBridge) {
+  constructor(root: HTMLElement, canvas: HTMLElement, private readonly bridge: MessageBridge) {
     const targets = new InteractionTargets(root);
-    const focus = new FocusMirror();
-    this.replay = new InteractionReplay(targets, focus);
-    this.capture = new InteractionCapture(targets, event => bridge.send(event), focus);
+    this.replay = new InteractionReplay(targets, canvas, this.focus);
+    this.capture = new InteractionCapture(targets, canvas, event => bridge.send(event), this.focus);
     this.unsubscribe = bridge.subscribe(this.receive);
   }
 
@@ -27,6 +27,7 @@ export class InteractionSession {
     this.unsubscribe();
     this.resetReplay();
     this.capture.dispose();
+    this.focus.setFollowing(false);
   }
 
   ready() {
@@ -43,6 +44,7 @@ export class InteractionSession {
         this.role = message.primary ? 'primary' : 'follower';
       }
 
+      this.focus.setFollowing(this.role === 'follower');
       this.resetReplay();
       this.capture.configure(this.role === 'primary');
       return;

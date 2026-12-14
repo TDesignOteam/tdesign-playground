@@ -11,7 +11,7 @@ export class VisualSession {
   private sampleId = 0;
   private scrolled = false;
 
-  constructor(private readonly root: HTMLElement, private readonly bridge: MessageBridge) {
+  constructor(private readonly root: HTMLElement, private readonly canvas: HTMLElement, private readonly bridge: MessageBridge) {
     document.addEventListener('scroll', this.onScroll, true);
     this.unsubscribe = bridge.subscribe(this.receive);
   }
@@ -33,7 +33,7 @@ export class VisualSession {
       let snapshot = null;
 
       if (!this.scrolled) {
-        const result = capture(this.root);
+        const result = capture(this.root, this.canvas);
         this.sampleId = message.id;
         this.elements = result.elements;
         snapshot = result.snapshot;

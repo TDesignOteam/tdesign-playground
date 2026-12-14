@@ -3,6 +3,7 @@ import './index.css';
 import { MessageBridge } from '../common/bridge';
 import { isRunMessage, isThemeMessage } from '../common/protocol';
 import { applyTheme } from '../common/theme';
+import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
 import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
@@ -17,7 +18,8 @@ function stripSourceMap(source: string) {
 }
 
 const container = document.getElementById('root');
-if (!container) throw new Error('Preview root element is missing.');
+const canvas = document.getElementById('preview-canvas');
+if (!container || !canvas) throw new Error('Preview root element is missing.');
 
 function send(event: PreviewEvent) {
   const message: PreviewMessage = { channel: 'tdesign-preview', ...event };
@@ -56,6 +58,7 @@ const run = (event: MessageEvent<unknown>) => {
   }
 
   let dispose = () => {};
+  let stopObservingCanvas: (() => void) | undefined;
   let failed = false;
 
   try {
@@ -71,10 +74,11 @@ const run = (event: MessageEvent<unknown>) => {
 
     const port = event.ports[0];
     const bridge = port ? new MessageBridge(port) : undefined;
-    const interaction = bridge ? new InteractionSession(container, bridge) : undefined;
-    const visuals = bridge ? new VisualSession(container, bridge) : undefined;
+    const interaction = bridge ? new InteractionSession(container, canvas, bridge) : undefined;
+    const visuals = bridge ? new VisualSession(container, canvas, bridge) : undefined;
 
     dispose = () => {
+      stopObservingCanvas?.();
       interaction?.dispose();
       visuals?.dispose();
       bridge?.close();
@@ -91,6 +95,7 @@ const run = (event: MessageEvent<unknown>) => {
       onReady() {
         if (failed) return;
 
+        stopObservingCanvas ??= observeCanvas(canvas, container);
         send({ type: 'mounted' });
         interaction?.ready();
       },
