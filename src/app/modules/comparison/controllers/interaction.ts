@@ -1,15 +1,14 @@
 import { isSyncEvent } from '../../../../common/protocol';
-import { previewNumber } from '../../preview/utils';
 
 import type { MessageBridge } from '../../../../common/bridge';
 import type { SyncAction, SyncCommand } from '../../../../common/protocol';
 
 export interface InteractionState {
   enabled: boolean;
-  error: string;
-  pauseReasons: Record<number, string>;
+  failedIds: number[];
   primaryId: number;
   revision: number;
+  syncErrors: Partial<Record<number, string>>;
   waiting: boolean;
 }
 
@@ -41,16 +40,17 @@ export class InteractionController {
   }
 
   get busy() {
-    // 队列未清空或面板尚未全部就绪时，视觉采样需要让路
+    // 等待预览或处理同步操作时暂停视觉采样
     return this.state.waiting || Boolean(this.active || this.pending.length);
   }
 
-  private get allReady() {
-    return [...this.previews].every(id => this.links.get(id)?.ready);
+  private get canSync() {
+    return this.state.enabled && !this.state.waiting && this.links.get(this.state.primaryId)?.ready === true
+      && this.followers.length > 0;
   }
 
   private get followers() {
-    return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready && !this.state.pauseReasons[id]);
+    return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready && this.state.syncErrors[id] === undefined);
   }
 
   addPreview(previewId: number) {
@@ -81,6 +81,8 @@ export class InteractionController {
 
       switch (data.type) {
         case 'ready':
+          if (this.state.failedIds.includes(previewId)) return;
+
           link.ready = true;
           this.refreshConnections();
           return;
@@ -90,7 +92,7 @@ export class InteractionController {
         case 'sync-error':
           if (!link.ready || previewId !== this.state.primaryId || !this.state.enabled) return;
 
-          this.fail(`主面板同步失败：${data.error}`);
+          this.fail(previewId, data.error);
           return;
         case 'result':
           this.receiveResult(previewId, data.id, data.error);
@@ -117,9 +119,18 @@ export class InteractionController {
   }
 
   previewFailed(previewId: number) {
+    if (!this.previews.has(previewId) || this.state.failedIds.includes(previewId)) return;
+
     const link = this.links.get(previewId);
     if (link) link.ready = false;
-    this.refreshConnections();
+    this.refreshConnections([...this.state.failedIds, previewId]);
+  }
+
+  previewLoading(previewId: number) {
+    const { failedIds } = this.state;
+    if (!failedIds.includes(previewId)) return;
+
+    this.refreshConnections(failedIds.filter(id => id !== previewId));
   }
 
   removePreview(previewId: number) {
@@ -128,13 +139,14 @@ export class InteractionController {
     this.links.get(previewId)?.bridge.close();
     this.links.delete(previewId);
     this.previews.delete(previewId);
-    const previousPrimary = this.state.primaryId;
-    const primaryId = this.previews.has(previousPrimary) ? previousPrimary : [...this.previews][0];
-    const pauseReasons = { ...this.state.pauseReasons };
-    delete pauseReasons[previewId];
-    this.update({ primaryId, pauseReasons, error: '' });
+    const previousPrimaryId = this.state.primaryId;
+    const primaryId = this.previews.has(previousPrimaryId) ? previousPrimaryId : [...this.previews][0];
+    const syncErrors = { ...this.state.syncErrors };
+    delete syncErrors[previewId];
+    const failedIds = this.state.failedIds.filter(id => id !== previewId);
+    this.update({ primaryId, syncErrors, failedIds });
     // 主面板变更且仍有暂停记录时，重新建立同步
-    if (primaryId !== previousPrimary && Object.keys(pauseReasons).length) {
+    if (this.state.enabled && primaryId !== previousPrimaryId && Object.keys(syncErrors).length) {
       this.restart();
     } else {
       this.refreshConnections();
@@ -149,7 +161,7 @@ export class InteractionController {
     }
 
     this.links.clear();
-    this.update({ revision: this.state.revision + 1, error: '', pauseReasons: {} });
+    this.update({ revision: this.state.revision + 1, failedIds: [], syncErrors: {} });
     this.refreshConnections();
   }
 
@@ -160,7 +172,7 @@ export class InteractionController {
   setEnabled(enabled: boolean) {
     if (enabled === this.state.enabled) return;
 
-    this.update({ enabled, error: '', pauseReasons: {} });
+    this.update({ enabled, syncErrors: {} });
     if (enabled) {
       this.restart();
     } else {
@@ -171,8 +183,9 @@ export class InteractionController {
   setPrimary(previewId: number) {
     if (!this.previews.has(previewId) || previewId === this.state.primaryId) return;
 
-    this.update({ primaryId: previewId, error: '' });
-    if (Object.keys(this.state.pauseReasons).length) {
+    const { enabled, syncErrors } = this.state;
+    this.update({ primaryId: previewId, syncErrors: enabled ? syncErrors : {} });
+    if (enabled && Object.keys(syncErrors).length) {
       this.restart();
     } else {
       this.refreshConnections();
@@ -198,7 +211,7 @@ export class InteractionController {
     // 跟随面板超时未回报时暂停该面板，并继续后续操作
     this.actionTimer = setTimeout(() => {
       for (const previewId of this.active?.awaiting ?? []) {
-        this.pause(previewId, '操作同步超时');
+        this.fail(previewId, '操作同步超时');
       }
 
       this.completeAction();
@@ -222,13 +235,12 @@ export class InteractionController {
 
   private configureSync() {
     this.clearPending();
-    // 全部就绪且存在可跟随面板时才开启同步
-    const enabled = this.state.enabled && this.allReady && this.followers.length > 0;
+    const enabled = this.canSync;
 
     for (const [previewId, link] of this.links) {
       const command: SyncCommand = {
         type: 'sync',
-        enabled: enabled && link.ready && !this.state.pauseReasons[previewId],
+        enabled: enabled && link.ready && this.state.syncErrors[previewId] === undefined,
         primary: previewId === this.state.primaryId,
       };
 
@@ -237,8 +249,7 @@ export class InteractionController {
   }
 
   private enqueueAction(previewId: number, action: SyncAction) {
-    if (!this.state.enabled || previewId !== this.state.primaryId) return;
-    if (!this.allReady || !this.followers.length) return;
+    if (previewId !== this.state.primaryId || !this.canSync) return;
 
     const lastIndex = this.pending.length - 1;
 
@@ -252,30 +263,33 @@ export class InteractionController {
     this.advance();
   }
 
-  private fail(error: string) {
-    this.update({ enabled: false, error, pauseReasons: {} });
-    this.refreshConnections();
-  }
+  private fail(previewId: number, error: string) {
+    const syncErrors = { ...this.state.syncErrors, [previewId]: error };
 
-  private pause(previewId: number, reason: string) {
-    const position = [...this.previews].indexOf(previewId) + 1;
+    if (previewId === this.state.primaryId) {
+      this.update({ enabled: false, syncErrors });
+      this.refreshConnections();
+      return;
+    }
+
     this.send(previewId, { type: 'sync', enabled: false, primary: false });
-    this.update({
-      pauseReasons: { ...this.state.pauseReasons, [previewId]: reason },
-      error: `预览面板 ${previewNumber(position)} 同步已暂停：${reason}`,
-    });
+    this.update({ syncErrors });
   }
 
   private receiveResult(previewId: number, id: number, error?: string) {
     if (this.active?.id !== id) return;
     if (!this.active.awaiting.delete(previewId)) return;
 
-    if (error) this.pause(previewId, error);
+    if (error) this.fail(previewId, error);
     if (this.active.awaiting.size === 0) this.completeAction();
   }
 
-  private refreshConnections() {
-    this.update({ waiting: this.state.enabled && !this.allReady });
+  private refreshConnections(failedIds = this.state.failedIds) {
+    // 已失败的预览退出就绪检查，主面板失败时也解除其它面板的等待
+    const waiting = this.state.enabled && !failedIds.includes(this.state.primaryId)
+      && [...this.previews].some(id => !failedIds.includes(id) && !this.links.get(id)?.ready);
+
+    this.update({ failedIds, waiting });
     this.configureSync();
     this.notifyConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id), this.state.primaryId);
   }

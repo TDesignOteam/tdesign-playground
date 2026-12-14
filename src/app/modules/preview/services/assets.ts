@@ -1,5 +1,5 @@
 import { libraryPackage, RUNTIMES } from '../../../../common/framework';
-import { isPkg, isRelease, MIN_RELEASE_VERSION } from '../utils';
+import { isRelease, MIN_RELEASE_VERSION, parsePkg } from '../utils';
 import { fetchNpmFile } from './npm';
 import { loadPkg } from './package';
 
@@ -44,8 +44,10 @@ function loadRuntime(framework: Framework) {
 }
 
 export function loadPreviewAssets(framework: Framework, version: string, refreshPkg = false): Promise<PreviewAssets> {
-  if (isPkg(version, framework)) {
-    return Promise.all([loadPkg(framework, version, refreshPkg), loadRuntime(framework)])
+  const pkg = parsePkg(version, framework);
+
+  if (pkg) {
+    return Promise.all([loadPkg(pkg, refreshPkg), loadRuntime(framework)])
       .then(([assets, runtime]) => ({ ...assets, ...runtime }));
   }
 
@@ -60,7 +62,7 @@ export function loadPreviewAssets(framework: Framework, version: string, refresh
     fetchNpmFile(packageName, version, 'dist/tdesign.min.js'),
     fetchNpmFile(packageName, version, 'dist/tdesign.min.css'),
     loadRuntime(framework),
-  ]).then(([library, css, runtime]) => ({ version, library, css, ...runtime })).catch((error: unknown) => {
+  ]).then(([library, libraryCss, runtime]) => ({ version, library, libraryCss, ...runtime })).catch((error: unknown) => {
     if (assetsCache.get(key) === assets) assetsCache.delete(key);
     throw error;
   });

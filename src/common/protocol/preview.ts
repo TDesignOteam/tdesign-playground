@@ -6,8 +6,8 @@ import type { ThemeMode } from '../theme';
 
 export interface PreviewAssets {
   compositionApi?: string;
-  css: string;
   library: string;
+  libraryCss: string;
   runtime?: string;
   version: string;
 }
@@ -17,7 +17,7 @@ export interface PreviewAssets {
  */
 export interface RunMessage extends PreviewAssets {
   channel: 'tdesign-run';
-  demoCss?: string;
+  css?: string;
   framework: Framework;
   icons?: string;
   javascript: string;
@@ -40,11 +40,11 @@ export function isRunMessage(value: unknown): value is RunMessage {
   return 'javascript' in value && typeof value.javascript === 'string'
     && 'framework' in value && isFramework(value.framework)
     && (!('icons' in value) || typeof value.icons === 'string')
-    && (!('demoCss' in value) || typeof value.demoCss === 'string')
+    && (!('css' in value) || typeof value.css === 'string')
     && (!('runtime' in value) || typeof value.runtime === 'string')
     && (!('compositionApi' in value) || typeof value.compositionApi === 'string')
     && 'library' in value && typeof value.library === 'string'
-    && 'css' in value && typeof value.css === 'string'
+    && 'libraryCss' in value && typeof value.libraryCss === 'string'
     && 'version' in value && typeof value.version === 'string'
     && 'themeMode' in value && isThemeMode(value.themeMode);
 }

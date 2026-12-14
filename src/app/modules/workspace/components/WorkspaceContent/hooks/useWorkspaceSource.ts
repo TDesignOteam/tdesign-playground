@@ -18,13 +18,13 @@ export function useWorkspaceSource(framework: Framework, source: string | undefi
 
   const compile = useCompiler(framework, initialSource, blocked, updateCompilation);
 
-  function runSource() {
+  function run() {
     if (compiling) return;
 
     compile(editor.current?.state.doc.toString() ?? draft);
   }
 
-  function resetSource() {
+  function reset() {
     const view = editor.current;
     if (view) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: example } });
     compile(example);
@@ -39,8 +39,8 @@ export function useWorkspaceSource(framework: Framework, source: string | undefi
     editor,
     error,
     initialSource,
-    resetSource,
-    runSource,
+    reset,
+    run,
     setDraft,
   };
 }

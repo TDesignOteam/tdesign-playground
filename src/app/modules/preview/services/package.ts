@@ -1,6 +1,7 @@
-import type { Framework } from '../../../../common/framework';
+import { fetchPkgAssets } from './esm';
+
 import type { PreviewAssets } from '../../../../common/protocol';
-import type { PkgRequest, PkgResult } from '../workers/pkg.worker';
+import type { PkgSource } from '../utils';
 
 const CACHE_NAME = 'tdesign-playground-pkgs';
 const MAX_ENTRIES = 6;
@@ -15,32 +16,6 @@ interface CachedPackage {
 const memory = new Map<string, CachedPackage>();
 const pending = new Map<string, { refresh: boolean; result: Promise<CachedPackage> }>();
 
-function downloadPkg(request: PkgRequest) {
-  return new Promise<PreviewAssets>((resolve, reject) => {
-    const worker = new Worker(new URL('../workers/pkg.worker.ts', import.meta.url), { type: 'module' });
-
-    function finish() {
-      worker.terminate();
-    }
-
-    worker.onmessage = ({ data }: MessageEvent<PkgResult>) => {
-      finish();
-      if ('error' in data) {
-        reject(new Error(data.error));
-      } else {
-        resolve(data.assets);
-      }
-    };
-
-    worker.onerror = () => {
-      finish();
-      reject(new Error('无法启动测试包解析器。'));
-    };
-
-    worker.postMessage(request);
-  });
-}
-
 function isFresh(entry: unknown): entry is CachedPackage {
   if (!entry || typeof entry !== 'object' || !('expiresAt' in entry) || !('assets' in entry)
     || typeof entry.expiresAt !== 'number' || !Number.isFinite(entry.expiresAt) || entry.expiresAt <= Date.now()) return false;
@@ -50,7 +25,7 @@ function isFresh(entry: unknown): entry is CachedPackage {
   return Boolean(assets && typeof assets === 'object'
     && 'version' in assets && typeof assets.version === 'string'
     && 'library' in assets && typeof assets.library === 'string' && assets.library
-    && 'css' in assets && typeof assets.css === 'string' && assets.css);
+    && 'libraryCss' in assets && typeof assets.libraryCss === 'string' && assets.libraryCss);
 }
 
 async function openCache() {
@@ -85,24 +60,23 @@ async function saveCache(cache: Cache | undefined, url: string, entry: CachedPac
   }
 }
 
-async function loadPackage(framework: Framework, url: string, refresh: boolean) {
+async function loadEntry(pkg: PkgSource, refresh: boolean) {
   const cache = await openCache();
 
   if (!refresh) {
-    const cached = await loadCachedPackage(cache, url);
+    const cached = await loadCachedPackage(cache, pkg.url);
     if (cached) return cached;
   }
 
-  const assets = await downloadPkg({ framework, url });
-  const ref = url.slice(url.lastIndexOf('@') + 1);
-  // 数字引用仍可能更新，因此短时缓存，提交标识在有效期内保持不变
-  const expiresAt = Date.now() + (/^\d+$/.test(ref) ? 5 * MINUTE : 7 * DAY);
+  const assets = await fetchPkgAssets(pkg, refresh);
+  const expiresAt = Date.now() + (pkg.isPr ? 5 * MINUTE : 7 * DAY);
   const entry = { assets, expiresAt };
-  await saveCache(cache, url, entry);
+  await saveCache(cache, pkg.url, entry);
   return entry;
 }
 
-export async function loadPkg(framework: Framework, url: string, refresh: boolean): Promise<PreviewAssets> {
+export async function loadPkg(pkg: PkgSource, refresh: boolean): Promise<PreviewAssets> {
+  const { url } = pkg;
   const active = pending.get(url);
   if (active && (!refresh || active.refresh)) return (await active.result).assets;
 
@@ -112,7 +86,7 @@ export async function loadPkg(framework: Framework, url: string, refresh: boolea
   const result = (async () => {
     // 手动刷新在已有加载完成后更新缓存，避免旧请求覆盖新结果
     await active?.result.catch(() => {});
-    const load = () => loadPackage(framework, url, refresh);
+    const load = () => loadEntry(pkg, refresh);
     // 同一地址的下载在多个标签页之间互斥，避免并发写入缓存
     const entry = await (navigator.locks ? navigator.locks.request(`${CACHE_NAME}:${url}`, load) : load());
     memory.delete(url);

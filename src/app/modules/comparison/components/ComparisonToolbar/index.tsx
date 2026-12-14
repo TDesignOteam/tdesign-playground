@@ -15,7 +15,7 @@ interface Props {
 }
 
 export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
-  const { controls, count, enabled, panels, primaryId, visualDiff, waiting } = useWorkspaceComparison();
+  const { controls, count, enabled, failedIds, panels, primaryId, visualDiff, waiting } = useWorkspaceComparison();
 
   const options = panels.map(({ id }, index) => ({ value: id, label: previewNumber(index + 1) }));
 
@@ -25,6 +25,10 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
     status = '等待面板就绪';
   } else if (count !== undefined) {
     status = count > 0 ? `${count} 处差异` : '暂无差异';
+  } else if (failedIds.includes(primaryId)) {
+    status = '主面板不可用';
+  } else if (failedIds.length) {
+    status = '部分面板不可用';
   }
 
   function selectPrimary(id: unknown) {

@@ -22,6 +22,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
 
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
+  const phase = useRef<'loading' | 'mounted' | 'failed'>('loading');
   const detach = useRef<() => void>();
 
   const [status, setStatus] = useState<PreviewStatus>('loading');
@@ -45,16 +46,20 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
   useLayoutEffect(() => {
     if (!artifact) return;
 
+    controls.previewLoading(previewId);
+
     function receive(event: MessageEvent<unknown>) {
       // 只接受当前预览 iframe 的消息，沙箱文档上报的源是不透明源
       if (event.source !== frame.current?.contentWindow || event.origin !== 'null') return;
 
       const message = event.data;
-      if (!isPreviewMessage(message)) return;
+      if (phase.current === 'failed' || !isPreviewMessage(message)) return;
 
       if (message.type === 'mounted') {
+        phase.current = 'mounted';
         setStatus('ready');
       } else {
+        phase.current = 'failed';
         setError(message.data);
         setStatus('error');
         controls.previewFailed(previewId);
@@ -85,6 +90,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
 
+      phase.current = 'failed';
       const message = error instanceof Error ? error.message : String(error);
       setError(`无法加载 ${label}。请点击右上角的 “重新运行” 重试。\n${message}`);
       setStatus('error');
@@ -98,14 +104,18 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
 
     // 资源已加载但预览未回报挂载时，标记为超时
     const timeout = setTimeout(() => {
-      setStatus(current => current === 'loading' ? 'timeout' : current);
+      if (phase.current !== 'loading') return;
+
+      phase.current = 'failed';
+      setStatus('timeout');
+      controls.previewFailed(previewId);
     }, 10_000);
     return () => clearTimeout(timeout);
-  }, [assets, status]);
+  }, [assets, status, controls, previewId]);
 
   function runPreview() {
     const target = frame.current?.contentWindow;
-    if (!artifact || !assets || !target || sent.current) return;
+    if (!artifact || !assets || !target || sent.current || phase.current === 'failed') return;
 
     sent.current = true;
     const message: RunMessage = {
@@ -114,7 +124,7 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
       framework,
       javascript: artifact.javascript,
       themeMode,
-      ...(artifact.css === undefined ? {} : { demoCss: artifact.css }),
+      ...(artifact.css === undefined ? {} : { css: artifact.css }),
       ...(icons === undefined ? {} : { icons }),
     };
     // 把同步通道的一端交给预览，另一端留在父页面

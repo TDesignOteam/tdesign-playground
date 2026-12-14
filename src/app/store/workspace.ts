@@ -61,9 +61,9 @@ export function createWorkspaceStore({ blocked, comparison, framework, panels = 
   const initialComparison: ComparisonState = {
     enabled: true,
     primaryId: panels[0].id,
-    error: '',
-    pauseReasons: {},
+    failedIds: [],
     revision: 0,
+    syncErrors: {},
     waiting: comparison?.enabled ?? true,
     visualDiff: true,
     visualResult: null,
@@ -161,6 +161,7 @@ export function useWorkspaceComparison() {
     controls,
     count: comparison.visualResult?.count,
     enabled: comparison.enabled,
+    failedIds: comparison.failedIds,
     panels,
     primaryId: comparison.primaryId,
     visualDiff: comparison.visualDiff,
@@ -194,16 +195,17 @@ export function useWorkspacePanel(previewId: number) {
     const panel = panels.find(({ id }) => id === previewId);
     const isPrimary = comparison.primaryId === previewId;
     const syncEnabled = isPanelSyncEnabled(state);
+    const primaryFailed = comparison.failedIds.includes(comparison.primaryId);
 
     return {
       controls,
       isPrimary,
-      locked: syncEnabled && !isPrimary,
+      locked: syncEnabled && !isPrimary && !primaryFailed,
       removeDisabled: panels.length < 2,
       revision: comparison.revision,
       artifactId: compilation.artifact?.id,
       syncEnabled,
-      syncError: comparison.pauseReasons[previewId],
+      syncError: comparison.syncErrors[previewId],
       version: resolveVersion(panel?.version, catalogState.catalog?.latest),
       waiting: syncEnabled && comparison.waiting,
       updateVersion,

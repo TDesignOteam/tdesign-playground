@@ -2,17 +2,24 @@ import { libraryPackage } from '../../../../common/framework';
 
 import type { Framework } from '../../../../common/framework';
 
+export interface PkgSource {
+  isPr: boolean;
+  name: string;
+  ref: string;
+  url: string;
+}
+
 const RELEASE_PATTERN = /^\d+\.\d+\.\d+$/;
 
 export const MIN_RELEASE_VERSION = '1.0.0';
 
-const PKG_PATTERN = /^https:\/\/pkg\.pr\.new\/(?:Tencent\/(?:([a-z-]+)\/)?)?([a-z-]+)@([0-9]+|[a-f0-9]{7,40})$/i;
+const PKG_PATTERN = /^https:\/\/pkg\.pr\.new\/(?:Tencent\/(?:([a-z-]+)\/)?)?([a-z-]+)@(\d{1,6}|[a-f0-9]{7,40})$/i;
 
 export function resolveVersion(version: string | undefined, latest: string | undefined) {
   return version ?? latest ?? '';
 }
 
-function pkgRef(source: unknown, framework: Framework) {
+export function parsePkg(source: unknown, framework: Framework): PkgSource | undefined {
   if (typeof source !== 'string') return;
 
   const match = PKG_PATTERN.exec(source);
@@ -22,7 +29,8 @@ function pkgRef(source: unknown, framework: Framework) {
   const packageName = libraryPackage(framework);
   if (name.toLowerCase() !== packageName) return;
   if (repository && repository.toLowerCase() !== packageName) return;
-  return ref;
+  // esm.sh 将七至四十位的十六进制引用视为提交标识，包括纯数字的短哈希
+  return { isPr: ref.length < 7, name: packageName, ref: ref.toLowerCase(), url: source };
 }
 
 export function isRelease(version: unknown): version is string {
@@ -31,13 +39,13 @@ export function isRelease(version: unknown): version is string {
 }
 
 export function isPkg(source: unknown, framework: Framework): source is string {
-  return Boolean(pkgRef(source, framework));
+  return Boolean(parsePkg(source, framework));
 }
 
 export function formatPkgLabel(source: string, framework: Framework) {
-  const ref = pkgRef(source, framework);
-  if (!ref) return source;
-  return /^[0-9]{1,9}$/.test(ref) ? `PR ${ref}` : `Commit ${ref.slice(0, 7)}`;
+  const pkg = parsePkg(source, framework);
+  if (!pkg) return source;
+  return pkg.isPr ? `PR ${pkg.ref}` : `Commit ${pkg.ref.slice(0, 7)}`;
 }
 
 export function compareReleases(a: string, b: string) {

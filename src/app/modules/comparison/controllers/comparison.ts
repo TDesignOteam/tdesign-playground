@@ -29,10 +29,10 @@ export class ComparisonController {
       previewIds,
       {
         enabled: state.enabled,
-        error: state.error,
-        pauseReasons: state.pauseReasons,
+        failedIds: state.failedIds,
         primaryId: state.primaryId,
         revision: state.revision,
+        syncErrors: state.syncErrors,
         waiting: state.waiting,
       },
       // 滚动会改变布局，通知视觉比较丢弃尚未确认的差异
@@ -65,6 +65,10 @@ export class ComparisonController {
 
   previewFailed(id: number) {
     this.interaction.previewFailed(id);
+  }
+
+  previewLoading(id: number) {
+    this.interaction.previewLoading(id);
   }
 
   removePreview(id: number) {

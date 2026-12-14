@@ -39,7 +39,7 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
         versions={previews.versions}
         onAddPreview={previews.add}
         onFrameworkChange={onFrameworkChange}
-        onRun={source.runSource}
+        onRun={source.run}
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
@@ -84,8 +84,8 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
             framework={framework}
             initialSource={source.initialSource}
             onChange={source.setDraft}
-            onReset={source.resetSource}
-            onRun={source.runSource}
+            onReset={source.reset}
+            onRun={source.run}
           />
         </section>
         {previews.loading && (

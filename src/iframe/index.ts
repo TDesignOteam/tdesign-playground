@@ -10,7 +10,7 @@ import { VisualSession } from './modules/visual';
 import type { PreviewEvent, PreviewMessage, RunMessage } from '../common/protocol';
 
 const SOURCE_MAP_DIRECTIVE = /\n?\/[/*][#@]\s*sourceMappingURL=\S+\s*(?:\*\/)?\s*$/;
-const SOURCE_MAP_FIELDS = ['compositionApi', 'css', 'demoCss', 'icons', 'javascript', 'library', 'runtime'] as const satisfies readonly (keyof RunMessage)[];
+const SOURCE_MAP_FIELDS = ['compositionApi', 'css', 'icons', 'javascript', 'library', 'libraryCss', 'runtime'] as const satisfies readonly (keyof RunMessage)[];
 
 function stripSourceMap(source: string) {
   return source.replace(SOURCE_MAP_DIRECTIVE, '');
@@ -61,11 +61,11 @@ const run = (event: MessageEvent<unknown>) => {
   try {
     applyTheme(message.themeMode);
     const stylesheet = document.createElement('style');
-    stylesheet.textContent = message.css;
+    stylesheet.textContent = message.libraryCss;
     document.head.prepend(stylesheet);
-    if (message.demoCss) {
+    if (message.css) {
       const demoStyles = document.createElement('style');
-      demoStyles.textContent = message.demoCss;
+      demoStyles.textContent = message.css;
       document.head.append(demoStyles);
     }
 
