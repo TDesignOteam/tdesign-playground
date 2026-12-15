@@ -1,6 +1,6 @@
 import { compareVisuals } from '../utils';
 
-import type { VisualCommand, VisualSnapshot } from '../../../../common/protocol';
+import type { VisualCommand, VisualSnapshot } from '@common/protocol';
 
 export interface VisualState {
   enabled: boolean;

@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client';
 
+import { parseShare, shareFramework, shareHash } from '@app/modules/share';
+
 import { App } from './App';
-import { parseShare, shareFramework, shareHash } from './modules/share';
 
 export function mountApp(container: HTMLElement) {
   const root = createRoot(container);

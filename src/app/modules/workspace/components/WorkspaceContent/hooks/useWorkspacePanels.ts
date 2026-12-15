@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 
-import { useWorkspacePanelList } from '../../../../../store/workspace';
-import { resolveVersion, useVersionCatalog } from '../../../../preview';
+import { resolveVersion, useVersionCatalog } from '@app/modules/preview';
+import { useWorkspacePanelList } from '@app/store/workspace';
+
 import { useWorkspaceLayout } from './useWorkspaceLayout';
 
 export function useWorkspacePanels() {

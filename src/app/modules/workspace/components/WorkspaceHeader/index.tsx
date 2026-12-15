@@ -1,16 +1,17 @@
 import { AddIcon, CodeIcon, MoonIcon, PlayIcon, SunnyIcon } from 'tdesign-icons-react';
 import { Button, Select } from 'tdesign-react';
 
-import tdesignLogo from '../../../../../assets/images/tdesign.svg?no-inline';
-import { isFramework, libraryPackage, RUNTIMES } from '../../../../../common/framework';
-import { useWorkspaceHeader } from '../../../../store/workspace';
+import { useWorkspaceHeader } from '@app/store/workspace';
+import tdesignLogo from '@assets/images/tdesign.svg?no-inline';
+import { isFramework, libraryPackage, RUNTIMES } from '@common/framework';
+
 import { ShareButton } from './ShareButton';
 
 import type { FC } from 'react';
-import type { Framework } from '../../../../../common/framework';
-import type { ThemeMode } from '../../../../../common/theme';
-import type { WorkspaceSettings } from '../../../../store/workspace';
-import type { SharePanel } from '../../../share';
+import type { SharePanel } from '@app/modules/share';
+import type { WorkspaceSettings } from '@app/store/workspace';
+import type { Framework } from '@common/framework';
+import type { ThemeMode } from '@common/theme';
 
 import './index.less';
 

@@ -1,16 +1,17 @@
 import classNames from 'classnames';
 import { Alert, Button } from 'tdesign-react';
 
-import { ComparisonToolbar } from '../../../comparison';
-import { EditorPanel } from '../../../editor';
-import { PreviewGrid, PreviewLoading, VersionCard } from '../../../preview';
+import { ComparisonToolbar } from '@app/modules/comparison';
+import { EditorPanel } from '@app/modules/editor';
+import { PreviewGrid, PreviewLoading, VersionCard } from '@app/modules/preview';
+
 import { WorkspaceHeader } from '../WorkspaceHeader';
 import { useWorkspacePanels, useWorkspaceSource } from './hooks';
 
 import type { FC } from 'react';
-import type { Framework } from '../../../../../common/framework';
-import type { ThemeMode } from '../../../../../common/theme';
-import type { WorkspaceSettings } from '../../../../store/workspace';
+import type { WorkspaceSettings } from '@app/store/workspace';
+import type { Framework } from '@common/framework';
+import type { ThemeMode } from '@common/theme';
 
 import './index.less';
 

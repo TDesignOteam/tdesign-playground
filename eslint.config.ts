@@ -9,6 +9,9 @@ import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import unocss from '@unocss/eslint-config/flat';
 
+// 目录别名与 npm scope 分开排列
+const internalAlias = '^@(?:app|assets|common|iframe)/';
+
 const typeMemberOrder = {
   type: 'alphabetical',
   ignoreCase: true,
@@ -161,8 +164,9 @@ export default defineConfig(
           ['^\\u0000'],
           ['^node:'],
           ['^react(?:-dom)?(?:/|$)', '^\\w', '^@\\w'],
+          [internalAlias],
           ['^\\.'],
-          ['^node:.*\\u0000$', '^react(?:-dom)?(?:/.*)?\\u0000$', '^\\w.*\\u0000$', '^@\\w.*\\u0000$', '^.+\\u0000$'],
+          ['^node:.*\\u0000$', '^react(?:-dom)?(?:/.*)?\\u0000$', '^\\w.*\\u0000$', `${internalAlias}.*\\u0000$`, '^@\\w.*\\u0000$', '^.+\\u0000$'],
           ['^\\u0000.*\\.less$'],
         ],
       }],

@@ -8,7 +8,7 @@ import { keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
 import type { FC, KeyboardEvent, MutableRefObject } from 'react';
-import type { Framework } from '../../../../../common/framework';
+import type { Framework } from '@common/framework';
 
 interface Props {
   editor: MutableRefObject<EditorView | null>;

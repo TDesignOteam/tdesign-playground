@@ -1,6 +1,6 @@
-import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
 
-import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common/protocol';
+import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '@common/protocol';
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
 

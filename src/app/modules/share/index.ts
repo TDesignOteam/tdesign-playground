@@ -1,8 +1,8 @@
-import { isFramework, libraryPackage } from '../../../common/framework';
-import { isThemeMode } from '../../../common/theme';
-import { formatPkgLabel, isPkg, isRelease } from '../preview/utils';
+import { formatPkgLabel, isPkg, isRelease } from '@app/modules/preview/utils';
+import { isFramework, libraryPackage } from '@common/framework';
+import { isThemeMode } from '@common/theme';
 
-import type { Framework } from '../../../common/framework';
+import type { Framework } from '@common/framework';
 import type { ShareContent, SharePanel, ShareResult, ShareSnapshot } from './types';
 
 export type { ShareContent, SharePanel, ShareResult, ShareSnapshot } from './types';

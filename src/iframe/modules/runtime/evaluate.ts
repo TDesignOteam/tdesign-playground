@@ -1,6 +1,6 @@
-import { iconsPackage, libraryPackage } from '../../../common/framework';
+import { iconsPackage, libraryPackage } from '@common/framework';
 
-import type { RunMessage } from '../../../common/protocol';
+import type { RunMessage } from '@common/protocol';
 
 export function evaluateModule(script: string, modules: ReadonlyMap<string, unknown>): unknown {
   const module: { exports: unknown } = { exports: {} };

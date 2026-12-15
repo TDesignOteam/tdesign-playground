@@ -1,8 +1,9 @@
-import { isVisualCommand } from '../../../common/protocol';
+import { isVisualCommand } from '@common/protocol';
+
 import { capture } from './capture';
 import { PreviewHighlighter } from './highlight';
 
-import type { MessageBridge } from '../../../common/bridge';
+import type { MessageBridge } from '@common/bridge';
 
 export class VisualSession {
   private readonly highlighter = new PreviewHighlighter();

@@ -1,10 +1,11 @@
-import { libraryPackage, RUNTIMES } from '../../../../common/framework';
+import { libraryPackage, RUNTIMES } from '@common/framework';
+
 import { isRelease, MIN_RELEASE_VERSION, parsePkg } from '../utils';
 import { fetchNpmFile } from './npm';
 import { loadPkg } from './package';
 
-import type { Framework } from '../../../../common/framework';
-import type { PreviewAssets } from '../../../../common/protocol';
+import type { Framework } from '@common/framework';
+import type { PreviewAssets } from '@common/protocol';
 
 type VueFramework = Exclude<Framework, 'react'>;
 type RuntimeAssets = Pick<PreviewAssets, 'runtime' | 'compositionApi'>;

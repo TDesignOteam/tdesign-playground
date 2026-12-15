@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { useWorkspaceCatalog } from '../../../store/workspace';
+import { useWorkspaceCatalog } from '@app/store/workspace';
+
 import { loadCatalog } from '../services';
 
 export function useVersionCatalog() {

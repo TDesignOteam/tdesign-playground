@@ -3,11 +3,11 @@ import classNames from 'classnames';
 import { ShareIcon } from 'tdesign-icons-react';
 import { Button, Dialog, Loading, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
 
-import { createShareContent } from '../../../../share';
+import { createShareContent } from '@app/modules/share';
 
 import type { FC } from 'react';
-import type { Framework } from '../../../../../../common/framework';
-import type { ShareContent, ShareSnapshot } from '../../../../share';
+import type { ShareContent, ShareSnapshot } from '@app/modules/share';
+import type { Framework } from '@common/framework';
 
 import './index.less';
 

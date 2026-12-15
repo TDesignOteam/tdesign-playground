@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-import { applyTheme, loadThemePreference, saveThemePreference } from '../common/theme';
-import { WorkspaceContent } from './modules/workspace';
-import { createWorkspaceStore, WorkspaceContext } from './store/workspace';
+import { WorkspaceContent } from '@app/modules/workspace';
+import { createWorkspaceStore, WorkspaceContext } from '@app/store/workspace';
+import { applyTheme, loadThemePreference, saveThemePreference } from '@common/theme';
 
 import type { FC } from 'react';
-import type { Framework } from '../common/framework';
-import type { ThemeMode } from '../common/theme';
-import type { ShareResult } from './modules/share';
-import type { WorkspaceSettings } from './store/workspace';
+import type { ShareResult } from '@app/modules/share';
+import type { WorkspaceSettings } from '@app/store/workspace';
+import type { Framework } from '@common/framework';
+import type { ThemeMode } from '@common/theme';
 
 interface Props extends ShareResult {
   initialFramework: Framework;

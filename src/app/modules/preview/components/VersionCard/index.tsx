@@ -1,7 +1,8 @@
 import classNames from 'classnames';
 import { DeleteIcon, ErrorCircleIcon, LockOnIcon } from 'tdesign-icons-react';
 
-import { TooltipIcon } from '../../../../components';
+import { TooltipIcon } from '@app/components';
+
 import { previewNumber } from '../../utils';
 import { VersionPreview } from '../VersionPreview';
 import { useVersionCard } from './useVersionCard';

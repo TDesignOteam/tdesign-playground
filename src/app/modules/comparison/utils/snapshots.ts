@@ -1,4 +1,4 @@
-import type { VisualSnapshot } from '../../../../common/protocol';
+import type { VisualSnapshot } from '@common/protocol';
 
 export function compareVisuals(left: VisualSnapshot, right: VisualSnapshot, previous: ReadonlyMap<string, boolean>) {
   const leftMarks: number[] = [];

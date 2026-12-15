@@ -1,7 +1,8 @@
 import classNames from 'classnames';
 import { Alert } from 'tdesign-react';
 
-import { libraryPackage } from '../../../../../common/framework';
+import { libraryPackage } from '@common/framework';
+
 import { PreviewLoading } from '../PreviewLoading';
 import { usePreview } from './usePreview';
 

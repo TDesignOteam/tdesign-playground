@@ -1,7 +1,7 @@
-import { isSyncEvent } from '../../../../common/protocol';
+import { isSyncEvent } from '@common/protocol';
 
-import type { MessageBridge } from '../../../../common/bridge';
-import type { SyncAction, SyncCommand } from '../../../../common/protocol';
+import type { MessageBridge } from '@common/bridge';
+import type { SyncAction, SyncCommand } from '@common/protocol';
 
 export interface InteractionState {
   enabled: boolean;

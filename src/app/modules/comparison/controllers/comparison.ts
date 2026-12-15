@@ -1,8 +1,9 @@
-import { isVisualEvent } from '../../../../common/protocol';
+import { isVisualEvent } from '@common/protocol';
+
 import { InteractionController } from './interaction';
 import { VisualController } from './visual';
 
-import type { MessageBridge } from '../../../../common/bridge';
+import type { MessageBridge } from '@common/bridge';
 import type { InteractionState } from './interaction';
 import type { VisualState } from './visual';
 

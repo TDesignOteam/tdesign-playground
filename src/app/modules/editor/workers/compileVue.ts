@@ -1,7 +1,7 @@
 import { compile, parseComponent } from 'vue-template-compiler';
 import { compileScript, compileStyle, compileTemplate, parse } from '@vue/compiler-sfc';
 
-import type { Framework } from '../../../../common/framework';
+import type { Framework } from '@common/framework';
 
 interface Block {
   attrs: Record<string, unknown>;

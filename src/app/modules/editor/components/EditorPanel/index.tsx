@@ -1,13 +1,14 @@
 import { InfoCircleIcon, RollbackIcon } from 'tdesign-icons-react';
 import { Tag } from 'tdesign-react';
 
-import { iconsPackage, libraryPackage, RUNTIMES } from '../../../../../common/framework';
-import { TooltipIcon } from '../../../../components';
+import { TooltipIcon } from '@app/components';
+import { iconsPackage, libraryPackage, RUNTIMES } from '@common/framework';
+
 import { SourceEditor } from '../SourceEditor';
 
 import type { FC, MutableRefObject } from 'react';
 import type { EditorView } from 'codemirror';
-import type { Framework } from '../../../../../common/framework';
+import type { Framework } from '@common/framework';
 
 import './index.less';
 

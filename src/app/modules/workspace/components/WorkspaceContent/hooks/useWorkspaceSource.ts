@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 
-import { exampleSources } from '../../../../../../assets/examples';
-import { useWorkspaceCompilation } from '../../../../../store/workspace';
-import { useCompiler } from '../../../../editor';
+import { useCompiler } from '@app/modules/editor';
+import { useWorkspaceCompilation } from '@app/store/workspace';
+import { exampleSources } from '@assets/examples';
 
 import type { EditorView } from 'codemirror';
-import type { Framework } from '../../../../../../common/framework';
+import type { Framework } from '@common/framework';
 
 export function useWorkspaceSource(framework: Framework, source: string | undefined, blocked: boolean) {
   const example = exampleSources[framework];

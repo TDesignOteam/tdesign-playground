@@ -1,4 +1,4 @@
-import type { Framework } from '../../../common/framework';
+import type { Framework } from '@common/framework';
 
 export interface CompileRequest {
   framework: Framework;

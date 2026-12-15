@@ -1,5 +1,5 @@
-import type { ThemeMode } from '../../../common/theme';
-import type { WorkspaceSettings } from '../../store/workspace';
+import type { WorkspaceSettings } from '@app/store/workspace';
+import type { ThemeMode } from '@common/theme';
 
 export interface SharePanel {
   id: number;

@@ -8,7 +8,7 @@ import { DemoRenderer } from './components/DemoRenderer';
 import { evaluateDemo, evaluateModule } from './evaluate';
 
 import type { ComponentType } from 'react';
-import type { RunMessage } from '../../../common/protocol';
+import type { RunMessage } from '@common/protocol';
 
 interface PreviewCallbacks {
   onError: (error: unknown) => void;

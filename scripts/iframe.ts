@@ -40,6 +40,12 @@ export async function buildFrame() {
       write: false,
       minify: true,
       legalComments: 'inline',
+      alias: {
+        '@app': fileURLToPath(new URL('../src/app', import.meta.url)),
+        '@assets': fileURLToPath(new URL('../src/assets', import.meta.url)),
+        '@common': fileURLToPath(new URL('../src/common', import.meta.url)),
+        '@iframe': fileURLToPath(new URL('../src/iframe', import.meta.url)),
+      },
       define: { 'process.env.NODE_ENV': '"production"' },
     }),
     buildFrameStyles(),

@@ -1,6 +1,6 @@
-import { libraryPackage } from '../../../../common/framework';
+import { libraryPackage } from '@common/framework';
 
-import type { Framework } from '../../../../common/framework';
+import type { Framework } from '@common/framework';
 
 export interface PkgSource {
   isPr: boolean;

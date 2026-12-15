@@ -1,14 +1,15 @@
 import './index.css';
 
-import { MessageBridge } from '../common/bridge';
-import { isRunMessage, isThemeMessage } from '../common/protocol';
-import { applyTheme } from '../common/theme';
+import { MessageBridge } from '@common/bridge';
+import { isRunMessage, isThemeMessage } from '@common/protocol';
+import { applyTheme } from '@common/theme';
+
 import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
 import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
-import type { PreviewEvent, PreviewMessage, RunMessage } from '../common/protocol';
+import type { PreviewEvent, PreviewMessage, RunMessage } from '@common/protocol';
 
 const SOURCE_MAP_DIRECTIVE = /\n?\/[/*][#@]\s*sourceMappingURL=\S+\s*(?:\*\/)?\s*$/;
 const SOURCE_MAP_FIELDS = ['compositionApi', 'css', 'icons', 'javascript', 'library', 'libraryCss', 'runtime'] as const satisfies readonly (keyof RunMessage)[];

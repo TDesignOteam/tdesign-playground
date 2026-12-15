@@ -3,15 +3,15 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
 import { createStore } from 'zustand/vanilla';
 
-import { ComparisonController } from '../modules/comparison/controllers';
-import { resolveVersion } from '../modules/preview/utils';
+import { ComparisonController } from '@app/modules/comparison/controllers';
+import { resolveVersion } from '@app/modules/preview/utils';
 
 import type { StoreApi } from 'zustand/vanilla';
-import type { Framework } from '../../common/framework';
-import type { ThemeMode } from '../../common/theme';
-import type { ComparisonState } from '../modules/comparison';
-import type { CompilationState } from '../modules/editor';
-import type { VersionCatalog } from '../modules/preview';
+import type { ComparisonState } from '@app/modules/comparison';
+import type { CompilationState } from '@app/modules/editor';
+import type { VersionCatalog } from '@app/modules/preview';
+import type { Framework } from '@common/framework';
+import type { ThemeMode } from '@common/theme';
 
 interface WorkspacePanel {
   id: number;

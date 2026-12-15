@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useWorkspacePanel } from '../../../../store/workspace';
+import { useWorkspacePanel } from '@app/store/workspace';
 
 export function useVersionCard(previewId: number) {
   const {

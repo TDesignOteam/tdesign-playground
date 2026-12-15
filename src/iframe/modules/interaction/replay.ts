@@ -1,9 +1,10 @@
-import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
+import { CHECK_INPUT_SELECTOR } from '@common/dom';
+
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { HoverMirror } from './styles';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragAxis, FieldValue, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
+import type { DragAxis, FieldValue, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '@common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 

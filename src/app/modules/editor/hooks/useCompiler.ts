@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import type { Framework } from '../../../../common/framework';
+import type { Framework } from '@common/framework';
 import type { CompilationState, CompileRequest, CompileResult } from '../types';
 
 export function useCompiler(

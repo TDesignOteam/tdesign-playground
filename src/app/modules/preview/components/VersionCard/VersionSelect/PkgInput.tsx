@@ -5,7 +5,7 @@ import { Button, Input, MessagePlugin } from 'tdesign-react';
 import { isPkg } from '../../../utils';
 
 import type { FC, FormEvent } from 'react';
-import type { Framework } from '../../../../../../common/framework';
+import type { Framework } from '@common/framework';
 
 interface Props {
   framework: Framework;

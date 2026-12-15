@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { MessageBridge } from '../../../../../common/bridge';
-import { isPreviewMessage } from '../../../../../common/protocol';
-import { useWorkspacePreview } from '../../../../store/workspace';
+import { useWorkspacePreview } from '@app/store/workspace';
+import { MessageBridge } from '@common/bridge';
+import { isPreviewMessage } from '@common/protocol';
+
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
 import { formatPkgLabel, isPkg } from '../../utils';
 
-import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common/protocol';
+import type { PreviewAssets, RunMessage, ThemeMessage } from '@common/protocol';
 
 export interface PreviewOptions {
   blocked: boolean;

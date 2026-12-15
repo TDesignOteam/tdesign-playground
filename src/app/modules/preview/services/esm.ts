@@ -1,4 +1,4 @@
-import type { PreviewAssets } from '../../../../common/protocol';
+import type { PreviewAssets } from '@common/protocol';
 import type { PkgSource } from '../utils';
 
 const FILE_LIMITS = {

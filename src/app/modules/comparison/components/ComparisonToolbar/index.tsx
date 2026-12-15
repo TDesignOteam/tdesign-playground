@@ -1,9 +1,9 @@
 import { InfoCircleIcon } from 'tdesign-icons-react';
 import { Button, Select, Switch, Tag, Tooltip } from 'tdesign-react';
 
-import { TooltipIcon } from '../../../../components';
-import { useWorkspaceComparison } from '../../../../store/workspace';
-import { previewNumber } from '../../../preview';
+import { TooltipIcon } from '@app/components';
+import { previewNumber } from '@app/modules/preview';
+import { useWorkspaceComparison } from '@app/store/workspace';
 
 import type { FC } from 'react';
 

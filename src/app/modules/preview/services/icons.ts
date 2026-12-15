@@ -1,7 +1,8 @@
-import { iconsPackage } from '../../../../common/framework';
+import { iconsPackage } from '@common/framework';
+
 import { fetchNpmFile } from './npm';
 
-import type { Framework } from '../../../../common/framework';
+import type { Framework } from '@common/framework';
 
 const iconsCache = new Map<string, Promise<string>>();
 

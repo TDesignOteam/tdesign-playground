@@ -1,7 +1,8 @@
-import { libraryPackage } from '../../../../common/framework';
+import { libraryPackage } from '@common/framework';
+
 import { compareReleases, isRelease, MIN_RELEASE_VERSION } from '../utils';
 
-import type { Framework } from '../../../../common/framework';
+import type { Framework } from '@common/framework';
 
 export interface VersionCatalog {
   latest: string;

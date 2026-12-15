@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import classNames from 'classnames';
 import { Select } from 'tdesign-react';
 
-import { useWorkspaceVersions } from '../../../../../store/workspace';
+import { useWorkspaceVersions } from '@app/store/workspace';
+
 import { formatPkgLabel, isPkg, isRelease, resolveVersion } from '../../../utils';
 import { PkgInput } from './PkgInput';
 

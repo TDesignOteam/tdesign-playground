@@ -1,10 +1,11 @@
-import { isSyncCommand } from '../../../common/protocol';
+import { isSyncCommand } from '@common/protocol';
+
 import { InteractionCapture } from './capture';
 import { FocusMirror } from './focus';
 import { InteractionReplay } from './replay';
 import { InteractionTargets } from './targets';
 
-import type { MessageBridge } from '../../../common/bridge';
+import type { MessageBridge } from '@common/bridge';
 
 type Role = 'disabled' | 'follower' | 'primary';
 

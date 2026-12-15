@@ -1,9 +1,10 @@
-import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
-import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS } from '../../../common/protocol';
+import { CHECK_INPUT_SELECTOR } from '@common/dom';
+import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS } from '@common/protocol';
+
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
+import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '@common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 

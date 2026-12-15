@@ -1,6 +1,6 @@
 import { fetchPkgAssets } from './esm';
 
-import type { PreviewAssets } from '../../../../common/protocol';
+import type { PreviewAssets } from '@common/protocol';
 import type { PkgSource } from '../utils';
 
 const CACHE_NAME = 'tdesign-playground-pkgs';
