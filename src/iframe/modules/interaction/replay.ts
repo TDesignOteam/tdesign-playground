@@ -17,83 +17,6 @@ type MousePoint = { clientX: number; clientY: number };
 const MOUSE_OPTIONS = { bubbles: true, cancelable: true, composed: true };
 const DISABLED_SELECTOR = ':disabled,.t-is-disabled';
 
-function writeValue(element: Editable, value: FieldValue) {
-  if (element instanceof HTMLSelectElement && Array.isArray(value)) {
-    const selected = new Set(value);
-    const options = Array.from(element.options);
-    const available = new Set(options.filter(option => !option.disabled && !option.closest('optgroup:disabled')).map(option => option.value));
-
-    if (value.some(item => !available.has(item)) || (!element.multiple && value.length > 1)) {
-      throw new Error('下拉框有无法选中的值。');
-    }
-
-    if (element.multiple) {
-      options.forEach((option) => {
-        option.selected = selected.has(option.value);
-      });
-    } else {
-      element.selectedIndex = options.findIndex(option => selected.has(option.value));
-    }
-    return;
-  }
-
-  if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR) && typeof value === 'boolean') {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')?.set?.call(element, value);
-    return;
-  }
-
-  if (typeof value === 'string') {
-    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-      if (element.readOnly) throw new Error('目标控件是只读的。');
-      const prototype = element instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
-      Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(element, value);
-      return;
-    }
-
-    if (element.isContentEditable) {
-      if (element.innerText !== value) element.innerText = value;
-      return;
-    }
-  }
-
-  throw new Error('同步的值与目标控件类型不匹配。');
-}
-
-function applyClick(element: Element, options: MouseEventInit) {
-  const control = labelControlFor(element);
-
-  if ((control ?? element).matches('input[type="file"]')) {
-    throw new Error('文件选择器只能在预览中手动操作。');
-  }
-
-  if (control) {
-    // 显式转发关联控件激活，避免原生焦点切换到跟随面板
-    if (element.dispatchEvent(new Event('click', options))) control.click();
-  } else {
-    element.dispatchEvent(new MouseEvent('click', options));
-  }
-}
-
-function restoreSelection(element: Element, selection: TextSelection) {
-  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-    if (element.selectionStart !== null) element.setSelectionRange(selection.start, selection.end, selection.direction);
-  }
-}
-
-function applyFieldAction(element: Element, action: FieldAction) {
-  const field = editableFrom(element);
-  if (!field) throw new Error('目标不可编辑');
-
-  writeValue(field, action.value);
-  if (action.type === 'input' && action.selection) restoreSelection(field, action.selection);
-  const options = { bubbles: true, composed: true };
-  const event = action.type === 'input'
-    ? new InputEvent('input', { ...options, inputType: action.inputType, data: action.data })
-    : new Event('change', options);
-
-  field.dispatchEvent(event);
-}
-
 function mouseOptions(element: Element, action: MouseAction) {
   const bounds = element.getBoundingClientRect();
 
@@ -155,40 +78,6 @@ class MouseReplay {
   }
 }
 
-function hoverBoundary(element: Element | null, relatedTarget: Element | null) {
-  const path: Element[] = [];
-
-  for (let current = element; current && !current.contains(relatedTarget); current = current.parentElement) {
-    path.push(current);
-  }
-  return path;
-}
-
-function resolveViewportScrollLeft(left: ViewportScrollLeft, canvas: HTMLElement) {
-  if (left === null) return scrollX;
-  if (left === 'start') return 0;
-  if (left === 'end') return viewportScrollEnd();
-  return left + canvasOffset(canvas);
-}
-
-function applyScroll(container: Window | Element, left: number, top: number, signal: AbortSignal) {
-  signal.throwIfAborted();
-  container.scrollTo({ left, top, behavior: 'instant' });
-  return new Promise<void>((resolve) => {
-    // 在下一次操作前为原生滚动监听器预留渲染时机
-    const frame = requestAnimationFrame(finish);
-    const timeout = setTimeout(finish, 100);
-    signal.addEventListener('abort', finish, { once: true });
-
-    function finish() {
-      cancelAnimationFrame(frame);
-      clearTimeout(timeout);
-      signal.removeEventListener('abort', finish);
-      resolve();
-    }
-  });
-}
-
 export class InteractionReplay {
   private readonly hover = new HoverMirror();
   private readonly mouse = new MouseReplay();
@@ -206,7 +95,7 @@ export class InteractionReplay {
         return;
       case 'scroll': {
         if (action.target === 'viewport') {
-          await applyScroll(window, resolveViewportScrollLeft(action.left, this.canvas), action.top, signal);
+          await this.applyScroll(window, this.resolveViewportScrollLeft(action.left), action.top, signal);
           return;
         }
 
@@ -214,7 +103,7 @@ export class InteractionReplay {
         const container = action.target.scope === 'portal'
           ? this.targets.resolve(action.target)
           : await this.findTarget(action.target, signal);
-        if (container) await applyScroll(container, action.left, action.top, signal);
+        if (container) await this.applyScroll(container, action.left, action.top, signal);
         return;
       }
     }
@@ -250,14 +139,14 @@ export class InteractionReplay {
         this.focus.apply(element, action.visible);
         return;
       case 'click':
-        applyClick(element, mouseOptions(element, action));
+        this.applyClick(element, mouseOptions(element, action));
         return;
       case 'selection':
-        restoreSelection(element, action.selection);
+        this.restoreSelection(element, action.selection);
         return;
       case 'change':
       case 'input':
-        applyFieldAction(element, action);
+        this.applyFieldAction(element, action);
     }
   }
 
@@ -266,14 +155,43 @@ export class InteractionReplay {
     this.mouse.reset();
   }
 
+  private applyClick(element: Element, options: MouseEventInit) {
+    const control = labelControlFor(element);
+
+    if ((control ?? element).matches('input[type="file"]')) {
+      throw new Error('文件选择器只能在预览中手动操作。');
+    }
+
+    if (control) {
+      // 显式转发关联控件激活，避免原生焦点切换到跟随面板
+      if (element.dispatchEvent(new Event('click', options))) control.click();
+    } else {
+      element.dispatchEvent(new MouseEvent('click', options));
+    }
+  }
+
+  private applyFieldAction(element: Element, action: FieldAction) {
+    const field = editableFrom(element);
+    if (!field) throw new Error('目标不可编辑');
+
+    this.writeValue(field, action.value);
+    if (action.type === 'input' && action.selection) this.restoreSelection(field, action.selection);
+    const options = { bubbles: true, composed: true };
+    const event = action.type === 'input'
+      ? new InputEvent('input', { ...options, inputType: action.inputType, data: action.data })
+      : new Event('change', options);
+
+    field.dispatchEvent(event);
+  }
+
   private applyHover(action: HoverAction) {
     const from = this.hoverElement(action.from);
     const target = this.hoverElement(action.target);
     this.hover.apply(target);
     if (from === target) return;
 
-    const leaving = hoverBoundary(from, target);
-    const entering = hoverBoundary(target, from).reverse();
+    const leaving = this.hoverBoundary(from, target);
+    const entering = this.hoverBoundary(target, from).reverse();
     const bounds = (action.from === null ? target : from)?.getBoundingClientRect();
     const position = bounds
       ? {
@@ -295,6 +213,31 @@ export class InteractionReplay {
     }
   }
 
+  private applyScroll(container: Window | Element, left: number, top: number, signal: AbortSignal) {
+    signal.throwIfAborted();
+
+    const { overflowX, overflowY } = this.getScrollStyle(container);
+    const scrollLeft = overflowX === 'hidden' || overflowX === 'clip' ? undefined : left;
+    const scrollTop = overflowY === 'hidden' || overflowY === 'clip' ? undefined : top;
+    if (scrollLeft === undefined && scrollTop === undefined) return;
+
+    container.scrollTo({ left: scrollLeft, top: scrollTop, behavior: 'instant' });
+
+    return new Promise<void>((resolve) => {
+      // 在下一次操作前为原生滚动监听器预留渲染时机
+      const frame = requestAnimationFrame(finish);
+      const timeout = setTimeout(finish, 100);
+      signal.addEventListener('abort', finish, { once: true });
+
+      function finish() {
+        cancelAnimationFrame(frame);
+        clearTimeout(timeout);
+        signal.removeEventListener('abort', finish);
+        resolve();
+      }
+    });
+  }
+
   private async findTarget(target: SyncTarget, signal: AbortSignal) {
     if (target.anchor && target.anchor.count !== 1) throw new Error('存在同名目标，请设置唯一的 data-sync-id');
     const deadline = performance.now() + 2500;
@@ -310,9 +253,86 @@ export class InteractionReplay {
     throw new Error('找不到对应元素');
   }
 
+  private getScrollStyle(container: Window | Element) {
+    if (container instanceof Element) return getComputedStyle(container);
+
+    const root = getComputedStyle(document.documentElement);
+
+    // 根元素两轴均为 visible 且未启用包含时，视口可以采用 body 的溢出设置
+    if (root.overflowX === 'visible' && root.overflowY === 'visible' && root.contain === 'none') {
+      const body = getComputedStyle(document.body);
+      if (body.display !== 'none' && body.contain === 'none') return body;
+    }
+    return root;
+  }
+
+  private hoverBoundary(element: Element | null, relatedTarget: Element | null) {
+    const path: Element[] = [];
+
+    for (let current = element; current && !current.contains(relatedTarget); current = current.parentElement) {
+      path.push(current);
+    }
+    return path;
+  }
+
   private hoverElement(target: HoverAction['target']) {
     if (target === null) return null;
     if (target === 'background') return document.body;
     return this.targets.resolve(target) ?? null;
+  }
+
+  private resolveViewportScrollLeft(left: ViewportScrollLeft) {
+    if (left === null) return scrollX;
+    if (left === 'start') return 0;
+    if (left === 'end') return viewportScrollEnd();
+    return left + canvasOffset(this.canvas);
+  }
+
+  private restoreSelection(element: Element, selection: TextSelection) {
+    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+      if (element.selectionStart !== null) element.setSelectionRange(selection.start, selection.end, selection.direction);
+    }
+  }
+
+  private writeValue(element: Editable, value: FieldValue) {
+    if (element instanceof HTMLSelectElement && Array.isArray(value)) {
+      const selected = new Set(value);
+      const options = Array.from(element.options);
+      const available = new Set(options.filter(option => !option.disabled && !option.closest('optgroup:disabled')).map(option => option.value));
+
+      if (value.some(item => !available.has(item)) || (!element.multiple && value.length > 1)) {
+        throw new Error('下拉框有无法选中的值。');
+      }
+
+      if (element.multiple) {
+        options.forEach((option) => {
+          option.selected = selected.has(option.value);
+        });
+      } else {
+        element.selectedIndex = options.findIndex(option => selected.has(option.value));
+      }
+      return;
+    }
+
+    if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR) && typeof value === 'boolean') {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')?.set?.call(element, value);
+      return;
+    }
+
+    if (typeof value === 'string') {
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+        if (element.readOnly) throw new Error('目标控件是只读的。');
+        const prototype = element instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+        Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(element, value);
+        return;
+      }
+
+      if (element.isContentEditable) {
+        if (element.innerText !== value) element.innerText = value;
+        return;
+      }
+    }
+
+    throw new Error('同步的值与目标控件类型不匹配。');
   }
 }

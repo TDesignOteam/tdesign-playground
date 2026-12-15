@@ -18,40 +18,6 @@ const KEY_EVENTS = ['keydown', 'keyup'] as const;
 const SELECTION_EVENTS = ['select', 'selectionchange'] as const;
 const SCROLL_INTERVAL_MS = 60;
 
-function getFieldValue(element: Editable): FieldValue {
-  if (element instanceof HTMLSelectElement) return Array.from(element.selectedOptions, option => option.value);
-  if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) return element.checked;
-  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value;
-  return element.innerText;
-}
-
-function getSelection(element: Element): TextSelection | undefined {
-  if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return;
-
-  const { selectionStart, selectionEnd, selectionDirection } = element;
-  if (selectionStart === null || selectionEnd === null) return;
-  return { start: selectionStart, end: selectionEnd, direction: selectionDirection ?? 'none' };
-}
-
-function mousePosition(element: Element, event: MouseEvent) {
-  const { left, top, width, height } = element.getBoundingClientRect();
-  return { x: (event.clientX - left) / (width || 1), y: (event.clientY - top) / (height || 1) };
-}
-
-function dragPosition(event: MouseEvent, origin: DragOrigin): DragAction {
-  return { type: 'drag', x: (event.clientX - origin.x) / origin.width, y: (event.clientY - origin.y) / origin.height };
-}
-
-function getViewportScrollLeft(canvas: HTMLElement): ViewportScrollLeft {
-  const end = viewportScrollEnd();
-  if (end === 0) return null;
-
-  const distance = Math.sign(end) * scrollX;
-  if (distance <= 0.5) return 'start';
-  if (distance >= Math.abs(end) - 0.5) return 'end';
-  return scrollX - canvasOffset(canvas);
-}
-
 export class InteractionCapture {
   private readonly listeners = new AbortController();
   private readonly pendingScroll = new Map<Element | Document, ScrollAction>();
@@ -112,7 +78,7 @@ export class InteractionCapture {
     if (!this.enabled || !event.isTrusted || !this.dragOrigin || !(event.buttons & 1)) return;
 
     this.dragOrigin.moved = true;
-    this.pendingDrag = dragPosition(event, this.dragOrigin);
+    this.pendingDrag = this.dragPosition(event, this.dragOrigin);
     this.dragFrame ||= requestAnimationFrame(this.flushDrag);
   };
 
@@ -153,10 +119,10 @@ export class InteractionCapture {
     const target = this.targets.capture(field);
     if (!target) return;
 
-    const value = getFieldValue(field);
+    const value = this.getFieldValue(field);
     if (event.type === 'change') return { type: 'change', target, value };
 
-    const selection = getSelection(field);
+    const selection = this.getSelection(field);
     const input = event instanceof InputEvent ? { inputType: event.inputType, data: event.data } : {};
     if (selection) this.lastSelection = { field, key: JSON.stringify(selection) };
     return { type: 'input', target, value, ...input, ...(selection && { selection }) };
@@ -211,7 +177,7 @@ export class InteractionCapture {
         from,
         target,
         buttons: event.buttons,
-        ...mousePosition(reference, event),
+        ...this.mousePosition(reference, event),
       };
       if (!isSyncAction(action)) return;
 
@@ -266,7 +232,7 @@ export class InteractionCapture {
     }
 
     if (event.type === 'mouseup' && event.button === 0) {
-      if (this.dragOrigin?.moved) this.pendingDrag = dragPosition(event, this.dragOrigin);
+      if (this.dragOrigin?.moved) this.pendingDrag = this.dragPosition(event, this.dragOrigin);
       this.flushDrag();
       this.dragOrigin = undefined;
     }
@@ -278,7 +244,7 @@ export class InteractionCapture {
       this.dragOrigin = { ...dragScale(element), x: event.clientX, y: event.clientY, moved: false };
     }
 
-    const details = { ...mousePosition(element, event), button: event.button, buttons: event.buttons, detail: event.detail, target };
+    const details = { ...this.mousePosition(element, event), button: event.button, buttons: event.buttons, detail: event.detail, target };
     return mouseEvent ? { ...details, type: 'mouse', event: mouseEvent } : { ...details, type: 'click' };
   }
 
@@ -293,7 +259,7 @@ export class InteractionCapture {
       let action: ScrollAction;
 
       if (container instanceof Document || container === document.scrollingElement) {
-        action = { type: 'scroll', target: 'viewport', left: getViewportScrollLeft(this.canvas), top: scrollY };
+        action = { type: 'scroll', target: 'viewport', left: this.getViewportScrollLeft(), top: scrollY };
       } else {
         // 滚动容器和外层包装节点可能共享后代文本，不能用文本区分
         const target = this.pendingScroll.get(container)?.target ?? this.targets.capture(container, false);
@@ -319,7 +285,7 @@ export class InteractionCapture {
     const field = candidate && editableFrom(candidate);
     if (!field) return;
 
-    const selection = getSelection(field);
+    const selection = this.getSelection(field);
     if (!selection) return;
 
     const key = JSON.stringify(selection);
@@ -340,6 +306,10 @@ export class InteractionCapture {
     this.checkedByClick = undefined;
   };
 
+  private dragPosition(event: MouseEvent, origin: DragOrigin): DragAction {
+    return { type: 'drag', x: (event.clientX - origin.x) / origin.width, y: (event.clientY - origin.y) / origin.height };
+  }
+
   private readonly flushDrag = () => {
     cancelAnimationFrame(this.dragFrame);
     this.dragFrame = 0;
@@ -354,6 +324,36 @@ export class InteractionCapture {
 
     this.resetScroll();
   };
+
+  private getFieldValue(element: Editable): FieldValue {
+    if (element instanceof HTMLSelectElement) return Array.from(element.selectedOptions, option => option.value);
+    if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) return element.checked;
+    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value;
+    return element.innerText;
+  }
+
+  private getSelection(element: Element): TextSelection | undefined {
+    if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return;
+
+    const { selectionStart, selectionEnd, selectionDirection } = element;
+    if (selectionStart === null || selectionEnd === null) return;
+    return { start: selectionStart, end: selectionEnd, direction: selectionDirection ?? 'none' };
+  }
+
+  private getViewportScrollLeft(): ViewportScrollLeft {
+    const end = viewportScrollEnd();
+    if (end === 0) return null;
+
+    const distance = Math.sign(end) * scrollX;
+    if (distance <= 0.5) return 'start';
+    if (distance >= Math.abs(end) - 0.5) return 'end';
+    return scrollX - canvasOffset(this.canvas);
+  }
+
+  private mousePosition(element: Element, event: MouseEvent) {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return { x: (event.clientX - left) / (width || 1), y: (event.clientY - top) / (height || 1) };
+  }
 
   private reset() {
     this.resetScroll();

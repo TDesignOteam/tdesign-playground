@@ -13,64 +13,12 @@ const SEMANTIC_CONTROL_SELECTOR = 'button,a,summary,input,textarea,select,[conte
 const PORTAL_CONTROL_SELECTOR = `${SEMANTIC_CONTROL_SELECTOR},li,[role="button"],[role="link"],[role="option"],[role^="menuitem"]`;
 const FADING_POPUP_SELECTOR = '.t-popup--animation-leave,.t-popup--animation-leave-active,.t-popup--animation-leave-to';
 
-function normalize(text: string | null | undefined) {
-  return (text ?? '').replace(/\s+/g, ' ').trim();
-}
-
-function isAvailable(element: Element) {
-  if (element.closest(`[hidden],${FADING_POPUP_SELECTOR}`)) return false;
-
-  if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) {
-    if (Array.from(element.labels ?? []).some(isAvailable)) return true;
-  }
-
-  const style = getComputedStyle(element);
-  return style.visibility === 'visible' && (element.getClientRects().length > 0 || style.display === 'contents');
-}
-
-function labelText(label: HTMLLabelElement) {
-  const copy = label.cloneNode(true) as HTMLLabelElement;
-  copy.querySelectorAll('input,select,textarea').forEach(element => element.remove());
-  return copy.textContent;
-}
-
-function anchorValue(element: Element, field: AnchorField) {
-  if (field === 'label') {
-    const fieldControl = element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement || element instanceof HTMLButtonElement;
-    const labels = fieldControl ? Array.from(element.labels ?? []).map(labelText).join(' ') : '';
-    const formLabel = element.matches('input,select,textarea,.t-select__wrap')
-      ? element.closest('.t-form__item')?.querySelector('.t-form__label')?.textContent
-      : undefined;
-    return normalize(labels) || normalize(formLabel);
-  }
-
-  if (field === 'text') {
-    if (element instanceof HTMLElement && element.isContentEditable) return '';
-    return normalize(element.textContent) || normalize(element.getAttribute('title'));
-  }
-
-  const value = element.getAttribute(field) ?? '';
-  if (field === 'id' && /^(?::|_r_)/.test(value)) return '';
-  return value;
-}
-
-function pathFrom(base: Element, element: Element): ElementStep[] {
-  const steps: ElementStep[] = [];
-
-  for (let current = element; current !== base && current.parentElement; current = current.parentElement) {
-    const tag = current.localName;
-    const siblings = Array.from(current.parentElement.children).filter(child => child.localName === tag);
-    steps.push({ tag, index: siblings.indexOf(current), count: siblings.length });
-  }
-  return steps.reverse();
-}
-
 export class InteractionTargets {
   constructor(private readonly root: Element) {}
 
   capture(element: Element, anchorText = true): SyncTarget | undefined {
     const scope = this.root.contains(element) ? 'demo' : 'portal';
-    if (!this.includes(element, scope) || !isAvailable(element)) return;
+    if (!this.includes(element, scope) || !this.isAvailable(element)) return;
 
     const base = scope === 'demo' ? this.root : document.body;
     let repeated: { anchor: ElementAnchor; element: Element } | undefined;
@@ -78,7 +26,7 @@ export class InteractionTargets {
     for (let current: Element | null = element; current && current !== base; current = current.parentElement) {
       for (const by of STABLE_ANCHOR_FIELDS) {
         const anchor = this.toAnchor(scope, current, by);
-        if (anchor?.count === 1) return { scope, anchor, path: pathFrom(current, element) };
+        if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
 
         if (anchor && !repeated) repeated = { element: current, anchor };
       }
@@ -91,7 +39,7 @@ export class InteractionTargets {
       for (const by of SEMANTIC_FIELDS) {
         if (by === 'text' && !anchorText) continue;
         const anchor = this.toAnchor(scope, current, by);
-        if (anchor?.count === 1) return { scope, anchor, path: pathFrom(current, element) };
+        if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
 
         if (anchor && !repeated) repeated = { element: current, anchor };
       }
@@ -103,19 +51,19 @@ export class InteractionTargets {
 
       // 嵌套布局容器共享文本时，通过节点路径定位具体容器
       if (!semantic && repeated.anchor.by === 'text' && innermost && candidates.every(candidate => candidate.contains(innermost))) {
-        return { scope, path: pathFrom(base, element) };
+        return { scope, path: this.pathFrom(base, element) };
       }
 
       // 同名控件优先使用容器文本定位，避免按列表顺序选择其它记录
       for (let current = (semantic ?? element).parentElement; current && current !== base; current = current.parentElement) {
         if (candidates.filter(candidate => current?.contains(candidate)).length > 1) break;
         const anchor = this.toAnchor(scope, current, 'text');
-        if (anchor?.count === 1) return { scope, anchor, path: pathFrom(current, element) };
+        if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
       }
     }
 
-    if (repeated) return { scope, anchor: repeated.anchor, path: pathFrom(repeated.element, element) };
-    return { scope, path: pathFrom(base, element) };
+    if (repeated) return { scope, anchor: repeated.anchor, path: this.pathFrom(repeated.element, element) };
+    return { scope, path: this.pathFrom(base, element) };
   }
 
   mouse(candidate: EventTarget | null, hover = false) {
@@ -146,7 +94,27 @@ export class InteractionTargets {
       current = matches[step.index];
     }
 
-    if (this.includes(current, target.scope) && isAvailable(current)) return current;
+    if (this.includes(current, target.scope) && this.isAvailable(current)) return current;
+  }
+
+  private anchorValue(element: Element, field: AnchorField) {
+    if (field === 'label') {
+      const fieldControl = element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement || element instanceof HTMLButtonElement;
+      const labels = fieldControl ? Array.from(element.labels ?? []).map(label => this.labelText(label)).join(' ') : '';
+      const formLabel = element.matches('input,select,textarea,.t-select__wrap')
+        ? element.closest('.t-form__item')?.querySelector('.t-form__label')?.textContent
+        : undefined;
+      return this.normalize(labels) || this.normalize(formLabel);
+    }
+
+    if (field === 'text') {
+      if (element instanceof HTMLElement && element.isContentEditable) return '';
+      return this.normalize(element.textContent) || this.normalize(element.getAttribute('title'));
+    }
+
+    const value = element.getAttribute(field) ?? '';
+    if (field === 'id' && /^(?::|_r_)/.test(value)) return '';
+    return value;
   }
 
   private includes(element: Element, scope: SyncTarget['scope']) {
@@ -155,16 +123,48 @@ export class InteractionTargets {
       && !element.closest('playground-visual-diff,script,style');
   }
 
+  private isAvailable(element: Element) {
+    if (element.closest(`[hidden],${FADING_POPUP_SELECTOR}`)) return false;
+
+    if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) {
+      if (Array.from(element.labels ?? []).some(label => this.isAvailable(label))) return true;
+    }
+
+    const style = getComputedStyle(element);
+    return style.visibility === 'visible' && (element.getClientRects().length > 0 || style.display === 'contents');
+  }
+
+  private labelText(label: HTMLLabelElement) {
+    const copy = label.cloneNode(true) as HTMLLabelElement;
+    copy.querySelectorAll('input,select,textarea').forEach(element => element.remove());
+    return copy.textContent;
+  }
+
   private matchesFor(scope: SyncTarget['scope'], anchor: Pick<ElementAnchor, 'tag' | 'by' | 'value'>) {
     const searchRoot = scope === 'demo' ? this.root : document.body;
 
     return Array.from(searchRoot.getElementsByTagName(anchor.tag)).filter(element => (
-      this.includes(element, scope) && anchorValue(element, anchor.by) === anchor.value && isAvailable(element)
+      this.includes(element, scope) && this.anchorValue(element, anchor.by) === anchor.value && this.isAvailable(element)
     ));
   }
 
+  private normalize(text: string | null | undefined) {
+    return (text ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  private pathFrom(base: Element, element: Element): ElementStep[] {
+    const steps: ElementStep[] = [];
+
+    for (let current = element; current !== base && current.parentElement; current = current.parentElement) {
+      const tag = current.localName;
+      const siblings = Array.from(current.parentElement.children).filter(child => child.localName === tag);
+      steps.push({ tag, index: siblings.indexOf(current), count: siblings.length });
+    }
+    return steps.reverse();
+  }
+
   private toAnchor(scope: SyncTarget['scope'], element: Element, by: AnchorField): ElementAnchor | undefined {
-    const value = anchorValue(element, by);
+    const value = this.anchorValue(element, by);
     if (!value || value.length > 300) return;
 
     const key = { tag: element.localName, by, value };

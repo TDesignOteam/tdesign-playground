@@ -4,11 +4,6 @@ const FOCUS_ATTRIBUTE = 'data-playground-focus';
 const FOCUS_WITHIN_ATTRIBUTE = 'data-playground-focus-within';
 const FOCUS_VISIBLE_ATTRIBUTE = 'data-playground-focus-visible';
 
-function emitFocus(element: Element, type: 'focus' | 'blur', relatedTarget: Element | null) {
-  element.dispatchEvent(new FocusEvent(type, { relatedTarget, composed: true }));
-  element.dispatchEvent(new FocusEvent(type === 'focus' ? 'focusin' : 'focusout', { relatedTarget, bubbles: true, composed: true }));
-}
-
 /**
  * 同步跟随面板的焦点样式和焦点事件
  */
@@ -33,7 +28,7 @@ export class FocusMirror {
     }
 
     this.ancestors = [];
-    if (previous) emitFocus(previous, 'blur', next);
+    if (previous) this.emitFocus(previous, 'blur', next);
     if (!next) return;
 
     // 通过属性还原焦点样式，避免移动主面板的真实焦点
@@ -44,7 +39,7 @@ export class FocusMirror {
       this.ancestors.push(node);
     }
 
-    emitFocus(next, 'focus', previous);
+    this.emitFocus(next, 'focus', previous);
   }
 
   setFollowing(following: boolean) {
@@ -64,5 +59,10 @@ export class FocusMirror {
     this.restoreFocus = () => {
       if (prototype.focus === ignoreFocus) prototype.focus = focus;
     };
+  }
+
+  private emitFocus(element: Element, type: 'focus' | 'blur', relatedTarget: Element | null) {
+    element.dispatchEvent(new FocusEvent(type, { relatedTarget, composed: true }));
+    element.dispatchEvent(new FocusEvent(type === 'focus' ? 'focusin' : 'focusout', { relatedTarget, bubbles: true, composed: true }));
   }
 }
