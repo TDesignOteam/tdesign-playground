@@ -21,16 +21,17 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
   const [visible, setVisible] = useState(false);
   const [badgeStatus, setBadgeStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
-  const [preparing, setPreparing] = useState(false);
 
+  const preparing = useRef(false);
   const copying = useRef(false);
 
   const text = format === 'markdown' ? content?.markdown : content?.url;
 
   async function share() {
     if (!snapshot) return;
+    if (preparing.current) return;
 
-    setPreparing(true);
+    preparing.current = true;
     try {
       const nextContent = await createShareContent(snapshot, framework, location.href);
       setBadgeStatus('loading');
@@ -40,7 +41,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
     } catch (error) {
       MessagePlugin.error(error instanceof Error ? error.message : '无法生成链接。');
     } finally {
-      setPreparing(false);
+      preparing.current = false;
     }
   }
 
@@ -61,7 +62,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
 
   return (
     <>
-      <Button disabled={!snapshot} icon={<ShareIcon />} loading={preparing} variant="outline" onClick={share}>分享</Button>
+      <Button disabled={!snapshot} icon={<ShareIcon />} variant="outline" onClick={share}>分享</Button>
       <Dialog
         destroyOnClose
         footer={false}
