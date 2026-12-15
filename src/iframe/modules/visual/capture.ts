@@ -1,4 +1,4 @@
-import { CHECK_INPUT_SELECTOR, STABLE_ANCHOR_FIELDS } from '../../../common/dom';
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
 import { MAX_VISUAL_NODES } from '../../../common/protocol';
 import { canvasOffset, followsCanvas } from '../canvas';
 
@@ -24,7 +24,7 @@ const PAINT_PROPERTIES = [
 const TEXT_PROPERTIES = ['color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textAlign', 'whiteSpace'] as const;
 const SVG_PROPERTIES = ['fill', 'fillOpacity', 'stroke', 'strokeWidth', 'strokeOpacity'] as const;
 const MAX_SCANNED_ELEMENTS = 6000;
-const ANCHOR_ATTRIBUTES = [...STABLE_ANCHOR_FIELDS, 'id'];
+const ANCHOR_ATTRIBUTES = [SYNC_ID_ATTRIBUTE, 'id'];
 const INTERACTIVE_CONTROL_SELECTOR = 'button,input,select,textarea,a[href],summary,label,[contenteditable]';
 
 function anchor(element: Element) {

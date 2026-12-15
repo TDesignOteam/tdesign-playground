@@ -1,6 +1,7 @@
-import { STABLE_ANCHOR_FIELDS } from '../dom';
+import { SYNC_ID_ATTRIBUTE } from '../dom';
 
-export const ANCHOR_FIELDS = [...STABLE_ANCHOR_FIELDS, 'id', 'label', 'name', 'placeholder', 'text'] as const;
+const ANCHOR_FIELDS = [SYNC_ID_ATTRIBUTE, 'id', 'label', 'name', 'placeholder', 'text'] as const;
+
 export const MOUSE_EVENTS = ['mousedown', 'mouseup', 'contextmenu', 'dblclick'] as const;
 export const NAVIGATION_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Enter', 'Escape', 'Home', 'PageDown', 'PageUp'] as const;
 export type AnchorField = (typeof ANCHOR_FIELDS)[number];

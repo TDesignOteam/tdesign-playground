@@ -1,4 +1,4 @@
-import { CHECK_INPUT_SELECTOR, STABLE_ANCHOR_FIELDS } from '../../../common/dom';
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
 
 import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common/protocol';
 
@@ -24,12 +24,10 @@ export class InteractionTargets {
     let repeated: { anchor: ElementAnchor; element: Element } | undefined;
 
     for (let current: Element | null = element; current && current !== base; current = current.parentElement) {
-      for (const by of STABLE_ANCHOR_FIELDS) {
-        const anchor = this.toAnchor(scope, current, by);
-        if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
+      const anchor = this.toAnchor(scope, current, SYNC_ID_ATTRIBUTE);
+      if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
 
-        if (anchor && !repeated) repeated = { element: current, anchor };
-      }
+      if (anchor && !repeated) repeated = { element: current, anchor };
     }
 
     const semantic = element.closest(SEMANTIC_CONTROL_SELECTOR);
