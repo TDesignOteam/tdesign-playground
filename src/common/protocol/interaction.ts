@@ -32,6 +32,19 @@ interface Point {
   y: number;
 }
 
+/**
+ * 拖动开始时指针在定位容器内的偏移和对应轴的长度
+ */
+export interface DragAxis {
+  offset: number;
+  size: number;
+}
+
+export interface DragBounds {
+  x: DragAxis | null;
+  y: DragAxis | null;
+}
+
 interface MouseDetails extends Point {
   button: number;
   buttons: number;
@@ -46,7 +59,7 @@ export interface TextSelection {
 
 export type SyncAction =
   | (MouseDetails & { target: MouseTarget; type: 'click' })
-  | (MouseDetails & { event: (typeof MOUSE_EVENTS)[number]; target: MouseTarget; type: 'mouse' })
+  | (MouseDetails & { drag?: DragBounds; event: (typeof MOUSE_EVENTS)[number]; target: MouseTarget; type: 'mouse' })
   | (Point & { type: 'drag' })
   | (Point & { buttons: number; from: MouseTarget | null; target: MouseTarget | null; type: 'hover' })
   | { code: string; event: 'keydown' | 'keyup'; key: (typeof NAVIGATION_KEYS)[number]; repeat: boolean; shiftKey: boolean; target: MouseTarget; type: 'key' }
@@ -100,6 +113,17 @@ function hasPoint(value: object): value is Point {
   return 'x' in value && Number.isFinite(value.x) && 'y' in value && Number.isFinite(value.y);
 }
 
+function isDragAxis(value: unknown) {
+  if (value === null) return true;
+  return Boolean(value && typeof value === 'object' && 'offset' in value && Number.isFinite(value.offset)
+    && 'size' in value && typeof value.size === 'number' && Number.isFinite(value.size) && value.size > 0);
+}
+
+function isDragBounds(value: unknown) {
+  return Boolean(value && typeof value === 'object'
+    && 'x' in value && isDragAxis(value.x) && 'y' in value && isDragAxis(value.y));
+}
+
 function isSelection(value: unknown): value is TextSelection {
   if (!value || typeof value !== 'object') return false;
   return 'start' in value && typeof value.start === 'number' && Number.isSafeInteger(value.start) && value.start >= 0
@@ -124,6 +148,7 @@ export function isSyncAction(value: unknown): value is SyncAction {
       return isTarget(value.target) && Number.isFinite(value.left);
     case 'click':
     case 'mouse':
+      if ('drag' in value && !isDragBounds(value.drag)) return false;
       return isMouseTarget(value.target) && hasPoint(value)
         && 'button' in value && Number.isInteger(value.button)
         && 'buttons' in value && Number.isInteger(value.buttons)

@@ -1,9 +1,9 @@
 import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { HoverMirror } from './styles';
-import { dragScale, editableFrom, labelControlFor } from './targets';
+import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { FieldValue, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
+import type { DragAxis, FieldValue, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 
@@ -12,7 +12,8 @@ type HoverAction = Extract<SyncAction, { type: 'hover' }>;
 type MouseAction = Extract<SyncAction, { type: 'click' | 'mouse' }>;
 type DragAction = Extract<SyncAction, { type: 'drag' }>;
 type FieldAction = Extract<SyncAction, { type: 'change' | 'input' }>;
-type MousePoint = { clientX: number; clientY: number };
+type MousePoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
+type DragOrigin = MousePoint & { element: Element; scaleX: number; scaleY: number };
 
 const MOUSE_OPTIONS = { bubbles: true, cancelable: true, composed: true };
 const DISABLED_SELECTOR = ':disabled,.t-is-disabled';
@@ -33,13 +34,18 @@ function mouseOptions(element: Element, action: MouseAction) {
 
 class MouseReplay {
   private lastPoint: MousePoint | undefined;
-  private origin: (MousePoint & { element: Element; height: number; width: number }) | undefined;
+  private origin: DragOrigin | undefined;
 
   apply(element: Element, action: Extract<MouseAction, { type: 'mouse' }>) {
     const options = mouseOptions(element, action);
 
     if (action.event === 'mousedown' && action.button === 0) {
-      this.origin = { ...dragScale(element), element, clientX: options.clientX, clientY: options.clientY };
+      const bounds = action.drag && getDragBounds(element, options);
+      const x = this.dragAxis(options.clientX, action.drag?.x, bounds?.x);
+      const y = this.dragAxis(options.clientY, action.drag?.y, bounds?.y);
+      options.clientX = x.position;
+      options.clientY = y.position;
+      this.origin = { element, clientX: x.position, clientY: y.position, scaleX: x.scale, scaleY: y.scale };
       this.lastPoint = undefined;
     }
 
@@ -58,8 +64,8 @@ class MouseReplay {
     const target = this.origin.element.isConnected ? this.origin.element : document;
 
     this.lastPoint = {
-      clientX: this.origin.clientX + action.x * this.origin.width,
-      clientY: this.origin.clientY + action.y * this.origin.height,
+      clientX: this.origin.clientX + action.x * this.origin.scaleX,
+      clientY: this.origin.clientY + action.y * this.origin.scaleY,
     };
     target.dispatchEvent(new MouseEvent('mousemove', {
       ...MOUSE_OPTIONS,
@@ -75,6 +81,14 @@ class MouseReplay {
     document.dispatchEvent(new MouseEvent('mouseup', { ...MOUSE_OPTIONS, ...(this.lastPoint ?? this.origin), view: window }));
     this.origin = undefined;
     this.lastPoint = undefined;
+  }
+
+  private dragAxis(position: number, source?: DragAxis | null, target?: DragAxis | null) {
+    if (!source || !target) return { position, scale: 1 };
+
+    // 按下位置和后续位移使用相同的比例，避免指针偏离手柄中心时产生误差
+    const scale = target.size / source.size;
+    return { position: position - target.offset + source.offset * scale, scale };
   }
 }
 

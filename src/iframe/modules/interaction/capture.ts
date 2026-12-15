@@ -1,16 +1,16 @@
 import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
 import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS } from '../../../common/protocol';
 import { canvasOffset, viewportScrollEnd } from '../canvas';
-import { dragScale, editableFrom, labelControlFor } from './targets';
+import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
+import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 
 type Editable = NonNullable<ReturnType<typeof editableFrom>>;
 type ScrollAction = Extract<SyncAction, { type: 'scroll' }>;
 type DragAction = Extract<SyncAction, { type: 'drag' }>;
-type DragOrigin = { height: number; moved: boolean; width: number; x: number; y: number };
+type DragOrigin = { moved: boolean; x: number; y: number };
 
 const EVENTS = [...MOUSE_EVENTS, 'click', 'input', 'change', 'compositionend'] as const;
 const HOVER_EVENTS = ['mouseover', 'mouseout'] as const;
@@ -240,12 +240,15 @@ export class InteractionCapture {
     const target = this.targets.mouse(element);
     if (!target) return;
 
+    let drag: DragBounds | undefined;
+
     if (event.type === 'mousedown' && event.button === 0) {
-      this.dragOrigin = { ...dragScale(element), x: event.clientX, y: event.clientY, moved: false };
+      this.dragOrigin = { x: event.clientX, y: event.clientY, moved: false };
+      drag = getDragBounds(element, event);
     }
 
     const details = { ...this.mousePosition(element, event), button: event.button, buttons: event.buttons, detail: event.detail, target };
-    return mouseEvent ? { ...details, type: 'mouse', event: mouseEvent } : { ...details, type: 'click' };
+    return mouseEvent ? { ...details, type: 'mouse', event: mouseEvent, ...(drag && { drag }) } : { ...details, type: 'click' };
   }
 
   private readonly captureScroll = (event: Event) => {
@@ -307,7 +310,7 @@ export class InteractionCapture {
   };
 
   private dragPosition(event: MouseEvent, origin: DragOrigin): DragAction {
-    return { type: 'drag', x: (event.clientX - origin.x) / origin.width, y: (event.clientY - origin.y) / origin.height };
+    return { type: 'drag', x: event.clientX - origin.x, y: event.clientY - origin.y };
   }
 
   private readonly flushDrag = () => {

@@ -1,6 +1,6 @@
 import { CHECK_INPUT_SELECTOR, STABLE_ANCHOR_FIELDS } from '../../../common/dom';
 
-import type { AnchorField, ElementAnchor, ElementStep, SyncTarget } from '../../../common/protocol';
+import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common/protocol';
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
 
@@ -189,10 +189,32 @@ export function editableFrom(element: Element): Editable | undefined {
   return host;
 }
 
-export function dragScale(element: Element) {
-  // 滑块以轨道比例计算值，普通拖动保留 CSS 像素距离
-  const bounds = element.closest('.t-slider')?.getBoundingClientRect();
-  return { width: bounds?.width || 1, height: bounds?.height || 1 };
+/**
+ * 获取拖动手柄各轴的定位基准
+ */
+export function getDragBounds(element: Element, point: Pick<MouseEvent, 'clientX' | 'clientY'>): DragBounds | undefined {
+  for (let current: Element | null = element; current; current = current.parentElement) {
+    if (!(current instanceof HTMLElement)) continue;
+    const position = getComputedStyle(current).position;
+    if (position === 'fixed') break;
+    if (position !== 'absolute') continue;
+
+    // 只检查最近的绝对定位元素，避免外层容器的布局影响内部拖动
+    const { left, right, top, bottom } = current.style;
+    const horizontal = left.endsWith('%') || right.endsWith('%');
+    const vertical = top.endsWith('%') || bottom.endsWith('%');
+    if (!horizontal && !vertical) break;
+
+    const parent = current.offsetParent;
+    if (!parent) return;
+
+    const rect = parent.getBoundingClientRect();
+
+    return {
+      x: horizontal && parent.clientWidth ? { offset: point.clientX - rect.left - parent.clientLeft, size: parent.clientWidth } : null,
+      y: vertical && parent.clientHeight ? { offset: point.clientY - rect.top - parent.clientTop, size: parent.clientHeight } : null,
+    };
+  }
 }
 
 export function labelControlFor(element: Element) {
