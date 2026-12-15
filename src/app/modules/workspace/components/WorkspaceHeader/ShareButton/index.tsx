@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import classNames from 'classnames';
 import { ShareIcon } from 'tdesign-icons-react';
 import { Button, Dialog, Loading, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
@@ -22,7 +22,8 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
   const [badgeStatus, setBadgeStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
   const [preparing, setPreparing] = useState(false);
-  const [copying, setCopying] = useState(false);
+
+  const copying = useRef(false);
 
   const text = format === 'markdown' ? content?.markdown : content?.url;
 
@@ -45,15 +46,16 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
 
   async function copy() {
     if (!text) return;
+    if (copying.current) return;
 
-    setCopying(true);
+    copying.current = true;
     try {
       await navigator.clipboard.writeText(text);
       MessagePlugin.success(format === 'markdown' ? 'Markdown 徽章已复制' : '链接已复制');
     } catch {
       MessagePlugin.warning('无法写入剪贴板，请选中文本框内容手动复制。');
     } finally {
-      setCopying(false);
+      copying.current = false;
     }
   }
 
@@ -104,7 +106,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
               <p className="flex-[1_1_240px] text-td-secondary">
                 {format === 'markdown' ? '粘贴到支持 Markdown 图片的地方，徽章将链接到本次分享' : '链接包含本次分享的源码、版本和配置'}
               </p>
-              <Button loading={copying} onClick={copy}>
+              <Button onClick={copy}>
                 {format === 'markdown' ? '复制 Markdown' : '复制链接'}
               </Button>
             </div>
