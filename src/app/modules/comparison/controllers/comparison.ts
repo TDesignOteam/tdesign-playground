@@ -33,7 +33,7 @@ export class ComparisonController {
         failedIds: state.failedIds,
         primaryId: state.primaryId,
         revision: state.revision,
-        syncErrors: state.syncErrors,
+        pausedIds: state.pausedIds,
         waiting: state.waiting,
       },
       // 滚动会改变布局，通知视觉比较丢弃尚未确认的差异

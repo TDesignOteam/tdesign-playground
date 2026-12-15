@@ -78,8 +78,8 @@ export type SyncCommand =
 export type SyncEvent =
   | { type: 'ready' }
   | { action: SyncAction; type: 'action' }
-  | { error: string; type: 'sync-error' }
-  | { error?: string; id: number; type: 'result' };
+  | { error: Error; event: string; type: 'sync-error' }
+  | { error?: Error; id: number; type: 'result' };
 
 function isElementStep(value: unknown): value is ElementStep {
   return Boolean(value && typeof value === 'object'
@@ -200,10 +200,10 @@ export function isSyncEvent(value: unknown): value is SyncEvent {
     case 'action':
       return 'action' in value && isSyncAction(value.action);
     case 'sync-error':
-      return 'error' in value && typeof value.error === 'string' && value.error.length <= 500;
+      return 'error' in value && value.error instanceof Error && 'event' in value && typeof value.event === 'string' && value.event.length <= 64;
     case 'result':
       return 'id' in value && Number.isSafeInteger(value.id)
-        && (!('error' in value) || (typeof value.error === 'string' && value.error.length <= 500));
+        && (!('error' in value) || value.error instanceof Error);
     default:
       return false;
   }

@@ -20,7 +20,7 @@ interface Props {
 
 export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
   const panel = useVersionCard(previewId);
-  const { syncError } = panel;
+  const { syncPaused } = panel;
   const number = position === undefined ? undefined : previewNumber(position);
 
   return (
@@ -35,11 +35,11 @@ export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
           )}
           预览
         </h3>
-        {(syncError || panel.locked) && (
+        {(syncPaused || panel.locked) && (
           <TooltipIcon
-            icon={syncError ? <ErrorCircleIcon /> : <LockOnIcon />}
-            theme={syncError ? 'warning' : undefined}
-            tooltip={syncError ? `同步已暂停：${syncError}` : '请在主面板操作'}
+            icon={syncPaused ? <ErrorCircleIcon /> : <LockOnIcon />}
+            theme={syncPaused ? 'warning' : undefined}
+            tooltip={syncPaused ? '此面板已暂停同步' : '请在主面板操作'}
           />
         )}
         <TooltipIcon

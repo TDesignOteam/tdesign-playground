@@ -1,4 +1,4 @@
-import { CHECK_INPUT_SELECTOR } from '@common/dom';
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
 
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { HoverMirror } from './styles';
@@ -254,7 +254,12 @@ export class InteractionReplay {
   }
 
   private async findTarget(target: SyncTarget, signal: AbortSignal) {
-    if (target.anchor && target.anchor.count !== 1) throw new Error('存在同名目标，请设置唯一的 data-sync-id');
+    const { anchor } = target;
+
+    if (anchor && anchor.count !== 1) {
+      throw new Error(`主面板中有 ${anchor.count} 个 <${anchor.tag}> 匹配 ${anchor.by}=${JSON.stringify(anchor.value)}，无法唯一定位回放目标。请设置唯一的 ${SYNC_ID_ATTRIBUTE}。`);
+    }
+
     const deadline = performance.now() + 2500;
 
     while (performance.now() < deadline) {
@@ -265,7 +270,7 @@ export class InteractionReplay {
       await new Promise(resolve => setTimeout(resolve, 25));
     }
 
-    throw new Error('找不到对应元素');
+    throw new Error('等待后仍未在跟随面板找到匹配且可见的元素。');
   }
 
   private getScrollStyle(container: Window | Element) {

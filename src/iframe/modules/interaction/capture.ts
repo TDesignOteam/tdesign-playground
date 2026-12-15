@@ -2,6 +2,7 @@ import { CHECK_INPUT_SELECTOR } from '@common/dom';
 import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS } from '@common/protocol';
 
 import { canvasOffset, viewportScrollEnd } from '../canvas';
+import { toSyncError } from './error';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
 import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '@common/protocol';
@@ -107,7 +108,7 @@ export class InteractionCapture {
       this.flushScroll();
       this.send({ type: 'action', action });
     } catch (error) {
-      this.syncError(error);
+      this.send({ type: 'sync-error', error: toSyncError(error), event: event.type });
     }
   };
 
@@ -153,7 +154,7 @@ export class InteractionCapture {
       this.hasCapturedFocus = Boolean(target);
       this.send({ type: 'action', action });
     } catch (error) {
-      this.syncError(error);
+      this.send({ type: 'sync-error', error: toSyncError(error), event: event.type });
     }
   };
 
@@ -185,7 +186,7 @@ export class InteractionCapture {
       this.flushScroll();
       this.send({ type: 'action', action });
     } catch (error) {
-      this.syncError(error);
+      this.send({ type: 'sync-error', error: toSyncError(error), event: event.type });
     }
   };
 
@@ -278,15 +279,18 @@ export class InteractionCapture {
       this.pendingScroll.set(source, action);
       this.scrollTimer ??= setTimeout(this.flushScroll, SCROLL_INTERVAL_MS);
     } catch (error) {
-      this.syncError(error);
+      this.send({ type: 'sync-error', error: toSyncError(error), event: event.type });
     }
   };
 
   private readonly captureSelection = (event: Event) => {
     if (!this.enabled || !event.isTrusted) return;
 
-    const candidate = event.target instanceof Element ? event.target : document.activeElement;
-    const field = candidate && editableFrom(candidate);
+    // 表单回填也会触发未聚焦控件的选区事件，只同步当前焦点控件的选区
+    const active = document.activeElement;
+    if (!active || (event.target !== document && event.target !== active)) return;
+
+    const field = editableFrom(active);
     if (!field) return;
 
     const selection = this.getSelection(field);
@@ -376,10 +380,5 @@ export class InteractionCapture {
     clearTimeout(this.scrollTimer);
     this.scrollTimer = undefined;
     this.pendingScroll.clear();
-  }
-
-  private syncError(error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    this.send({ type: 'sync-error', error: message.slice(0, 500) });
   }
 }

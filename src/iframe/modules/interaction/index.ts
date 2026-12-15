@@ -1,6 +1,7 @@
 import { isSyncCommand } from '@common/protocol';
 
 import { InteractionCapture } from './capture';
+import { toSyncError } from './error';
 import { FocusMirror } from './focus';
 import { InteractionReplay } from './replay';
 import { InteractionTargets } from './targets';
@@ -61,8 +62,7 @@ export class InteractionSession {
     }, (error: unknown) => {
       if (controller.signal.aborted) return;
 
-      const detail = error instanceof Error ? error.message : String(error);
-      this.bridge.send({ type: 'result', id: message.id, error: detail.slice(0, 500) });
+      this.bridge.send({ type: 'result', id: message.id, error: toSyncError(error) });
     });
   };
 

@@ -5,6 +5,8 @@ import { TooltipIcon } from '@app/components';
 import { previewNumber } from '@app/modules/preview';
 import { useWorkspaceComparison } from '@app/store/workspace';
 
+import { SyncErrorDialog } from './SyncErrorDialog';
+
 import type { FC } from 'react';
 
 import './index.less';
@@ -14,9 +16,20 @@ interface Props {
 }
 
 export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
-  const { controls, count, enabled, failedIds, panels, primaryId, syncPaused, visualDiff, waiting } = useWorkspaceComparison();
+  const {
+    controls,
+    count,
+    enabled,
+    failedIds,
+    panels,
+    primaryId,
+    pausedIds,
+    visualDiff,
+    waiting,
+  } = useWorkspaceComparison();
 
   const options = panels.map(({ id }, index) => ({ value: id, label: previewNumber(index + 1) }));
+  const pausedPanels = options.filter(({ value }) => pausedIds.includes(value));
 
   let status = '等待对比';
 
@@ -67,12 +80,15 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
             tooltip="操作主面板，其它面板会同步逻辑"
           />
         </div>
-        {syncPaused && (
-          <Tooltip content="重新加载所有预览，从初始状态开始同步">
-            <Button size="small" variant="outline" onClick={() => controls.restart()}>
-              重新同步
-            </Button>
-          </Tooltip>
+        {pausedPanels.length > 0 && (
+          <>
+            <SyncErrorDialog panels={pausedPanels} onRestart={() => controls.restart()} />
+            <Tooltip content="重新加载所有预览，从初始状态开始同步">
+              <Button size="small" theme="warning" variant="outline" onClick={() => controls.restart()}>
+                重新同步
+              </Button>
+            </Tooltip>
+          </>
         )}
       </div>
       <div className="comparison-toolbar__diff">

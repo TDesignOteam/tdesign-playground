@@ -6,9 +6,9 @@ import type { SyncAction, SyncCommand } from '@common/protocol';
 export interface InteractionState {
   enabled: boolean;
   failedIds: number[];
+  pausedIds: number[];
   primaryId: number;
   revision: number;
-  syncErrors: Partial<Record<number, string>>;
   waiting: boolean;
 }
 
@@ -26,7 +26,7 @@ export class InteractionController {
   private readonly previews: Set<number>;
 
   private actionTimer?: ReturnType<typeof setTimeout>;
-  private active?: { awaiting: Set<number>; id: number };
+  private active?: { action: SyncAction; awaiting: Set<number>; id: number };
   private lastActionId = 0;
 
   constructor(
@@ -45,14 +45,14 @@ export class InteractionController {
   }
 
   private get canSync() {
-    const { enabled, primaryId, syncErrors, waiting } = this.state;
+    const { enabled, primaryId, pausedIds, waiting } = this.state;
 
-    return enabled && !waiting && syncErrors[primaryId] === undefined && this.links.get(primaryId)?.ready === true
+    return enabled && !waiting && !pausedIds.includes(primaryId) && this.links.get(primaryId)?.ready === true
       && this.followers.length > 0;
   }
 
   private get followers() {
-    return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready && this.state.syncErrors[id] === undefined);
+    return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready && !this.state.pausedIds.includes(id));
   }
 
   addPreview(previewId: number) {
@@ -94,7 +94,7 @@ export class InteractionController {
         case 'sync-error':
           if (previewId !== this.state.primaryId || !this.canSync) return;
 
-          this.fail(previewId, data.error);
+          this.fail(previewId, data.error, 'capture', data.event);
           return;
         case 'result':
           this.receiveResult(previewId, data.id, data.error);
@@ -143,12 +143,11 @@ export class InteractionController {
     this.previews.delete(previewId);
     const previousPrimaryId = this.state.primaryId;
     const primaryId = this.previews.has(previousPrimaryId) ? previousPrimaryId : [...this.previews][0];
-    const syncErrors = { ...this.state.syncErrors };
-    delete syncErrors[previewId];
+    const pausedIds = this.state.pausedIds.filter(id => id !== previewId);
     const failedIds = this.state.failedIds.filter(id => id !== previewId);
-    this.update({ primaryId, syncErrors, failedIds });
+    this.update({ primaryId, pausedIds, failedIds });
     // 主面板变更且仍有暂停记录时，重新建立同步
-    if (this.state.enabled && primaryId !== previousPrimaryId && Object.keys(syncErrors).length) {
+    if (this.state.enabled && primaryId !== previousPrimaryId && pausedIds.length) {
       this.restart();
     } else {
       this.refreshConnections();
@@ -163,7 +162,7 @@ export class InteractionController {
     }
 
     this.links.clear();
-    this.update({ revision: this.state.revision + 1, failedIds: [], syncErrors: {} });
+    this.update({ revision: this.state.revision + 1, failedIds: [], pausedIds: [] });
     this.refreshConnections();
   }
 
@@ -174,7 +173,7 @@ export class InteractionController {
   setEnabled(enabled: boolean) {
     if (enabled === this.state.enabled) return;
 
-    this.update({ enabled, syncErrors: {} });
+    this.update({ enabled, pausedIds: [] });
     if (enabled) {
       this.restart();
     } else {
@@ -185,9 +184,9 @@ export class InteractionController {
   setPrimary(previewId: number) {
     if (!this.previews.has(previewId) || previewId === this.state.primaryId) return;
 
-    const { enabled, syncErrors } = this.state;
-    this.update({ primaryId: previewId, syncErrors: enabled ? syncErrors : {} });
-    if (enabled && Object.keys(syncErrors).length) {
+    const { enabled, pausedIds } = this.state;
+    this.update({ primaryId: previewId, pausedIds: enabled ? pausedIds : [] });
+    if (enabled && pausedIds.length) {
       this.restart();
     } else {
       this.refreshConnections();
@@ -208,12 +207,12 @@ export class InteractionController {
     if (!action) return;
 
     const id = ++this.lastActionId;
-    this.active = { id, awaiting: new Set(followers) };
+    this.active = { id, action, awaiting: new Set(followers) };
     this.notifyAction(action);
     // 跟随面板超时未回报时暂停该面板，并继续后续操作
     this.actionTimer = setTimeout(() => {
       for (const previewId of this.active?.awaiting ?? []) {
-        this.fail(previewId, '操作同步超时');
+        this.fail(previewId, new Error('跟随面板在 7 秒内未返回操作结果'), 'timeout');
       }
 
       this.completeAction();
@@ -242,7 +241,7 @@ export class InteractionController {
     for (const [previewId, link] of this.links) {
       const command: SyncCommand = {
         type: 'sync',
-        enabled: enabled && link.ready && this.state.syncErrors[previewId] === undefined,
+        enabled: enabled && link.ready && !this.state.pausedIds.includes(previewId),
         primary: previewId === this.state.primaryId,
       };
 
@@ -265,24 +264,38 @@ export class InteractionController {
     this.advance();
   }
 
-  private fail(previewId: number, error: string) {
-    const syncErrors = { ...this.state.syncErrors, [previewId]: error };
+  private fail(previewId: number, error: Error, phase: 'capture' | 'replay' | 'timeout', event?: string) {
+    const active = phase === 'capture' ? undefined : this.active;
+    const action = active?.action;
+    const panelOrder = [...this.previews];
+
+    console.error('[TDesign Playground] 操作同步失败', error, {
+      phase,
+      primaryPanel: panelOrder.indexOf(this.state.primaryId) + 1,
+      failedPanel: panelOrder.indexOf(previewId) + 1,
+      actionId: active?.id,
+      action: action?.type,
+      event: action && 'event' in action ? action.event : event,
+      target: action && 'target' in action ? action.target : undefined,
+    });
+
+    const pausedIds = [...this.state.pausedIds, previewId];
 
     if (previewId === this.state.primaryId) {
-      this.update({ syncErrors });
+      this.update({ pausedIds });
       this.refreshConnections();
       return;
     }
 
     this.send(previewId, { type: 'sync', enabled: false, primary: false });
-    this.update({ syncErrors });
+    this.update({ pausedIds });
   }
 
-  private receiveResult(previewId: number, id: number, error?: string) {
+  private receiveResult(previewId: number, id: number, error?: Error) {
     if (this.active?.id !== id) return;
     if (!this.active.awaiting.delete(previewId)) return;
 
-    if (error) this.fail(previewId, error);
+    if (error) this.fail(previewId, error, 'replay');
     if (this.active.awaiting.size === 0) this.completeAction();
   }
 
