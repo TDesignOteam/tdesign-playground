@@ -17,7 +17,7 @@ interface Props {
 }
 
 export const VersionSelect: FC<Props> = ({ version, onSelect }) => {
-  const { catalog, framework, packages, panels } = useWorkspaceVersions();
+  const { catalog, framework, packages, panels, review } = useWorkspaceVersions();
 
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
@@ -31,11 +31,20 @@ export const VersionSelect: FC<Props> = ({ version, onSelect }) => {
       .filter(isRelease);
     const releases = new Set([...(catalog?.releases ?? []), ...selectedReleases]);
 
-    return [
-      ...availablePackages.map(source => ({ value: source, label: formatPkgLabel(source, framework) })),
-      ...Array.from(releases, release => ({ value: release, label: release })),
-    ];
-  }, [catalog, framework, packages, panels, version]);
+    const pinned = new Set<string>();
+
+    if (review) {
+      for (const sha of [review.headSha, review.baseSha]) {
+        pinned.add(`https://pkg.pr.new/${review.repo}/${review.repo.split('/')[1]}@${sha}`);
+      }
+
+      if (catalog) pinned.add(catalog.latest);
+    }
+    return Array.from(new Set([...pinned, ...availablePackages, ...releases]), value => ({
+      value,
+      label: review && value === catalog?.latest ? `最新稳定版 · ${value}` : formatPkgLabel(value, framework, review),
+    }));
+  }, [catalog, framework, packages, panels, review, version]);
 
   function updateVisibility(next: boolean) {
     setVisible(next);

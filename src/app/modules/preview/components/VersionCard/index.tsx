@@ -2,8 +2,9 @@ import classNames from 'classnames';
 import { DeleteIcon, ErrorCircleIcon, LockOnIcon } from 'tdesign-icons-react';
 
 import { TooltipIcon } from '@app/components';
+import { useWorkspaceVersions } from '@app/store/workspace';
 
-import { previewNumber } from '../../utils';
+import { parsePkg, previewNumber, reviewLabel } from '../../utils';
 import { VersionPreview } from '../VersionPreview';
 import { useVersionCard } from './useVersionCard';
 import { VersionSelect } from './VersionSelect';
@@ -20,6 +21,9 @@ interface Props {
 
 export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
   const panel = useVersionCard(previewId);
+  const { framework, review } = useWorkspaceVersions();
+  const sha = parsePkg(panel.version, framework)?.ref;
+  const label = reviewLabel(sha, review);
   const { syncPaused } = panel;
   const number = position === undefined ? undefined : previewNumber(position);
 
@@ -33,7 +37,15 @@ export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
           {number && (
             <span className="version-card__number">{number}</span>
           )}
-          预览
+          {review && label
+            ? (
+                <a className="text-td-brand truncate" href={`https://github.com/${review.repo}/commit/${sha}`} rel="noreferrer" target="_blank">
+                  {label}
+                  {' '}
+                  ↗
+                </a>
+              )
+            : '预览'}
         </h3>
         {(syncPaused || panel.locked) && (
           <TooltipIcon

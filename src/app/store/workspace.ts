@@ -18,9 +18,19 @@ interface WorkspacePanel {
   version?: string;
 }
 
+export interface ReviewContext {
+  base: string;
+  baseSha: string;
+  headSha: string;
+  number: number;
+  repo: string;
+  title: string;
+}
+
 export interface WorkspaceSettings {
   panels: WorkspacePanel[];
   primaryId: number;
+  review?: ReviewContext;
   source: string;
   syncEnabled: boolean;
   visualDiff: boolean;
@@ -31,6 +41,7 @@ interface Options {
   comparison?: Partial<Pick<ComparisonState, 'enabled' | 'primaryId' | 'visualDiff'>>;
   framework: Framework;
   panels?: WorkspacePanel[];
+  review?: ReviewContext;
   themeMode: ThemeMode;
 }
 
@@ -44,6 +55,7 @@ interface WorkspaceState {
   framework: Framework;
   packages: string[];
   panels: WorkspacePanel[];
+  review?: ReviewContext;
   themeMode: ThemeMode;
   addPkg: (source: string) => void;
   addPreview: () => number;
@@ -55,16 +67,17 @@ interface WorkspaceState {
 
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
 
-export function createWorkspaceStore({ blocked, comparison, framework, panels = [{ id: 1 }], themeMode }: Options) {
+export function createWorkspaceStore({ review, blocked, comparison, framework, panels = [{ id: 1 }], themeMode }: Options) {
   // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
-    enabled: true,
+    enabled: false,
+    reproducible: false,
     primaryId: panels[0].id,
     failedIds: [],
     revision: 0,
     pausedIds: [],
-    waiting: comparison?.enabled ?? true,
+    waiting: comparison?.enabled ?? false,
     visualDiff: true,
     visualResult: null,
     ...comparison,
@@ -82,6 +95,7 @@ export function createWorkspaceStore({ blocked, comparison, framework, panels = 
       compilation: { compiling: !blocked, error: '', artifact: null },
       controls,
       framework,
+      review,
       packages: [],
       panels,
       themeMode,
@@ -132,7 +146,8 @@ function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) 
 }
 
 export function useWorkspaceHeader() {
-  return useWorkspaceStore(({ catalogState, comparison, framework, panels }) => ({
+  return useWorkspaceStore(({ catalogState, comparison, framework, panels, review }) => ({
+    review,
     catalogReady: Boolean(catalogState.catalog),
     framework,
     panels,
@@ -169,13 +184,15 @@ export function useWorkspaceComparison() {
     panels,
     primaryId: comparison.primaryId,
     pausedIds: comparison.pausedIds,
+    reproducible: comparison.reproducible,
     visualDiff: comparison.visualDiff,
     waiting: comparison.waiting,
   }));
 }
 
 export function useWorkspaceVersions() {
-  return useWorkspaceStore(({ catalogState, framework, packages, panels }) => ({
+  return useWorkspaceStore(({ catalogState, framework, packages, panels, review }) => ({
+    review,
     catalog: catalogState.catalog,
     framework,
     packages,
@@ -205,7 +222,7 @@ export function useWorkspacePanel(previewId: number) {
     return {
       controls,
       isPrimary,
-      locked: syncEnabled && !isPrimary && !primaryFailed,
+      locked: syncEnabled && !isPrimary && !primaryFailed && !comparison.pausedIds.includes(previewId) && !comparison.pausedIds.includes(comparison.primaryId),
       removeDisabled: panels.length < 2,
       revision: comparison.revision,
       artifactId: compilation.artifact?.id,

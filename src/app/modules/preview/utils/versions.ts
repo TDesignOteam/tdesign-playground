@@ -1,5 +1,6 @@
 import { libraryPackage } from '@common/framework';
 
+import type { ReviewContext } from '@app/store/workspace';
 import type { Framework } from '@common/framework';
 
 export interface PkgSource {
@@ -42,9 +43,18 @@ export function isPkg(source: unknown, framework: Framework): source is string {
   return Boolean(parsePkg(source, framework));
 }
 
-export function formatPkgLabel(source: string, framework: Framework) {
+export function reviewLabel(sha: string | undefined, review?: ReviewContext) {
+  if (!review) return;
+  if (sha === review.headSha) return `PR #${review.number}`;
+  if (sha === review.baseSha) return review.base;
+}
+
+export function formatPkgLabel(source: string, framework: Framework, review?: ReviewContext) {
   const pkg = parsePkg(source, framework);
   if (!pkg) return source;
+
+  const label = reviewLabel(pkg.ref, review);
+  if (label) return `${label} · ${pkg.ref.slice(0, 7)}`;
   return pkg.isPr ? `PR ${pkg.ref}` : `Commit ${pkg.ref.slice(0, 7)}`;
 }
 

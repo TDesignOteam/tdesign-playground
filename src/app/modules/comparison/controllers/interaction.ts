@@ -8,6 +8,7 @@ export interface InteractionState {
   failedIds: number[];
   pausedIds: number[];
   primaryId: number;
+  reproducible: boolean;
   revision: number;
   waiting: boolean;
 }
@@ -15,6 +16,7 @@ export interface InteractionState {
 interface PreviewLink {
   bridge: MessageBridge;
   ready: boolean;
+  reproducible: boolean;
 }
 
 /**
@@ -74,7 +76,7 @@ export class InteractionController {
     }
 
     this.links.get(previewId)?.bridge.close();
-    const link = { bridge, ready: false };
+    const link = { bridge, ready: false, reproducible: false };
     this.links.set(previewId, link);
     this.refreshConnections();
 
@@ -86,6 +88,7 @@ export class InteractionController {
           if (this.state.failedIds.includes(previewId)) return;
 
           link.ready = true;
+          link.reproducible = data.reproducible;
           this.refreshConnections();
           return;
         case 'action':
@@ -153,6 +156,18 @@ export class InteractionController {
       this.refreshConnections();
     }
     return true;
+  }
+
+  reproduce(target: number) {
+    if (!this.state.reproducible || (target !== 0 && !this.previews.has(target))) return;
+
+    // 关闭事件镜像后再分别触发示例，避免一步被重复执行
+    this.setEnabled(false);
+    const command: SyncCommand = { type: 'reproduce' };
+
+    for (const id of this.previews) {
+      if (target === 0 || target === id) this.send(id, command);
+    }
   }
 
   restart() {
@@ -304,7 +319,12 @@ export class InteractionController {
     const waiting = this.state.enabled && !failedIds.includes(this.state.primaryId)
       && [...this.previews].some(id => !failedIds.includes(id) && !this.links.get(id)?.ready);
 
-    this.update({ failedIds, waiting });
+    const reproducible = [...this.previews].every((id) => {
+      const link = this.links.get(id);
+      return link?.ready && link.reproducible;
+    });
+
+    this.update({ failedIds, waiting, reproducible });
     this.configureSync();
     this.notifyConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id), this.state.primaryId);
   }

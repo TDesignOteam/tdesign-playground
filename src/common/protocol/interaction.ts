@@ -72,11 +72,12 @@ export type SyncAction =
   | { left: number; target: SyncTarget; top: number; type: 'scroll' };
 
 export type SyncCommand =
+  | { type: 'reproduce' }
   | { enabled: boolean; primary: boolean; type: 'sync' }
   | { action: SyncAction; id: number; type: 'apply' };
 
 export type SyncEvent =
-  | { type: 'ready' }
+  | { reproducible: boolean; type: 'ready' }
   | { action: SyncAction; type: 'action' }
   | { error: Error; event: string; type: 'sync-error' }
   | { error?: Error; id: number; type: 'result' };
@@ -183,6 +184,7 @@ export function isSyncAction(value: unknown): value is SyncAction {
 
 export function isSyncCommand(value: unknown): value is SyncCommand {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
+  if (value.type === 'reproduce') return true;
 
   if (value.type === 'sync') {
     return 'enabled' in value && typeof value.enabled === 'boolean' && 'primary' in value && typeof value.primary === 'boolean';
@@ -196,7 +198,7 @@ export function isSyncEvent(value: unknown): value is SyncEvent {
 
   switch (value.type) {
     case 'ready':
-      return true;
+      return 'reproducible' in value && typeof value.reproducible === 'boolean';
     case 'action':
       return 'action' in value && isSyncAction(value.action);
     case 'sync-error':

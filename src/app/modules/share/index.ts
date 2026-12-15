@@ -2,6 +2,7 @@ import { formatPkgLabel, isPkg, isRelease } from '@app/modules/preview/utils';
 import { isFramework, libraryPackage } from '@common/framework';
 import { isThemeMode } from '@common/theme';
 
+import type { ReviewContext } from '@app/store/workspace';
 import type { Framework } from '@common/framework';
 import type { ShareContent, SharePanel, ShareResult, ShareSnapshot } from './types';
 
@@ -28,8 +29,22 @@ function isPanel(value: unknown, framework: Framework): value is SharePanel {
   return isPkg(version, framework);
 }
 
+function isReview(value: unknown, framework: Framework): value is ReviewContext {
+  if (!isRecord(value)) return false;
+
+  const { repo, number, title, base, baseSha, headSha } = value;
+
+  return repo === `Tencent/${libraryPackage(framework)}`
+    && typeof number === 'number' && Number.isSafeInteger(number) && number > 0
+    && typeof title === 'string' && title.trim().length > 0 && title.length <= 256
+    && typeof base === 'string' && /^[\p{L}\p{M}\p{N}._/-]{1,255}$/u.test(base)
+    && typeof baseSha === 'string' && /^[0-9a-f]{40}$/.test(baseSha)
+    && typeof headSha === 'string' && /^[0-9a-f]{40}$/.test(headSha) && baseSha !== headSha;
+}
+
 function isSnapshot(value: unknown, framework: Framework): value is ShareSnapshot {
   if (!isRecord(value)) return false;
+  if (value.review !== undefined && !isReview(value.review, framework)) return false;
 
   const { source, panels, primaryId, syncEnabled, visualDiff, theme } = value;
 
@@ -85,7 +100,7 @@ function encodeBadgeText(text: string) {
 
 export async function createShareContent(snapshot: ShareSnapshot, framework: Framework, pageUrl: string): Promise<ShareContent> {
   const url = await createShareUrl(snapshot, framework, pageUrl);
-  const versions = snapshot.panels.map(panel => formatPkgLabel(panel.version, framework)).join(' / ');
+  const versions = snapshot.panels.map(panel => formatPkgLabel(panel.version, framework, snapshot.review)).join(' / ');
   const title = `${libraryPackage(framework).replaceAll('-', ' ').toUpperCase()} DEMO`;
   const label = `${title}（${versions}）`;
   const logo = framework === 'react' ? 'logo=react&logoColor=61DAFB' : 'logo=vuedotjs&logoColor=4FC08D';

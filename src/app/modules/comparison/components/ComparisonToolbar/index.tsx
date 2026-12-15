@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { InfoCircleIcon } from 'tdesign-icons-react';
 import { Button, Select, Switch, Tag, Tooltip } from 'tdesign-react';
 
@@ -24,11 +25,14 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
     panels,
     primaryId,
     pausedIds,
+    reproducible,
     visualDiff,
     waiting,
   } = useWorkspaceComparison();
 
   const options = panels.map(({ id }, index) => ({ value: id, label: previewNumber(index + 1) }));
+  const [target, setTarget] = useState(0);
+  const scope = options.some(option => option.value === target) ? target : 0;
   const pausedPanels = options.filter(({ value }) => pausedIds.includes(value));
 
   let status = '等待对比';
@@ -62,27 +66,41 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
   return (
     <div className="comparison-toolbar">
       <div className="comparison-toolbar__controls">
-        <Select
-          className="flex-[0_0_128px] min-w-0"
-          label={<span className="text-td-secondary">主面板</span>}
-          options={primary.options}
-          value={primary.id}
-          onChange={primary.select}
-        />
+        {reproducible && (
+          <div className="flex gap-td-3 items-center">
+            <Button theme="primary" onClick={() => controls.reproduce(scope)}>一键复现</Button>
+            <Select
+              className="w-[156px]"
+              label={<span className="text-td-secondary">复现范围</span>}
+              options={[{ value: 0, label: '全部' }, ...options]}
+              value={scope}
+              onChange={(value) => { if (typeof value === 'number') setTarget(value); }}
+            />
+          </div>
+        )}
+        {enabled && (
+          <Select
+            className="flex-[0_0_128px] min-w-0"
+            label={<span className="text-td-secondary">主面板</span>}
+            options={primary.options}
+            value={primary.id}
+            onChange={primary.select}
+          />
+        )}
         <div className="flex gap-td-4 whitespace-nowrap items-center">
-          <span className="font-semibold max-[760px]:[min-inline-size:6em]">{`同步 ${panels.length} 个面板`}</span>
+          <span className="font-semibold max-[760px]:[min-inline-size:6em]">同步操作</span>
           <Switch
             value={sync.enabled}
             onChange={sync.setEnabled}
           />
           <TooltipIcon
             icon={<InfoCircleIcon />}
-            tooltip="操作主面板，其它面板会同步逻辑"
+            tooltip="默认独立交互。开启同步会重置预览，一键复现会关闭同步。"
           />
         </div>
         {pausedPanels.length > 0 && (
           <>
-            <SyncErrorDialog panels={pausedPanels} onRestart={() => controls.restart()} />
+            <SyncErrorDialog panels={pausedPanels} onContinue={() => controls.setEnabled(false)} onRestart={() => controls.restart()} />
             <Tooltip content="重新加载所有预览，从初始状态开始同步">
               <Button size="small" theme="warning" variant="outline" onClick={() => controls.restart()}>
                 重新同步
@@ -99,7 +117,7 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
         />
         <TooltipIcon
           icon={<InfoCircleIcon />}
-          tooltip="与主面板对比，显示差异总数"
+          tooltip={`以面板 ${options.find(option => option.value === primaryId)?.label} 为基准对比差异`}
         />
         {diff.enabled && (
           <Tag className="comparison-toolbar__diff-status" theme={diff.count ? 'warning' : 'default'} variant="light">

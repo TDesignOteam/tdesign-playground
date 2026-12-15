@@ -66,6 +66,7 @@ function createWorkspace(framework: Framework, themeMode: ThemeMode, initial?: W
     },
     framework,
     panels: initial?.panels,
+    review: initial?.review,
     themeMode,
   });
   return { framework, initialSource: initial?.source, shareError, store };

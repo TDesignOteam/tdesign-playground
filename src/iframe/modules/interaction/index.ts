@@ -18,11 +18,15 @@ export class InteractionSession {
   private current: AbortController | undefined;
   private role: Role = 'disabled';
 
-  constructor(root: HTMLElement, canvas: HTMLElement, private readonly bridge: MessageBridge) {
+  constructor(private readonly root: HTMLElement, canvas: HTMLElement, private readonly bridge: MessageBridge) {
     const targets = new InteractionTargets(root);
     this.replay = new InteractionReplay(targets, canvas, this.focus);
     this.capture = new InteractionCapture(targets, canvas, event => bridge.send(event), this.focus);
     this.unsubscribe = bridge.subscribe(this.receive);
+  }
+
+  private get replayButton() {
+    return this.root.querySelector<HTMLButtonElement>('button[data-repro="run"]');
   }
 
   dispose() {
@@ -33,11 +37,16 @@ export class InteractionSession {
   }
 
   ready() {
-    this.bridge.send({ type: 'ready' });
+    this.bridge.send({ type: 'ready', reproducible: Boolean(this.replayButton) });
   }
 
   private readonly receive = (message: unknown) => {
     if (!isSyncCommand(message)) return;
+
+    if (message.type === 'reproduce') {
+      if (this.role === 'disabled') this.replayButton?.click();
+      return;
+    }
 
     if (message.type === 'sync') {
       if (!message.enabled) {
