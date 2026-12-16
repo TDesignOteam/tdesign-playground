@@ -10,6 +10,7 @@ import type { VisualState } from './visual';
 export interface ComparisonState extends InteractionState {
   visualDiff: boolean;
   visualResult: VisualState['result'];
+  visualStatus: string;
 }
 
 /**
@@ -21,9 +22,9 @@ export class ComparisonController {
 
   constructor(previewIds: number[], state: ComparisonState, update: (patch: Partial<ComparisonState>) => void) {
     this.visual = new VisualController(
-      { enabled: state.visualDiff, result: null },
+      { enabled: state.visualDiff, result: null, status: state.visualStatus },
       () => this.interaction.busy,
-      next => update({ visualDiff: next.enabled, visualResult: next.result }),
+      next => update({ visualDiff: next.enabled, visualResult: next.result, visualStatus: next.status }),
       (id, message) => this.interaction.send(id, message),
     );
     this.interaction = new InteractionController(
@@ -37,8 +38,9 @@ export class ComparisonController {
         pausedIds: state.pausedIds,
         waiting: state.waiting,
       },
-      // 滚动会改变布局，通知视觉比较丢弃尚未确认的差异
-      action => this.visual.interactionStarted(action.type === 'scroll'),
+      (action) => {
+        if (action.type !== 'hover' && action.type !== 'selection' && action.type !== 'scroll') this.visual.compare();
+      },
       (ids, readyIds, primaryId) => this.visual.setConnections(ids, readyIds, primaryId),
       update,
     );
@@ -51,7 +53,10 @@ export class ComparisonController {
   attach(id: number, bridge: MessageBridge) {
     const detach = this.interaction.attach(id, bridge);
     const unsubscribe = bridge.subscribe((message) => {
-      if (isVisualEvent(message)) this.visual.receive(id, message.id, message.snapshot);
+      if (!isVisualEvent(message)) return;
+      if (message.type === 'visual-dirty' && this.interaction.syncing) return;
+
+      this.visual.receive(id, message);
     });
 
     return () => {
@@ -60,9 +65,17 @@ export class ComparisonController {
     };
   }
 
+  compare() {
+    this.visual.compare();
+  }
+
   dispose() {
     this.visual.dispose();
     this.interaction.dispose();
+  }
+
+  hoverDifference(index: number) {
+    this.visual.hover(index);
   }
 
   previewFailed(id: number) {
@@ -78,11 +91,15 @@ export class ComparisonController {
   }
 
   reproduce(target: number) {
-    this.interaction.reproduce(target);
+    this.interaction.reproduce(target, () => this.visual.begin(target));
   }
 
   restart() {
     this.interaction.restart();
+  }
+
+  selectDifference(index: number) {
+    this.visual.select(index);
   }
 
   setEnabled(enabled: boolean) {

@@ -25,7 +25,7 @@ const PAINT_PROPERTIES = [
 const TEXT_PROPERTIES = ['color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textAlign', 'whiteSpace'] as const;
 const SVG_PROPERTIES = ['fill', 'fillOpacity', 'stroke', 'strokeWidth', 'strokeOpacity'] as const;
 const MAX_SCANNED_ELEMENTS = 6000;
-const ANCHOR_ATTRIBUTES = [SYNC_ID_ATTRIBUTE, 'id'];
+const ANCHOR_ATTRIBUTES = [SYNC_ID_ATTRIBUTE, 'data-diff', 'id', 'data-row-key'];
 const INTERACTIVE_CONTROL_SELECTOR = 'button,input,select,textarea,a[href],summary,label,[contenteditable]';
 
 function anchor(element: Element) {
@@ -51,6 +51,70 @@ function fieldAppearance(element: Element) {
   if (element instanceof HTMLImageElement) return [element.currentSrc || element.src, element.alt];
   if (element instanceof SVGElement) return SVG_GEOMETRY_ATTRIBUTES.map(attribute => element.getAttribute(attribute));
   return [];
+}
+
+// 只提供可见内容和控件状态，不复制完整 DOM、输入值或资源地址
+function describe(element: Element, text: string) {
+  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+    const state = [element.type, element.disabled ? '禁用' : '可用'];
+
+    if (element.matches(CHECK_INPUT_SELECTOR)) {
+      state.push(element.matches(':checked') ? '已选中' : '未选中');
+    } else if (!element.matches('[type=password],[type=file]')) {
+      state.push(element.value ? '已填写' : element.placeholder || '空');
+    }
+    return state.join(' · ');
+  }
+
+  if (element instanceof HTMLSelectElement) return `选中索引 ${element.selectedIndex}`;
+  if (element.closest('[contenteditable]')) return '可编辑内容';
+  return text;
+}
+
+// 仅展示允许的属性，计算样式单独列出，避免将样式表规则误写为内联样式
+function markup(element: Element, text: string) {
+  const tag = element.localName;
+  const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const shorten = (value: string) => value.length > 140 ? `${value.slice(0, 139)}…` : value;
+  let html = `<${tag}`;
+
+  for (const name of ['class', 'data-diff', 'type', 'role', 'disabled', 'aria-invalid']) {
+    const value = element.getAttribute(name);
+    if (value !== null) html += ` ${name}="${escape(shorten(value))}"`;
+  }
+
+  if (element.hasAttribute('style') && (element instanceof HTMLElement || element instanceof SVGElement)) {
+    const inline = Array.from(element.style).flatMap((name) => {
+      if (name.startsWith('--') || name === 'content') return [];
+
+      const value = element.style.getPropertyValue(name);
+      return /url\(|image-set\(/i.test(value) ? [] : [`${name}: ${value}`];
+    }).join('; ');
+    if (inline) html += ` style="${escape(shorten(inline))}"`;
+  }
+
+  html += '>';
+  if (!element.matches('input,img,br,hr,area,base,col,embed,link,meta,param,source,track,wbr')) {
+    const masked = element.closest('[contenteditable],textarea,select');
+    const content = masked ? '…' : escape(shorten(text));
+    html += `${content}${element.childElementCount && !masked ? '…' : ''}</${tag}>`;
+  }
+  return html.length > 1200 ? `${html.slice(0, 1199)}…` : html;
+}
+
+function selector(element: Element, label?: string) {
+  if (label) return `output[data-diff="${CSS.escape(label)}"]`;
+
+  const row = element.closest('tr');
+  const cell = element.closest('td,th');
+  const path = [];
+  if (row === element) return `${row.parentElement?.localName} tr:nth-child(${row.sectionRowIndex + 1})`;
+
+  if (row) path.push(`tr:nth-child(${row.sectionRowIndex + 1})`);
+  if (cell instanceof HTMLTableCellElement && element !== cell) path.push(`${cell.localName}:nth-child(${cell.cellIndex + 1})`);
+  const token = element.classList.item(0);
+  path.push(element.localName + (token ? `.${CSS.escape(token)}` : ''));
+  return path.join(' ');
 }
 
 function fingerprint(values: unknown[]) {
@@ -159,17 +223,31 @@ export function capture(root: Element, canvas: HTMLElement) {
           || style.boxShadow !== 'none' || style.outlineStyle !== 'none');
         const visual = element.matches(VISUAL_ELEMENTS_SELECTOR) || element.hasAttribute('contenteditable');
 
-        if (text || painted || visual || before || after) {
-          const appearance = fingerprint([
-            before,
-            after,
-            ...PAINT_PROPERTIES.map(name => style[name]),
-            ...(element instanceof SVGElement ? SVG_PROPERTIES.map(name => style[name]) : []),
-            ...(text || visual ? TEXT_PROPERTIES.map(name => style[name]) : []),
-          ]);
+        const label = element.matches('output[data-diff]') ? element.getAttribute('data-diff')?.trim() : undefined;
+        const value = label ? (element.textContent ?? '').trim() : '';
+        if (label && (label.length > 80 || value.length > 512)) snapshot.limited = true;
+        const observation = label && label.length <= 80 && value.length <= 512 ? { label, value } : undefined;
+
+        if (observation || text || painted || visual || before || after) {
+          const properties = [
+            ...PAINT_PROPERTIES,
+            ...(element instanceof SVGElement ? SVG_PROPERTIES : []),
+            ...(text || visual ? TEXT_PROPERTIES : []),
+          ];
+          const styles = properties.map((name): [string, string] => [name, style[name]]);
+          const appearance = fingerprint([before, after, ...styles.map(pair => pair[1])]);
+          const detail = {
+            markup: markup(element, text),
+            selector: selector(element, observation?.label).slice(0, 180),
+            text: describe(element, text).slice(0, 180),
+            styles: styles.map(([name, value]): [string, string] => [name, /url\(/i.test(value) ? '资源地址已隐藏' : value.slice(0, 120)]),
+          };
 
           snapshot.nodes.push({
             key,
+            detached: ['absolute', 'fixed', 'sticky'].includes(style.position),
+            detail,
+            observation,
             content: text || visual ? fingerprint([text, ...fieldAppearance(element)]) : null,
             appearance,
             box: [rect.left + scrollX - nodeOffset, rect.top + scrollY, rect.width, rect.height],

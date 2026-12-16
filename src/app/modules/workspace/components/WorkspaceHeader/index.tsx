@@ -127,9 +127,6 @@ export const WorkspaceHeader: FC<Props> = ({
             ↗
           </a>
           <span className="truncate" title={review.title}>{review.title}</span>
-          <a href={`https://github.com/${review.repo}/compare/${review.baseSha}...${review.headSha}`} rel="noreferrer" target="_blank">
-            查看代码差异 ↗
-          </a>
         </div>
       )}
     </>

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useGroupRef } from 'react-resizable-panels';
 
 import { usePreviewMotion } from './usePreviewMotion';
 
@@ -14,13 +15,18 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
   const [narrowLayout, setNarrowLayout] = useState(() => matchMedia(NARROW_VIEWPORT).matches);
   const [gridWidth, setGridWidth] = useState(0);
 
+  const group = useGroupRef();
+  const saved = useRef<Record<string, number>>({});
+  const [hidden, setHidden] = useState<number[]>([]);
+  const [sourceWidth, setSourceWidth] = useState<number>();
+  const visible = previews.filter(panel => !hidden.includes(panel.id));
   const previewMotion = usePreviewMotion(previewGrid, previews);
 
   // 窄屏至少能完整显示一个面板
   const previewWidth = Math.min(DEFAULT_PREVIEW_WIDTH, gridWidth || DEFAULT_PREVIEW_WIDTH);
-  const previewTrackWidth = previews.length * previewWidth + (previews.length - 1) * SEPARATOR_WIDTH;
+  const previewTrackWidth = visible.length * previewWidth + (previews.length - 1) * SEPARATOR_WIDTH;
   // 桌面上将拖拽下限设在默认宽度以下，使轨道溢出时仍有调整空间
-  const minPreviewWidth = narrowLayout ? previewWidth : MIN_PREVIEW_WIDTH;
+  const minPreviewWidth = narrowLayout ? 1 : Math.min(MIN_PREVIEW_WIDTH, Math.floor((gridWidth || previewTrackWidth) / previews.length) - SEPARATOR_WIDTH);
 
   useEffect(() => {
     const query = matchMedia(NARROW_VIEWPORT);
@@ -39,8 +45,33 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
     return () => observer.disconnect();
   }, [ready]);
 
+  function arrange(ids: number[]) {
+    if (!ids.length || !group.current) return;
+
+    if (!hidden.length) saved.current = group.current.getLayout();
+    const size = (id: number) => ids.includes(id) ? saved.current[id] || 100 / previews.length : 0;
+    const total = previews.reduce((sum, { id }) => sum + size(id), 0);
+    group.current.setLayout(Object.fromEntries(previews.map(({ id }) => [id, size(id) * 100 / total])));
+  }
+
+  function restore() {
+    if (hidden.length) arrange(previews.map(panel => panel.id));
+  }
+
   return {
     ...previewMotion,
+    group,
+    hidden,
+    restore,
+    sourceWidth,
+    setSourceWidth,
+    hide: (id: number) => arrange(visible.filter(panel => panel.id !== id).map(panel => panel.id)),
+    maximize: (id: number) => arrange([id]),
+    show: (id: number) => arrange([...visible.map(panel => panel.id), id]),
+    onLayoutChanged(sizes: Record<string, number>) {
+      const next = previews.filter(({ id }) => sizes[id] === 0).map(panel => panel.id);
+      if (next.join() !== hidden.join()) setHidden(next);
+    },
     minPreviewWidth,
     previewGrid,
     sourceVisible,
@@ -48,6 +79,7 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
     previewTrackWidth,
     toggleSource: () => setSourceVisible(visible => !visible),
     revealPreview(id: number) {
+      if (hidden.includes(id)) restore();
       const grid = previewGrid.current;
       const card = grid?.querySelector(`[data-preview-id="${id}"]`);
       if (!grid || !card) return;

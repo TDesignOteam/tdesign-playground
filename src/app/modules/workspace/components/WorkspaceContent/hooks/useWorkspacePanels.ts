@@ -16,12 +16,14 @@ export function useWorkspacePanels() {
   const layout = useWorkspaceLayout(panels, Boolean(versions));
 
   function add() {
+    layout.restore();
     layout.captureLayout();
     const id = addPreview();
     layout.revealAddedPreview(id);
   }
 
   function remove(id: number) {
+    layout.restore();
     layout.dismissPreview(id, () => removePreview(id));
   }
 

@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import { DeleteIcon, ErrorCircleIcon, LockOnIcon } from 'tdesign-icons-react';
+import { BrowseOffIcon, DeleteIcon, ErrorCircleIcon, FullscreenExitIcon, FullscreenIcon, LockOnIcon } from 'tdesign-icons-react';
 
 import { TooltipIcon } from '@app/components';
 import { useWorkspaceVersions } from '@app/store/workspace';
@@ -16,10 +16,14 @@ import './index.less';
 interface Props {
   position?: number;
   previewId: number;
+  solo: boolean;
+  onHide: () => void;
+  onMaximize: () => void;
   onRemove: () => void;
+  onRestore: () => void;
 }
 
-export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
+export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMaximize, onRestore, onRemove }) => {
   const panel = useVersionCard(previewId);
   const { framework, review } = useWorkspaceVersions();
   const sha = parsePkg(panel.version, framework)?.ref;
@@ -54,14 +58,23 @@ export const VersionCard: FC<Props> = ({ previewId, position, onRemove }) => {
             tooltip={syncPaused ? '此面板已暂停同步' : '请在主面板操作'}
           />
         )}
-        <TooltipIcon
-          className="version-card__remove"
-          disabled={panel.removeDisabled}
-          icon={<DeleteIcon />}
-          theme="danger"
-          tooltip="删除面板"
-          onClick={onRemove}
-        />
+        <div className="version-card__actions">
+          {number && !solo && <TooltipIcon icon={<BrowseOffIcon />} tooltip="隐藏面板" onClick={onHide} />}
+          {number && (
+            <TooltipIcon
+              icon={solo ? <FullscreenExitIcon /> : <FullscreenIcon />}
+              tooltip={solo ? '恢复全部面板' : '放大此面板'}
+              onClick={solo ? onRestore : onMaximize}
+            />
+          )}
+          <TooltipIcon
+            disabled={panel.removeDisabled}
+            icon={<DeleteIcon />}
+            theme="danger"
+            tooltip="删除面板"
+            onClick={onRemove}
+          />
+        </div>
       </header>
       <VersionSelect version={panel.version} onSelect={panel.selectVersion} />
       <VersionPreview

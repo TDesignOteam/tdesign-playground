@@ -17,6 +17,7 @@ export class InteractionSession {
   private readonly unsubscribe: () => void;
   private current: AbortController | undefined;
   private role: Role = 'disabled';
+  private stopRun?: () => void;
 
   constructor(private readonly root: HTMLElement, canvas: HTMLElement, private readonly bridge: MessageBridge) {
     const targets = new InteractionTargets(root);
@@ -30,6 +31,7 @@ export class InteractionSession {
   }
 
   dispose() {
+    this.stopRun?.();
     this.unsubscribe();
     this.resetReplay();
     this.capture.dispose();
@@ -44,7 +46,7 @@ export class InteractionSession {
     if (!isSyncCommand(message)) return;
 
     if (message.type === 'reproduce') {
-      if (this.role === 'disabled') this.replayButton?.click();
+      this.reproduce(message.id);
       return;
     }
 
@@ -74,6 +76,38 @@ export class InteractionSession {
       this.bridge.send({ type: 'result', id: message.id, error: toSyncError(error) });
     });
   };
+
+  private reproduce(id: number) {
+    this.stopRun?.();
+    const button = this.replayButton;
+    const report = (state: 'done' | 'error' | 'manual') => {
+      this.stopRun?.();
+      this.bridge.send({ type: 'reproduced', id, state });
+    };
+    if (!button || button.disabled || this.role !== 'disabled') return report('error');
+
+    if (!button.hasAttribute('data-repro-state')) {
+      button.click();
+      return report('manual');
+    }
+
+    // 只认本轮点击后的状态变化，不使用上次运行遗留的完成标记
+    const observer = new MutationObserver(() => {
+      const state = button.dataset.reproState;
+      if (state === 'done' || state === 'error') report(state);
+    });
+
+    observer.observe(button, { attributes: true, attributeFilter: ['data-repro-state'] });
+    const timer = setTimeout(() => report('error'), 15000);
+
+    this.stopRun = () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      this.stopRun = undefined;
+    };
+
+    button.click();
+  }
 
   private resetReplay() {
     this.current?.abort();

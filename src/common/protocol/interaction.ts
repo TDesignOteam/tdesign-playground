@@ -72,7 +72,7 @@ export type SyncAction =
   | { left: number; target: SyncTarget; top: number; type: 'scroll' };
 
 export type SyncCommand =
-  | { type: 'reproduce' }
+  | { id: number; type: 'reproduce' }
   | { enabled: boolean; primary: boolean; type: 'sync' }
   | { action: SyncAction; id: number; type: 'apply' };
 
@@ -184,7 +184,7 @@ export function isSyncAction(value: unknown): value is SyncAction {
 
 export function isSyncCommand(value: unknown): value is SyncCommand {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
-  if (value.type === 'reproduce') return true;
+  if (value.type === 'reproduce') return 'id' in value && Number.isSafeInteger(value.id);
 
   if (value.type === 'sync') {
     return 'enabled' in value && typeof value.enabled === 'boolean' && 'primary' in value && typeof value.primary === 'boolean';

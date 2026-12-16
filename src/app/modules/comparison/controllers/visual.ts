@@ -1,151 +1,253 @@
-import { compareVisuals } from '../utils';
+import { changedRanges, compareResults, compareVisuals } from '../utils';
 
-import type { VisualCommand, VisualSnapshot } from '@common/protocol';
+import type { VisualCommand, VisualEvent, VisualMark, VisualSnapshot } from '@common/protocol';
+import type { Difference } from '../utils';
+
+interface Entry extends Difference {
+  peer: number;
+}
 
 export interface VisualState {
   enabled: boolean;
-  result: { count: number; limited: boolean } | null;
+  result: {
+    changes: Entry[];
+    limited: boolean;
+    mode: '结果' | '画面';
+    selected: number;
+  } | null;
+  status: string;
 }
 
-const VISUAL_SAMPLE_INTERVAL_MS = 350;
+const SAMPLE_DELAY = 160;
 
-/**
- * 按固定间隔采集各面板外观
- */
 export class VisualController {
-  private lastSampleId = 0;
-  private observedVisual = new Map<number, Map<string, boolean>>();
-  private previews: number[] = [];
-  private primaryId?: number;
-  private readyIds = new Set<number>();
-  private sample?: { frames: Partial<Record<number, VisualSnapshot>>; id: number; started: number };
-  private sampleTimer?: ReturnType<typeof setInterval>;
+  private deadline?: ReturnType<typeof setTimeout>;
+  private dirty = false;
+  private frames = new Map<number, VisualSnapshot>();
+  private hovered = -1;
+  private ids: number[] = [];
+  private previous = '';
+  private resultsOnly = false;
+  private run?: { all: boolean; manual: boolean; pending: Set<number> };
+  private serial = 0;
+  private timer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private state: VisualState,
     private readonly isBusy: () => boolean,
-    private readonly notifyStateChange: (state: VisualState) => void,
+    private readonly notify: (state: VisualState) => void,
     private readonly send: (previewId: number, message: VisualCommand) => void,
   ) {}
 
-  private get visualPreviewIds() {
-    const primaryId = this.primaryId;
-    if (primaryId === undefined || !this.readyIds.has(primaryId)) return [];
-    return [primaryId, ...this.previews.filter(id => id !== this.primaryId && this.readyIds.has(id))];
+  begin(target: number) {
+    this.cancel('复现中');
+    this.run = { pending: new Set(target ? [target] : this.ids), all: !target, manual: false };
+    this.deadline = setTimeout(() => this.cancel('复现超时'), 16000);
+    return this.serial;
   }
 
-  private get visualReady() {
-    const ids = this.visualPreviewIds;
-    return ids.length >= 2;
+  compare(resultsOnly = false) {
+    this.cancel('对比中');
+    this.resultsOnly = resultsOnly;
+    this.deadline = setTimeout(() => this.cancel('画面未稳定，请重试'), 5000);
+    this.schedule();
   }
 
   dispose() {
-    this.stopSampling();
-    this.clearVisual();
+    this.cancel('');
   }
 
-  interactionStarted(scrolled: boolean) {
-    this.sample = undefined;
-    if (scrolled) this.discardUnconfirmedVisuals();
+  edited() {
+    if (this.ids.length < 2 || this.run) return;
+
+    this.cancel(this.state.enabled ? '等待画面稳定' : '已编辑，请手动对比');
+    this.dirty = true;
+    if (this.state.enabled) this.timer = setTimeout(() => this.compare(), 240);
   }
 
-  receive(previewId: number, sampleId: number, snapshot: VisualSnapshot | null) {
-    if (!this.sample || this.sample.id !== sampleId || !this.visualPreviewIds.includes(previewId)) return;
+  hover(index: number) {
+    if (index === this.hovered || (index !== -1 && !this.state.result?.changes[index])) return;
 
-    if (snapshot === null) {
-      this.sample = undefined;
-      this.discardUnconfirmedVisuals();
+    this.hovered = index;
+    this.paint();
+  }
+
+  receive(id: number, message: VisualEvent) {
+    if (message.type === 'visual-dirty') {
+      this.edited();
       return;
     }
 
-    this.sample.frames[previewId] = snapshot;
-    const [primaryId, ...followerIds] = this.visualPreviewIds;
-    if (this.visualPreviewIds.some(previewId => !this.sample?.frames[previewId])) return;
+    if (message.id !== this.serial || !this.ids.includes(id)) return;
 
-    const frames = this.sample.frames;
-    this.sample = undefined;
-    const primary = frames[primaryId]!;
-    const primaryMarks = new Set<number>();
-    let count = 0;
-    let limited = primary.limited;
+    if (message.type === 'reproduced') {
+      if (!this.run?.pending.delete(id)) return;
+      if (message.state === 'error') return this.cancel('复现失败，请重试');
 
-    for (const followerId of followerIds) {
-      const result = compareVisuals(primary, frames[followerId]!, this.observedVisual.get(followerId) ?? new Map());
-      this.observedVisual.set(followerId, result.observed);
-      for (const mark of result.leftMarks) {
-        primaryMarks.add(mark);
+      this.run.manual ||= message.state === 'manual';
+      if (this.run.pending.size) return;
+
+      if (this.run.all && !this.run.manual) {
+        this.compare(true);
+      } else if (this.state.enabled && !this.run.manual) {
+        this.compare();
+      } else {
+        this.cancel('请手动对比');
+        this.dirty = true;
       }
-
-      this.send(followerId, { type: 'visual-highlight', id: sampleId, marks: result.rightMarks });
-      count += result.count;
-      limited ||= result.limited;
+      return;
     }
 
-    this.send(primaryId, { type: 'visual-highlight', id: sampleId, marks: [...primaryMarks] });
-    const last = this.state.result;
-    if (!last || last.count !== count || last.limited !== limited) this.update({ result: { count, limited } });
+    if (!this.deadline || this.run) return;
+
+    if (!message.snapshot) {
+      this.previous = '';
+      this.schedule();
+      return;
+    }
+
+    this.frames.set(id, message.snapshot);
+    if (this.frames.size !== this.ids.length) return;
+
+    // 仅比较同一轮的完整快照，连续两次相同后停止采样
+    const signature = JSON.stringify(this.ids.map(key => this.frames.get(key)));
+
+    if (signature !== this.previous) {
+      this.previous = signature;
+      this.schedule();
+      return;
+    }
+
+    clearTimeout(this.deadline);
+    this.deadline = undefined;
+    this.finish();
   }
 
-  setConnections(ids: number[], readyIds: number[], primaryId: number) {
-    this.stopSampling();
-    this.previews = ids;
-    this.primaryId = primaryId;
-    this.readyIds = new Set(readyIds);
-    this.clearVisual();
-    this.update({ result: null });
-    this.startSampling();
+  select(selected: number) {
+    const { result } = this.state;
+    if (!result || (selected !== -1 && !result.changes[selected])) return;
+
+    this.hovered = -1;
+
+    this.update({ result: { ...result, selected } });
+    this.paint(true);
+  }
+
+  setConnections(ids: number[], ready: number[], primary: number) {
+    this.cancel('等待面板就绪');
+    this.ids = [primary, ...ids.filter(id => id !== primary)];
+    if (ids.length > 1 && ids.every(id => ready.includes(id))) this.compare();
   }
 
   setEnabled(enabled: boolean) {
-    this.stopSampling();
-    this.clearVisual();
-    this.update({ enabled, result: null });
-    this.startSampling();
-  }
-
-  private clearVisual() {
-    for (const previewId of this.previews) {
-      this.send(previewId, { type: 'visual-highlight', id: 0, marks: [] });
+    const { result } = this.state;
+    this.hovered = -1;
+    this.update({ enabled, result: result && { ...result, selected: -1 } });
+    if (this.dirty) {
+      clearTimeout(this.timer);
+      if (enabled) {
+        this.compare();
+      } else {
+        this.update({ status: '已编辑，请手动对比' });
+      }
+      return;
     }
+
+    this.paint();
   }
 
-  private discardUnconfirmedVisuals() {
-    for (const observed of this.observedVisual.values()) {
-      for (const [key, confirmed] of observed) {
-        if (!confirmed) observed.delete(key);
+  private cancel(status: string) {
+    clearTimeout(this.timer);
+    clearTimeout(this.deadline);
+    this.deadline = undefined;
+    this.run = undefined;
+    this.dirty = false;
+    this.hovered = -1;
+    this.previous = '';
+    this.frames.clear();
+    this.serial++;
+    if (this.state.result) {
+      for (const id of this.ids) {
+        this.send(id, { type: 'visual-highlight', side: id === this.ids[0] ? 'before' : 'after', marks: [], id: 0 });
       }
     }
+
+    this.update({ status, result: null });
   }
 
-  private requestSample() {
-    if (!this.state.enabled || !this.visualReady || this.isBusy() || document.hidden) return;
+  private finish() {
+    const [primary, ...peers] = this.ids;
+    const base = this.frames.get(primary)!;
+    const results = this.resultsOnly ? peers.map(id => compareResults(base, this.frames.get(id)!)) : [];
+    const measured = this.resultsOnly && results.every(Boolean);
+    const changes = peers.flatMap((peer, i) => {
+      const list = measured ? results[i]! : compareVisuals(base, this.frames.get(peer)!);
+      return list.map(change => ({ ...change, peer }));
+    });
+    const limited = [...this.frames.values()].some(snapshot => snapshot.limited);
+    this.update({ status: '', result: { changes, selected: -1, limited, mode: measured ? '结果' : '画面' } });
+    this.paint();
+  }
 
-    const now = performance.now();
-    if (this.sample && now - this.sample.started < 1200) return;
+  private paint(scroll = false) {
+    const { result, enabled } = this.state;
+    if (!result) return;
 
-    const id = ++this.lastSampleId;
-    this.sample = { id, started: now, frames: {} };
-    for (const previewId of this.visualPreviewIds) {
-      this.send(previewId, { type: 'visual-sample', id });
+    const active = this.hovered >= 0 ? this.hovered : result.selected;
+
+    for (const id of this.ids) {
+      const marks = new Map<string, VisualMark>();
+      let focus: number | undefined;
+
+      result.changes.forEach(({ left, right, peer, before, after, gap }, i) => {
+        if (id !== this.ids[0] && id !== peer) return;
+
+        const index = id === this.ids[0] ? left : right;
+        if (active >= 0 ? i !== active : !enabled) return;
+
+        if (index === undefined) {
+          if (!gap) return;
+
+          if (scroll && i === active) focus = gap.index;
+          // 同一锚点的真实边框与缺失线可以同时显示
+          marks.set(`${gap.index}:${gap.edge}`, { index: gap.index, gap: gap.edge, active: i === active });
+          return;
+        }
+
+        if (scroll && i === active) focus = index;
+
+        const node = this.frames.get(id)?.nodes[index];
+        const value = id === this.ids[0] ? before : after;
+        const other = id === this.ids[0] ? after : before;
+        const mark: VisualMark = { index, active: i === active };
+
+        if (value && value === (node?.observation?.value ?? node?.detail?.text)) {
+          const ranges = changedRanges(value, other ?? '');
+          if (ranges.length && ranges.length <= 32) mark.text = { ranges, value };
+        }
+
+        marks.set(String(index), mark);
+      });
+
+      this.send(id, { type: 'visual-highlight', side: id === this.ids[0] ? 'before' : 'after', id: this.serial, marks: [...marks.values()], focus });
     }
   }
 
-  private startSampling() {
-    if (!this.state.enabled || !this.visualReady) return;
+  private schedule() {
+    clearTimeout(this.timer);
+    this.serial++;
+    this.frames.clear();
+    this.timer = setTimeout(() => {
+      if (this.isBusy() || document.hidden) return this.schedule();
 
-    this.requestSample();
-    this.sampleTimer ??= setInterval(() => this.requestSample(), VISUAL_SAMPLE_INTERVAL_MS);
-  }
-
-  private stopSampling() {
-    clearInterval(this.sampleTimer);
-    this.sampleTimer = undefined;
-    this.sample = undefined;
-    this.observedVisual.clear();
+      for (const id of this.ids) {
+        this.send(id, { type: 'visual-sample', id: this.serial });
+      }
+    }, SAMPLE_DELAY);
   }
 
   private update(patch: Partial<VisualState>) {
     this.state = { ...this.state, ...patch };
-    this.notifyStateChange(this.state);
+    this.notify(this.state);
   }
 }

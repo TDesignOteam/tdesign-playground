@@ -8,7 +8,7 @@ import { PreviewGrid, PreviewLoading, VersionCard } from '@app/modules/preview';
 import { WorkspaceHeader } from '../WorkspaceHeader';
 import { useWorkspacePanels, useWorkspaceSource } from './hooks';
 
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 import type { WorkspaceSettings } from '@app/store/workspace';
 import type { Framework } from '@common/framework';
 import type { ThemeMode } from '@common/theme';
@@ -58,7 +58,7 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
           className={classNames('workspace__comparison', { 'workspace__comparison--visible': previews.multiple })}
         >
           <div className="min-h-0 overflow-hidden">
-            <ComparisonToolbar onPrimaryChange={layout.revealPreview} />
+            <ComparisonToolbar onPrimaryChange={layout.revealPreview} onRevealAll={layout.restore} />
           </div>
         </div>
       )}
@@ -75,8 +75,11 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
           theme="error"
         />
       )}
-      <main className={classNames('workspace__content', { 'workspace__content--source-visible': layout.sourceVisible })}>
-        <section className="workspace__source-panel">
+      <main
+        className={classNames('workspace__content', { 'workspace__content--source-visible': layout.sourceVisible })}
+        style={{ '--source-size': layout.sourceWidth ? `${layout.sourceWidth}px` : undefined } as CSSProperties}
+      >
+        <section ref={(node) => { if (node) node.inert = !layout.sourceVisible; }} className="workspace__source-panel">
           <EditorPanel
             canReset={source.canReset}
             compiling={source.compiling}
@@ -89,6 +92,31 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
             onRun={source.run}
           />
         </section>
+        <button
+          className="workspace__divider preview-grid__separator"
+          disabled={!layout.sourceVisible}
+          title="拖动调整源码宽度，双击恢复默认宽度"
+          type="button"
+          onDoubleClick={() => layout.setSourceWidth(undefined)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') layout.setSourceWidth(undefined);
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+
+            event.preventDefault();
+            const width = event.currentTarget.previousElementSibling!.getBoundingClientRect().width;
+            layout.setSourceWidth(width + (event.key === 'ArrowLeft' ? -24 : 24));
+          }}
+          onPointerDown={(event) => {
+            if (event.button === 0) event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const divider = event.currentTarget;
+            if (!divider.hasPointerCapture(event.pointerId)) return;
+
+            const left = divider.previousElementSibling!.getBoundingClientRect().left;
+            layout.setSourceWidth(Math.max(240, event.clientX - left - divider.clientWidth / 2));
+          }}
+        />
         {previews.loading && (
           <section className="workspace__preview-loading">
             <PreviewLoading text="正在加载版本" />
@@ -100,7 +128,11 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
               <VersionCard
                 position={previews.multiple ? position : undefined}
                 previewId={id}
+                solo={layout.hidden.length === previews.panels.length - 1}
+                onHide={() => layout.hide(id)}
+                onMaximize={() => layout.maximize(id)}
                 onRemove={() => previews.remove(id)}
+                onRestore={layout.restore}
               />
             )}
           </PreviewGrid>

@@ -80,6 +80,7 @@ export function createWorkspaceStore({ review, blocked, comparison, framework, p
     waiting: comparison?.enabled ?? false,
     visualDiff: true,
     visualResult: null,
+    visualStatus: '等待面板就绪',
     ...comparison,
   };
 
@@ -178,7 +179,8 @@ export function useWorkspacePanelList() {
 export function useWorkspaceComparison() {
   return useWorkspaceStore(({ comparison, controls, panels }) => ({
     controls,
-    count: comparison.visualResult?.count,
+    result: comparison.visualResult,
+    visualStatus: comparison.visualStatus,
     enabled: comparison.enabled,
     failedIds: comparison.failedIds,
     panels,

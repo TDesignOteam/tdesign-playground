@@ -1,25 +1,71 @@
 import { useState } from 'react';
 import { InfoCircleIcon } from 'tdesign-icons-react';
-import { Button, Select, Switch, Tag, Tooltip } from 'tdesign-react';
+import { Button, Popup, Select, Switch, Tooltip } from 'tdesign-react';
 
 import { TooltipIcon } from '@app/components';
 import { previewNumber } from '@app/modules/preview';
 import { useWorkspaceComparison } from '@app/store/workspace';
 
+import { changedRanges } from '../../utils';
 import { SyncErrorDialog } from './SyncErrorDialog';
 
 import type { FC } from 'react';
 
 import './index.less';
 
-interface Props {
-  onPrimaryChange: (previewId: number) => void;
+interface DiffLineProps {
+  dom?: string;
+  panel?: string;
+  peerDOM?: string;
+  peerValue?: string;
+  side: 'before' | 'after';
+  value?: string;
 }
 
-export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
+interface Props {
+  onPrimaryChange: (previewId: number) => void;
+  onRevealAll: () => void;
+}
+
+function highlight(text: string, peer?: string) {
+  const ranges = changedRanges(text, peer ?? '');
+  let previous = 0;
+  const fragments = ranges.flatMap(([start, end]) => {
+    const prefix = text.slice(previous, start);
+    previous = end;
+    return [prefix, <mark key={start}>{text.slice(start, end)}</mark>];
+  });
+  return [...fragments, text.slice(previous)];
+}
+
+const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, value }) => {
+  if (!dom && value === undefined) {
+    return (
+      <span className={`comparison-toolbar__line comparison-toolbar__line--${side} comparison-toolbar__line--missing`}>
+        <b>{panel}</b>
+        <span>未显示</span>
+      </span>
+    );
+  }
+
+  const showValue = !dom || (value && !dom.includes(`>${value}<`));
+
+  return (
+    <span className={`comparison-toolbar__line comparison-toolbar__line--${side}`}>
+      <b>{`${side === 'before' ? '−' : '+'} ${panel}`}</b>
+      <span>
+        {dom && <code>{highlight(dom, peerDOM)}</code>}
+        {showValue && <span>{value ? highlight(value, peerValue) : (value ?? '未显示') || '（空）'}</span>}
+      </span>
+    </span>
+  );
+};
+
+export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange, onRevealAll }) => {
   const {
     controls,
-    count,
+    result,
+    visualStatus,
     enabled,
     failedIds,
     panels,
@@ -35,16 +81,33 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
   const scope = options.some(option => option.value === target) ? target : 0;
   const pausedPanels = options.filter(({ value }) => pausedIds.includes(value));
 
-  let status = '等待对比';
+  const changes = result?.changes ?? [];
+  const count = changes.length;
+  const selected = result?.selected ?? -1;
+  const running = visualStatus === '复现中';
+  const pending = waiting || running || Boolean(failedIds.length) || visualStatus === '等待面板就绪';
+  const name = (id: number) => options.find(option => option.value === id)?.label;
+  const status = failedIds.length ? '面板不可用' : visualStatus;
 
-  if (waiting) {
-    status = '等待面板就绪';
-  } else if (count !== undefined) {
-    status = count > 0 ? `${count} 处差异` : '暂无差异';
-  } else if (failedIds.includes(primaryId)) {
-    status = '主面板不可用';
-  } else if (failedIds.length) {
-    status = '部分面板不可用';
+  function compare() {
+    onRevealAll();
+    controls.compare();
+  }
+
+  function reproduce() {
+    onRevealAll();
+    controls.reproduce(scope);
+  }
+
+  function selectDifference(index: number) {
+    onRevealAll();
+    controls.selectDifference(index);
+  }
+
+  function navigate(step: number) {
+    const current = selected < 0 && step < 0 ? 0 : selected;
+    const index = (current + step + count) % count;
+    selectDifference(index);
   }
 
   function selectPrimary(id: unknown) {
@@ -56,21 +119,15 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
 
   const primary = { id: primaryId, options, select: selectPrimary };
   const sync = { enabled, setEnabled: (value: boolean) => controls.setEnabled(value) };
-  const diff = {
-    count,
-    enabled: visualDiff,
-    status,
-    setEnabled: (value: boolean) => controls.setVisualDiff(value),
-  };
 
   return (
     <div className="comparison-toolbar">
       <div className="comparison-toolbar__controls">
         {reproducible && (
           <div className="flex gap-td-3 items-center">
-            <Button theme="primary" onClick={() => controls.reproduce(scope)}>一键复现</Button>
+            <Button loading={running} theme="primary" onClick={reproduce}>一键复现</Button>
             <Select
-              className="w-[156px]"
+              className="flex-[0_0_150px] min-w-0"
               label={<span className="text-td-secondary">复现范围</span>}
               options={[{ value: 0, label: '全部' }, ...options]}
               value={scope}
@@ -90,6 +147,7 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
         <div className="flex gap-td-4 whitespace-nowrap items-center">
           <span className="font-semibold max-[760px]:[min-inline-size:6em]">同步操作</span>
           <Switch
+            disabled={running}
             value={sync.enabled}
             onChange={sync.setEnabled}
           />
@@ -110,20 +168,84 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange }) => {
         )}
       </div>
       <div className="comparison-toolbar__diff">
-        <span className="font-semibold max-[760px]:[min-inline-size:6em]">高亮差异</span>
-        <Switch
-          value={diff.enabled}
-          onChange={diff.setEnabled}
-        />
-        <TooltipIcon
-          icon={<InfoCircleIcon />}
-          tooltip={`以面板 ${options.find(option => option.value === primaryId)?.label} 为基准对比差异`}
-        />
-        {diff.enabled && (
-          <Tag className="comparison-toolbar__diff-status" theme={diff.count ? 'warning' : 'default'} variant="light">
-            {diff.status}
-          </Tag>
-        )}
+        <div className="comparison-toolbar__summary">
+          {result && count > 0
+            ? (
+                <>
+                  <Popup
+                    content={(
+                      <div className="comparison-toolbar__list">
+                        {changes.map((change, i) => (
+                          <div key={i}>
+                            <button
+                              className="comparison-toolbar__item"
+                              data-selected={selected === i}
+                              type="button"
+                              onClick={() => selectDifference(selected === i ? -1 : i)}
+                              onMouseEnter={() => controls.hoverDifference(i)}
+                              onMouseLeave={() => controls.hoverDifference(-1)}
+                            >
+                              <strong>
+                                {i + 1}
+                                .
+                                {' '}
+                                {change.label === '样式变化' ? '样式变化 · 计算样式' : change.label}
+                              </strong>
+                              {change.selector && <code>{change.selector}</code>}
+                              <DiffLine dom={change.beforeDOM} panel={name(primaryId)} peerDOM={change.afterDOM} peerValue={change.after} side="before" value={change.before} />
+                              <DiffLine dom={change.afterDOM} panel={name(change.peer)} peerDOM={change.beforeDOM} peerValue={change.before} side="after" value={change.after} />
+                            </button>
+                            {change.impacts && (
+                              <details className="comparison-toolbar__impacts">
+                                <summary>{`连带影响 · ${change.impacts.length} 处位移`}</summary>
+                                {change.impacts.map(({ offset, selector }, index) => (
+                                  <div key={index}>
+                                    <code>{selector}</code>
+                                    <span>{`${offset > 0 ? '下移' : '上移'} ${Number(Math.abs(offset).toFixed(1))}px`}</span>
+                                  </div>
+                                ))}
+                              </details>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    placement="bottom-right"
+                    trigger="click"
+                    onVisibleChange={(visible) => { if (!visible) controls.hoverDifference(-1); }}
+                  >
+                    <Button size="small" theme={result.mode === '画面' ? 'warning' : 'primary'} variant="text">
+                      {result.mode}
+                      差异
+                      {' '}
+                      {count}
+                      {' '}
+                      ▾
+                    </Button>
+                  </Popup>
+                  <Button size="small" title="上一处" variant="outline" onClick={() => navigate(-1)}>‹</Button>
+                  <span className="comparison-toolbar__diff-status">
+                    {selected < 0 ? '–' : selected + 1}
+                    /
+                    {count}
+                  </span>
+                  <Button size="small" title="下一处" variant="outline" onClick={() => navigate(1)}>›</Button>
+                </>
+              )
+            : (
+                <span className="text-td-secondary">{result ? `${result.mode}暂无差异` : status}</span>
+              )}
+          {result?.limited && <span>仅部分节点</span>}
+        </div>
+        <div className="flex gap-td-4 items-center">
+          <span>自动展示差异标记</span>
+          <Switch value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
+          <TooltipIcon
+            icon={<InfoCircleIcon />}
+            tooltip={`以面板 ${name(primaryId)} 为基准。全部复现后自动对比，优先展示示例结果。开启后，编辑停止时自动对比，基准面板用红色，对照面板用绿色。横向虚线指示缺失元素的参考位置。悬停可预览，点击定位，再次点击取消选中。关闭后仍可逐条查看。`}
+          />
+        </div>
+        <Button disabled={pending} variant="outline" onClick={compare}>对比当前画面</Button>
       </div>
     </div>
   );

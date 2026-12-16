@@ -1,8 +1,15 @@
+import type { VisualMark } from '@common/protocol';
+
+const COLORS = {
+  before: 'var(--td-error-color, #d54941)',
+  after: 'var(--td-success-color, #2ba471)',
+};
+
 export class PreviewHighlighter {
   private readonly host = document.createElement('playground-visual-diff');
   private readonly shadow = this.host.attachShadow({ mode: 'open' });
   private animation = 0;
-  private highlighted: Element[] = [];
+  private highlighted: { color: string; element: Element; gap?: VisualMark['gap']; selected: boolean; text?: VisualMark['text'] }[] = [];
 
   constructor() {
     // 隔离示例样式，并置于最上层且不拦截指针事件
@@ -14,10 +21,12 @@ export class PreviewHighlighter {
     this.clear();
   }
 
-  highlight(elements: Element[], marks: number[]) {
-    this.highlighted = marks.flatMap((index) => {
+  highlight(elements: Element[], marks: VisualMark[], side: keyof typeof COLORS, focus?: number) {
+    if (focus !== undefined) elements[focus]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    this.highlighted = marks.flatMap(({ index, active, gap, text }) => {
       const element = elements[index];
-      return element ? [element] : [];
+      if (!gap && element?.matches('output[data-diff]:empty')) return [];
+      return element ? [{ element, gap, text, color: COLORS[side], selected: active }] : [];
     });
     if (!this.highlighted.length) {
       this.clear();
@@ -46,24 +55,70 @@ export class PreviewHighlighter {
     this.animation = 0;
     const boxes = document.createDocumentFragment();
 
-    for (const element of this.highlighted) {
+    for (const { element, color, selected, text, gap } of this.highlighted) {
       if (!element.isConnected) continue;
-      const box = this.visibleBox(element);
+      const rect = element.getBoundingClientRect();
+      let bounds = rect;
+
+      if (gap) {
+        let y = rect.top + 4;
+        if (gap === 'below') y = rect.bottom + 4;
+        if (gap === 'above') y = rect.top - 6;
+        bounds = new DOMRect(rect.left, y, rect.width, 3);
+      }
+
+      const box = this.visibleBox(element, bounds);
       if (!box) continue;
       const mark = document.createElement('div');
-      mark.style.cssText = `position:absolute;box-sizing:border-box;pointer-events:none;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;border:2px solid #d35a06;border-radius:var(--td-radius-default);background:#d35a0617`;
+      mark.style.cssText = `position:absolute;box-sizing:border-box;pointer-events:none;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;border:${selected ? '2px solid' : '1px dashed'} ${color};border-radius:var(--td-radius-default);background:${selected ? `color-mix(in srgb, ${color} 7%, transparent)` : 'transparent'}`;
+      if (gap) {
+        mark.dataset.gap = gap;
+        mark.style.border = 'none';
+        mark.style.borderTop = `${selected ? 3 : 2}px dashed ${color}`;
+        mark.style.borderRadius = '0';
+        if (selected) mark.style.boxShadow = `0 0 0 3px color-mix(in srgb, ${color} 13%, transparent)`;
+      }
+
       boxes.append(mark);
+      if (text) this.paintText(mark, element, text, box, color);
     }
 
     this.shadow.replaceChildren(boxes);
   };
 
+  // 只在文本与快照一致时标记字形，避免修改示例 DOM 或破坏事件绑定
+  private paintText(mark: HTMLElement, element: Element, text: NonNullable<VisualMark['text']>, box: { left: number; top: number }, color: string) {
+    if (element.textContent?.trim() !== text.value) return;
+
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let offset = -element.textContent.indexOf(text.value);
+    mark.style.overflow = 'hidden';
+    const inset = Number.parseFloat(mark.style.borderWidth);
+
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const length = node.nodeValue?.length ?? 0;
+
+      for (const [start, end] of text.ranges) {
+        if (end <= offset || start >= offset + length || !length) continue;
+        range.setStart(node, Math.max(0, start - offset));
+        range.setEnd(node, Math.min(length, end - offset));
+        for (const rect of range.getClientRects()) {
+          const highlight = document.createElement('span');
+          highlight.style.cssText = `position:absolute;left:${rect.left - box.left - inset}px;top:${rect.top - box.top - inset}px;width:${rect.width}px;height:${rect.height}px;background:color-mix(in srgb, ${color} 21%, transparent);box-shadow:inset 0 -2px ${color};border-radius:2px`;
+          mark.append(highlight);
+        }
+      }
+
+      offset += length;
+    }
+  }
+
   private readonly queuePaint = () => {
     this.animation ||= requestAnimationFrame(this.paint);
   };
 
-  private visibleBox(element: Element) {
-    const rect = element.getBoundingClientRect();
+  private visibleBox(element: Element, rect: DOMRect) {
     let left = Math.max(0, rect.left);
     let top = Math.max(0, rect.top);
     let right = Math.min(document.documentElement.clientWidth, rect.right);

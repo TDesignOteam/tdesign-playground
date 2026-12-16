@@ -46,6 +46,10 @@ export class InteractionController {
     return this.state.waiting || Boolean(this.active || this.pending.length);
   }
 
+  get syncing() {
+    return this.canSync;
+  }
+
   private get canSync() {
     const { enabled, primaryId, pausedIds, waiting } = this.state;
 
@@ -158,12 +162,12 @@ export class InteractionController {
     return true;
   }
 
-  reproduce(target: number) {
+  reproduce(target: number, begin: () => number) {
     if (!this.state.reproducible || (target !== 0 && !this.previews.has(target))) return;
 
     // 关闭事件镜像后再分别触发示例，避免一步被重复执行
     this.setEnabled(false);
-    const command: SyncCommand = { type: 'reproduce' };
+    const command: SyncCommand = { type: 'reproduce', id: begin() };
 
     for (const id of this.previews) {
       if (target === 0 || target === id) this.send(id, command);
