@@ -6,9 +6,11 @@ import classNames from 'classnames';
 
 import { DemoRenderer } from './components/DemoRenderer';
 import { evaluateDemo, evaluateModule } from './evaluate';
+import { loadProgram } from './load';
 
 import type { ComponentType } from 'react';
 import type { RunMessage } from '@common/protocol';
+import type { Program } from './load';
 
 interface PreviewCallbacks {
   onError: (error: unknown) => void;
@@ -43,7 +45,7 @@ interface Vue3Runtime {
   nextTick: (callback: () => void) => Promise<void>;
 }
 
-function mountReact(container: HTMLElement, message: RunMessage, { onError, onReady }: PreviewCallbacks) {
+function mountReact(container: HTMLElement, message: Program, { onError, onReady }: PreviewCallbacks) {
   const modules = new Map<string, unknown>([
     ['react', React],
     ['react/jsx-runtime', jsxRuntime],
@@ -56,7 +58,7 @@ function mountReact(container: HTMLElement, message: RunMessage, { onError, onRe
   return () => root.unmount();
 }
 
-function mountVue2(container: HTMLElement, message: RunMessage, { onError, onReady }: PreviewCallbacks) {
+function mountVue2(container: HTMLElement, message: Program, { onError, onReady }: PreviewCallbacks) {
   if (!message.runtime || !message.compositionApi) throw new Error('Vue 2 运行时未加载。');
   const modules = new Map<string, unknown>([['classnames', classNames]]);
   const runtime = evaluateModule(message.runtime, modules) as Vue2Runtime;
@@ -80,11 +82,9 @@ function mountVue2(container: HTMLElement, message: RunMessage, { onError, onRea
   return () => app.$destroy();
 }
 
-function mountVue3(container: HTMLElement, message: RunMessage, { onError, onReady }: PreviewCallbacks) {
+function mountVue3(container: HTMLElement, message: Program, { onError, onReady }: PreviewCallbacks) {
   if (!message.runtime) throw new Error('Vue 3 运行时未加载。');
-  // Vue 3 的浏览器模板编译器从当前 iframe 的全局作用域读取运行时
-  const runtime = new Function(`${message.runtime}\nreturn Vue;`)() as Vue3Runtime;
-  Object.assign(window, { Vue: runtime });
+  const runtime = evaluateModule(message.runtime, new Map()) as Vue3Runtime;
   const modules = new Map<string, unknown>([['vue', runtime]]);
   const { Demo, plugin } = evaluateDemo(message, modules);
   if (!Demo) throw new Error('请从 Demo.vue 默认导出一个 Vue 组件。');
@@ -97,7 +97,9 @@ function mountVue3(container: HTMLElement, message: RunMessage, { onError, onRea
   return () => app.unmount();
 }
 
-export function mountDemo(container: HTMLElement, message: RunMessage, callbacks: PreviewCallbacks) {
+export async function mountDemo(container: HTMLElement, data: RunMessage, callbacks: PreviewCallbacks) {
+  const message = await loadProgram(data);
+
   switch (message.framework) {
     case 'react':
       return mountReact(container, message, callbacks);

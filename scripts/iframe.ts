@@ -56,10 +56,11 @@ export async function buildFrame() {
   const hash = createHash('sha256').update(javascript).digest('base64');
   const policy = [
     'default-src \'none\'',
-    `script-src 'sha256-${hash}' 'unsafe-eval'`,
+    `script-src 'sha256-${hash}' blob:`,
     'style-src \'unsafe-inline\'',
     'img-src data: blob:',
     'font-src data:',
+    'worker-src \'none\'',
     'base-uri \'none\'',
     'form-action \'none\'',
   ].join('; ');

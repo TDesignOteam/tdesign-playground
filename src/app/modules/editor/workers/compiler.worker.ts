@@ -62,8 +62,10 @@ self.onmessage = async ({ data }: MessageEvent<CompileRequest>) => {
     }
 
     const { compileVue } = await import('./compileVue');
-    const { script, css } = compileVue(source, framework);
-    const javascript = transpile(script, 'Demo.vue');
+    const { css, script, render } = compileVue(source, framework);
+    const code = transpile(script, 'Demo.vue');
+    // Vue 2 的 with 渲染函数必须在 TypeScript 生成的严格模式之外。
+    const javascript = render ? `(function(){\n${code}\n})();\n${render}` : code;
     postResult({ ...data, css, javascript, dependencies: findDependencies(javascript) });
   } catch (error) {
     postResult({ id, error: error instanceof Error ? error.message : String(error) });

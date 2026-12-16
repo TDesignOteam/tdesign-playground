@@ -4,7 +4,6 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { transform } from 'esbuild';
-import { compile, parseComponent } from 'vue-template-compiler/browser.js';
 
 import { compileVue } from '../src/app/modules/editor/workers/compileVue.ts';
 import { BUILTIN, COMPOSITION_API_VERSION } from '../src/common/builtin.ts';
@@ -37,10 +36,10 @@ async function runtimes(framework: Framework) {
   }
 
   if (framework === 'vue-next') {
-    return [await vendor('vue', version, 'dist/vue.global.prod.js', 'vue3')];
+    return [await vendor('vue', version, RUNTIMES[framework].file, 'vue3')];
   }
   return [
-    await vendor('vue', version, 'dist/vue.min.js'),
+    await vendor('vue', version, RUNTIMES[framework].file),
     await vendor('@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js'),
   ];
 }
@@ -51,20 +50,15 @@ async function entry(framework: Framework) {
   let script = source;
   let mount = 'ReactDOM.createRoot(root).render(React.createElement(Demo))';
 
-  if (framework === 'vue') {
-    const component = parseComponent(source);
-    const { render, staticRenderFns, errors } = compile(component.template!.content);
-    if (errors.length) throw new Error(errors.join('\n'));
-    script = component.script!.content;
-    // Vue 2 模板使用 with，在构建时直接生成普通函数，避免运行时动态求值
-    mount = `Demo.render = function(){${render}};
-      Demo.staticRenderFns = [${staticRenderFns.map(fn => `function(){${fn}}`).join(',')}];
-      new Vue({ render: h => h(Demo) }).$mount(root)`;
-  }
+  let render = '';
 
-  if (framework === 'vue-next') {
-    script = compileVue(source, framework).script;
-    mount = 'Vue.createApp(Demo).mount(root)';
+  if (framework !== 'react') {
+    const compiled = compileVue(source, framework);
+    script = compiled.script;
+    render = compiled.render;
+    mount = framework === 'vue'
+      ? 'new Vue({ render: h => h(Demo) }).$mount(root)'
+      : 'Vue.createApp(Demo).mount(root)';
   }
 
   const { code } = await transform(script, { loader: 'tsx', format: 'cjs', target: 'es2022', minify: true });
@@ -76,7 +70,10 @@ async function entry(framework: Framework) {
     const root = document.getElementById('root');
     const module = { exports: {} };
     const require = name => name === 'vue' ? Vue : { ...TDesign, version: '${BUILTIN[framework]}' };
-    ${code}
+    (function(){
+      ${code}
+    })();
+    ${render}
     const Demo = module.exports.default;
     ${mount}
   })();`;

@@ -18,12 +18,12 @@ async function fetchVueRuntime(framework: VueFramework): Promise<RuntimeAssets> 
   const runtimeConfig = RUNTIMES[framework];
 
   if (framework === 'vue-next') {
-    const runtime = await fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.global.prod.js', true);
+    const runtime = await fetchNpmFile(runtimeConfig.package, runtimeConfig.version, runtimeConfig.file, true);
     return { runtime };
   }
 
   const [runtime, compositionApi] = await Promise.all([
-    fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.min.js', true),
+    fetchNpmFile(runtimeConfig.package, runtimeConfig.version, runtimeConfig.file, true),
     fetchNpmFile('@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js', true),
   ]);
   return { runtime, compositionApi };

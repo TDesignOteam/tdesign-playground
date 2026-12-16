@@ -20,3 +20,21 @@ for (const framework of ['vue', 'vue-next', 'react']) {
     }
   });
 }
+
+test('动态预览只授权启动脚本和一次 Blob 加载，不开放字符串求值或 Worker', async () => {
+  const html = await readFile(new URL('../dist/preview.html', import.meta.url), 'utf8');
+  const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
+  const hash = createHash('sha256').update(script).digest('base64');
+  assert.ok(html.includes(`script-src 'sha256-${hash}' blob:;`));
+  assert.ok(html.includes("worker-src 'none'"));
+  assert.doesNotMatch(html, /unsafe-eval|new Function\(/);
+  const host = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+  assert.match(host, /script-src 'self';/);
+});
+
+test('Vue 静态示例只加载不含模板编译器的运行时', async () => {
+  for (const framework of ['vue', 'vue-next']) {
+    const html = await readFile(new URL(`../dist/example-${framework}.html`, import.meta.url), 'utf8');
+    assert.match(html, /\/dist\/vue\.runtime\./);
+  }
+});

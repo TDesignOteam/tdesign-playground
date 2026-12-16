@@ -1,8 +1,8 @@
 import { iconsPackage, libraryPackage } from '@common/framework';
 
-import type { RunMessage } from '@common/protocol';
+import type { Program } from './load';
 
-export function evaluateModule(script: string, modules: ReadonlyMap<string, unknown>): unknown {
+export function evaluateModule(runModule: Program['library'], modules: ReadonlyMap<string, unknown>): unknown {
   const module: { exports: unknown } = { exports: {} };
 
   function requireModule(name: string) {
@@ -10,13 +10,11 @@ export function evaluateModule(script: string, modules: ReadonlyMap<string, unkn
     return modules.get(name);
   }
 
-  // 组件库和示例代码仅在当前预览 iframe 内执行
-  const runModule = new Function('require', 'module', 'exports', script);
   runModule(requireModule, module, module.exports);
   return module.exports;
 }
 
-export function evaluateDemo({ framework, library, icons, javascript, version }: RunMessage, modules: Map<string, unknown>) {
+export function evaluateDemo({ framework, library, icons, javascript, version }: Program, modules: Map<string, unknown>) {
   const libraryName = libraryPackage(framework);
   const tdesign = evaluateModule(library, modules) as Record<string, unknown>;
   if (!tdesign.Button) throw new Error('CDN 文件未导出 TDesign 组件。');

@@ -54,7 +54,7 @@ addEventListener('unhandledrejection', ({ reason }) => {
   send({ type: 'error', data: String(reason) });
 });
 
-const run = (event: MessageEvent<unknown>) => {
+const run = async (event: MessageEvent<unknown>) => {
   if (window.parent === window || window.origin !== 'null') return;
   if (event.origin !== location.origin || event.source !== window.parent || !isRunMessage(event.data)) return;
 
@@ -98,7 +98,7 @@ const run = (event: MessageEvent<unknown>) => {
       bridge?.close();
     };
 
-    const unmount = mountDemo(container, message, {
+    const unmount = await mountDemo(container, message, {
       onError(error) {
         if (failed) return;
 

@@ -1,4 +1,4 @@
-import { compile, parseComponent } from 'vue-template-compiler/browser.js';
+import { compile, parseComponent } from 'vue-template-compiler/build.js';
 import { compileScript, compileStyle, compileTemplate, parse } from '@vue/compiler-sfc';
 
 import type { Framework } from '@common/framework';
@@ -61,20 +61,20 @@ function compileVue2(source: string) {
     const { errors, render, staticRenderFns } = compile(template.content);
     checkErrors(errors);
     // Vue 2 生成的渲染函数依赖非严格模式，在预览 iframe 内创建
-    renderOptions.push(`options.render = new Function(${JSON.stringify(render)});`);
-    renderOptions.push(`options.staticRenderFns = ${JSON.stringify(staticRenderFns)}.map(code => new Function(code));`);
+    renderOptions.push(`options.render = function(){${render}};`);
+    renderOptions.push(`options.staticRenderFns = [${staticRenderFns.map(fn => `function(){${fn}}`).join(',')}];`);
   }
 
   if (styles.some(style => style.scoped)) renderOptions.push(`options._scopeId = ${JSON.stringify(SCOPE_ID)};`);
 
   const compiled = `
     {
-      const component = exports.default ??= {};
+      const component = module.exports.default ??= {};
       const options = typeof component === 'function' ? component.options : component;
       ${renderOptions.join('\n  ')}
     }
   `;
-  return { script: (script?.content ?? '') + compiled, css: compileStyles(styles) };
+  return { script: script?.content ?? '', render: compiled, css: compileStyles(styles) };
 }
 
 function compileVue3(source: string) {
@@ -112,7 +112,7 @@ function compileVue3(source: string) {
 
   if (scoped) parts.push(`${COMPONENT}.__scopeId = ${JSON.stringify(SCOPE_ID)};`);
   parts.push(`export default ${COMPONENT};`);
-  return { script: parts.join('\n'), css: compileStyles(styles) };
+  return { script: parts.join('\n'), render: '', css: compileStyles(styles) };
 }
 
 export function compileVue(source: string, framework: Exclude<Framework, 'react'>) {
