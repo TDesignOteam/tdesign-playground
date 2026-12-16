@@ -92,7 +92,7 @@ export function createWorkspaceStore({ review, blocked, comparison, framework, p
     return {
       catalogState: { catalog: null, error: null },
       comparison: initialComparison,
-      // 分享内容无效时不自动编译，等待用户重新运行
+      // 分享内容需由用户主动运行
       compilation: { compiling: !blocked, error: '', artifact: null },
       controls,
       framework,

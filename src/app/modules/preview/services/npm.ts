@@ -1,6 +1,8 @@
 export async function fetchNpmFile(packageName: string, version: string, file: string) {
   const source = `${packageName}@${version}/${file}`;
   const response = await fetch(`https://cdn.jsdelivr.net/npm/${source}`, {
+    credentials: 'omit',
+    redirect: 'error',
     signal: AbortSignal.timeout(12_000),
   });
   if (!response.ok) throw new Error(`${source}（HTTP ${response.status}）`);

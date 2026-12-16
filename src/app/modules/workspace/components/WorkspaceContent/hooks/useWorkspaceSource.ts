@@ -42,5 +42,6 @@ export function useWorkspaceSource(framework: Framework, source: string | undefi
     reset,
     run,
     setDraft,
+    started: Boolean(artifact || compiling || error),
   };
 }

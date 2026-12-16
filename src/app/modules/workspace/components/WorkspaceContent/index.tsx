@@ -16,6 +16,7 @@ import type { ThemeMode } from '@common/theme';
 import './index.less';
 
 interface Props {
+  blocked: boolean;
   framework: Framework;
   initialSource?: string;
   shareError?: string;
@@ -24,17 +25,19 @@ interface Props {
   onToggleTheme: () => void;
 }
 
-export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareError, themeMode, onFrameworkChange, onToggleTheme }) => {
-  const source = useWorkspaceSource(framework, initialSource, Boolean(shareError));
+export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource, shareError, themeMode, onFrameworkChange, onToggleTheme }) => {
+  const source = useWorkspaceSource(framework, initialSource, blocked);
   const previews = useWorkspacePanels();
 
   const { layout } = previews;
+  const pendingShare = blocked && !shareError && !source.started;
 
   return (
     <div className="workspace">
       <WorkspaceHeader
         compiling={source.compiling}
         draft={source.draft}
+        pendingShare={pendingShare}
         sourceVisible={layout.sourceVisible}
         themeMode={themeMode}
         versions={previews.versions}
@@ -44,6 +47,13 @@ export const WorkspaceContent: FC<Props> = ({ framework, initialSource, shareErr
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
+      {pendingShare && (
+        <Alert
+          className="mx-td-5 mt-td-4 flex-none"
+          message="分享示例尚未运行。请先检查源码和依赖版本，确认来源可信后再点击「运行示例」。请勿在预览中输入密码或密钥。"
+          theme="warning"
+        />
+      )}
       {shareError && <Alert className="mx-td-5 mt-td-4 flex-none" message={shareError} theme="warning" />}
       {source.error && (
         <Alert

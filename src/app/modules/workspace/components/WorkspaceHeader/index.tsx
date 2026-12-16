@@ -18,6 +18,7 @@ import './index.less';
 interface Props {
   compiling: boolean;
   draft: string;
+  pendingShare: boolean;
   sourceVisible: boolean;
   themeMode: ThemeMode;
   versions?: SharePanel[];
@@ -33,6 +34,7 @@ const FRAMEWORK_OPTIONS = (Object.keys(RUNTIMES) as Framework[]).map(value => ({
 export const WorkspaceHeader: FC<Props> = ({
   compiling,
   draft,
+  pendingShare,
   sourceVisible,
   themeMode,
   versions,
@@ -111,7 +113,7 @@ export const WorkspaceHeader: FC<Props> = ({
           </span>
           <span className="workspace-header__divided-action">
             <Button className="min-w-[88px] max-[620px]:w-full" icon={<PlayIcon size="24" />} loading={compiling} onClick={onRun}>
-              重新运行
+              {pendingShare ? '运行示例' : '重新运行'}
             </Button>
           </span>
         </div>

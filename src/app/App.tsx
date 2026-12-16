@@ -17,9 +17,9 @@ interface Props extends ShareResult {
 export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => snapshot?.theme ?? loadThemePreference());
   const [settings, setSettings] = useState<Partial<Record<Framework, WorkspaceSettings>>>(() => ({ [initialFramework]: snapshot }));
-  const [workspace, setWorkspace] = useState(() => createWorkspace(initialFramework, themeMode, snapshot, error));
+  const [workspace, setWorkspace] = useState(() => createWorkspace(initialFramework, themeMode, snapshot, Boolean(snapshot || error)));
 
-  const { framework, initialSource, shareError, store } = workspace;
+  const { framework, initialSource, blocked, store } = workspace;
   useLayoutEffect(() => applyTheme(themeMode), [themeMode]);
 
   useLayoutEffect(() => {
@@ -32,7 +32,7 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
     if (next === framework) return;
 
     setSettings(saved => ({ ...saved, [framework]: current }));
-    setWorkspace(createWorkspace(next, themeMode, settings[next]));
+    setWorkspace(createWorkspace(next, themeMode, settings[next], Boolean((snapshot || error) && next === initialFramework)));
   }
 
   function toggleTheme() {
@@ -45,9 +45,10 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
     <WorkspaceContext.Provider value={store}>
       <WorkspaceContent
         key={framework}
+        blocked={blocked}
         framework={framework}
         initialSource={initialSource}
-        shareError={shareError}
+        shareError={framework === initialFramework ? error : undefined}
         themeMode={themeMode}
         onFrameworkChange={changeFramework}
         onToggleTheme={toggleTheme}
@@ -56,9 +57,9 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
   );
 };
 
-function createWorkspace(framework: Framework, themeMode: ThemeMode, initial?: WorkspaceSettings, shareError?: string) {
+function createWorkspace(framework: Framework, themeMode: ThemeMode, initial: WorkspaceSettings | undefined, blocked: boolean) {
   const store = createWorkspaceStore({
-    blocked: Boolean(shareError),
+    blocked,
     comparison: initial && {
       primaryId: initial.primaryId,
       enabled: initial.syncEnabled,
@@ -69,5 +70,5 @@ function createWorkspace(framework: Framework, themeMode: ThemeMode, initial?: W
     review: initial?.review,
     themeMode,
   });
-  return { framework, initialSource: initial?.source, shareError, store };
+  return { framework, initialSource: initial?.source, blocked, store };
 }
