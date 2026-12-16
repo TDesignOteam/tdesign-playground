@@ -78,8 +78,8 @@ export const WorkspaceHeader: FC<Props> = ({
             </>
           )}
           {onShowNotice && (
-            <Tooltip content="查看运行前安全提示">
-              <Button aria-label="查看运行前安全提示" icon={<InfoCircleIcon />} shape="circle" size="small" theme="warning" variant="text" onClick={onShowNotice} />
+            <Tooltip content="查看安全提示">
+              <Button aria-label="查看安全提示" icon={<InfoCircleIcon />} shape="circle" size="small" theme="warning" variant="text" onClick={onShowNotice} />
             </Tooltip>
           )}
         </div>

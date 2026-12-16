@@ -39,7 +39,7 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
       setFormat('link');
       setVisible(true);
     } catch (error) {
-      MessagePlugin.error(error instanceof Error ? error.message : '无法生成链接。');
+      MessagePlugin.error({ content: error instanceof Error ? error.message : '无法生成链接。', closeBtn: true });
     } finally {
       preparing.current = false;
     }
@@ -52,9 +52,9 @@ export const ShareButton: FC<Props> = ({ snapshot, framework }) => {
     copying.current = true;
     try {
       await navigator.clipboard.writeText(text);
-      MessagePlugin.success(format === 'markdown' ? 'Markdown 徽章已复制' : '链接已复制');
+      MessagePlugin.success({ content: format === 'markdown' ? 'Markdown 徽章已复制' : '链接已复制', closeBtn: true });
     } catch {
-      MessagePlugin.warning('无法写入剪贴板，请选中文本框内容手动复制。');
+      MessagePlugin.warning({ content: '无法写入剪贴板，请选中文本框内容手动复制。', closeBtn: true });
     } finally {
       copying.current = false;
     }

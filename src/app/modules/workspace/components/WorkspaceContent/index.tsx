@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import classNames from 'classnames';
 import { Alert, Button } from 'tdesign-react';
 
@@ -7,7 +6,7 @@ import { EditorPanel } from '@app/modules/editor';
 import { PreviewGrid, PreviewLoading, VersionCard } from '@app/modules/preview';
 
 import { WorkspaceHeader } from '../WorkspaceHeader';
-import { useWorkspacePanels, useWorkspaceSource } from './hooks';
+import { useWorkspaceNotice, useWorkspacePanels, useWorkspaceSource } from './hooks';
 
 import type { CSSProperties, FC } from 'react';
 import type { Framework } from '@common/framework';
@@ -29,8 +28,8 @@ export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource,
   const previews = useWorkspacePanels();
 
   const { layout } = previews;
-  const [noticeClosed, setNoticeClosed] = useState(false);
   const pendingShare = blocked && !shareError && !source.started;
+  const notice = useWorkspaceNotice(blocked, pendingShare);
 
   return (
     <div className="workspace">
@@ -43,23 +42,24 @@ export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource,
         versions={previews.versions}
         onAddPreview={previews.add}
         onRun={source.run}
-        onShowNotice={pendingShare && noticeClosed ? () => setNoticeClosed(false) : undefined}
+        onShowNotice={notice.show}
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
-      {pendingShare && !noticeClosed && (
+      {notice.message && (
         <Alert
           className="mx-td-5 mt-td-4 flex-none"
-          closeBtn="关闭"
-          message="请先检查源码和依赖，确认可信后再运行。请勿输入密码或密钥。"
+          closeBtn
+          message={notice.message}
           theme="warning"
-          onClose={() => setNoticeClosed(true)}
+          onClose={notice.close}
         />
       )}
-      {shareError && <Alert className="mx-td-5 mt-td-4 flex-none" message={shareError} theme="warning" />}
+      {shareError && <Alert className="mx-td-5 mt-td-4 flex-none" closeBtn message={shareError} theme="warning" />}
       {source.error && (
         <Alert
           className="mx-td-5 mt-td-4 max-h-[min(12rem,30dvh)] overflow-auto"
+          closeBtn
           message={<pre className="text-td-body-sm whitespace-pre-wrap wrap-anywhere">{source.error}</pre>}
           theme="error"
         />
@@ -77,6 +77,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource,
       {previews.error && (
         <Alert
           className="mx-td-5 mt-td-4 flex-none"
+          closeBtn
           message={(
             <>
               无法获取 npm 版本列表：

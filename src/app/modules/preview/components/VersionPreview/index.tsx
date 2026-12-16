@@ -55,7 +55,6 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
         { 'version-preview--locked': locked && !waiting && status === 'ready' },
       )}
     >
-      {assets && <div className="version-preview__notice">代码沙盒 · 敏感框点击填入或清空模拟值，请勿输入真实信息</div>}
       {assets && status !== 'error' && status !== 'timeout' && (
         <iframe
           ref={frame}
@@ -72,6 +71,7 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
       {error && (
         <Alert
           className="flex-none max-h-[40%] overflow-auto"
+          closeBtn
           message={<pre className="text-td-body-sm whitespace-pre-wrap wrap-anywhere">{error}</pre>}
           theme="error"
         />
@@ -79,6 +79,7 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
       {status === 'timeout' && (
         <Alert
           className="flex-none max-h-[40%] overflow-auto"
+          closeBtn
           message="预览未响应，请点击右上角的 “重新运行” 按钮"
           theme="warning"
         />

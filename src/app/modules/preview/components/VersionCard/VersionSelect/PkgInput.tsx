@@ -35,7 +35,7 @@ export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
 
     if (!url) {
       setInvalid(true);
-      MessagePlugin.error('请输入有效的 pkg.pr.new 链接');
+      MessagePlugin.error({ content: '请输入有效的 pkg.pr.new 链接', closeBtn: true });
       return;
     }
 

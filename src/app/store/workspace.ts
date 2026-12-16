@@ -71,7 +71,7 @@ interface WorkspaceState {
 
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
 
-export function createWorkspaceStore({ review, blocked, comparison, framework, panels = [{ id: 1, version: BUILTIN[framework] }], themeMode }: Options) {
+export function createWorkspaceStore({ review, blocked, comparison, framework, panels = [1, 2].map(id => ({ id, version: BUILTIN[framework] })), themeMode }: Options) {
   // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
