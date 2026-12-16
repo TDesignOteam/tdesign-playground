@@ -153,10 +153,9 @@ function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) 
 }
 
 export function useWorkspaceHeader() {
-  return useWorkspaceStore(({ comparison, framework, panels, review }) => ({
+  return useWorkspaceStore(({ comparison, framework, review }) => ({
     review,
     framework,
-    panels,
     primaryId: comparison.primaryId,
     syncEnabled: comparison.enabled,
     visualDiff: comparison.visualDiff,

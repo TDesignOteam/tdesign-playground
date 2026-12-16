@@ -1,16 +1,14 @@
 import { AddIcon, CodeIcon, InfoCircleIcon, MoonIcon, PlayIcon, SunnyIcon } from 'tdesign-icons-react';
-import { Button, Select, Tag, Tooltip } from 'tdesign-react';
+import { Button, Tag, Tooltip } from 'tdesign-react';
 
 import { useWorkspaceHeader } from '@app/store/workspace';
 import tdesignLogo from '@assets/images/tdesign.svg?no-inline';
-import { isFramework, libraryPackage, RUNTIMES } from '@common/framework';
+import { libraryPackage, RUNTIMES } from '@common/framework';
 
 import { ShareButton } from './ShareButton';
 
 import type { FC } from 'react';
 import type { SharePanel } from '@app/modules/share';
-import type { WorkspaceSettings } from '@app/store/workspace';
-import type { Framework } from '@common/framework';
 import type { ThemeMode } from '@common/theme';
 
 import './index.less';
@@ -23,14 +21,11 @@ interface Props {
   themeMode: ThemeMode;
   versions?: SharePanel[];
   onAddPreview: () => void;
-  onFrameworkChange?: (framework: Framework, settings: WorkspaceSettings) => void;
   onRun: () => void;
   onShowNotice?: () => void;
   onToggleSource: () => void;
   onToggleTheme: () => void;
 }
-
-const FRAMEWORK_OPTIONS = (Object.keys(RUNTIMES) as Framework[]).map(value => ({ value, label: `${RUNTIMES[value].label} · ${libraryPackage(value)}` }));
 
 export const WorkspaceHeader: FC<Props> = ({
   compiling,
@@ -40,20 +35,14 @@ export const WorkspaceHeader: FC<Props> = ({
   themeMode,
   versions,
   onAddPreview,
-  onFrameworkChange,
   onShowNotice,
   onRun,
   onToggleSource,
   onToggleTheme,
 }) => {
-  const { framework, panels, primaryId, review, syncEnabled, visualDiff } = useWorkspaceHeader();
+  const { framework, primaryId, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
-  const settings = { review, source: draft, primaryId, syncEnabled, visualDiff };
-  const snapshot = versions && { ...settings, panels: versions, theme: themeMode };
-
-  const updateFramework = (value: unknown) => {
-    if (isFramework(value)) onFrameworkChange?.(value, { ...settings, panels: versions ?? panels });
-  };
+  const snapshot = versions && { review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
 
   return (
     <header className="workspace-header">
@@ -65,26 +54,9 @@ export const WorkspaceHeader: FC<Props> = ({
           </h1>
         </a>
         <div className="workspace-header__framework-field">
-          {onFrameworkChange
-            ? (
-                <Select
-                  className="workspace-header__framework-select"
-                  autoWidth
-                  inputProps={{ borderless: true, inputClass: 'workspace-header__framework-input' }}
-                  options={FRAMEWORK_OPTIONS}
-                  popupProps={{
-                    overlayInnerClassName: 'workspace-header__framework-options',
-                    overlayInnerStyle: trigger => ({ width: trigger.getBoundingClientRect().width }),
-                  }}
-                  value={framework}
-                  onChange={updateFramework}
-                />
-              )
-            : (
-                <Tooltip content={libraryPackage(framework)}>
-                  <Tag variant="light">{RUNTIMES[framework].label}</Tag>
-                </Tooltip>
-              )}
+          <Tooltip content={libraryPackage(framework)}>
+            <Tag variant="light">{RUNTIMES[framework].label}</Tag>
+          </Tooltip>
           {review && (
             <>
               <span aria-hidden="true">/</span>

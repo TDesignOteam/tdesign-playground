@@ -10,7 +10,6 @@ import { WorkspaceHeader } from '../WorkspaceHeader';
 import { useWorkspacePanels, useWorkspaceSource } from './hooks';
 
 import type { CSSProperties, FC } from 'react';
-import type { WorkspaceSettings } from '@app/store/workspace';
 import type { Framework } from '@common/framework';
 import type { ThemeMode } from '@common/theme';
 
@@ -22,11 +21,10 @@ interface Props {
   initialSource?: string;
   shareError?: string;
   themeMode: ThemeMode;
-  onFrameworkChange?: (next: Framework, settings: WorkspaceSettings) => void;
   onToggleTheme: () => void;
 }
 
-export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource, shareError, themeMode, onFrameworkChange, onToggleTheme }) => {
+export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource, shareError, themeMode, onToggleTheme }) => {
   const source = useWorkspaceSource(framework, initialSource, blocked);
   const previews = useWorkspacePanels();
 
@@ -44,7 +42,6 @@ export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource,
         themeMode={themeMode}
         versions={previews.versions}
         onAddPreview={previews.add}
-        onFrameworkChange={onFrameworkChange}
         onRun={source.run}
         onShowNotice={pendingShare && noticeClosed ? () => setNoticeClosed(false) : undefined}
         onToggleSource={layout.toggleSource}
