@@ -58,12 +58,12 @@ export const WorkspaceHeader: FC<Props> = ({
   return (
     <header className="workspace-header">
       <div className="workspace-header__context">
-        <div className="workspace-header__brand">
+        <a className="workspace-header__brand" aria-label="TDesign Playground" href={import.meta.env.BASE_URL} title="返回框架选择">
           <img className="flex-none block" alt="" height={28} src={tdesignLogo} width={28} />
           <h1 className="text-td-title-xl font-semibold text-td-primary max-[620px]:text-td-title-lg">
             TDesign Playground
           </h1>
-        </div>
+        </a>
         <div className="workspace-header__framework-field">
           {onFrameworkChange
             ? (
