@@ -4,7 +4,7 @@ import { BrowseOffIcon, DeleteIcon, ErrorCircleIcon, FullscreenExitIcon, Fullscr
 import { TooltipIcon } from '@app/components';
 import { useWorkspaceVersions } from '@app/store/workspace';
 
-import { parsePkg, previewNumber, reviewLabel } from '../../utils';
+import { previewNumber, versionLink } from '../../utils';
 import { VersionPreview } from '../VersionPreview';
 import { useVersionCard } from './useVersionCard';
 import { VersionSelect } from './VersionSelect';
@@ -26,8 +26,7 @@ interface Props {
 export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMaximize, onRestore, onRemove }) => {
   const panel = useVersionCard(previewId);
   const { framework, review } = useWorkspaceVersions();
-  const sha = parsePkg(panel.version, framework)?.ref;
-  const label = reviewLabel(sha, review);
+  const link = versionLink(panel.version, framework, review);
   const { syncPaused } = panel;
   const number = position === undefined ? undefined : previewNumber(position);
 
@@ -41,10 +40,10 @@ export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMa
           {number && (
             <span className="version-card__number">{number}</span>
           )}
-          {review && label
+          {link
             ? (
-                <a className="text-td-brand truncate" href={`https://github.com/${review.repo}/commit/${sha}`} rel="noreferrer" target="_blank">
-                  {label}
+                <a className="text-td-brand truncate" href={link.href} rel="noreferrer" target="_blank" title={link.label}>
+                  {link.label}
                   {' '}
                   ↗
                 </a>

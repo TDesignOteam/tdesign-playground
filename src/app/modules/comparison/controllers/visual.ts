@@ -18,6 +18,8 @@ export interface VisualState {
   status: string;
 }
 
+export const WAITING_FOR_PANELS = '等待面板运行就绪';
+
 const SAMPLE_DELAY = 160;
 
 export class VisualController {
@@ -134,7 +136,7 @@ export class VisualController {
   }
 
   setConnections(ids: number[], ready: number[], primary: number) {
-    this.cancel('等待面板就绪');
+    this.cancel(WAITING_FOR_PANELS);
     this.ids = [primary, ...ids.filter(id => id !== primary)];
     if (ids.length > 1 && ids.every(id => ready.includes(id))) this.compare();
   }

@@ -6,6 +6,7 @@ import { TooltipIcon, useUsageGuide } from '@app/components';
 import { previewNumber } from '@app/modules/preview';
 import { useWorkspaceComparison } from '@app/store/workspace';
 
+import { WAITING_FOR_PANELS } from '../../controllers';
 import { changedRanges } from '../../utils';
 import { SyncErrorDialog } from './SyncErrorDialog';
 
@@ -86,9 +87,10 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange, onRevealAll }) =
   const count = changes.length;
   const selected = result?.selected ?? -1;
   const running = visualStatus === '复现中';
-  const pending = waiting || running || Boolean(failedIds.length) || visualStatus === '等待面板就绪';
+  const pending = waiting || running || Boolean(failedIds.length) || visualStatus === WAITING_FOR_PANELS;
   const name = (id: number) => options.find(option => option.value === id)?.label;
   const status = failedIds.length ? '面板不可用' : visualStatus;
+  const summary = result ? `${result.mode}暂无差异` : status;
 
   function compare() {
     onRevealAll();
@@ -235,7 +237,7 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange, onRevealAll }) =
                 </>
               )
             : (
-                <span className="text-td-secondary">{result ? `${result.mode}暂无差异` : status}</span>
+                <span className={summary === WAITING_FOR_PANELS ? 'comparison-toolbar__waiting' : 'text-td-secondary'}>{summary}</span>
               )}
           {result?.limited && <span>仅部分节点</span>}
         </div>

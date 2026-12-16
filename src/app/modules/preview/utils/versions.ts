@@ -43,10 +43,29 @@ export function isPkg(source: unknown, framework: Framework): source is string {
   return Boolean(parsePkg(source, framework));
 }
 
-export function reviewLabel(sha: string | undefined, review?: ReviewContext) {
+function reviewLabel(sha: string | undefined, review?: ReviewContext) {
   if (!review) return;
   if (sha === review.headSha) return `PR #${review.number}`;
   if (sha === review.baseSha) return review.base;
+}
+
+export function versionLink(version: string, framework: Framework, review?: ReviewContext) {
+  if (isRelease(version)) {
+    return {
+      label: `正式版 ${version}`,
+      href: `https://www.npmjs.com/package/${libraryPackage(framework)}/v/${version}`,
+    };
+  }
+
+  const pkg = parsePkg(version, framework);
+  if (!pkg) return;
+
+  const repo = `https://github.com/Tencent/${pkg.name}`;
+  if (pkg.isPr) return { label: `PR #${pkg.ref}`, href: `${repo}/pull/${pkg.ref}` };
+  return {
+    label: reviewLabel(pkg.ref, review) ?? `提交 ${pkg.ref.slice(0, 7)}`,
+    href: `${repo}/commit/${pkg.ref}`,
+  };
 }
 
 export function formatPkgLabel(source: string, framework: Framework, review?: ReviewContext) {

@@ -3,7 +3,7 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
 import { createStore } from 'zustand/vanilla';
 
-import { ComparisonController } from '@app/modules/comparison/controllers';
+import { ComparisonController, WAITING_FOR_PANELS } from '@app/modules/comparison/controllers';
 import { resolveVersion } from '@app/modules/preview/utils';
 import { BUILTIN } from '@common/builtin';
 
@@ -84,7 +84,7 @@ export function createWorkspaceStore({ review, blocked, comparison, framework, p
     waiting: comparison?.enabled ?? false,
     visualDiff: true,
     visualResult: null,
-    visualStatus: '等待面板就绪',
+    visualStatus: WAITING_FOR_PANELS,
     ...comparison,
   };
 
