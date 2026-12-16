@@ -1,10 +1,11 @@
 import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
 
+import { isSensitive, privateValues } from '../privacy';
+
 import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '@common/protocol';
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
 
-const PRIVATE_INPUT_SELECTOR = 'input:is([type="file"],[type="password"])';
 const BUTTON_INPUT_SELECTOR = 'input:is([type="button"],[type="submit"],[type="reset"],[type="image"],[type="hidden"])';
 const INTERACTIVE_CONTENT_SELECTOR = 'a[href],audio[controls],button,details,embed,iframe,img[usemap],input:not([type="hidden"]),select,textarea,video[controls]';
 
@@ -17,6 +18,8 @@ export class InteractionTargets {
   constructor(private readonly root: Element) {}
 
   capture(element: Element, anchorText = true): SyncTarget | undefined {
+    if (isSensitive(element)) return;
+
     const scope = this.root.contains(element) ? 'demo' : 'portal';
     if (!this.includes(element, scope) || !this.isAvailable(element)) return;
 
@@ -163,7 +166,7 @@ export class InteractionTargets {
 
   private toAnchor(scope: SyncTarget['scope'], element: Element, by: AnchorField): ElementAnchor | undefined {
     const value = this.anchorValue(element, by);
-    if (!value || value.length > 300) return;
+    if (!value || value.length > 300 || privateValues()(value) || element.querySelector('[data-sensitive]')) return;
 
     const key = { tag: element.localName, by, value };
     const matches = this.matchesFor(scope, key);
@@ -173,8 +176,10 @@ export class InteractionTargets {
 }
 
 export function editableFrom(element: Element): Editable | undefined {
+  if (isSensitive(element)) return;
+
   if (element instanceof HTMLInputElement) {
-    if (!element.matches(`${PRIVATE_INPUT_SELECTOR},${BUTTON_INPUT_SELECTOR}`)) return element;
+    if (!element.matches(BUTTON_INPUT_SELECTOR)) return element;
     return;
   }
 

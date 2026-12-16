@@ -55,7 +55,7 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
         { 'version-preview--locked': locked && !waiting && status === 'ready' },
       )}
     >
-      {assets && <div className="version-preview__notice">代码沙盒 · 请勿输入密码、验证码或密钥</div>}
+      {assets && <div className="version-preview__notice">代码沙盒 · 敏感框点击填入或清空模拟值，请勿输入真实信息</div>}
       {assets && status !== 'error' && status !== 'timeout' && (
         <iframe
           ref={frame}

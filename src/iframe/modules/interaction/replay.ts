@@ -1,6 +1,7 @@
 import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
 
 import { canvasOffset, viewportScrollEnd } from '../canvas';
+import { isSensitive } from '../privacy';
 import { HoverMirror } from './styles';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
@@ -132,6 +133,8 @@ export class InteractionReplay {
 
     const element = target === 'background' ? document.body : await this.findTarget(target, signal);
     signal.throwIfAborted();
+
+    if (isSensitive(element)) return;
 
     // 原始鼠标事件和导航按键仍可由禁用元素的祖先处理
     if (action.type === 'mouse') {

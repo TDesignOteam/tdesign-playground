@@ -6,6 +6,7 @@ import { applyTheme } from '@common/theme';
 
 import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
+import { installPrivateFields } from './modules/privacy';
 import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
@@ -83,6 +84,7 @@ const run = (event: MessageEvent<unknown>) => {
       document.head.append(demoStyles);
     }
 
+    const releaseFields = installPrivateFields();
     const port = event.ports[0];
     const bridge = port ? new MessageBridge(port) : undefined;
     const interaction = bridge ? new InteractionSession(container, canvas, bridge) : undefined;
@@ -90,6 +92,7 @@ const run = (event: MessageEvent<unknown>) => {
 
     dispose = () => {
       stopObservingCanvas?.();
+      releaseFields();
       interaction?.dispose();
       visuals?.dispose();
       bridge?.close();

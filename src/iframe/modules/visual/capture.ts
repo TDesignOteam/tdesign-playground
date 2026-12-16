@@ -2,6 +2,7 @@ import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
 import { MAX_VISUAL_NODES } from '@common/protocol';
 
 import { canvasOffset, followsCanvas } from '../canvas';
+import { isSensitive, privateValues } from '../privacy';
 
 import type { VisualSnapshot } from '@common/protocol';
 
@@ -182,6 +183,7 @@ export function capture(root: Element, canvas: HTMLElement) {
     { name: 'demo', children: Array.from(root.children), offset },
     { name: 'portal', children: Array.from(document.body.children).filter(element => element !== canvas && !element.matches(SKIPPED_ELEMENTS_SELECTOR)), offset: 0 },
   ];
+  const containsPrivate = privateValues();
   let scanned = 0;
 
   function visitChildren(children: Element[], parent: string, scope: string, counts: Map<string, number>, depth: number, offset: number, inRegion = false) {
@@ -193,7 +195,8 @@ export function capture(root: Element, canvas: HTMLElement) {
         return;
       }
 
-      if (element.matches(SKIPPED_ELEMENTS_SELECTOR)) continue;
+      if (element.matches(SKIPPED_ELEMENTS_SELECTOR) || isSensitive(element)) continue;
+      if ([...ANCHOR_ATTRIBUTES, 'class', 'role', 'aria-invalid', 'placeholder'].some(name => containsPrivate(element.getAttribute(name) ?? ''))) continue;
       const tag = element.localName;
       const index = indexes.get(tag) ?? 0;
       indexes.set(tag, index + 1);
@@ -213,8 +216,9 @@ export function capture(root: Element, canvas: HTMLElement) {
       const rect = element.getBoundingClientRect();
 
       if (style.visibility === 'visible' && rect.width > 0 && rect.height > 0) {
-        const text = Array.from(element.childNodes, node => node.nodeType === Node.TEXT_NODE ? node.textContent : '')
-          .join('').replace(/\s+/g, ' ').trim().slice(0, 4000);
+        const direct = Array.from(element.childNodes, node => node.nodeType === Node.TEXT_NODE ? node.textContent : '')
+          .join('');
+        const text = containsPrivate(direct) ? '已隐藏' : direct.replace(/\s+/g, ' ').trim().slice(0, 4000);
         const before = generatedContent(element, '::before');
         const after = generatedContent(element, '::after');
         const painted = (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none'
@@ -224,7 +228,8 @@ export function capture(root: Element, canvas: HTMLElement) {
         const visual = element.matches(VISUAL_ELEMENTS_SELECTOR) || element.hasAttribute('contenteditable');
 
         const label = element.matches('output[data-diff]') ? element.getAttribute('data-diff')?.trim() : undefined;
-        const value = label ? (element.textContent ?? '').trim() : '';
+        const raw = label ? element.textContent ?? '' : '';
+        const value = label && (containsPrivate(raw) || element.querySelector('[data-sensitive]')) ? '已隐藏' : raw.trim();
         if (label && (label.length > 80 || value.length > 512)) snapshot.limited = true;
         const observation = label && label.length <= 80 && value.length <= 512 ? { label, value } : undefined;
 
