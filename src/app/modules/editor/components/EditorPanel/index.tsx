@@ -1,7 +1,7 @@
 import { InfoCircleIcon, RollbackIcon } from 'tdesign-icons-react';
 import { Tag } from 'tdesign-react';
 
-import { TooltipIcon } from '@app/components';
+import { TooltipIcon, useUsageGuide } from '@app/components';
 import { iconsPackage, libraryPackage, RUNTIMES } from '@common/framework';
 
 import { SourceEditor } from '../SourceEditor';
@@ -31,6 +31,7 @@ const SOURCE_HINTS = {
 };
 
 export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
+  const openGuide = useUsageGuide();
   const runtime = RUNTIMES[framework];
   const isReact = framework === 'react';
   const dependencies = [runtime.package, libraryPackage(framework), iconsPackage(framework)];
@@ -54,6 +55,7 @@ export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compi
                 <p>组件库样式自动加载。</p>
               </div>
             )}
+            onClick={() => openGuide('start')}
           />
         </div>
         {edited && <Tag size="small" theme="warning" variant="light">有未运行的修改</Tag>}

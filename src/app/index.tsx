@@ -4,6 +4,7 @@ import { parseShare, shareFramework, shareHash } from '@app/modules/share';
 import { applyTheme, loadThemePreference } from '@common/theme';
 
 import { App } from './App';
+import { UsageGuide } from './components';
 import { FrameworkList } from './components/FrameworkList';
 
 export function mountApp(container: HTMLElement) {
@@ -18,7 +19,7 @@ export function mountApp(container: HTMLElement) {
     if (!hash && !url.searchParams.has('framework')) {
       activeKey = undefined;
       applyTheme(loadThemePreference());
-      root.render(<FrameworkList />);
+      root.render(<UsageGuide><FrameworkList /></UsageGuide>);
       return;
     }
 
@@ -44,7 +45,7 @@ export function mountApp(container: HTMLElement) {
       history.replaceState(history.state, '', url);
     }
 
-    root.render(<App key={key} initialFramework={framework ?? 'react'} {...result} />);
+    root.render(<UsageGuide key={key}><App initialFramework={framework ?? 'react'} {...result} /></UsageGuide>);
   }
 
   openWorkspace();

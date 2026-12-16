@@ -32,7 +32,7 @@ export function useWorkspaceNotice(blocked: boolean, pendingShare: boolean) {
 
   return {
     message: active && visible ? messages[kind] : undefined,
-    show: active && !visible ? () => setVisible(true) : undefined,
+    showSafetyHelp: active && !visible,
     close() {
       remember(key);
       setVisible(false);

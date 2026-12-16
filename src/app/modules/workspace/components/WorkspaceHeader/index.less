@@ -107,13 +107,13 @@
 
     &__brand h1 { display: none; }
 
-    &__brand,
-    &__framework-field {
-      grid-column: 1 / -1;
+    &__guide {
+      grid-area: 1 / 2;
+      justify-self: end;
     }
 
     &__framework-field {
-      grid-row: 2;
+      grid-area: 2 / 1 / 3 / -1;
       justify-self: start;
       padding-inline-start: 0;
       border-inline-start: 0;

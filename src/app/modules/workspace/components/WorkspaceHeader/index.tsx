@@ -1,6 +1,7 @@
 import { AddIcon, CodeIcon, InfoCircleIcon, MoonIcon, PlayIcon, SunnyIcon } from 'tdesign-icons-react';
 import { Button, Tag, Tooltip } from 'tdesign-react';
 
+import { GuideButton, useUsageGuide } from '@app/components';
 import { useWorkspaceHeader } from '@app/store/workspace';
 import tdesignLogo from '@assets/images/tdesign.svg?no-inline';
 import { libraryPackage, RUNTIMES } from '@common/framework';
@@ -17,12 +18,12 @@ interface Props {
   compiling: boolean;
   draft: string;
   pendingShare: boolean;
+  showSafetyHelp: boolean;
   sourceVisible: boolean;
   themeMode: ThemeMode;
   versions?: SharePanel[];
   onAddPreview: () => void;
   onRun: () => void;
-  onShowNotice?: () => void;
   onToggleSource: () => void;
   onToggleTheme: () => void;
 }
@@ -35,13 +36,14 @@ export const WorkspaceHeader: FC<Props> = ({
   themeMode,
   versions,
   onAddPreview,
-  onShowNotice,
+  showSafetyHelp,
   onRun,
   onToggleSource,
   onToggleTheme,
 }) => {
   const { framework, primaryId, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
+  const openGuide = useUsageGuide();
   const snapshot = versions && { review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
 
   return (
@@ -77,9 +79,9 @@ export const WorkspaceHeader: FC<Props> = ({
               </Tooltip>
             </>
           )}
-          {onShowNotice && (
+          {showSafetyHelp && (
             <Tooltip content="查看安全提示">
-              <Button aria-label="查看安全提示" icon={<InfoCircleIcon />} shape="circle" size="small" theme="warning" variant="text" onClick={onShowNotice} />
+              <Button aria-label="查看安全提示" icon={<InfoCircleIcon />} shape="circle" size="small" theme="warning" variant="text" onClick={() => openGuide('safety')} />
             </Tooltip>
           )}
         </div>
@@ -93,6 +95,9 @@ export const WorkspaceHeader: FC<Props> = ({
               variant="text"
               onClick={onToggleTheme}
             />
+          </span>
+          <span className="workspace-header__guide">
+            <GuideButton review={Boolean(review)} />
           </span>
           <ShareButton
             framework={framework}

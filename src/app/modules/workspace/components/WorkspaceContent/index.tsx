@@ -37,12 +37,12 @@ export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource,
         compiling={source.compiling}
         draft={source.draft}
         pendingShare={pendingShare}
+        showSafetyHelp={notice.showSafetyHelp}
         sourceVisible={layout.sourceVisible}
         themeMode={themeMode}
         versions={previews.versions}
         onAddPreview={previews.add}
         onRun={source.run}
-        onShowNotice={notice.show}
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />

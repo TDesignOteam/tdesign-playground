@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { InfoCircleIcon } from 'tdesign-icons-react';
 import { Button, Popup, Select, Switch, Tooltip } from 'tdesign-react';
 
-import { TooltipIcon } from '@app/components';
+import { TooltipIcon, useUsageGuide } from '@app/components';
 import { previewNumber } from '@app/modules/preview';
 import { useWorkspaceComparison } from '@app/store/workspace';
 
@@ -62,6 +62,7 @@ const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, val
 };
 
 export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange, onRevealAll }) => {
+  const openGuide = useUsageGuide();
   const {
     controls,
     result,
@@ -153,7 +154,8 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange, onRevealAll }) =
           />
           <TooltipIcon
             icon={<InfoCircleIcon />}
-            tooltip="默认独立交互。开启同步会重置预览，一键复现会关闭同步。"
+            tooltip="查看同步操作说明"
+            onClick={() => openGuide('sync')}
           />
         </div>
         {pausedPanels.length > 0 && (
@@ -242,7 +244,8 @@ export const ComparisonToolbar: FC<Props> = ({ onPrimaryChange, onRevealAll }) =
           <Switch value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
           <TooltipIcon
             icon={<InfoCircleIcon />}
-            tooltip={`以面板 ${name(primaryId)} 为基准。全部复现后自动对比，优先展示示例结果。开启后，编辑停止时自动对比，基准面板用红色，对照面板用绿色。横向虚线指示缺失元素的参考位置。悬停可预览，点击定位，再次点击取消选中。关闭后仍可逐条查看。`}
+            tooltip={`基准面板 ${name(primaryId)} · 查看差异标记说明`}
+            onClick={() => openGuide('diff')}
           />
         </div>
         <Button disabled={pending} variant="outline" onClick={compare}>对比当前画面</Button>
