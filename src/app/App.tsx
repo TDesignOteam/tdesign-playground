@@ -29,10 +29,16 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
   useEffect(() => () => store.getState().controls.dispose(), [store]);
 
   function changeFramework(next: Framework, current: WorkspaceSettings) {
-    if (next === framework) return;
+    if (snapshot || next === framework) return;
+
+    const url = new URL(location.href);
+    url.searchParams.set('framework', next);
+    url.searchParams.delete('pr');
+    if (error) url.hash = '';
+    history.replaceState(history.state, '', url);
 
     setSettings(saved => ({ ...saved, [framework]: current }));
-    setWorkspace(createWorkspace(next, themeMode, settings[next], Boolean((snapshot || error) && next === initialFramework)));
+    setWorkspace(createWorkspace(next, themeMode, settings[next], false));
   }
 
   function toggleTheme() {
@@ -48,9 +54,9 @@ export const App: FC<Props> = ({ initialFramework, snapshot, error }) => {
         blocked={blocked}
         framework={framework}
         initialSource={initialSource}
-        shareError={framework === initialFramework ? error : undefined}
+        shareError={blocked ? error : undefined}
         themeMode={themeMode}
-        onFrameworkChange={changeFramework}
+        onFrameworkChange={blocked ? undefined : changeFramework}
         onToggleTheme={toggleTheme}
       />
     </WorkspaceContext.Provider>

@@ -2,9 +2,9 @@ import { version as vueVersion } from 'vue-template-compiler/package.json';
 import { version as vueNextVersion } from '@vue/compiler-sfc/package.json';
 
 export const RUNTIMES = {
-  react: { package: 'react', version: '18.3.1' },
-  'vue-next': { package: 'vue', version: vueNextVersion, file: 'dist/vue.runtime.global.prod.js' },
-  vue: { package: 'vue', version: vueVersion, file: 'dist/vue.runtime.min.js' },
+  react: { label: 'React', package: 'react', version: '18.3.1' },
+  'vue-next': { label: 'Vue 3', package: 'vue', version: vueNextVersion, file: 'dist/vue.runtime.global.prod.js' },
+  vue: { label: 'Vue 2', package: 'vue', version: vueVersion, file: 'dist/vue.runtime.min.js' },
 } as const;
 
 export type Framework = keyof typeof RUNTIMES;

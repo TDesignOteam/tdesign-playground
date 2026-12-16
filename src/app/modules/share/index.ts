@@ -86,9 +86,10 @@ async function createShareUrl(snapshot: ShareSnapshot, framework: Framework, pag
 
   const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const url = new URL(pageUrl);
-  // 分享链接只保留框架参数，去掉当前页面的其它查询条件
+  // 仅从通过校验的分享内容生成关联参数
   url.search = '';
-  if (framework !== 'react') url.searchParams.set('framework', framework);
+  url.searchParams.set('framework', framework);
+  if (snapshot.review) url.searchParams.set('pr', String(snapshot.review.number));
   url.hash = `${SHARE_PREFIX}${format}.${encoded}`;
   return url.href;
 }

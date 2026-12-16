@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import classNames from 'classnames';
 import { Alert, Button } from 'tdesign-react';
 
@@ -21,7 +22,7 @@ interface Props {
   initialSource?: string;
   shareError?: string;
   themeMode: ThemeMode;
-  onFrameworkChange: (next: Framework, settings: WorkspaceSettings) => void;
+  onFrameworkChange?: (next: Framework, settings: WorkspaceSettings) => void;
   onToggleTheme: () => void;
 }
 
@@ -30,6 +31,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource,
   const previews = useWorkspacePanels();
 
   const { layout } = previews;
+  const [noticeClosed, setNoticeClosed] = useState(false);
   const pendingShare = blocked && !shareError && !source.started;
 
   return (
@@ -44,14 +46,17 @@ export const WorkspaceContent: FC<Props> = ({ blocked, framework, initialSource,
         onAddPreview={previews.add}
         onFrameworkChange={onFrameworkChange}
         onRun={source.run}
+        onShowNotice={pendingShare && noticeClosed ? () => setNoticeClosed(false) : undefined}
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
-      {pendingShare && (
+      {pendingShare && !noticeClosed && (
         <Alert
           className="mx-td-5 mt-td-4 flex-none"
-          message="分享示例尚未运行。请先检查源码和依赖版本，确认来源可信后再点击「运行示例」。请勿在预览中输入密码或密钥。"
+          closeBtn="关闭"
+          message="请先检查源码和依赖，确认可信后再运行。请勿输入密码或密钥。"
           theme="warning"
+          onClose={() => setNoticeClosed(true)}
         />
       )}
       {shareError && <Alert className="mx-td-5 mt-td-4 flex-none" message={shareError} theme="warning" />}

@@ -1,25 +1,4 @@
 .workspace-header {
-  &__review {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    gap: var(--td-size-3) var(--td-size-6);
-    align-items: center;
-    padding: var(--td-size-3) var(--workspace-inset);
-    font-size: var(--td-font-size-body-medium);
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container);
-    border-bottom: 1px solid var(--td-component-stroke);
-
-    a {
-      color: var(--td-brand-color);
-    }
-
-    span {
-      flex: 1 1 16rem;
-    }
-  }
-
   display: flex;
   flex: none;
   flex-wrap: wrap;
@@ -47,8 +26,22 @@
   }
 
   &__framework-field {
+    display: flex;
+    gap: var(--td-size-4);
+    align-items: center;
     padding-inline-start: var(--td-size-6);
+    color: var(--td-text-color-placeholder);
     border-inline-start: 1px solid var(--td-component-stroke);
+
+    a {
+      font-weight: 500;
+      color: var(--td-brand-color);
+      white-space: nowrap;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
   }
 
   &__framework-field &__framework-select {
@@ -136,6 +129,8 @@
     &__divided-action--editor {
       display: contents;
     }
+
+    &__brand h1 { display: none; }
 
     &__brand,
     &__framework-field {
