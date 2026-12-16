@@ -44,7 +44,7 @@ export const WorkspaceHeader: FC<Props> = ({
   onToggleSource,
   onToggleTheme,
 }) => {
-  const { catalogReady, framework, panels, primaryId, review, syncEnabled, visualDiff } = useWorkspaceHeader();
+  const { framework, panels, primaryId, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
   const settings = { review, source: draft, primaryId, syncEnabled, visualDiff };
   const snapshot = versions && { ...settings, panels: versions, theme: themeMode };
@@ -102,7 +102,6 @@ export const WorkspaceHeader: FC<Props> = ({
               {sourceVisible ? '隐藏源码' : '显示源码'}
             </Button>
             <Button
-              disabled={!catalogReady}
               icon={<AddIcon />}
               tag="button"
               variant="outline"

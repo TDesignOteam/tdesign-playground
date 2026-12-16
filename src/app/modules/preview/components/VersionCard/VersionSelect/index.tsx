@@ -17,7 +17,7 @@ interface Props {
 }
 
 export const VersionSelect: FC<Props> = ({ version, onSelect }) => {
-  const { catalog, framework, packages, panels, review } = useWorkspaceVersions();
+  const { catalog, framework, packages, panels, review, requestCatalog } = useWorkspaceVersions();
 
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
@@ -47,6 +47,7 @@ export const VersionSelect: FC<Props> = ({ version, onSelect }) => {
   }, [catalog, framework, packages, panels, review, version]);
 
   function updateVisibility(next: boolean) {
+    if (next) requestCatalog();
     setVisible(next);
     if (!next) setSearch('');
   }

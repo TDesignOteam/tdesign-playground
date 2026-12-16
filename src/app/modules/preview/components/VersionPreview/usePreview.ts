@@ -19,7 +19,7 @@ export interface PreviewOptions {
 type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewOptions) {
-  const { artifact, compiling, controls, framework, themeMode, addPkg } = useWorkspacePreview();
+  const { artifact, compiling, controls, framework, themeMode, addPkg, builtin } = useWorkspacePreview();
 
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
@@ -151,6 +151,8 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
     error,
     frame,
     framework,
+    builtin,
+    themeMode,
     hasCompiled: Boolean(artifact),
     label,
     status,

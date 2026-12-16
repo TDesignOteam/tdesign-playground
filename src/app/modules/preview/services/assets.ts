@@ -1,3 +1,4 @@
+import { BUILTIN, COMPOSITION_API_VERSION } from '@common/builtin';
 import { libraryPackage, RUNTIMES } from '@common/framework';
 
 import { isRelease, MIN_RELEASE_VERSION, parsePkg } from '../utils';
@@ -10,7 +11,6 @@ import type { PreviewAssets } from '@common/protocol';
 type VueFramework = Exclude<Framework, 'react'>;
 type RuntimeAssets = Pick<PreviewAssets, 'runtime' | 'compositionApi'>;
 
-const COMPOSITION_API_VERSION = '1.7.2';
 const assetsCache = new Map<string, Promise<PreviewAssets>>();
 const runtimeCache = new Map<VueFramework, Promise<RuntimeAssets>>();
 
@@ -18,13 +18,13 @@ async function fetchVueRuntime(framework: VueFramework): Promise<RuntimeAssets> 
   const runtimeConfig = RUNTIMES[framework];
 
   if (framework === 'vue-next') {
-    const runtime = await fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.global.prod.js');
+    const runtime = await fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.global.prod.js', true);
     return { runtime };
   }
 
   const [runtime, compositionApi] = await Promise.all([
-    fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.min.js'),
-    fetchNpmFile('@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js'),
+    fetchNpmFile(runtimeConfig.package, runtimeConfig.version, 'dist/vue.min.js', true),
+    fetchNpmFile('@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js', true),
   ]);
   return { runtime, compositionApi };
 }
@@ -60,8 +60,8 @@ export function loadPreviewAssets(framework: Framework, version: string, refresh
   if (cached) return cached;
 
   const assets = Promise.all([
-    fetchNpmFile(packageName, version, 'dist/tdesign.min.js'),
-    fetchNpmFile(packageName, version, 'dist/tdesign.min.css'),
+    fetchNpmFile(packageName, version, 'dist/tdesign.min.js', version === BUILTIN[framework]),
+    fetchNpmFile(packageName, version, 'dist/tdesign.min.css', version === BUILTIN[framework]),
     loadRuntime(framework),
   ]).then(([library, libraryCss, runtime]) => ({ version, library, libraryCss, ...runtime })).catch((error: unknown) => {
     if (assetsCache.get(key) === assets) assetsCache.delete(key);

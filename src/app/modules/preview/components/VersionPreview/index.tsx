@@ -18,12 +18,27 @@ interface Props extends Pick<PreviewOptions, 'previewId' | 'refreshPkg' | 'versi
 }
 
 export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...preview }) => {
-  const { assets, compiling, error, frame, framework, hasCompiled, label, status, runPreview } = usePreview({
+  const { builtin, themeMode, assets, compiling, error, frame, framework, hasCompiled, label, status, runPreview } = usePreview({
     ...preview,
     blocked: waiting || locked,
   });
 
   const title = panelNumber ? `预览 ${panelNumber}` : '预览';
+
+  if (builtin && !compiling && !error) {
+    return (
+      <div className="version-preview">
+        <iframe
+          className="border-none flex-1 h-0 w-full block"
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts"
+          src={`${import.meta.env.BASE_URL}example-${framework}.html#${themeMode}`}
+          title={`${title} · ${libraryPackage(framework)} ${label}`}
+        />
+      </div>
+    );
+  }
+
   let loadingText: string | undefined;
 
   if (!hasCompiled) {

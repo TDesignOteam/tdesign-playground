@@ -5,6 +5,7 @@ import { createStore } from 'zustand/vanilla';
 
 import { ComparisonController } from '@app/modules/comparison/controllers';
 import { resolveVersion } from '@app/modules/preview/utils';
+import { BUILTIN } from '@common/builtin';
 
 import type { StoreApi } from 'zustand/vanilla';
 import type { ComparisonState } from '@app/modules/comparison';
@@ -48,6 +49,8 @@ interface Options {
 type CatalogState = { catalog: VersionCatalog | null; error: string | null };
 
 interface WorkspaceState {
+  blocked: boolean;
+  catalogRequested: boolean;
   catalogState: CatalogState;
   comparison: ComparisonState;
   compilation: CompilationState;
@@ -60,6 +63,7 @@ interface WorkspaceState {
   addPkg: (source: string) => void;
   addPreview: () => number;
   removePreview: (id: number) => void;
+  requestCatalog: () => void;
   setCatalog: (state: CatalogState) => void;
   updateCompilation: (patch: Partial<CompilationState>) => void;
   updateVersion: (id: number, version: string) => void;
@@ -67,7 +71,7 @@ interface WorkspaceState {
 
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
 
-export function createWorkspaceStore({ review, blocked, comparison, framework, panels = [{ id: 1 }], themeMode }: Options) {
+export function createWorkspaceStore({ review, blocked, comparison, framework, panels = [{ id: 1, version: BUILTIN[framework] }], themeMode }: Options) {
   // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
@@ -92,8 +96,10 @@ export function createWorkspaceStore({ review, blocked, comparison, framework, p
     return {
       catalogState: { catalog: null, error: null },
       comparison: initialComparison,
-      // 分享内容需由用户主动运行
-      compilation: { compiling: !blocked, error: '', artifact: null },
+      catalogRequested: false,
+      requestCatalog: () => set({ catalogRequested: true }),
+      blocked,
+      compilation: { compiling: false, error: '', artifact: null },
       controls,
       framework,
       review,
@@ -108,7 +114,7 @@ export function createWorkspaceStore({ review, blocked, comparison, framework, p
 
       addPreview() {
         const id = nextId++;
-        set(state => ({ panels: [...state.panels, { id, version: state.catalogState.catalog?.latest }] }));
+        set(state => ({ panels: [...state.panels, { id, version: state.catalogState.catalog?.latest ?? BUILTIN[framework] }] }));
         controls.addPreview(id);
         return id;
       },
@@ -147,9 +153,8 @@ function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) 
 }
 
 export function useWorkspaceHeader() {
-  return useWorkspaceStore(({ catalogState, comparison, framework, panels, review }) => ({
+  return useWorkspaceStore(({ comparison, framework, panels, review }) => ({
     review,
-    catalogReady: Boolean(catalogState.catalog),
     framework,
     panels,
     primaryId: comparison.primaryId,
@@ -163,7 +168,7 @@ export function useWorkspaceCompilation() {
 }
 
 export function useWorkspaceCatalog() {
-  return useWorkspaceStore(({ framework, setCatalog }) => ({ framework, setCatalog }));
+  return useWorkspaceStore(({ framework, setCatalog, catalogRequested }) => ({ framework, setCatalog, catalogRequested }));
 }
 
 export function useWorkspacePanelList() {
@@ -193,7 +198,8 @@ export function useWorkspaceComparison() {
 }
 
 export function useWorkspaceVersions() {
-  return useWorkspaceStore(({ catalogState, framework, packages, panels, review }) => ({
+  return useWorkspaceStore(({ catalogState, framework, packages, panels, review, requestCatalog }) => ({
+    requestCatalog,
     review,
     catalog: catalogState.catalog,
     framework,
@@ -203,7 +209,8 @@ export function useWorkspaceVersions() {
 }
 
 export function useWorkspacePreview() {
-  return useWorkspaceStore(({ compilation, controls, framework, themeMode, addPkg }) => ({
+  return useWorkspaceStore(({ compilation, controls, framework, themeMode, addPkg, blocked, panels }) => ({
+    builtin: !blocked && !compilation.artifact && panels.length === 1 && panels[0].version === BUILTIN[framework],
     compiling: compilation.compiling,
     controls,
     framework,

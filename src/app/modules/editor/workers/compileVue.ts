@@ -1,4 +1,4 @@
-import { compile, parseComponent } from 'vue-template-compiler';
+import { compile, parseComponent } from 'vue-template-compiler/browser.js';
 import { compileScript, compileStyle, compileTemplate, parse } from '@vue/compiler-sfc';
 
 import type { Framework } from '@common/framework';

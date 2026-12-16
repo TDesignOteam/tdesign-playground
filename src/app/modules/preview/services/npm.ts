@@ -1,6 +1,7 @@
-export async function fetchNpmFile(packageName: string, version: string, file: string) {
+export async function fetchNpmFile(packageName: string, version: string, file: string, local = false) {
   const source = `${packageName}@${version}/${file}`;
-  const response = await fetch(`https://cdn.jsdelivr.net/npm/${source}`, {
+  const base = local ? `${import.meta.env.BASE_URL}vendor/` : 'https://cdn.jsdelivr.net/npm/';
+  const response = await fetch(`${base}${source}`, {
     credentials: 'omit',
     redirect: 'error',
     signal: AbortSignal.timeout(12_000),
