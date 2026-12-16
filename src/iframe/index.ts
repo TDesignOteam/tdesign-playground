@@ -27,6 +27,16 @@ function send(event: PreviewEvent) {
   window.parent.postMessage(message, '*');
 }
 
+// 禁止示例将预览区域用作链接跳转入口，保留组件内的点击处理。
+function preventLink(event: MouseEvent) {
+  if (event.composedPath().some(node => node instanceof Element && node.matches('a[href], area[href]'))) {
+    event.preventDefault();
+  }
+}
+
+addEventListener('click', preventLink, true);
+addEventListener('auxclick', preventLink, true);
+
 addEventListener('error', (event) => {
   if (event.filename?.startsWith('chrome-extension://')) return;
 
@@ -45,7 +55,7 @@ addEventListener('unhandledrejection', ({ reason }) => {
 
 const run = (event: MessageEvent<unknown>) => {
   if (window.parent === window || window.origin !== 'null') return;
-  if (event.source !== window.parent || !isRunMessage(event.data)) return;
+  if (event.origin !== location.origin || event.source !== window.parent || !isRunMessage(event.data)) return;
 
   // 每个预览文档只执行一次运行指令
   removeEventListener('message', run);
@@ -114,5 +124,5 @@ const run = (event: MessageEvent<unknown>) => {
 
 addEventListener('message', run);
 addEventListener('message', (event: MessageEvent<unknown>) => {
-  if (event.source === window.parent && isThemeMessage(event.data)) applyTheme(event.data.themeMode);
+  if (event.origin === location.origin && event.source === window.parent && isThemeMessage(event.data)) applyTheme(event.data.themeMode);
 });

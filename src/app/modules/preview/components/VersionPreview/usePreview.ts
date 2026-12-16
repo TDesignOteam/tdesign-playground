@@ -116,7 +116,18 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
 
   function runPreview() {
     const target = frame.current?.contentWindow;
-    if (!artifact || !assets || !target || sent.current || phase.current === 'failed') return;
+    if (!artifact || !assets || !target || phase.current === 'failed') return;
+
+    // 同一个预览只允许首次加载，文档被替换时撤销通道并卸载 iframe。
+    if (sent.current) {
+      phase.current = 'failed';
+      detach.current?.();
+      detach.current = undefined;
+      setError('预览页面发生跳转，已停止运行。');
+      setStatus('error');
+      controls.previewFailed(previewId);
+      return;
+    }
 
     sent.current = true;
     const message: RunMessage = {

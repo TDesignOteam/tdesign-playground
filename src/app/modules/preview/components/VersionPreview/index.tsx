@@ -40,10 +40,12 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...pre
         { 'version-preview--locked': locked && !waiting && status === 'ready' },
       )}
     >
-      {assets && (
+      {assets && <div className="version-preview__notice">代码沙盒 · 请勿输入密码、验证码或密钥</div>}
+      {assets && status !== 'error' && status !== 'timeout' && (
         <iframe
           ref={frame}
           className="border-none flex-1 h-0 w-full block"
+          referrerPolicy="no-referrer"
           sandbox="allow-scripts"
           src={`${import.meta.env.BASE_URL}preview.html`}
           title={`${title} · ${libraryPackage(framework)} ${label}`}

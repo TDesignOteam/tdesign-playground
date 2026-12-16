@@ -10,6 +10,8 @@ async function loadLatestIcons(packageName: string) {
   // latest 标签的地址不变，跳过 HTTP 缓存才能读到新发布的稳定版
   const metadataResponse = await fetch(`https://registry.npmjs.org/${packageName}/latest`, {
     cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
     signal: AbortSignal.timeout(12_000),
   });
   if (!metadataResponse.ok) throw new Error(`无法查询 ${packageName} 最新版（npm HTTP ${metadataResponse.status}）`);
