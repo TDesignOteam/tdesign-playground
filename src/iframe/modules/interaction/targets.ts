@@ -30,9 +30,12 @@ export class InteractionTargets {
       if (anchor && !repeated) repeated = { element: current, anchor };
     }
 
+    // SVG 内部的绘图节点可能在多个图标实例中复用 ID，自动锚点从 SVG 容器开始查找
+    const svg = element instanceof SVGElement ? element.ownerSVGElement ?? element : null;
+    const locator = svg ?? element;
     const semantic = element.closest(SEMANTIC_CONTROL_SELECTOR);
 
-    for (const current of new Set([semantic, element])) {
+    for (const current of new Set([semantic, locator])) {
       if (!current || !this.includes(current, scope)) continue;
       for (const by of SEMANTIC_FIELDS) {
         if (by === 'text' && !anchorText) continue;
@@ -43,17 +46,17 @@ export class InteractionTargets {
       }
     }
 
-    if (repeated && anchorText) {
-      const candidates = this.matchesFor(scope, repeated.anchor);
+    if (anchorText && (repeated || svg)) {
+      const candidates = repeated ? this.matchesFor(scope, repeated.anchor) : [];
       const innermost = candidates.at(-1);
 
       // 嵌套布局容器共享文本时，通过节点路径定位具体容器
-      if (!semantic && repeated.anchor.by === 'text' && innermost && candidates.every(candidate => candidate.contains(innermost))) {
+      if (!semantic && repeated?.anchor.by === 'text' && innermost && candidates.every(candidate => candidate.contains(innermost))) {
         return { scope, path: this.pathFrom(base, element) };
       }
 
-      // 同名控件优先使用容器文本定位，避免按列表顺序选择其它记录
-      for (let current = (semantic ?? element).parentElement; current && current !== base; current = current.parentElement) {
+      // 同名控件和无文本图标优先使用容器文本定位，避免按排列顺序选择其它目标
+      for (let current = (semantic ?? locator).parentElement; current && current !== base; current = current.parentElement) {
         if (candidates.filter(candidate => current?.contains(candidate)).length > 1) break;
         const anchor = this.toAnchor(scope, current, 'text');
         if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
