@@ -88,7 +88,7 @@ export class InteractionSession {
       this.stopRun?.();
       this.bridge.send({ type: 'reproduced', id, state });
     };
-    if (!button || button.disabled || this.role !== 'disabled') return report('error');
+    if (!button || button.disabled) return report('error');
 
     if (!button.hasAttribute('data-repro-state')) {
       button.click();

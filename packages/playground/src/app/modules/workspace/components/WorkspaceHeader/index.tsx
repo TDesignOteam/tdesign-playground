@@ -94,6 +94,7 @@ export const WorkspaceHeader: FC<Props> = ({
         <span className="workspace-header__utility-actions">
           <span className="workspace-header__theme-action">
             <Button
+              disabled={Boolean(phase)}
               icon={themeMode === 'dark' ? <SunnyIcon /> : <MoonIcon />}
               shape="circle"
               variant="text"
@@ -110,6 +111,7 @@ export const WorkspaceHeader: FC<Props> = ({
         </span>
         <span className="workspace-header__divided-action workspace-header__divided-action--editor">
           <Button
+            disabled={Boolean(phase)}
             icon={<CodeIcon />}
             variant="outline"
             onClick={onToggleSource}
@@ -127,7 +129,7 @@ export const WorkspaceHeader: FC<Props> = ({
           </Button>
         </span>
         <span className="workspace-header__divided-action">
-          <Button className="min-w-[88px] max-[620px]:w-full" icon={<PlayIcon size="24" />} loading={compiling} onClick={onRun}>
+          <Button className="min-w-[88px] max-[620px]:w-full" disabled={Boolean(phase)} icon={<PlayIcon size="24" />} loading={compiling} onClick={onRun}>
             {pendingShare ? '运行示例' : '重新运行'}
           </Button>
         </span>

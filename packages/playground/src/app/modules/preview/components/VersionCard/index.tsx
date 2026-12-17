@@ -47,7 +47,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMa
             tooltip={syncPaused ? '此面板已暂停同步' : '请在主面板操作'}
           />
         )}
-        <div className="version-card__actions">
+        <div ref={(node) => { if (node) node.inert = panel.frozen; }} className="version-card__actions inert:opacity-40">
           {number && (
             <>
               <TooltipIcon
@@ -69,7 +69,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMa
           )}
         </div>
       </header>
-      <VersionSelect extensions={panel.extensions} version={panel.version} onSelect={panel.selectVersion} />
+      <VersionSelect extensions={panel.extensions} frozen={panel.frozen} version={panel.version} onSelect={panel.selectVersion} />
       <VersionPreview
         key={panel.previewKey}
         locked={panel.locked}

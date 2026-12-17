@@ -12,7 +12,7 @@ import type { ComparisonState } from '@app/modules/comparison';
 import type { CompilationState } from '@app/modules/editor';
 import type { VersionCatalog } from '@app/modules/preview';
 import type { Environment } from '@common/project';
-import type { Step } from '@common/recording';
+import type { Recording } from '@common/recording';
 import type { ThemeMode } from '@common/theme';
 
 export type VersionChange = { version: string } | { extensions: string[] };
@@ -35,7 +35,7 @@ export interface ReviewContext {
 export interface WorkspaceSettings {
   panels: WorkspacePanel[];
   primaryId: number;
-  recording?: Step[];
+  recording?: Recording;
   review?: ReviewContext;
   source: string;
   syncEnabled: boolean;
@@ -48,7 +48,7 @@ interface Options {
   environment: Environment;
   packages?: string[];
   panels?: WorkspacePanel[];
-  recording?: Step[];
+  recording?: Recording;
   review?: ReviewContext;
   themeMode: ThemeMode;
 }
@@ -87,18 +87,19 @@ export function createWorkspaceStore({ recording, review, blocked, comparison, e
   // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
-    enabled: false,
     recording,
     reproducible: false,
     primaryId: panels[0].id,
     failedIds: [],
-    revision: 0,
+    revisions: {},
     pausedIds: [],
-    waiting: comparison?.enabled ?? false,
+
     visualDiff: true,
     visualResult: null,
     visualStatus: WAITING_FOR_PANELS,
     ...comparison,
+    enabled: panels.length > 1 && Boolean(comparison?.enabled),
+    waiting: panels.length > 1 && Boolean(comparison?.enabled),
   };
 
   return createStore<WorkspaceState>()((set, get) => {
@@ -267,7 +268,8 @@ export function useWorkspacePanel(previewId: number) {
       locked: comparison.phase
         ? comparison.phase !== 'recording' || !isPrimary
         : syncEnabled && !isPrimary && !primaryFailed && !comparison.pausedIds.includes(previewId) && !comparison.pausedIds.includes(comparison.primaryId),
-      revision: comparison.revision,
+      revision: comparison.revisions[previewId] ?? 0,
+      frozen: Boolean(comparison.phase),
       artifactId: compilation.artifact?.id,
       extensions: panel?.extensions,
       syncPaused: comparison.pausedIds.includes(previewId),

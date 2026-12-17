@@ -35,7 +35,7 @@ export class ComparisonController {
         failedIds: state.failedIds,
         primaryId: state.primaryId,
         reproducible: state.reproducible,
-        revision: state.revision,
+        revisions: state.revisions,
         pausedIds: state.pausedIds,
         waiting: state.waiting,
       },
@@ -99,8 +99,8 @@ export class ComparisonController {
     return this.interaction.removePreview(id);
   }
 
-  reproduce(target: number) {
-    this.interaction.reproduce(target, () => this.visual.begin(target));
+  reproduce() {
+    this.interaction.reproduce(target => this.visual.begin(target));
   }
 
   restart() {

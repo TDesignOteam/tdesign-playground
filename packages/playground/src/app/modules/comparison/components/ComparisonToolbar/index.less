@@ -53,10 +53,6 @@
     grid-auto-flow: column;
     gap: 6px;
     justify-self: start;
-
-    .t-select__wrap {
-      width: 78px;
-    }
   }
 
   &__diff {
@@ -143,14 +139,6 @@
       justify-content: space-between;
     }
 
-    &__bar:has(.comparison-toolbar__replay .t-select__wrap) {
-      grid-template:
-        'sync sync' 32px
-        'markers markers' 24px
-        'replay replay' 24px
-        'diff diff' 32px / 1fr auto;
-    }
-
     &__setting {
       justify-self: start;
       min-width: calc(6em + 64px);
@@ -184,8 +172,7 @@
     &__replay {
       gap: 4px;
 
-      .t-button,
-      .t-input {
+      .t-button {
         padding-inline: 4px;
       }
     }

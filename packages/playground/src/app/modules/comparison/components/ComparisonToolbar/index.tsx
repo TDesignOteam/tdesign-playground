@@ -97,8 +97,6 @@ export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChang
   }, [recordingError]);
 
   const options = panels.map(({ id }, index) => ({ value: id, label: previewNumber(index + 1) }));
-  const [target, setTarget] = useState(0);
-  const scope = options.some(option => option.value === target) ? target : 0;
   const pausedPanels = options.filter(({ value }) => pausedIds.includes(value));
 
   const changes = result?.changes ?? [];
@@ -106,7 +104,10 @@ export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChang
   const selected = result?.selected ?? -1;
   const running = visualStatus === '复现中' || Boolean(phase);
   const single = panels.length === 1;
-  const unavailable = edited || !ready || waiting || Boolean(failedIds.length);
+  const unavailable = edited || !ready || (enabled ? waiting || failedIds.length > 0 : failedIds.includes(primaryId));
+  const playbackUnavailable = recording
+    ? !ready || (recording.enabled ? failedIds.length > 0 : failedIds.includes(recording.primaryId))
+    : unavailable;
   const pending = single || waiting || running || visualStatus === '对比中' || Boolean(failedIds.length) || visualStatus === WAITING_FOR_PANELS;
   const name = (id: number) => options.find(option => option.value === id)?.label;
   const status = failedIds.length ? '面板不可用' : visualStatus;
@@ -118,15 +119,24 @@ export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChang
     controls.compare();
   }
 
+  function revealTargets(sync: boolean, id: number) {
+    if (sync && !single) {
+      onRevealAll();
+    } else {
+      onPrimaryChange(id);
+    }
+  }
+
   function reproduce() {
-    onRevealAll();
+    const mode = recording ?? { enabled, primaryId };
+    revealTargets(mode.enabled, mode.primaryId);
     if (recording) {
       controls.playRecording();
       runShared?.();
       return;
     }
 
-    controls.reproduce(scope);
+    controls.reproduce();
   }
 
   function selectDifference(index: number) {
@@ -162,7 +172,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChang
           </div>
           <Select
             className="comparison-toolbar__primary"
-            disabled={!enabled || running}
+            disabled={single || running}
             label={<span>主面板</span>}
             options={options}
             value={primaryId}
@@ -193,19 +203,9 @@ export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChang
             </Button>
           )}
           {!phase && (recording || reproducible) && (
-            <Button disabled={running || edited || (!runShared && unavailable)} size="small" theme="primary" variant="outline" onClick={reproduce}>
+            <Button disabled={running || edited || (!runShared && playbackUnavailable)} size="small" theme="primary" variant="outline" onClick={reproduce}>
               {runShared ? '运行并复现' : '一键复现'}
             </Button>
-          )}
-          {!phase && reproducible && !recording && !single && (
-            <Select
-              aria-label="复现范围"
-              disabled={running}
-              options={[{ value: 0, label: '全部' }, ...options]}
-              size="small"
-              value={scope}
-              onChange={(value) => { if (typeof value === 'number') setTarget(value); }}
-            />
           )}
           {confirming && (
             <Dialog
@@ -217,11 +217,14 @@ export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChang
               onClose={() => setConfirming(false)}
               onConfirm={() => {
                 setConfirming(false);
-                onRevealAll();
+                revealTargets(enabled, primaryId);
                 controls.startRecording();
               }}
             >
-              <p>将重置预览并关闭同步。录制期间请在主面板操作，完成后点击「结束录制」。</p>
+              <p>
+                {enabled && !single ? '将重置全部面板并同步操作。' : '仅重置和录制所选主面板。'}
+                录制期间请在主面板操作，完成后点击「结束录制」。
+              </p>
               <p>普通输入内容会随操作一起分享，请勿输入隐私信息。最多记录 300 个事件，累计等待不超过 60 秒。</p>
               {recording && (
                 <Button

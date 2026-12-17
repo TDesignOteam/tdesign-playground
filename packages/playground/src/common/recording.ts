@@ -2,7 +2,13 @@ import { isSyncAction } from './protocol/interaction.ts';
 
 import type { SyncAction } from './protocol/interaction';
 
-export interface Step {
+export interface Recording {
+  enabled: boolean;
+  primaryId: number;
+  steps: Step[];
+}
+
+interface Step {
   action: SyncAction;
   delay: number;
 }
@@ -12,7 +18,16 @@ export const MAX_STEPS = 300;
 const MAX_DELAY = 3000;
 const MAX_DURATION = 60_000;
 
-export function isRecording(value: unknown): value is Step[] {
+export function isRecording(value: unknown, ids: Set<number>): value is Recording {
+  if (!value || typeof value !== 'object') return false;
+
+  const { enabled, primaryId, steps } = value as Partial<Recording>;
+
+  return typeof enabled === 'boolean' && (!enabled || ids.size > 1)
+    && typeof primaryId === 'number' && ids.has(primaryId) && validSteps(steps);
+}
+
+function validSteps(value: unknown) {
   if (!Array.isArray(value) || !value.length || value.length > MAX_STEPS) return false;
 
   let duration = 0;

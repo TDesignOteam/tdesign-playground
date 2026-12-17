@@ -4,6 +4,7 @@ import { Alert, Button } from 'tdesign-react';
 import { ComparisonToolbar } from '@app/modules/comparison';
 import { EditorPanel } from '@app/modules/editor';
 import { PreviewGrid, PreviewLoading, VersionCard } from '@app/modules/preview';
+import { useWorkspaceHeader } from '@app/store/workspace';
 
 import { WorkspaceHeader } from '../WorkspaceHeader';
 import { useWorkspaceNotice, useWorkspacePanels, useWorkspaceSource } from './hooks';
@@ -27,11 +28,15 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
   const source = useWorkspaceSource(environment, initialSource, blocked);
   const previews = useWorkspacePanels();
 
+  const { phase } = useWorkspaceHeader();
+  const frozen = Boolean(phase);
   const { layout } = previews;
   const pendingShare = blocked && !shareError && !source.started;
   const notice = useWorkspaceNotice(blocked, pendingShare);
 
   function run() {
+    if (frozen) return;
+
     if (layout.sourceMaximized) layout.toggleMaximizeSource();
     source.run();
   }
@@ -102,7 +107,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         })}
         style={{ '--source-size': layout.sourceWidth ? `${layout.sourceWidth}px` : undefined } as CSSProperties}
       >
-        <section ref={(node) => { if (node) node.inert = !layout.sourceVisible; }} className="workspace__source-panel">
+        <section ref={(node) => { if (node) node.inert = frozen || !layout.sourceVisible; }} className="workspace__source-panel">
           <EditorPanel
             canReset={source.canReset}
             compiling={source.compiling}
@@ -121,7 +126,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         </section>
         <button
           className="workspace__divider preview-grid__separator"
-          disabled={!layout.sourceVisible || layout.sourceMaximized}
+          disabled={frozen || !layout.sourceVisible || layout.sourceMaximized}
           title="拖动调整源码宽度，双击恢复默认宽度"
           type="button"
           onDoubleClick={() => layout.setSourceWidth(undefined)}
@@ -150,7 +155,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
           </section>
         )}
         {previews.versions && (
-          <PreviewGrid layout={layout} previews={previews.panels}>
+          <PreviewGrid frozen={frozen} layout={layout} previews={previews.panels}>
             {({ id, position }) => (
               <VersionCard
                 position={previews.multiple ? position : undefined}

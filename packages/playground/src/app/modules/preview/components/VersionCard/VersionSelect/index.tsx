@@ -16,11 +16,12 @@ import './index.less';
 
 interface Props {
   extensions?: string[];
+  frozen: boolean;
   version: string;
   onSelect: (change: VersionChange) => void;
 }
 
-export const VersionSelect: FC<Props> = ({ extensions, version, onSelect }) => {
+export const VersionSelect: FC<Props> = ({ frozen, extensions, version, onSelect }) => {
   const { catalog, environment, packages, panels, review, requestCatalog, addPkg, removePkg } = useWorkspaceVersions();
 
   const [visible, setVisible] = useState(false);
@@ -129,10 +130,11 @@ export const VersionSelect: FC<Props> = ({ extensions, version, onSelect }) => {
   }
 
   return (
-    <div className={classNames('version-select', { 'version-select--open': visible })}>
+    <div ref={(node) => { if (node) node.inert = frozen; }} className={classNames('version-select', { 'version-select--open': visible })}>
       <label className="version-select__field">
         <span>版本</span>
         <Select
+          disabled={frozen}
           filterable
           inputProps={{ inputClass: 'version-select__input' }}
           inputValue={search}

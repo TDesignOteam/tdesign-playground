@@ -45,7 +45,6 @@ function isReview(value: unknown, environment: Environment): value is ReviewCont
 
 function isSnapshot(value: unknown, environment: Environment): value is ShareSnapshot {
   if (!isRecord(value)) return false;
-  if (value.recording !== undefined && !isRecording(value.recording)) return false;
   if (value.review !== undefined && !isReview(value.review, environment)) return false;
 
   const { source, panels, primaryId, syncEnabled, visualDiff, theme } = value;
@@ -55,7 +54,7 @@ function isSnapshot(value: unknown, environment: Environment): value is ShareSna
 
   const ids = new Set(panels.map(panel => panel.id));
 
-  return ids.size === panels.length && typeof primaryId === 'number' && ids.has(primaryId)
+  return (value.recording === undefined || isRecording(value.recording, ids)) && ids.size === panels.length && typeof primaryId === 'number' && ids.has(primaryId)
     && typeof syncEnabled === 'boolean' && typeof visualDiff === 'boolean' && isThemeMode(theme);
 }
 
