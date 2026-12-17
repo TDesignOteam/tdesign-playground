@@ -33,7 +33,7 @@
     padding: var(--td-size-7) var(--workspace-inset) var(--td-size-6);
 
     &--source-visible {
-      grid-template-columns: clamp(240px, var(--source-size, var(--source-width)), calc(100% - 340px)) 16px minmax(0, 1fr);
+      grid-template-columns: clamp(240px, var(--source-size, var(--source-width)), calc(100% - 324px - var(--td-size-8))) var(--td-size-8) minmax(0, 1fr);
     }
 
     &--source-maximized {
@@ -77,7 +77,8 @@
     }
   }
 
-  &__divider {
+  &__divider.preview-grid__separator {
+    width: 100%;
     padding: 0;
     touch-action: none;
     background: transparent;
