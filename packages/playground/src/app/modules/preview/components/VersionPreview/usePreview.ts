@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useProject } from '@app/project';
+import { pinPanel } from '@app/store/recording';
 import { useWorkspacePreview } from '@app/store/workspace';
 import { MessageBridge } from '@common/bridge';
 import { resolveExtensions } from '@common/extensions';
@@ -21,8 +22,10 @@ type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const { storagePrefix } = useProject();
-  const { artifact, extensions, compiling, controls, environment, themeMode, builtin } = useWorkspacePreview(previewId);
+  const { artifact, extensions, compiling, controls, environment, themeMode, builtin, setLoaded, playbackPanel } = useWorkspacePreview(previewId);
 
+  // 每次复现会重新挂载目标预览。固定本次挂载使用的版本，避免复现结束后重新加载。
+  const [panel] = useState(() => playbackPanel ?? { id: previewId, version, extensions });
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
   const phase = useRef<'loading' | 'mounted' | 'failed'>('loading');
@@ -79,7 +82,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   useEffect(() => {
     if (!artifact) return;
 
-    const { selected, missing } = resolveExtensions(extensions ?? [], artifact.dependencies, environment);
+    const { selected, missing } = resolveExtensions(panel.extensions ?? [], artifact.dependencies, environment);
 
     if (missing) {
       phase.current = 'failed';
@@ -95,21 +98,22 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     async function load(dependencies: string[]) {
       const customIcons = selected.some(item => item.name === environment.icons?.name);
       const [base, loadedIcons] = await Promise.all([
-        loadPreviewAssets(environment, version, refreshId, storagePrefix),
+        loadPreviewAssets(environment, panel.version, refreshId, storagePrefix),
         customIcons ? undefined : loadPreviewIcons(environment, dependencies),
       ]);
 
       controller.signal.throwIfAborted();
-      if (!selected.length) return { loaded: base, loadedIcons };
+      if (!selected.length) return { loaded: base, loadedIcons, resolved: undefined };
 
       const { loadExtensions } = await import('../../services/extensions');
-      const loaded = await loadExtensions(selected, environment, base, refreshId, controller.signal);
-      return { loaded, loadedIcons };
+      const { loaded, resolved } = await loadExtensions(selected, environment, base, refreshId, controller.signal);
+      return { loaded, loadedIcons, resolved };
     }
 
-    load(artifact.dependencies).then(({ loaded, loadedIcons }) => {
+    load(artifact.dependencies).then(({ loaded, loadedIcons, resolved }) => {
       if (controller.signal.aborted) return;
 
+      setLoaded(pinPanel(panel, loaded.pkgCommit, resolved));
       setIcons(loadedIcons);
       setAssets(loaded);
     }).catch((error: unknown) => {
@@ -122,7 +126,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       controls.previewFailed(previewId);
     });
     return () => controller.abort();
-  }, [artifact, extensions, environment, storagePrefix, version, previewId, controls]);
+  }, [artifact, panel, environment, storagePrefix, previewId, controls, setLoaded]);
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;

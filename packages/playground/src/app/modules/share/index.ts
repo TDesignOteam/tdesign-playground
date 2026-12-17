@@ -9,6 +9,8 @@ import type { ShareContent, SharePanel, ShareResult, ShareSnapshot } from './typ
 
 export type { ShareContent, SharePanel, ShareResult, ShareSnapshot } from './types';
 
+export class ShareSizeError extends Error {}
+
 const SHARE_PREFIX = '#share=';
 const MAX_PAYLOAD_BYTES = 48 * 1024;
 const MAX_JSON_BYTES = 256 * 1024;
@@ -62,9 +64,9 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   if (snapshot.panels.length > MAX_PANELS) throw new Error(`每条链接最多分享 ${MAX_PANELS} 个面板。`);
   if (!isSnapshot(snapshot, environment)) throw new Error('面板配置无效，请检查所选版本。');
   const tooLarge = '源码和配置超过 256 KiB，请精简后再分享。';
-  if (snapshot.source.length > MAX_JSON_BYTES) throw new Error(tooLarge);
+  if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(tooLarge);
   let bytes = new TextEncoder().encode(JSON.stringify(snapshot));
-  if (bytes.length > MAX_JSON_BYTES) throw new Error(tooLarge);
+  if (bytes.length > MAX_JSON_BYTES) throw new ShareSizeError(tooLarge);
   let format = 1;
 
   // 压缩后更短时使用压缩格式，否则保留原始 JSON
@@ -78,7 +80,7 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
     }
   }
 
-  if (bytes.length > MAX_PAYLOAD_BYTES) throw new Error('生成的链接过长，请精简源码后再试。');
+  if (bytes.length > MAX_PAYLOAD_BYTES) throw new ShareSizeError('生成的链接过长，请精简源码后再试。');
   let binary = '';
 
   for (const byte of bytes) {

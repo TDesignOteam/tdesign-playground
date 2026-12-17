@@ -19,6 +19,7 @@ interface Props {
   compiling: boolean;
   draft: string;
   pendingShare: boolean;
+  recordingIssue?: string;
   showSafetyHelp: boolean;
   sourceMaximized: boolean;
   sourceVisible: boolean;
@@ -35,6 +36,7 @@ export const WorkspaceHeader: FC<Props> = ({
   compiling,
   draft,
   pendingShare,
+  recordingIssue,
   sourceMaximized,
   sourceVisible,
   themeMode,
@@ -47,10 +49,13 @@ export const WorkspaceHeader: FC<Props> = ({
 }) => {
   const { name, logo: projectLogo } = useProject();
   const projectTitle = name + ' Playground';
-  const { environment, primaryId, phase, recording, review, syncEnabled, visualDiff } = useWorkspaceHeader();
+  const { environment, primaryId, phase, recording, recorded, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
   const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
-  const snapshot = versions && { recording, review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
+  const current = versions && { review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
+  const snapshot = current && recording && recorded && !recordingIssue
+    ? { ...current, recording, panels: current.panels.map(panel => recorded.pinned.find(item => item.id === panel.id) ?? panel) }
+    : current;
 
   return (
     <header className="workspace-header">
@@ -105,7 +110,9 @@ export const WorkspaceHeader: FC<Props> = ({
             <Button icon={<BookOpenIcon />} theme="default" variant="text" onClick={() => openGuide(review ? 'replay' : 'start')}>使用说明</Button>
           </span>
           <ShareButton
+            current={current}
             environment={environment}
+            recordingIssue={recordingIssue}
             snapshot={phase ? undefined : snapshot}
           />
         </span>

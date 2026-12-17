@@ -1,0 +1,42 @@
+import type { SharePanel } from '@app/modules/share';
+import type { Recording } from '@common/recording';
+import type { ThemeMode } from '@common/theme';
+
+export interface RecordingContext {
+  pinned: SharePanel[];
+  selected: SharePanel[];
+  source: string;
+  theme: ThemeMode;
+}
+
+export function pinPanel(panel: SharePanel, commit?: string, resolved?: Map<string, string>): SharePanel {
+  const { version, extensions } = panel;
+
+  return {
+    id: panel.id,
+    version: commit ? version.replace(/@\d{1,6}$/, '@' + commit) : version,
+    extensions: extensions?.map(source => resolved?.get(source) ?? source),
+  };
+}
+
+export function captureContext(recording: Recording, source: string, theme: ThemeMode, panels: SharePanel[], loaded: Record<number, SharePanel>) {
+  const selected = panels.filter(panel => recording.enabled || panel.id === recording.primaryId);
+  return { source, theme, selected, pinned: selected.map(panel => loaded[panel.id] ?? panel) };
+}
+
+function matches(panel: SharePanel, current?: SharePanel) {
+  return panel.version === current?.version && (panel.extensions ?? []).join('|') === (current.extensions ?? []).join('|');
+}
+
+export function recordingIssue(context: RecordingContext, recording: Recording, source: string, theme: ThemeMode, panels: SharePanel[], loaded: Record<number, SharePanel>) {
+  if (source !== context.source) return '源码已修改';
+  if (theme !== context.theme) return '主题已切换';
+  if (recording.enabled && panels.length !== context.selected.length) return '面板数量已变化';
+
+  for (const [index, panel] of context.selected.entries()) {
+    const current = panels.find(item => item.id === panel.id);
+    if (!current) return '录制面板已删除';
+    if (!matches(panel, current)) return '面板版本或依赖已修改';
+    if (loaded[panel.id] && !matches(context.pinned[index], loaded[panel.id])) return '实际加载的依赖版本已变化';
+  }
+}

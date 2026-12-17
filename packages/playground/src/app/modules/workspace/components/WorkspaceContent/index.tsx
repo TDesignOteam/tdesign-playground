@@ -4,6 +4,7 @@ import { Alert, Button } from 'tdesign-react';
 import { ComparisonToolbar } from '@app/modules/comparison';
 import { EditorPanel } from '@app/modules/editor';
 import { PreviewGrid, PreviewLoading, VersionCard } from '@app/modules/preview';
+import { recordingIssue } from '@app/store/recording';
 import { useWorkspaceHeader } from '@app/store/workspace';
 
 import { WorkspaceHeader } from '../WorkspaceHeader';
@@ -28,7 +29,10 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
   const source = useWorkspaceSource(environment, initialSource, blocked);
   const previews = useWorkspacePanels();
 
-  const { phase } = useWorkspaceHeader();
+  const { phase, recording, recorded, loaded } = useWorkspaceHeader();
+  const issue = recording && recorded && previews.versions
+    ? recordingIssue(recorded, recording, source.draft, themeMode, previews.versions, loaded)
+    : undefined;
   const frozen = Boolean(phase);
   const { layout } = previews;
   const pendingShare = blocked && !shareError && !source.started;
@@ -48,6 +52,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         compiling={source.compiling}
         draft={source.draft}
         pendingShare={pendingShare}
+        recordingIssue={issue}
         showSafetyHelp={notice.showSafetyHelp}
         sourceMaximized={layout.sourceMaximized}
         sourceVisible={layout.sourceVisible}
@@ -80,6 +85,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         <div className="workspace__comparison">
           <ComparisonToolbar
             edited={source.edited}
+            recordingIssue={issue}
             runShared={pendingShare ? source.run : undefined}
             onPrimaryChange={layout.revealPreview}
             onRevealAll={layout.restore}

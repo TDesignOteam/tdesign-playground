@@ -25,6 +25,7 @@ interface DiffLineProps {
 
 const phaseLabels = {
   arming: ['取消准备', '准备录制'],
+  finishing: ['等待同步', '正在完成同步'],
   recording: ['结束录制', '录制中'],
   loading: ['取消准备', '准备复现'],
   playing: ['停止复现', '复现中'],
@@ -32,6 +33,7 @@ const phaseLabels = {
 
 interface Props {
   edited: boolean;
+  recordingIssue?: string;
   onPrimaryChange: (previewId: number) => void;
   onRevealAll: () => void;
   runShared?: () => void;
@@ -71,7 +73,7 @@ const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, val
   );
 };
 
-export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChange, onRevealAll }) => {
+export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared, onPrimaryChange, onRevealAll }) => {
   const {
     controls,
     result,
@@ -193,7 +195,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChang
         </div>
         <div className="comparison-toolbar__replay">
           {phase && (
-            <Button size="small" theme="danger" variant="outline" onClick={() => controls.stopRecording()}>
+            <Button disabled={phase === 'finishing'} size="small" theme="danger" variant="outline" onClick={() => controls.stopRecording()}>
               {phaseLabels[phase][0]}
             </Button>
           )}
@@ -203,9 +205,12 @@ export const ComparisonToolbar: FC<Props> = ({ edited, runShared, onPrimaryChang
             </Button>
           )}
           {!phase && (recording || reproducible) && (
-            <Button disabled={running || edited || (!runShared && playbackUnavailable)} size="small" theme="primary" variant="outline" onClick={reproduce}>
+            <Button disabled={Boolean(recordingIssue) || running || edited || (!runShared && playbackUnavailable)} size="small" theme="primary" variant="outline" onClick={reproduce}>
               {runShared ? '运行并复现' : '一键复现'}
             </Button>
+          )}
+          {!phase && recordingIssue && (
+            <TooltipIcon icon={<InfoCircleIcon />} theme="warning" tooltip={recordingIssue + '，请恢复原配置或重新录制。'} />
           )}
           {confirming && (
             <Dialog

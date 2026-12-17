@@ -34,7 +34,9 @@ async function bundle(path: string, external: string, signal: AbortSignal) {
   if (!response.ok || !matchesBundle(path, resolved)) {
     throw new Error('无法解析 ' + path + '（esm.sh HTTP ' + response.status + '）');
   }
-  return { path: resolved.slice(1), entry: await getFileText(response, 'entry.mjs') };
+
+  const pathRoot = resolved.slice(1, resolved.indexOf('/', resolved.lastIndexOf('@')));
+  return { root: pathRoot, path: resolved.slice(1), entry: await getFileText(response, 'entry.mjs') };
 }
 
 function loadLibraryImport(path: string, runtime: string, signal: AbortSignal) {
@@ -74,7 +76,7 @@ async function packagePath(item: Extension, refresh: boolean, signal: AbortSigna
 }
 
 async function fetchExtension(item: Extension, entry: Awaited<ReturnType<typeof bundle>>, environment: Environment, runtime: string, libraryRoot: string, signal: AbortSignal) {
-  const root = entry.path.slice(0, entry.path.indexOf('/', entry.path.lastIndexOf('@')));
+  const { root } = entry;
   const { name, style, libraryImport } = item;
   const [script, css, sources, peer] = await Promise.all([
     download(entry.path, signal),
@@ -108,6 +110,7 @@ async function transform(sources: Record<string, string>, signal: AbortSignal) {
 
 export async function loadExtensions(selected: Extension[], environment: Environment, base: PreviewAssets, refreshId: number, signal: AbortSignal) {
   const extensions: Record<string, string> = {};
+  const resolved = new Map<string, string>();
   const { framework, packageName: library, repository } = environment;
   const root = base.pkgCommit ? 'pr/' + repository + '/' + library + '@' + base.pkgCommit : library + '@' + base.version;
   let libraryCss = base.libraryCss;
@@ -123,6 +126,11 @@ export async function loadExtensions(selected: Extension[], environment: Environ
       return assetEntry(await bundle(path, external, shared), item.mutable);
     }), signal);
 
+    if (item.mutable) {
+      const source = (path: string) => path.replace(/^pr\//, 'https://pkg.pr.new/');
+      resolved.set(source(item.path), source(entry.root));
+    }
+
     // PR 或 latest 重新解析后仍指向同一产物时，复用固定版本的下载和转换结果。
     const peer = item.libraryImport ? root + '/' + item.libraryImport : '';
     const key = [external, entry.path, peer, item.style].join(':');
@@ -136,5 +144,5 @@ export async function loadExtensions(selected: Extension[], environment: Environ
     Object.assign(extensions, loaded.modules);
     if (loaded.css) libraryCss += '\n' + loaded.css;
   }
-  return { ...base, extensions, libraryCss };
+  return { loaded: { ...base, extensions, libraryCss }, resolved };
 }

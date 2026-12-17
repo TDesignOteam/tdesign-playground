@@ -3,7 +3,7 @@ import classNames from 'classnames';
 import { ShareIcon } from 'tdesign-icons-react';
 import { Button, Checkbox, Dialog, Loading, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
 
-import { createShareContent } from '@app/modules/share';
+import { createShareContent, ShareSizeError } from '@app/modules/share';
 
 import type { FC } from 'react';
 import type { ShareContent, ShareSnapshot } from '@app/modules/share';
@@ -12,11 +12,13 @@ import type { Environment } from '@common/project';
 import './index.less';
 
 interface Props {
+  current?: ShareSnapshot;
   environment: Environment;
+  recordingIssue?: string;
   snapshot?: ShareSnapshot;
 }
 
-export const ShareButton: FC<Props> = ({ snapshot, environment }) => {
+export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, environment }) => {
   const [content, setContent] = useState<ShareContent | null>(null);
   const [visible, setVisible] = useState(false);
   const [badgeStatus, setBadgeStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -29,25 +31,30 @@ export const ShareButton: FC<Props> = ({ snapshot, environment }) => {
   const text = format === 'markdown' ? content?.markdown : content?.url;
 
   async function share(include = true) {
-    if (!snapshot) return;
+    if (!snapshot || !current) return;
     if (preparing.current) return;
 
     preparing.current = true;
     try {
-      const nextContent = await createShareContent(include ? snapshot : { ...snapshot, recording: undefined }, environment, location.href);
+      let nextContent: ShareContent;
+
+      try {
+        nextContent = await createShareContent(include ? snapshot : current, environment, location.href);
+      } catch (error) {
+        if (!(error instanceof ShareSizeError && include && snapshot.recording && !visible)) throw error;
+
+        nextContent = await createShareContent(current, environment, location.href);
+        include = false;
+        MessagePlugin.warning('带录制的链接过长，已排除操作记录。');
+      }
+
       setIncludeSteps(include);
       setBadgeStatus('loading');
       setContent(nextContent);
       setFormat('link');
       setVisible(true);
     } catch (error) {
-      if (include && snapshot.recording && !visible) {
-        preparing.current = false;
-        await share(false);
-        MessagePlugin.warning('带录制的链接过长，已排除操作记录。');
-      } else {
-        MessagePlugin.error({ content: error instanceof Error ? error.message : '无法生成链接。', closeBtn: true });
-      }
+      MessagePlugin.error({ content: error instanceof Error ? error.message : '无法生成链接。', closeBtn: true });
     } finally {
       preparing.current = false;
     }
@@ -98,6 +105,12 @@ export const ShareButton: FC<Props> = ({ snapshot, environment }) => {
                 />
               </a>
             </div>
+            {recordingIssue && (
+              <p className="text-td-warning">
+                {recordingIssue}
+                ，本次分享不包含录制操作。恢复原配置或重新录制后可分享操作。
+              </p>
+            )}
             {snapshot?.recording && (
               <Checkbox checked={includeSteps} onChange={checked => share(Boolean(checked))}>
                 包含录制操作及普通输入内容，请确认没有隐私信息

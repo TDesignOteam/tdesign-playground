@@ -7,13 +7,17 @@ import { ComparisonController, WAITING_FOR_PANELS } from '@app/modules/compariso
 import { isPkg, resolveVersion } from '@app/modules/preview/utils';
 import { extensionSource, resolveExtensions } from '@common/extensions';
 
+import { captureContext } from './recording';
+
 import type { StoreApi } from 'zustand/vanilla';
 import type { ComparisonState } from '@app/modules/comparison';
 import type { CompilationState } from '@app/modules/editor';
 import type { VersionCatalog } from '@app/modules/preview';
+import type { SharePanel, ShareSnapshot } from '@app/modules/share';
 import type { Environment } from '@common/project';
 import type { Recording } from '@common/recording';
 import type { ThemeMode } from '@common/theme';
+import type { RecordingContext } from './recording';
 
 export type VersionChange = { version: string } | { extensions: string[] };
 
@@ -44,12 +48,9 @@ export interface WorkspaceSettings {
 
 interface Options {
   blocked: boolean;
-  comparison?: Partial<Pick<ComparisonState, 'enabled' | 'primaryId' | 'visualDiff'>>;
   environment: Environment;
   packages?: string[];
-  panels?: WorkspacePanel[];
-  recording?: Recording;
-  review?: ReviewContext;
+  snapshot?: ShareSnapshot;
   themeMode: ThemeMode;
 }
 
@@ -63,8 +64,10 @@ interface WorkspaceState {
   compilation: CompilationState;
   controls: ComparisonController;
   environment: Environment;
+  loaded: Record<number, SharePanel>;
   packages: string[];
   panels: WorkspacePanel[];
+  recorded?: RecordingContext;
   review?: ReviewContext;
   themeMode: ThemeMode;
   addPkg: (source: string) => void;
@@ -73,41 +76,57 @@ interface WorkspaceState {
   removePreview: (id: number) => void;
   requestCatalog: () => void;
   setCatalog: (state: CatalogState) => void;
+  setLoaded: (panel: SharePanel) => void;
   updateCompilation: (patch: Partial<CompilationState>) => void;
   updateVersion: (id: number, patch: VersionChange) => void;
 }
 
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
 
-export function createWorkspaceStore({ recording, review, blocked, comparison, environment, packages, panels = [1, 2].map(id => ({ id, version: environment.version })), themeMode }: Options) {
-  panels = panels.map((panel: WorkspacePanel) => ({
+export function createWorkspaceStore({ snapshot, blocked, environment, packages, themeMode }: Options) {
+  const shared = snapshot?.panels.map(panel => ({
     ...panel,
     extensions: panel.extensions?.map(source => extensionSource(source, environment)),
   }));
+  const panels: WorkspacePanel[] = shared ?? [1, 2].map(id => ({ id, version: environment.version }));
+  const enabled = panels.length > 1 && Boolean(snapshot?.syncEnabled);
+  const recorded = shared && snapshot?.recording
+    ? captureContext(snapshot.recording, snapshot.source, themeMode, shared, {})
+    : undefined;
   // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
-    recording,
+    recording: snapshot?.recording,
     reproducible: false,
-    primaryId: panels[0].id,
+    primaryId: snapshot?.primaryId ?? panels[0].id,
     failedIds: [],
     revisions: {},
     pausedIds: [],
-
-    visualDiff: true,
+    visualDiff: snapshot?.visualDiff ?? true,
     visualResult: null,
     visualStatus: WAITING_FOR_PANELS,
-    ...comparison,
-    enabled: panels.length > 1 && Boolean(comparison?.enabled),
-    waiting: panels.length > 1 && Boolean(comparison?.enabled),
+    enabled,
+    waiting: enabled,
   };
 
   return createStore<WorkspaceState>()((set, get) => {
     const controls = new ComparisonController(panels.map(panel => panel.id), initialComparison, patch => (
-      set(state => ({ comparison: { ...state.comparison, ...patch } }))
+      set((state) => {
+        const comparison = { ...state.comparison, ...patch };
+        if (state.comparison.recording === comparison.recording) return { comparison };
+
+        const versions = state.panels.map(panel => ({ ...panel, version: resolveVersion(panel.version, state.catalogState.catalog?.latest) }));
+        const context = comparison.recording && state.compilation.artifact
+          ? captureContext(comparison.recording, state.compilation.artifact.source, state.themeMode, versions, state.loaded)
+          : undefined;
+        return { comparison, recorded: context };
+      })
     ));
 
     return {
+      recorded,
+      loaded: {},
+      setLoaded: panel => set(state => ({ loaded: { ...state.loaded, [panel.id]: panel } })),
       catalogState: { catalog: null, error: null },
       comparison: initialComparison,
       catalogRequested: false,
@@ -116,7 +135,7 @@ export function createWorkspaceStore({ recording, review, blocked, comparison, e
       compilation: { compiling: false, error: '', artifact: null },
       controls,
       environment,
-      review,
+      review: snapshot?.review,
       packages: packages ?? Array.from(new Set(panels.flatMap(({ extensions, version }: WorkspacePanel) => [
         ...(extensions ?? []),
         ...(isPkg(version, environment) ? [version] : []),
@@ -153,7 +172,13 @@ export function createWorkspaceStore({ recording, review, blocked, comparison, e
       },
 
       removePreview(id) {
-        if (controls.removePreview(id)) set(state => ({ panels: state.panels.filter(panel => panel.id !== id) }));
+        if (!controls.removePreview(id)) return;
+
+        set((state) => {
+          const loaded = { ...state.loaded };
+          delete loaded[id];
+          return { loaded, panels: state.panels.filter(panel => panel.id !== id) };
+        });
       },
 
       setCatalog: catalogState => set({ catalogState }),
@@ -180,7 +205,9 @@ function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) 
 }
 
 export function useWorkspaceHeader() {
-  return useWorkspaceStore(({ comparison, environment, review, packages }) => ({
+  return useWorkspaceStore(({ comparison, environment, review, packages, recorded, loaded }) => ({
+    recorded,
+    loaded,
     packages,
     recording: comparison.recording,
     phase: comparison.phase,
@@ -244,7 +271,9 @@ export function useWorkspaceVersions() {
 }
 
 export function useWorkspacePreview(previewId: number) {
-  return useWorkspaceStore(({ compilation, controls, environment, themeMode, blocked, panels }) => ({
+  return useWorkspaceStore(({ compilation, controls, environment, themeMode, blocked, panels, recorded, comparison, setLoaded }) => ({
+    setLoaded,
+    playbackPanel: comparison.phase === 'loading' ? recorded?.pinned.find(panel => panel.id === previewId) : undefined,
     extensions: panels.find(panel => panel.id === previewId)?.extensions,
     builtin: !blocked && !compilation.artifact && panels.length === 1 && panels[0].version === environment.version,
     compiling: compilation.compiling,

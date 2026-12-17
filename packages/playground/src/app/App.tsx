@@ -21,16 +21,9 @@ export const App: FC<Props> = ({ environment, snapshot, error, packages }) => {
   const blocked = Boolean(snapshot || error);
   const [store] = useState(() => createWorkspaceStore({
     blocked,
-    comparison: snapshot && {
-      primaryId: snapshot.primaryId,
-      enabled: snapshot.syncEnabled,
-      visualDiff: snapshot.visualDiff,
-    },
     environment,
     packages,
-    panels: snapshot?.panels,
-    recording: snapshot?.recording,
-    review: snapshot?.review,
+    snapshot,
     themeMode,
   }));
 
