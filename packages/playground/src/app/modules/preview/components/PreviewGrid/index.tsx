@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
+import { BrowseIcon, BrowseOffIcon } from 'tdesign-icons-react';
 import { Button } from 'tdesign-react';
 
 import { previewNumber } from '../../utils';
@@ -36,14 +37,17 @@ export const PreviewGrid: FC<Props> = ({ previews, layout, children }) => {
   return (
     <section className="preview-grid">
       {layout.hidden.length > 0 && (
-        <div className="pb-td-3 flex flex-wrap gap-td-3 items-center">
-          <span className="text-td-secondary">已隐藏</span>
+        <div className="preview-grid__hidden">
+          <span className="preview-grid__hidden-label">
+            <BrowseOffIcon />
+            {`已隐藏 ${layout.hidden.length} 个面板`}
+          </span>
           {previews.map(({ id }, index) => layout.hidden.includes(id) && (
-            <Button key={id} size="small" variant="outline" onClick={() => layout.show(id)}>
-              {`显示 ${previewNumber(index + 1)}`}
+            <Button key={id} icon={<BrowseIcon />} size="small" theme="primary" variant="outline" onClick={() => layout.show(id)}>
+              {`恢复面板 ${previewNumber(index + 1)}`}
             </Button>
           ))}
-          {layout.hidden.length > 1 && <Button size="small" variant="text" onClick={layout.restore}>恢复全部</Button>}
+          {layout.hidden.length > 1 && <Button className="preview-grid__restore" size="small" theme="primary" onClick={layout.restore}>全部恢复</Button>}
         </div>
       )}
       <div ref={previewGrid} className="preview-grid__scroll">

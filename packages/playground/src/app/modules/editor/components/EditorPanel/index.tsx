@@ -1,4 +1,4 @@
-import { InfoCircleIcon, RefreshIcon, RollbackIcon } from 'tdesign-icons-react';
+import { FullscreenExitIcon, FullscreenIcon, InfoCircleIcon, RefreshIcon, RollbackIcon } from 'tdesign-icons-react';
 import { Tag } from 'tdesign-react';
 
 import { openGuide, TooltipIcon } from '@app/components';
@@ -19,11 +19,13 @@ interface Props {
   editor: MutableRefObject<EditorView | null>;
   environment: Environment;
   initialSource: string;
+  maximized: boolean;
   undoCount: number;
   onChange: (source: string) => void;
   onReset: () => void;
   onRollback: () => void;
   onRun: () => void;
+  onToggleMaximize: () => void;
 }
 
 const SOURCE_HINTS = {
@@ -32,7 +34,21 @@ const SOURCE_HINTS = {
   'vue-next': '支持 <script>、<script setup> 和 <style>。',
 };
 
-export const EditorPanel: FC<Props> = ({ undoCount, onRollback, editor, environment, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
+export const EditorPanel: FC<Props> = ({
+  maximized,
+  onToggleMaximize,
+  undoCount,
+  onRollback,
+  editor,
+  environment,
+  initialSource,
+  compiling,
+  edited,
+  canReset,
+  onChange,
+  onRun,
+  onReset,
+}) => {
   const { framework, icons, optional = [], packageName } = environment;
   const runtime = RUNTIMES[framework];
   const isReact = framework === 'react';
@@ -73,6 +89,11 @@ export const EditorPanel: FC<Props> = ({ undoCount, onRollback, editor, environm
           icon={<RefreshIcon />}
           tooltip="还原示例"
           onClick={onReset}
+        />
+        <TooltipIcon
+          icon={maximized ? <FullscreenExitIcon /> : <FullscreenIcon />}
+          tooltip={maximized ? '还原源码布局 (Esc)' : '最大化源码'}
+          onClick={onToggleMaximize}
         />
       </div>
       <SourceEditor editor={editor} framework={framework} initialSource={initialSource} onChange={onChange} onRun={onRun} />

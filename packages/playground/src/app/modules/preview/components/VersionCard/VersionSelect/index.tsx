@@ -6,7 +6,7 @@ import { Button, Link, MessagePlugin, Select } from 'tdesign-react';
 import { useWorkspaceVersions } from '@app/store/workspace';
 import { MAX_EXTENSIONS, parseExtension, toggleExtension } from '@common/extensions';
 
-import { formatPkgLabel, isPkg, isRelease, resolveVersion } from '../../../utils';
+import { formatPkgLabel, isPkg, isRelease, resolveVersion, versionLink } from '../../../utils';
 import { PkgInput } from './PkgInput';
 
 import type { FC } from 'react';
@@ -25,6 +25,8 @@ export const VersionSelect: FC<Props> = ({ extensions, version, onSelect }) => {
 
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
+
+  const mainLink = versionLink(version, environment, review);
 
   const selectPackage = useCallback((value: unknown) => {
     if (typeof value !== 'string' || value === version) return;
@@ -156,32 +158,35 @@ export const VersionSelect: FC<Props> = ({ extensions, version, onSelect }) => {
         />
       </label>
       <div className="version-select__links">
-        {!!extensions?.length && (
-          <div className="version-select__dependencies">
-            <span>依赖</span>
-            <div className="flex flex-wrap gap-x-td-5 gap-y-td-2 min-w-0">
-              {extensions.map((source) => {
-                const item = parseExtension(source, environment);
+        <div className="version-select__dependencies">
+          <span>依赖</span>
+          <div className="version-select__items">
+            {mainLink && (
+              <Link className="min-w-0" href={mainLink.href} size="small" suffixIcon={<JumpIcon />} target="_blank" theme="primary">
+                <span className="truncate" title={environment.packageName}>{mainLink.label}</span>
+              </Link>
+            )}
+            {extensions?.map((source) => {
+              const item = parseExtension(source, environment);
 
-                return item && (
-                  <span key={item.name} className="flex min-w-0 items-center">
-                    <Link className="min-w-0" href={item.href} size="small" suffixIcon={<JumpIcon />} target="_blank" theme="primary">
-                      <span className="truncate" title={item.name}>{item.title + ' ' + item.label}</span>
-                    </Link>
-                    <Button
-                      icon={<CloseIcon />}
-                      shape="circle"
-                      size="small"
-                      title="取消选中"
-                      variant="text"
-                      onClick={() => selectPackage(source)}
-                    />
-                  </span>
-                );
-              })}
-            </div>
+              return item && (
+                <span key={item.name} className="flex min-w-0 items-center">
+                  <Link className="min-w-0" href={item.href} size="small" suffixIcon={<JumpIcon />} target="_blank" theme="primary">
+                    <span className="truncate" title={item.name}>{item.title + ' ' + item.label}</span>
+                  </Link>
+                  <Button
+                    icon={<CloseIcon />}
+                    shape="circle"
+                    size="small"
+                    title="取消选中"
+                    variant="text"
+                    onClick={() => selectPackage(source)}
+                  />
+                </span>
+              );
+            })}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

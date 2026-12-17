@@ -20,6 +20,7 @@ interface Props {
   draft: string;
   pendingShare: boolean;
   showSafetyHelp: boolean;
+  sourceMaximized: boolean;
   sourceVisible: boolean;
   themeMode: ThemeMode;
   versions?: SharePanel[];
@@ -34,6 +35,7 @@ export const WorkspaceHeader: FC<Props> = ({
   compiling,
   draft,
   pendingShare,
+  sourceMaximized,
   sourceVisible,
   themeMode,
   versions,
@@ -47,6 +49,7 @@ export const WorkspaceHeader: FC<Props> = ({
   const projectTitle = name + ' Playground';
   const { environment, primaryId, phase, recording, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
+  const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
   const snapshot = versions && { recording, review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
 
   return (
@@ -111,7 +114,7 @@ export const WorkspaceHeader: FC<Props> = ({
             variant="outline"
             onClick={onToggleSource}
           >
-            {sourceVisible ? '隐藏源码' : '显示源码'}
+            {sourceMaximized ? '还原布局' : sourceAction}
           </Button>
           <Button
             disabled={Boolean(phase)}

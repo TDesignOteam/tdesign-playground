@@ -24,12 +24,21 @@
   }
 
   &__dependencies {
-    align-items: start;
+    align-items: baseline;
     padding-top: var(--td-size-3);
 
     .t-link {
       max-width: 100%;
+      min-height: var(--td-comp-size-xs);
     }
+  }
+
+  &__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--td-size-2) var(--td-size-6);
+    align-items: center;
+    min-width: 0;
   }
 
   &--open &__input:not(:focus-within) {

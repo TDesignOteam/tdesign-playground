@@ -1,10 +1,10 @@
 import classNames from 'classnames';
-import { BrowseOffIcon, DeleteIcon, ErrorCircleIcon, FullscreenExitIcon, FullscreenIcon, LockOnIcon } from 'tdesign-icons-react';
+import { BrowseOffIcon, DeleteIcon, EllipsisIcon, ErrorCircleIcon, FullscreenExitIcon, FullscreenIcon, LockOnIcon } from 'tdesign-icons-react';
+import { Button, Dropdown } from 'tdesign-react';
 
 import { TooltipIcon } from '@app/components';
-import { useWorkspaceVersions } from '@app/store/workspace';
 
-import { previewNumber, versionLink } from '../../utils';
+import { previewNumber } from '../../utils';
 import { VersionPreview } from '../VersionPreview';
 import { useVersionCard } from './useVersionCard';
 import { VersionSelect } from './VersionSelect';
@@ -25,8 +25,6 @@ interface Props {
 
 export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMaximize, onRestore, onRemove }) => {
   const panel = useVersionCard(previewId);
-  const { environment, review } = useWorkspaceVersions();
-  const link = versionLink(panel.version, environment, review);
   const { syncPaused } = panel;
   const number = position === undefined ? undefined : previewNumber(position);
 
@@ -40,15 +38,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMa
           {number && (
             <span className="version-card__number">{number}</span>
           )}
-          {link
-            ? (
-                <a className="text-td-brand truncate" href={link.href} rel="noreferrer" target="_blank" title={link.label}>
-                  {link.label}
-                  {' '}
-                  ↗
-                </a>
-              )
-            : '预览'}
+          {panel.isPrimary ? '主面板' : '对比面板'}
         </h3>
         {(syncPaused || panel.locked) && (
           <TooltipIcon
@@ -58,21 +48,25 @@ export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMa
           />
         )}
         <div className="version-card__actions">
-          {number && !solo && <TooltipIcon icon={<BrowseOffIcon />} tooltip="隐藏面板" onClick={onHide} />}
           {number && (
-            <TooltipIcon
-              icon={solo ? <FullscreenExitIcon /> : <FullscreenIcon />}
-              tooltip={solo ? '恢复全部面板' : '放大此面板'}
-              onClick={solo ? onRestore : onMaximize}
-            />
+            <>
+              <TooltipIcon
+                icon={solo ? <FullscreenExitIcon /> : <FullscreenIcon />}
+                tooltip={solo ? '恢复全部面板' : '放大此面板'}
+                onClick={solo ? onRestore : onMaximize}
+              />
+              <Dropdown
+                options={[
+                  { content: '隐藏面板', disabled: solo, prefixIcon: <BrowseOffIcon />, onClick: onHide },
+                  { content: '删除面板', theme: 'error', prefixIcon: <DeleteIcon />, onClick: onRemove },
+                ]}
+                placement="bottom-right"
+                trigger="click"
+              >
+                <Button aria-label="更多面板操作" icon={<EllipsisIcon />} shape="circle" size="small" title="更多面板操作" variant="text" />
+              </Dropdown>
+            </>
           )}
-          <TooltipIcon
-            disabled={panel.removeDisabled}
-            icon={<DeleteIcon />}
-            theme="danger"
-            tooltip="删除面板"
-            onClick={onRemove}
-          />
         </div>
       </header>
       <VersionSelect extensions={panel.extensions} version={panel.version} onSelect={panel.selectVersion} />

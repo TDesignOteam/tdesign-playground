@@ -267,7 +267,6 @@ export function useWorkspacePanel(previewId: number) {
       locked: comparison.phase
         ? comparison.phase !== 'recording' || !isPrimary
         : syncEnabled && !isPrimary && !primaryFailed && !comparison.pausedIds.includes(previewId) && !comparison.pausedIds.includes(comparison.primaryId),
-      removeDisabled: panels.length < 2,
       revision: comparison.revision,
       artifactId: compilation.artifact?.id,
       extensions: panel?.extensions,

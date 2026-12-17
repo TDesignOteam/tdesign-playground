@@ -11,7 +11,8 @@ const NARROW_VIEWPORT = '(max-width: 1020px)';
 export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
   const previewGrid = useRef<HTMLDivElement>(null);
 
-  const [sourceVisible, setSourceVisible] = useState(true);
+  const [sourceMode, setSourceMode] = useState<'split' | 'hidden' | 'maximized'>('split');
+  const sourceMaximized = sourceMode === 'maximized';
   const [narrowLayout, setNarrowLayout] = useState(() => matchMedia(NARROW_VIEWPORT).matches);
   const [gridWidth, setGridWidth] = useState(0);
 
@@ -34,6 +35,17 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, []);
+
+  useEffect(() => {
+    if (!sourceMaximized) return;
+
+    function exit(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) setSourceMode('split');
+    }
+
+    window.addEventListener('keydown', exit);
+    return () => window.removeEventListener('keydown', exit);
+  }, [sourceMaximized]);
 
   useLayoutEffect(() => {
     const grid = previewGrid.current;
@@ -63,6 +75,7 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
   }
 
   function restore() {
+    if (sourceMaximized) setSourceMode('split');
     if (hidden.length) arrange(previews.map(panel => panel.id));
   }
 
@@ -82,12 +95,14 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
     },
     minPreviewWidth,
     previewGrid,
-    sourceVisible,
+    sourceVisible: sourceMode !== 'hidden',
+    sourceMaximized,
+    toggleMaximizeSource: () => setSourceMode(sourceMaximized ? 'split' : 'maximized'),
     narrowLayout,
     previewTrackWidth,
-    toggleSource: () => setSourceVisible(visible => !visible),
+    toggleSource: () => setSourceMode(sourceMode === 'split' ? 'hidden' : 'split'),
     revealPreview(id: number) {
-      if (hidden.includes(id)) restore();
+      if (sourceMaximized || hidden.includes(id)) restore();
       const grid = previewGrid.current;
       const card = grid?.querySelector(`[data-preview-id="${id}"]`);
       if (!grid || !card) return;

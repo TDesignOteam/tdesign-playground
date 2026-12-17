@@ -36,6 +36,31 @@
       grid-template-columns: clamp(240px, var(--source-size, var(--source-width)), calc(100% - 340px)) 16px minmax(0, 1fr);
     }
 
+    &--source-maximized {
+      > .workspace__divider {
+        grid-area: 1 / 2;
+      }
+
+      > .workspace__source-panel {
+        grid-area: 1 / 1 / 2 / -1;
+      }
+
+      > .preview-grid,
+      > .workspace__preview-loading {
+        visibility: hidden;
+        grid-area: 1 / 3;
+      }
+
+      @media (width <= 1020px) {
+        --source-height: max(26rem, 85dvh);
+
+        > .preview-grid,
+        > .workspace__preview-loading {
+          display: none;
+        }
+      }
+    }
+
     // 跨过预览时，仍让外层分隔条接收拖拽事件
     &:has(.workspace__divider:active, [data-resizing], .preview-grid__separator:active) iframe {
       pointer-events: none;

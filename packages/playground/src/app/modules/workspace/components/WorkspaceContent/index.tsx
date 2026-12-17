@@ -31,6 +31,11 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
   const pendingShare = blocked && !shareError && !source.started;
   const notice = useWorkspaceNotice(blocked, pendingShare);
 
+  function run() {
+    if (layout.sourceMaximized) layout.toggleMaximizeSource();
+    source.run();
+  }
+
   return (
     <div className="workspace">
       <WorkspaceHeader
@@ -39,11 +44,12 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         draft={source.draft}
         pendingShare={pendingShare}
         showSafetyHelp={notice.showSafetyHelp}
+        sourceMaximized={layout.sourceMaximized}
         sourceVisible={layout.sourceVisible}
         themeMode={themeMode}
         versions={previews.versions}
         onAddPreview={previews.add}
-        onRun={source.run}
+        onRun={run}
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
@@ -90,7 +96,10 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         />
       )}
       <main
-        className={classNames('workspace__content', { 'workspace__content--source-visible': layout.sourceVisible })}
+        className={classNames('workspace__content', {
+          'workspace__content--source-visible': layout.sourceVisible,
+          'workspace__content--source-maximized': layout.sourceMaximized,
+        })}
         style={{ '--source-size': layout.sourceWidth ? `${layout.sourceWidth}px` : undefined } as CSSProperties}
       >
         <section ref={(node) => { if (node) node.inert = !layout.sourceVisible; }} className="workspace__source-panel">
@@ -101,16 +110,18 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             editor={source.editor}
             environment={environment}
             initialSource={source.initialSource}
+            maximized={layout.sourceMaximized}
             undoCount={source.undoCount}
             onChange={source.setDraft}
             onReset={source.reset}
             onRollback={source.rollback}
-            onRun={source.run}
+            onRun={run}
+            onToggleMaximize={layout.toggleMaximizeSource}
           />
         </section>
         <button
           className="workspace__divider preview-grid__separator"
-          disabled={!layout.sourceVisible}
+          disabled={!layout.sourceVisible || layout.sourceMaximized}
           title="拖动调整源码宽度，双击恢复默认宽度"
           type="button"
           onDoubleClick={() => layout.setSourceWidth(undefined)}
