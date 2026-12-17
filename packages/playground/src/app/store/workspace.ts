@@ -23,6 +23,7 @@ export type VersionChange = { version: string } | { extensions: string[] };
 
 interface WorkspacePanel {
   extensions?: string[];
+  iconVersion?: string;
   id: number;
   version?: string;
 }
@@ -183,6 +184,7 @@ export function createWorkspaceStore({ snapshot, blocked, environment, packages,
 
       setCatalog: catalogState => set({ catalogState }),
       updateCompilation(patch) {
+        if (patch.error && get().comparison.phase === 'loading') controls.stopRecording();
         // 新产物将重新挂载所有预览，先重置旧通道和暂停记录
         if (patch.artifact && get().compilation.artifact) controls.restart();
         set(state => ({ compilation: { ...state.compilation, ...patch } }));
@@ -228,7 +230,9 @@ export function useWorkspaceCatalog() {
 }
 
 export function useWorkspacePanelList() {
-  return useWorkspaceStore(({ addPreview, catalogState, panels, removePreview }) => ({
+  return useWorkspaceStore(({ addPreview, catalogState, panels, removePreview, controls, comparison }) => ({
+    controls,
+    syncPrimary: comparison.enabled && !comparison.phase ? comparison.primaryId : undefined,
     error: catalogState.error,
     latest: catalogState.catalog?.latest,
     panels,
@@ -273,8 +277,8 @@ export function useWorkspaceVersions() {
 export function useWorkspacePreview(previewId: number) {
   return useWorkspaceStore(({ compilation, controls, environment, themeMode, blocked, panels, recorded, comparison, setLoaded }) => ({
     setLoaded,
-    playbackPanel: comparison.phase === 'loading' ? recorded?.pinned.find(panel => panel.id === previewId) : undefined,
-    extensions: panels.find(panel => panel.id === previewId)?.extensions,
+    playbackPanel: comparison.phase === 'loading' ? recorded?.panels.find(({ selected }) => selected.id === previewId)?.pinned : undefined,
+    panel: panels.find(panel => panel.id === previewId),
     builtin: !blocked && !compilation.artifact && panels.length === 1 && panels[0].version === environment.version,
     compiling: compilation.compiling,
     controls,

@@ -15,7 +15,6 @@ interface Step {
 
 export const MAX_STEPS = 300;
 
-const MAX_DELAY = 3000;
 const MAX_DURATION = 60_000;
 
 export function isRecording(value: unknown, ids: Set<number>): value is Recording {
@@ -32,25 +31,29 @@ function validSteps(value: unknown) {
 
   let duration = 0;
 
-  return value.every(step => step && Number.isInteger(step.delay) && step.delay >= 0 && step.delay <= MAX_DELAY
+  return value.every(step => step && Number.isInteger(step.delay) && step.delay >= 0
     && (duration += step.delay) <= MAX_DURATION && isSyncAction(step.action));
 }
 
 export class Recorder {
+  private readonly started: number;
   private readonly steps: Step[] = [];
   private duration = 0;
-  private last = 0;
+
   private size = 0;
 
+  constructor(started: number) {
+    this.started = started;
+  }
+
   append(action: SyncAction, time: number) {
-    const delay = this.steps.length ? Math.min(MAX_DELAY, Math.round(time - this.last)) : 180;
+    const delay = Math.round(time - this.started) - this.duration;
     const step = { action, delay };
     this.duration += delay;
     this.size += JSON.stringify(step).length;
     if (this.steps.length >= MAX_STEPS || this.duration > MAX_DURATION || this.size > 160_000) return false;
 
     this.steps.push(step);
-    this.last = time;
     return true;
   }
 

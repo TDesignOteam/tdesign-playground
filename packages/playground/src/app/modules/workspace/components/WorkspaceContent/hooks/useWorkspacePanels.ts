@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 
 import { resolveVersion, useVersionCatalog } from '@app/modules/preview';
 import { useWorkspacePanelList } from '@app/store/workspace';
@@ -6,7 +6,7 @@ import { useWorkspacePanelList } from '@app/store/workspace';
 import { useWorkspaceLayout } from './useWorkspaceLayout';
 
 export function useWorkspacePanels() {
-  const { error, latest, panels, addPreview, removePreview } = useWorkspacePanelList();
+  const { error, latest, panels, addPreview, removePreview, controls, syncPrimary } = useWorkspacePanelList();
   const retry = useVersionCatalog();
 
   const versions = useMemo(() => {
@@ -14,6 +14,15 @@ export function useWorkspacePanels() {
     return resolved.every(panel => Boolean(panel.version)) ? resolved : undefined;
   }, [panels, latest]);
   const layout = useWorkspaceLayout(panels, Boolean(versions));
+
+  const { hidden } = layout;
+
+  useLayoutEffect(() => {
+    if (syncPrimary === undefined || !hidden.includes(syncPrimary)) return;
+
+    const next = panels.find(panel => !hidden.includes(panel.id));
+    if (next) controls.setPrimary(next.id);
+  }, [controls, hidden, panels, syncPrimary]);
 
   function add() {
     layout.restore();

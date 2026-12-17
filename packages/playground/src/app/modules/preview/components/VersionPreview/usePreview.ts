@@ -22,10 +22,10 @@ type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const { storagePrefix } = useProject();
-  const { artifact, extensions, compiling, controls, environment, themeMode, builtin, setLoaded, playbackPanel } = useWorkspacePreview(previewId);
+  const { artifact, panel: selectedPanel, compiling, controls, environment, themeMode, builtin, setLoaded, playbackPanel } = useWorkspacePreview(previewId);
 
   // 每次复现会重新挂载目标预览。固定本次挂载使用的版本，避免复现结束后重新加载。
-  const [panel] = useState(() => playbackPanel ?? { id: previewId, version, extensions });
+  const [panel] = useState(() => playbackPanel ?? { ...selectedPanel, id: previewId, version });
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
   const phase = useRef<'loading' | 'mounted' | 'failed'>('loading');
@@ -99,7 +99,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       const customIcons = selected.some(item => item.name === environment.icons?.name);
       const [base, loadedIcons] = await Promise.all([
         loadPreviewAssets(environment, panel.version, refreshId, storagePrefix),
-        customIcons ? undefined : loadPreviewIcons(environment, dependencies),
+        customIcons ? undefined : loadPreviewIcons(environment, dependencies, panel.iconVersion),
       ]);
 
       controller.signal.throwIfAborted();
@@ -113,8 +113,8 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     load(artifact.dependencies).then(({ loaded, loadedIcons, resolved }) => {
       if (controller.signal.aborted) return;
 
-      setLoaded(pinPanel(panel, loaded.pkgCommit, resolved));
-      setIcons(loadedIcons);
+      setLoaded({ ...pinPanel(panel, loaded.pkgCommit, resolved), iconVersion: loadedIcons?.version });
+      setIcons(loadedIcons?.script);
       setAssets(loaded);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;

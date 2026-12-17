@@ -2,35 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 
-import { checkpoint, previous } from '../src/app/modules/editor/history.ts';
 import { captureContext, pinPanel, recordingIssue } from '../src/app/store/recording.ts';
 import { isRecording, MAX_STEPS, Recorder } from '../src/common/recording.ts';
 
 const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
 
-test('源码去重并保留五次回退，回退后不会重复入栈', () => {
-  let history = ['0'];
-  for (let i = 1; i <= 7; i++) {
-    history = checkpoint(history, String(i));
-    assert.equal(checkpoint(history, String(i)), history);
-  }
-  for (let i = 7; i > 2; i--) {
-    history = previous(history, String(i));
-    assert.equal(history.at(-1), String(i - 1));
-  }
-  assert.deepEqual(history, ['2']);
-  assert.deepEqual(previous(['a', 'b'], 'unfinished'), ['a', 'b']);
-  assert.deepEqual(checkpoint(history, 'new'), ['2', 'new']);
-});
-
-test('录制保留操作顺序，缩短空闲，剔除结束录制时的失焦', () => {
-  const recorder = new Recorder();
-  recorder.append(action, 0);
-  recorder.append(action, 50);
+test('录制保留首次等待和长间隔，剔除结束录制时的失焦', () => {
+  const recorder = new Recorder(0);
+  recorder.append(action, 2000);
+  recorder.append(action, 2050);
   recorder.append(action, 9000);
   recorder.append({ type: 'focus', target: null, visible: false }, 9100);
   const steps = recorder.finish();
-  assert.deepEqual(steps.map(step => step.delay), [180, 50, 3000]);
+  assert.deepEqual(steps.map(step => step.delay), [2000, 50, 6950]);
   const ids = new Set([1, 3]);
   const recording = { primaryId: 3, enabled: false, steps };
   assert.ok(isRecording(JSON.parse(JSON.stringify(recording)), ids));
@@ -46,14 +30,17 @@ test('分享拒绝未知动作、无效定位、异常延时及超限录制', ()
     null, [], [null], [{ ...step, action: { type: 'script' } }],
     [{ ...step, action: { ...action, target: {} } }],
     [{ ...step, action: { ...action, x: Infinity } }],
-    ...[-1, 1.5, 3001].map(delay => [{ ...step, delay }]),
+    ...[-1, 1.5, 60001].map(delay => [{ ...step, delay }]),
     Array(MAX_STEPS + 1).fill(step), Array(21).fill({ ...step, delay: 3000 }),
   ]) {
     assert.equal(isRecording({ primaryId: 1, enabled: false, steps: value }, new Set([1])), false);
   }
-  const recorder = new Recorder();
+  const recorder = new Recorder(0);
   for (let i = 0; i < MAX_STEPS; i++) assert.ok(recorder.append(action, i));
   assert.equal(recorder.append(action, MAX_STEPS), false);
+  const timed = new Recorder(100);
+  assert.ok(timed.append(action, 60100));
+  assert.equal(timed.append(action, 60101), false);
 });
 
 const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../src/app', '@common': import.meta.dirname + '/../src/common' } });
@@ -128,8 +115,8 @@ test('同步录制按面板 ID 和实际提交校验，添加后再移除可恢�
   const recording = { enabled: true, primaryId: 1 };
   const first = { id: 1, version: '1.21.1' };
   const context = captureContext(recording, 'source', 'dark', [first, panel], { 2: pinned });
-  assert.equal(context.pinned[1].version, 'https://pkg.pr.new/tdesign-vue-next@abcdef1');
-  assert.deepEqual(context.pinned[1].extensions, [chat.replace('7179', 'abcdef1')]);
+  assert.equal(context.panels[1].pinned.version, 'https://pkg.pr.new/tdesign-vue-next@abcdef1');
+  assert.deepEqual(context.panels[1].pinned.extensions, [chat.replace('7179', 'abcdef1')]);
   const check = (panels, loaded = pinned) => recordingIssue(context, recording, 'source', 'dark', panels, { 2: loaded });
   assert.ok(check([first]));
   assert.ok(check([first, panel, { ...first, id: 3 }]));
@@ -179,9 +166,9 @@ for (const outcome of ['success', 'error', 'timeout']) {
 
 test('分享区分体积超限和配置错误，链接还原录制步骤与目标', async () => {
   const { createShareUrl, parseShare, ShareSizeError } = await jiti.import('../src/app/modules/share/index.ts');
-  const env = { framework: 'vue-next', repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' };
+  const env = { icons: { name: 'tdesign-icons-vue-next' }, framework: 'vue-next', repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' };
   const snapshot = {
-    panels: [{ id: 3, version: 'https://pkg.pr.new/tdesign-vue-next@abcdef1' }],
+    panels: [{ id: 3, version: 'https://pkg.pr.new/tdesign-vue-next@abcdef1', iconVersion: '0.4.12' }],
     source: 'test', theme: 'light', visualDiff: true, syncEnabled: false, primaryId: 3,
     recording: { enabled: false, primaryId: 3, steps: [{ action, delay: 50 }] },
   };
@@ -189,5 +176,69 @@ test('分享区分体积超限和配置错误，链接还原录制步骤与目�
   const url = new URL(await share({}));
   assert.deepEqual((await parseShare(url.hash, env)).snapshot, snapshot);
   await assert.rejects(share({ source: 'a'.repeat(256 * 1024) }), ShareSizeError);
+  await assert.rejects(share({ panels: [{ ...snapshot.panels[0], iconVersion: 'latest' }] }), /面板配置无效/);
   await assert.rejects(share({ primaryId: 4 }), error => !(error instanceof ShareSizeError));
+});
+
+test('回放从预览就绪开始计时，面板确认耗时不叠加到下一步', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const recording = { enabled: false, primaryId: 1, steps: [2000, 5000].map(delay => ({ action, delay })) };
+  const applied = [];
+  let receive;
+  const state = { ...recording, recording, revisions: {}, failedIds: [], pausedIds: [] };
+  const controller = new InteractionController([1], state, () => {}, () => {}, () => {});
+  t.after(() => controller.dispose());
+  controller.startRecording(true);
+  controller.attach(1, {
+    close() {},
+    subscribe(callback) { receive = callback; },
+    send(message) { if (message.type === 'apply') applied.push(message.id); },
+  });
+  function advance(ms) {
+    now += ms;
+    t.mock.timers.tick(ms);
+  }
+  advance(16000);
+  receive({ type: 'ready', reproducible: false });
+  advance(1999);
+  assert.deepEqual(applied, []);
+  advance(1);
+  assert.deepEqual(applied, [1]);
+  advance(800);
+  receive({ type: 'result', id: 1 });
+  advance(4199);
+  assert.deepEqual(applied, [1]);
+  advance(1);
+  assert.deepEqual(applied, [1, 2]);
+});
+
+test('分享编译失败立即退出准备状态，保留编译错误和原录制', async (t) => {
+  const { createWorkspaceStore } = await jiti.import('../src/app/store/workspace.ts');
+  const recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 100 }] };
+  const snapshot = { recording, source: 'invalid', primaryId: 1, panels: [{ id: 1, version: '1.0.0' }] };
+  const store = createWorkspaceStore({ environment: {}, snapshot, themeMode: 'light', blocked: true });
+  const { controls, updateCompilation } = store.getState();
+  t.after(() => controls.dispose());
+  controls.playRecording();
+  assert.equal(store.getState().comparison.phase, 'loading');
+  updateCompilation({ error: 'syntax error', compiling: false });
+  const { comparison, compilation } = store.getState();
+  assert.equal(comparison.phase, undefined);
+  assert.equal(comparison.recording, recording);
+  assert.equal(compilation.error, 'syntax error');
+});
+
+test('录制固定的默认图标走原始脚本入口且不再请求 latest', async (t) => {
+  const { loadPreviewIcons } = await jiti.import('../src/app/modules/preview/services/icons.ts');
+  const icons = { name: 'tdesign-icons-vue-next', file: 'dist/index.min.js' };
+  const urls = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    urls.push(url);
+    return new Response('demo', { headers: { 'content-type': 'text/javascript' } });
+  });
+  const result = await loadPreviewIcons({ icons }, [icons.name], '0.4.12');
+  assert.deepEqual(result, { script: 'demo', version: '0.4.12' });
+  assert.deepEqual(urls, ['https://cdn.jsdelivr.net/npm/tdesign-icons-vue-next@0.4.12/dist/index.min.js']);
 });

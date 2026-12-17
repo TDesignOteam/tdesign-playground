@@ -106,10 +106,11 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
   const selected = result?.selected ?? -1;
   const running = visualStatus === '复现中' || Boolean(phase);
   const single = panels.length === 1;
-  const unavailable = edited || !ready || (enabled ? waiting || failedIds.length > 0 : failedIds.includes(primaryId));
-  const playbackUnavailable = recording
-    ? !ready || (recording.enabled ? failedIds.length > 0 : failedIds.includes(recording.primaryId))
-    : unavailable;
+  const targetFailed = (sync: boolean, id: number) => sync ? failedIds.length > 0 : failedIds.includes(id);
+  const canRecord = !running && !edited && ready && !waiting && !targetFailed(enabled, primaryId);
+  const canReplay = recording
+    ? !running && !edited && !recordingIssue && (Boolean(runShared) || (ready && !targetFailed(recording.enabled, recording.primaryId)))
+    : reproducible && canRecord;
   const pending = single || waiting || running || visualStatus === '对比中' || Boolean(failedIds.length) || visualStatus === WAITING_FOR_PANELS;
   const name = (id: number) => options.find(option => option.value === id)?.label;
   const status = failedIds.length ? '面板不可用' : visualStatus;
@@ -209,12 +210,12 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
             </Button>
           )}
           {!phase && !(runShared && recording) && (
-            <Button disabled={unavailable || running} size="small" variant="outline" onClick={() => setConfirming(true)}>
+            <Button disabled={!canRecord} size="small" variant="outline" onClick={() => setConfirming(true)}>
               {recording ? '重新录制' : '开始录制'}
             </Button>
           )}
           {!phase && (recording || reproducible) && (
-            <Button disabled={Boolean(recordingIssue) || running || edited || (!runShared && playbackUnavailable)} size="small" theme="primary" variant="outline" onClick={reproduce}>
+            <Button disabled={!canReplay} size="small" theme="primary" variant="outline" onClick={reproduce}>
               {runShared ? '运行并复现' : '一键复现'}
             </Button>
           )}

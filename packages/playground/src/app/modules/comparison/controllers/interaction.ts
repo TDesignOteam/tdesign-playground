@@ -36,6 +36,7 @@ export class InteractionController {
   private active?: { action: SyncAction; awaiting: Set<number>; id: number };
   private cursor = 0;
   private lastActionId = 0;
+  private playbackDue = 0;
   private playbackTimer?: ReturnType<typeof setTimeout>;
   private recorder?: Recorder;
 
@@ -251,7 +252,8 @@ export class InteractionController {
     this.cursor = 0;
     this.restart(this.targets);
     this.update({ phase: play ? 'loading' : 'arming', recordingError: undefined });
-    this.playbackTimer = setTimeout(() => this.stopRecording('预览加载超时，请重试'), 15000);
+    // 编译和资源加载各自报告失败，整体超时仅兜底未响应的预览
+    this.playbackTimer = setTimeout(() => this.stopRecording('预览加载超时，请重试'), 120_000);
   }
 
   stopRecording(error?: string) {
@@ -389,9 +391,11 @@ export class InteractionController {
       return;
     }
 
+    // 以上一步的计划时间为基准，避免把每次面板确认的耗时累加到录制间隔
+    this.playbackDue += step.delay;
     this.playbackTimer = setTimeout(() => {
       this.dispatch(step.action, this.targets);
-    }, step.delay);
+    }, Math.max(0, Math.ceil(this.playbackDue - performance.now())));
   }
 
   private receiveResult(previewId: number, id: number, error?: Error) {
@@ -427,7 +431,12 @@ export class InteractionController {
 
     if (phase && ready) {
       clearTimeout(this.playbackTimer);
-      if (phase === 'arming') this.recorder = new Recorder();
+      if (phase === 'arming') {
+        this.recorder = new Recorder(performance.now());
+      } else {
+        this.playbackDue = performance.now();
+      }
+
       this.update({ phase: phase === 'arming' ? 'recording' : 'playing' });
     }
 

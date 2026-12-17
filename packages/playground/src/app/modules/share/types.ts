@@ -3,6 +3,7 @@ import type { ThemeMode } from '@common/theme';
 
 export interface SharePanel {
   extensions?: string[];
+  iconVersion?: string;
   id: number;
   version: string;
 }

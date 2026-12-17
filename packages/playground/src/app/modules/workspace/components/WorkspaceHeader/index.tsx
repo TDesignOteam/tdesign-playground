@@ -2,6 +2,7 @@ import { AddIcon, BookOpenIcon, CodeIcon, InfoCircleIcon, MoonIcon, PlayIcon, Su
 import { Button, Tooltip } from 'tdesign-react';
 
 import { openGuide } from '@app/components';
+import { MAX_PANELS } from '@app/modules/share';
 import { useProject } from '@app/project';
 import { useWorkspaceHeader } from '@app/store/workspace';
 
@@ -54,7 +55,7 @@ export const WorkspaceHeader: FC<Props> = ({
   const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
   const current = versions && { review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
   const snapshot = current && recording && recorded && !recordingIssue
-    ? { ...current, recording, panels: current.panels.map(panel => recorded.pinned.find(item => item.id === panel.id) ?? panel) }
+    ? { ...current, recording, panels: current.panels.map(panel => recorded.panels.find(({ selected }) => selected.id === panel.id)?.pinned ?? panel) }
     : current;
 
   return (
@@ -125,15 +126,17 @@ export const WorkspaceHeader: FC<Props> = ({
           >
             {sourceMaximized ? '还原布局' : sourceAction}
           </Button>
-          <Button
-            disabled={Boolean(phase)}
-            icon={<AddIcon />}
-            tag="button"
-            variant="outline"
-            onClick={onAddPreview}
-          >
-            添加面板
-          </Button>
+          <Tooltip content={versions && versions.length >= MAX_PANELS ? `每条链接最多分享 ${MAX_PANELS} 个面板，继续添加仅供本地使用。` : null}>
+            <Button
+              disabled={Boolean(phase)}
+              icon={<AddIcon />}
+              tag="button"
+              variant="outline"
+              onClick={onAddPreview}
+            >
+              添加面板
+            </Button>
+          </Tooltip>
         </span>
         <span className="workspace-header__divided-action">
           <Button className="min-w-[88px] max-[620px]:w-full" disabled={Boolean(phase)} icon={<PlayIcon size="24" />} loading={compiling} onClick={onRun}>

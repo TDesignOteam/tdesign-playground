@@ -14,7 +14,9 @@ export class ShareSizeError extends Error {}
 const SHARE_PREFIX = '#share=';
 const MAX_PAYLOAD_BYTES = 48 * 1024;
 const MAX_JSON_BYTES = 256 * 1024;
-const MAX_PANELS = 4;
+
+export const MAX_PANELS = 4;
+
 const INVALID_LINK = '链接无效或超出限制，已载入默认示例。';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -25,6 +27,7 @@ function isPanel(value: unknown, environment: Environment): value is SharePanel 
   if (!isRecord(value)) return false;
 
   const { id, version, extensions } = value;
+  if (value.iconVersion !== undefined && (!environment.icons || !isRelease(value.iconVersion))) return false;
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
