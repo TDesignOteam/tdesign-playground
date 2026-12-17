@@ -1,0 +1,58 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+
+import { RUNTIMES } from '../src/common/framework.ts';
+
+import type { PlaygroundConfig } from '../src/common/project';
+
+export type GuideProject = Pick<PlaygroundConfig, 'name' | 'environments'> & { versionGuide?: string[] };
+
+function escapeHtml(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+export async function buildGuide(project: GuideProject, destination: URL) {
+  const title = project.name + ' Playground 使用说明';
+  const environments = project.environments.map(({ framework, packageName, version }) =>
+    RUNTIMES[framework].label + ' · ' + packageName + '@' + version + ' · ?framework=' + framework);
+  const sections = [
+    ['start', '快速开始', '打开工作区，在左上角切换框架。编辑源码后点击「重新运行」。多个面板共用源码，组件库版本与扩展依赖各自独立。', '切换框架会重置源码和面板。需要保留当前示例时，先复制分享链接。切换后再回来，可在版本列表中重新选择本次会话导入的包。', ...environments],
+    ['versions', '版本与依赖', '在面板的版本下拉列表中选择正式版。导入只会添加选项，请在需要的面板中选中。取消选中保留导入记录，「移除」从列表删除记录。', ...(project.versionGuide ?? ['可输入主库包名和版本号或 pkg.pr.new 链接。'])],
+    ['layout', '面板操作', '点击「添加面板」对比其他版本。拖动分隔线调整宽度，双击恢复布局。面板右上角可以放大或隐藏，在「已隐藏」旁按编号找回面板。'],
+    ['sync', '同步操作', '默认可分别操作各面板。开启「同步操作」会重置预览，请在主面板操作，其他面板会跟随。若同步暂停，点击「重新同步」从头开始。'],
+    ['replay', '一键复现', '先检查分享的源码和依赖，确认可信后点击「运行示例」。示例提供复现步骤时，选择「全部」或单个面板，点击「一键复现」。复现会关闭同步操作。全部复现完成后优先对比示例输出的结果。'],
+    ['diff', '画面差异', '点击「对比当前画面」检查 DOM、文字和计算样式。点击差异定位，再点一次取消，用左右箭头逐条检查。减号表示基准面板中被移除或修改的内容，加号表示对比面板中新增或修改的内容。', '虚线框表示自动标记，实线框表示当前查看的元素，横向虚线表示缺失元素的位置。关闭「自动标记差异」后仍可逐条定位。'],
+    ['share', '分享示例', '点击「分享」复制链接或 Markdown 徽章。链接包含源码、面板版本、已选依赖、同步与主题设置。打开后可编辑源码和切换版本。关联 PR 时可点击顶部编号查看原始变更。'],
+    ['safety', '安全说明', '分享示例不会自动执行。确认源码与依赖可信后再运行。预览在隔离沙盒中执行。点击敏感输入框可填入或清空模拟值。请勿输入真实密码、密钥或个人信息，也不要将它们写入分享源码。'],
+    ['ai', '给 AI 的复现指南', '先说明框架、主库版本和需要手动导入并选中的依赖。提供单文件、可直接粘贴的示例。React 用 TSX 并默认导出组件，Vue 3 可用 script setup，Vue 2 使用普通 script。使用本地模拟数据，不依赖外部接口。', '需要一键复现时，在示例根节点内保留原生按钮 `<button type="button" data-repro="run" data-repro-state="idle">运行本例</button>`，绑定点击处理函数。每次点击将 data-repro-state 改为 running，等异步操作和渲染完成后改为 done，失败改为 error。', '用 `<output data-diff="观察点名称">实际结果</output>` 展示可公开的结果。名称跨版本一致且唯一，最长 80 字符，结果最长 512 字符。给出操作步骤与预期结果，使用工作区的「分享」生成链接。'],
+  ];
+  const markdown = ['# ' + title, ...sections.map(([, heading, ...body]) => ['## ' + heading, ...body].join('\n\n'))].join('\n\n');
+  const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>${escapeHtml(title)}</title>
+<style>
+body{margin:auto;max-width:960px;padding:32px 5vw;font:16px/1.85 system-ui,sans-serif;color:#253045;overflow-wrap:anywhere}
+a{color:#0052d9;text-decoration:none}a:hover{text-decoration:underline}
+header,nav{display:flex;gap:8px 24px;flex-wrap:wrap}header{justify-content:space-between}
+h1{font-size:clamp(24px,4vw,34px);margin:32px 0}h2{font-size:21px;margin:0 0 12px}
+section{border-top:1px solid #e5e8ef;padding:24px 0}section:target h2{color:#0052d9}
+p{margin:8px 0}code{background:#eff4ff;padding:2px 4px;border-radius:4px}
+@media(min-width:760px){main{display:grid;grid-template-columns:184px minmax(0,1fr);gap:40px}nav{position:sticky;top:24px;align-self:start;flex-direction:column}}
+@media(max-width:759px){nav{margin-bottom:24px}}
+</style></head>
+<body>
+<header><a href="../">← 打开工作区</a><a href="../guide.md">Markdown 原文 ↗</a></header>
+<h1>${escapeHtml(title)}</h1>
+<main><nav>${sections.map(([id, heading]) => `<a href="#${id}">${heading}</a>`).join('')}</nav>
+<article>${sections.map(([id, heading, ...body]) => `<section id="${id}"><h2>${heading}</h2>${body.map(text => '<p>' + escapeHtml(text).replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>') + '</p>').join('')}</section>`).join('')}</article></main>
+</body></html>`;
+
+  await mkdir(new URL('guide/', destination), { recursive: true });
+  await Promise.all([
+    writeFile(new URL('guide/index.html', destination), html),
+    writeFile(new URL('guide.md', destination), markdown + '\n'),
+  ]);
+}

@@ -7,6 +7,103 @@ settings:
 importers:
 
   .:
+    devDependencies:
+      '@eslint/js':
+        specifier: 10.0.1
+        version: 10.0.1(eslint@10.16.0(jiti@2.7.0))
+      '@stylistic/eslint-plugin':
+        specifier: 6.0.1
+        version: 6.0.1(eslint@10.16.0(jiti@2.7.0))
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
+      '@types/react':
+        specifier: 18.3.32
+        version: 18.3.32
+      '@types/react-dom':
+        specifier: 18.3.7
+        version: 18.3.7(@types/react@18.3.32)
+      '@unocss/eslint-config':
+        specifier: 66.6.8
+        version: 66.6.8(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      eslint:
+        specifier: 10.16.0
+        version: 10.16.0(jiti@2.7.0)
+      eslint-plugin-jsdoc:
+        specifier: 63.3.3
+        version: 63.3.3(eslint@10.16.0(jiti@2.7.0))
+      eslint-plugin-perfectionist:
+        specifier: 5.14.0
+        version: 5.14.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
+      eslint-plugin-react-hooks:
+        specifier: 7.1.1
+        version: 7.1.1(eslint@10.16.0(jiti@2.7.0))
+      eslint-plugin-simple-import-sort:
+        specifier: 12.1.1
+        version: 12.1.1(eslint@10.16.0(jiti@2.7.0))
+      globals:
+        specifier: 16.5.0
+        version: 16.5.0
+      jiti:
+        specifier: 2.7.0
+        version: 2.7.0
+      less:
+        specifier: 4.9.1
+        version: 4.9.1
+      postcss-less:
+        specifier: 8.1.0
+        version: 8.1.0(postcss@8.5.34)
+      stylelint:
+        specifier: 17.16.0
+        version: 17.16.0(typescript@6.0.3)
+      stylelint-config-recess-order:
+        specifier: 7.10.2
+        version: 7.10.2(stylelint-order@9.0.0(stylelint@17.16.0(typescript@6.0.3)))(stylelint@17.16.0(typescript@6.0.3))
+      stylelint-config-standard:
+        specifier: 40.0.0
+        version: 40.0.0(stylelint@17.16.0(typescript@6.0.3))
+      stylelint-order:
+        specifier: 9.0.0
+        version: 9.0.0(stylelint@17.16.0(typescript@6.0.3))
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      typescript-eslint:
+        specifier: 8.74.0
+        version: 8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
+      unocss:
+        specifier: 66.6.8
+        version: 66.6.8(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1))
+      vite:
+        specifier: 8.4.0
+        version: 8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)
+
+  apps/tdesign:
+    dependencies:
+      '@playground/web':
+        specifier: workspace:*
+        version: link:../../packages/playground
+      tdesign-react:
+        specifier: 1.19.0
+        version: 1.19.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+    devDependencies:
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: 18.3.1
+        version: 18.3.1(react@18.3.1)
+      tdesign-vue:
+        specifier: 1.17.1
+        version: 1.17.1(vue@2.6.14)
+      tdesign-vue-next:
+        specifier: 1.21.1
+        version: 1.21.1(vue@2.6.14)
+
+  packages/playground:
     dependencies:
       '@codemirror/commands':
         specifier: 6.11.2
@@ -66,84 +163,9 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@types/react@18.3.32)(react@18.3.1)
     devDependencies:
-      '@eslint/js':
-        specifier: 10.0.1
-        version: 10.0.1(eslint@10.16.0(jiti@2.7.0))
-      '@stylistic/eslint-plugin':
-        specifier: 6.0.1
-        version: 6.0.1(eslint@10.16.0(jiti@2.7.0))
-      '@types/node':
-        specifier: 22.20.8
-        version: 22.20.8
-      '@types/react':
-        specifier: 18.3.32
-        version: 18.3.32
-      '@types/react-dom':
-        specifier: 18.3.7
-        version: 18.3.7(@types/react@18.3.32)
-      '@unocss/eslint-config':
-        specifier: 66.6.8
-        version: 66.6.8(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
       '@vue/composition-api':
         specifier: 1.7.2
         version: 1.7.2(vue@2.6.14)
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
-      eslint:
-        specifier: 10.16.0
-        version: 10.16.0(jiti@2.7.0)
-      eslint-plugin-jsdoc:
-        specifier: 63.3.3
-        version: 63.3.3(eslint@10.16.0(jiti@2.7.0))
-      eslint-plugin-perfectionist:
-        specifier: 5.14.0
-        version: 5.14.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
-      eslint-plugin-react-hooks:
-        specifier: 7.1.1
-        version: 7.1.1(eslint@10.16.0(jiti@2.7.0))
-      eslint-plugin-simple-import-sort:
-        specifier: 12.1.1
-        version: 12.1.1(eslint@10.16.0(jiti@2.7.0))
-      globals:
-        specifier: 16.5.0
-        version: 16.5.0
-      jiti:
-        specifier: 2.7.0
-        version: 2.7.0
-      less:
-        specifier: 4.9.1
-        version: 4.9.1
-      postcss-less:
-        specifier: 8.1.0
-        version: 8.1.0(postcss@8.5.34)
-      stylelint:
-        specifier: 17.16.0
-        version: 17.16.0(typescript@6.0.3)
-      stylelint-config-recess-order:
-        specifier: 7.10.2
-        version: 7.10.2(stylelint-order@9.0.0(stylelint@17.16.0(typescript@6.0.3)))(stylelint@17.16.0(typescript@6.0.3))
-      stylelint-config-standard:
-        specifier: 40.0.0
-        version: 40.0.0(stylelint@17.16.0(typescript@6.0.3))
-      stylelint-order:
-        specifier: 9.0.0
-        version: 9.0.0(stylelint@17.16.0(typescript@6.0.3))
-      tdesign-vue:
-        specifier: 1.17.1
-        version: 1.17.1(vue@2.6.14)
-      tdesign-vue-next:
-        specifier: 1.21.1
-        version: 1.21.1(vue@2.6.14)
-      typescript-eslint:
-        specifier: 8.74.0
-        version: 8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
-      unocss:
-        specifier: 66.6.8
-        version: 66.6.8(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1))
-      vite:
-        specifier: 8.4.0
-        version: 8.4.0(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)
       vue:
         specifier: 2.6.14
         version: 2.6.14

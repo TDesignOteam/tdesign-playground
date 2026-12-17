@@ -10,7 +10,7 @@ import stylistic from '@stylistic/eslint-plugin';
 import unocss from '@unocss/eslint-config/flat';
 
 // 目录别名与 npm scope 分开排列
-const internalAlias = '^@(?:app|assets|common|iframe)/';
+const internalAlias = '^@(?:app|common|iframe)/';
 
 const typeMemberOrder = {
   type: 'alphabetical',
@@ -24,21 +24,29 @@ const earlyExit = {
 };
 
 export default defineConfig(
-  globalIgnores(['.generated/', '.vercel/', 'dist/']),
   {
-    files: ['*.js', '*.ts', 'scripts/**/*.{js,ts}'],
+    files: ['packages/playground/{src,scripts}/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: ['**/apps/**', '@playground/tdesign'] }] },
+  },
+  {
+    files: ['apps/*/{src/**/*,vite.config}.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: ['@common/*', '@app/*', '@iframe/*', '**/packages/playground/src/**'] }] },
+  },
+  globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
+  {
+    files: ['*.js', '*.ts', 'packages/playground/scripts/**/*.{js,ts}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['*.ts', 'scripts/**/*.ts', 'src/**/*.{ts,tsx}'],
+    files: ['*.ts', 'apps/*/vite.config.ts', 'packages/*/uno.config.ts', 'packages/playground/scripts/**/*.ts', '{apps,packages}/*/src/**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     rules: {
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'separate-type-imports' }],
     },
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['{apps,packages}/*/src/**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': { meta: reactHooks.meta, rules: reactHooks.rules },
     },
@@ -83,7 +91,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['{apps,packages}/*/src/**/*.{ts,tsx}'],
     extends: [unocss],
     rules: {
       'unocss/order': ['error', { unoFunctions: ['classNames', 'clsx'] }],

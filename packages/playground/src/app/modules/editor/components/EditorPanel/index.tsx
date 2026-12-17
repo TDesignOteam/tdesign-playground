@@ -1,0 +1,85 @@
+import { InfoCircleIcon, RollbackIcon } from 'tdesign-icons-react';
+import { Tag } from 'tdesign-react';
+
+import { openGuide, TooltipIcon } from '@app/components';
+import { RUNTIMES } from '@common/framework';
+
+import { SourceEditor } from '../SourceEditor';
+
+import type { FC, MutableRefObject } from 'react';
+import type { EditorView } from 'codemirror';
+import type { Environment } from '@common/project';
+
+import './index.less';
+
+interface Props {
+  canReset: boolean;
+  compiling: boolean;
+  edited: boolean;
+  editor: MutableRefObject<EditorView | null>;
+  environment: Environment;
+  initialSource: string;
+  onChange: (source: string) => void;
+  onReset: () => void;
+  onRun: () => void;
+}
+
+const SOURCE_HINTS = {
+  react: '支持 TSX、style 属性和 JSX 内的 <style>。',
+  vue: '支持 <script> 和 <style>。',
+  'vue-next': '支持 <script>、<script setup> 和 <style>。',
+};
+
+export const EditorPanel: FC<Props> = ({ editor, environment, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
+  const { framework, icons, optional = [], packageName } = environment;
+  const runtime = RUNTIMES[framework];
+  const isReact = framework === 'react';
+  const dependencies = [runtime.package, packageName, ...(icons ? [icons.name] : []), ...optional.map(name => name + '（需先导入并选中）')];
+  if (isReact) dependencies.push('react-dom');
+  if (framework === 'vue') dependencies.push('@vue/composition-api');
+
+  return (
+    <div className="editor-panel">
+      <div className="editor-panel__bar editor-panel__bar--header">
+        <div className="inline-flex gap-td-2 items-center">
+          <span>{isReact ? 'Demo.tsx' : 'Demo.vue'}</span>
+          <TooltipIcon
+            icon={<InfoCircleIcon />}
+            tooltip={(
+              <div className="editor-panel__hint">
+                <p>{SOURCE_HINTS[framework]}</p>
+                <p>可导入的依赖：</p>
+                <ul className="ps-td-5 list-disc">
+                  {dependencies.map(dependency => <li key={dependency}><code>{dependency}</code></li>)}
+                </ul>
+                <p>组件库样式自动加载。</p>
+              </div>
+            )}
+            onClick={() => openGuide('start')}
+          />
+        </div>
+        {edited && <Tag size="small" theme="warning" variant="light">有未运行的修改</Tag>}
+        <TooltipIcon
+          className="editor-panel__reset"
+          disabled={compiling || !canReset}
+          icon={<RollbackIcon />}
+          tooltip="还原示例"
+          onClick={onReset}
+        />
+      </div>
+      <SourceEditor editor={editor} framework={framework} initialSource={initialSource} onChange={onChange} onRun={onRun} />
+      <div className="editor-panel__bar editor-panel__bar--footer">
+        <span>{`${isReact ? 'React' : 'Vue'} ${runtime.version}`}</span>
+        <span>
+          <kbd className="editor-panel__shortcut-key">⌘</kbd>
+          {' '}
+          +
+          {' '}
+          <kbd className="editor-panel__shortcut-key">Enter</kbd>
+          {' '}
+          运行
+        </span>
+      </div>
+    </div>
+  );
+};

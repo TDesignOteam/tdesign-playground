@@ -4,6 +4,25 @@
 
 均支持组件库的 npm 稳定版和 PR 测试包。可同步多个预览面板的操作、查看视觉差异，并通过链接分享示例。
 
+## 项目结构
+
+- `apps/tdesign` 维护环境配置、默认示例和组件库适配。主页面、预览沙盒和构建入口共用 `src/config.ts`。
+- `packages/playground` 是私有 workspace 包 `@playground/web`，提供编辑器、编译 Worker、依赖加载、沙盒和多面板对比。基座不导入应用源码。
+
+| 入口 | 应用侧调用 | 用途 |
+| --- | --- | --- |
+| `@playground/web` | `src/main.tsx` | 调用 `createPlayground` 挂载主页面，返回卸载函数 |
+| `@playground/web/preview` | `src/preview.ts` | 调用 `mountPreview` 注册当前应用的环境和沙盒适配 |
+| `@playground/web/vite` | `vite.config.ts` | 生成 Vite 配置、内置示例和独立沙盒 |
+
+工作区直接使用应用配置的首个环境，用户主动切换后记住框架偏好。URL 中的 `?framework=` 优先，早期未指定框架的分享仍按 React 解析。切换会重置源码和面板，有修改时可以先复制分享链接。普通工作区的导入列表按框架保留到页面刷新，分享示例使用独立列表。
+
+构建时从同一份内容生成使用说明和供 AI 使用的 Markdown，部署后访问 `/guide/` 和 `/guide.md`。应用通过 `versionGuide` 补充依赖说明。
+
+沙盒适配在构建时打包，跨窗口消息只传递数据。分享链接仅在应用已声明的环境中解析。
+
+在仓库根目录执行 `pnpm install --frozen-lockfile`。开发和构建也从根目录运行，生产产物位于 `dist/`。
+
 ## 开发与验证
 
 | 命令               | 用途                                   |
@@ -15,6 +34,9 @@
 | `pnpm lint:css`    | 自动修复 CSS 规范问题                  |
 | `pnpm lint:check`  | 只检查 ESLint 和 Stylelint，不改写文件 |
 | `pnpm build`       | 执行类型检查并构建生产产物。           |
+| `pnpm --filter @playground/web typecheck` | 独立检查基座类型 |
+| `pnpm --filter @playground/web test` | 运行基座测试，无需构建应用 |
+| `pnpm test`        | 构建后运行回归测试                     |
 
 ### 双版本复现
 
