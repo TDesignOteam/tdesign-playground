@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import classNames from 'classnames';
 import { ShareIcon } from 'tdesign-icons-react';
-import { Button, Dialog, Loading, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
+import { Button, Checkbox, Dialog, Loading, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
 
 import { createShareContent } from '@app/modules/share';
 
@@ -20,6 +20,7 @@ export const ShareButton: FC<Props> = ({ snapshot, environment }) => {
   const [content, setContent] = useState<ShareContent | null>(null);
   const [visible, setVisible] = useState(false);
   const [badgeStatus, setBadgeStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [includeSteps, setIncludeSteps] = useState(true);
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
 
   const preparing = useRef(false);
@@ -27,26 +28,33 @@ export const ShareButton: FC<Props> = ({ snapshot, environment }) => {
 
   const text = format === 'markdown' ? content?.markdown : content?.url;
 
-  async function share() {
+  async function share(include = true) {
     if (!snapshot) return;
     if (preparing.current) return;
 
     preparing.current = true;
     try {
-      const nextContent = await createShareContent(snapshot, environment, location.href);
+      const nextContent = await createShareContent(include ? snapshot : { ...snapshot, recording: undefined }, environment, location.href);
+      setIncludeSteps(include);
       setBadgeStatus('loading');
       setContent(nextContent);
       setFormat('link');
       setVisible(true);
     } catch (error) {
-      MessagePlugin.error({ content: error instanceof Error ? error.message : '无法生成链接。', closeBtn: true });
+      if (include && snapshot.recording && !visible) {
+        preparing.current = false;
+        await share(false);
+        MessagePlugin.warning('带录制的链接过长，已排除操作记录。');
+      } else {
+        MessagePlugin.error({ content: error instanceof Error ? error.message : '无法生成链接。', closeBtn: true });
+      }
     } finally {
       preparing.current = false;
     }
   }
 
   async function copy() {
-    if (!text) return;
+    if (!text || preparing.current) return;
     if (copying.current) return;
 
     copying.current = true;
@@ -62,7 +70,7 @@ export const ShareButton: FC<Props> = ({ snapshot, environment }) => {
 
   return (
     <>
-      <Button disabled={!snapshot} icon={<ShareIcon />} variant="outline" onClick={share}>分享</Button>
+      <Button disabled={!snapshot} icon={<ShareIcon />} variant="outline" onClick={() => share()}>分享</Button>
       <Dialog
         destroyOnClose
         footer={false}
@@ -90,6 +98,11 @@ export const ShareButton: FC<Props> = ({ snapshot, environment }) => {
                 />
               </a>
             </div>
+            {snapshot?.recording && (
+              <Checkbox checked={includeSteps} onChange={checked => share(Boolean(checked))}>
+                包含录制操作及普通输入内容，请确认没有隐私信息
+              </Checkbox>
+            )}
             <Tabs
               value={format}
               onChange={value => setFormat(value === 'markdown' ? 'markdown' : 'link')}

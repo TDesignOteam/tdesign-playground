@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useCompiler } from '@app/modules/editor';
+import { checkpoint, previous } from '@app/modules/editor/history';
 import { useProject } from '@app/project';
 import { useWorkspaceCompilation, useWorkspacePanelList } from '@app/store/workspace';
 
@@ -14,6 +15,23 @@ export function useWorkspaceSource(environment: Environment, source: string | un
 
   const editor = useRef<EditorView | null>(null);
   const [draft, setDraft] = useState(initialSource);
+  const [history, setHistory] = useState([initialSource]);
+
+  useEffect(() => {
+    if (draft === history.at(-1)) return;
+
+    const timer = setTimeout(() => setHistory(current => checkpoint(current, draft)), 1000);
+    return () => clearTimeout(timer);
+  }, [draft, history]);
+
+  function rollback() {
+    const view = editor.current;
+    if (!view) return;
+
+    const saved = previous(history, view.state.doc.toString());
+    setHistory(saved);
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: saved.at(-1)! } });
+  }
 
   const { artifact, compiling, error, updateCompilation } = useWorkspaceCompilation();
 
@@ -39,6 +57,8 @@ export function useWorkspaceSource(environment: Environment, source: string | un
   }
 
   return {
+    rollback,
+    undoCount: Math.min(5, history.length - Number(history.at(-1) === draft)),
     canReset: draft !== example,
     compiling,
     draft,

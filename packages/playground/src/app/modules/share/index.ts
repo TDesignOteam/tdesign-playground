@@ -1,5 +1,6 @@
 import { formatPkgLabel, isPkg, isRelease } from '@app/modules/preview/utils';
 import { parseExtension, validExtensions } from '@common/extensions';
+import { isRecording } from '@common/recording';
 import { isThemeMode } from '@common/theme';
 
 import type { ReviewContext } from '@app/store/workspace';
@@ -44,6 +45,7 @@ function isReview(value: unknown, environment: Environment): value is ReviewCont
 
 function isSnapshot(value: unknown, environment: Environment): value is ShareSnapshot {
   if (!isRecord(value)) return false;
+  if (value.recording !== undefined && !isRecording(value.recording)) return false;
   if (value.review !== undefined && !isReview(value.review, environment)) return false;
 
   const { source, panels, primaryId, syncEnabled, visualDiff, theme } = value;

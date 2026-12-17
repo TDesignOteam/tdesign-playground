@@ -12,6 +12,7 @@ import type { ComparisonState } from '@app/modules/comparison';
 import type { CompilationState } from '@app/modules/editor';
 import type { VersionCatalog } from '@app/modules/preview';
 import type { Environment } from '@common/project';
+import type { Step } from '@common/recording';
 import type { ThemeMode } from '@common/theme';
 
 export type VersionChange = { version: string } | { extensions: string[] };
@@ -34,6 +35,7 @@ export interface ReviewContext {
 export interface WorkspaceSettings {
   panels: WorkspacePanel[];
   primaryId: number;
+  recording?: Step[];
   review?: ReviewContext;
   source: string;
   syncEnabled: boolean;
@@ -46,6 +48,7 @@ interface Options {
   environment: Environment;
   packages?: string[];
   panels?: WorkspacePanel[];
+  recording?: Step[];
   review?: ReviewContext;
   themeMode: ThemeMode;
 }
@@ -76,7 +79,7 @@ interface WorkspaceState {
 
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
 
-export function createWorkspaceStore({ review, blocked, comparison, environment, packages, panels = [1, 2].map(id => ({ id, version: environment.version })), themeMode }: Options) {
+export function createWorkspaceStore({ recording, review, blocked, comparison, environment, packages, panels = [1, 2].map(id => ({ id, version: environment.version })), themeMode }: Options) {
   panels = panels.map((panel: WorkspacePanel) => ({
     ...panel,
     extensions: panel.extensions?.map(source => extensionSource(source, environment)),
@@ -85,6 +88,7 @@ export function createWorkspaceStore({ review, blocked, comparison, environment,
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
     enabled: false,
+    recording,
     reproducible: false,
     primaryId: panels[0].id,
     failedIds: [],
@@ -177,6 +181,8 @@ function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) 
 export function useWorkspaceHeader() {
   return useWorkspaceStore(({ comparison, environment, review, packages }) => ({
     packages,
+    recording: comparison.recording,
+    phase: comparison.phase,
     review,
     environment,
     primaryId: comparison.primaryId,
@@ -204,8 +210,12 @@ export function useWorkspacePanelList() {
 }
 
 export function useWorkspaceComparison() {
-  return useWorkspaceStore(({ comparison, controls, panels }) => ({
+  return useWorkspaceStore(({ comparison, controls, panels, compilation }) => ({
     controls,
+    recording: comparison.recording,
+    recordingError: comparison.recordingError,
+    phase: comparison.phase,
+    ready: Boolean(compilation.artifact && !compilation.compiling && !compilation.error),
     result: comparison.visualResult,
     visualStatus: comparison.visualStatus,
     enabled: comparison.enabled,
@@ -254,7 +264,9 @@ export function useWorkspacePanel(previewId: number) {
 
     return {
       isPrimary,
-      locked: syncEnabled && !isPrimary && !primaryFailed && !comparison.pausedIds.includes(previewId) && !comparison.pausedIds.includes(comparison.primaryId),
+      locked: comparison.phase
+        ? comparison.phase !== 'recording' || !isPrimary
+        : syncEnabled && !isPrimary && !primaryFailed && !comparison.pausedIds.includes(previewId) && !comparison.pausedIds.includes(comparison.primaryId),
       removeDisabled: panels.length < 2,
       revision: comparison.revision,
       artifactId: compilation.artifact?.id,

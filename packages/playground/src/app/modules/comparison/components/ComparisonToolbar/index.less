@@ -50,9 +50,13 @@
   &__replay {
     display: grid;
     grid-area: replay;
-    grid-template-columns: auto 84px;
+    grid-auto-flow: column;
     gap: 6px;
     justify-self: start;
+
+    .t-select__wrap {
+      width: 78px;
+    }
   }
 
   &__diff {
@@ -110,7 +114,7 @@
     }
   }
 
-  @container (width < 1010px) {
+  @container (width < 1060px) {
     &__bar {
       grid-template:
         'sync markers' 32px
@@ -137,6 +141,14 @@
     &__diff {
       gap: 4px;
       justify-content: space-between;
+    }
+
+    &__bar:has(.comparison-toolbar__replay .t-select__wrap) {
+      grid-template:
+        'sync sync' 32px
+        'markers markers' 24px
+        'replay replay' 24px
+        'diff diff' 32px / 1fr auto;
     }
 
     &__setting {
@@ -170,7 +182,6 @@
     }
 
     &__replay {
-      grid-template-columns: auto 64px;
       gap: 4px;
 
       .t-button,

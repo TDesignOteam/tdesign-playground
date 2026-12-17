@@ -30,6 +30,7 @@ export class ComparisonController {
     this.interaction = new InteractionController(
       previewIds,
       {
+        recording: state.recording,
         enabled: state.enabled,
         failedIds: state.failedIds,
         primaryId: state.primaryId,
@@ -65,6 +66,10 @@ export class ComparisonController {
     };
   }
 
+  clearRecording() {
+    this.interaction.clearRecording();
+  }
+
   compare() {
     this.visual.compare();
   }
@@ -76,6 +81,10 @@ export class ComparisonController {
 
   hoverDifference(index: number) {
     this.visual.hover(index);
+  }
+
+  playRecording() {
+    this.interaction.startRecording(true);
   }
 
   previewFailed(id: number) {
@@ -112,5 +121,13 @@ export class ComparisonController {
 
   setVisualDiff(enabled: boolean) {
     this.visual.setEnabled(enabled);
+  }
+
+  startRecording() {
+    this.interaction.startRecording();
+  }
+
+  stopRecording() {
+    this.interaction.stopRecording();
   }
 }

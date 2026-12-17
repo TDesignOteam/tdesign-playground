@@ -13,30 +13,11 @@
   }
 
   &__comparison {
-    display: grid;
-    visibility: hidden;
     flex: none;
-    grid-template-rows: 0fr;
-    margin-inline: var(--workspace-inset);
-    opacity: 0;
+    margin: var(--td-size-8) var(--workspace-inset) 0;
 
-    &--visible {
-      visibility: visible;
-      grid-template-rows: 1fr;
-      margin-block-start: var(--td-size-8);
-      opacity: 1;
-
-      @media (width <= 620px) {
-        margin-block-start: var(--td-size-5);
-      }
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      transition:
-        grid-template-rows 280ms ease-out,
-        margin-block-start 280ms ease-out,
-        opacity 280ms ease-out,
-        visibility 280ms;
+    @media (width <= 620px) {
+      margin-block-start: var(--td-size-5);
     }
   }
 

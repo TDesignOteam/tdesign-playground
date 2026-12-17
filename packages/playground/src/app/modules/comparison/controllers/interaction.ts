@@ -1,13 +1,18 @@
 import { isSyncEvent } from '@common/protocol';
+import { Recorder } from '@common/recording';
 
 import type { MessageBridge } from '@common/bridge';
 import type { SyncAction, SyncCommand } from '@common/protocol';
+import type { Step } from '@common/recording';
 
 export interface InteractionState {
   enabled: boolean;
   failedIds: number[];
   pausedIds: number[];
+  phase?: 'arming' | 'recording' | 'loading' | 'playing';
   primaryId: number;
+  recording?: Step[];
+  recordingError?: string;
   reproducible: boolean;
   revision: number;
   waiting: boolean;
@@ -29,7 +34,10 @@ export class InteractionController {
 
   private actionTimer?: ReturnType<typeof setTimeout>;
   private active?: { action: SyncAction; awaiting: Set<number>; id: number };
+  private cursor = 0;
   private lastActionId = 0;
+  private playbackTimer?: ReturnType<typeof setTimeout>;
+  private recorder?: Recorder;
 
   constructor(
     previewIds: number[],
@@ -43,7 +51,7 @@ export class InteractionController {
 
   get busy() {
     // 等待预览或处理同步操作时暂停视觉采样
-    return this.state.waiting || Boolean(this.active || this.pending.length);
+    return this.state.phase === 'playing' || this.state.waiting || Boolean(this.active || this.pending.length);
   }
 
   get syncing() {
@@ -62,6 +70,7 @@ export class InteractionController {
   }
 
   addPreview(previewId: number) {
+    this.stopRecording('面板已变更，操作已中止');
     if (this.previews.has(previewId)) return;
 
     this.previews.add(previewId);
@@ -96,9 +105,15 @@ export class InteractionController {
           this.refreshConnections();
           return;
         case 'action':
+          if (this.recorder && previewId === this.state.primaryId) {
+            if (!this.recorder.append(data.action, performance.now())) this.stopRecording('超出录制限制，请分段录制');
+            return;
+          }
+
           this.enqueueAction(previewId, data.action);
           return;
         case 'sync-error':
+          if (this.recorder && previewId === this.state.primaryId) return this.stopRecording('无法记录该操作，请重试');
           if (previewId !== this.state.primaryId || !this.canSync) return;
 
           this.fail(previewId, data.error, 'capture', data.event);
@@ -118,7 +133,12 @@ export class InteractionController {
     };
   }
 
+  clearRecording() {
+    this.update({ recording: undefined, recordingError: undefined });
+  }
+
   dispose() {
+    clearTimeout(this.playbackTimer);
     this.clearPending();
     for (const { bridge } of this.links.values()) {
       bridge.close();
@@ -143,6 +163,7 @@ export class InteractionController {
   }
 
   removePreview(previewId: number) {
+    this.stopRecording('面板已变更，操作已中止');
     if (this.previews.size <= 1 || !this.previews.has(previewId)) return false;
 
     this.links.get(previewId)?.bridge.close();
@@ -175,6 +196,7 @@ export class InteractionController {
   }
 
   restart() {
+    this.stopRecording('预览已重置，操作已中止');
     // 关闭现有通道并递增修订号，使预览按新修订重新挂载
     for (const { bridge } of this.links.values()) {
       bridge.close();
@@ -212,6 +234,27 @@ export class InteractionController {
     }
   }
 
+  startRecording(play = false) {
+    if (this.state.phase || (play && !this.state.recording?.length)) return;
+
+    this.setEnabled(false);
+    this.cursor = 0;
+    this.restart();
+    this.update({ phase: play ? 'loading' : 'arming', recordingError: undefined });
+    this.playbackTimer = setTimeout(() => this.stopRecording('预览加载超时，请重试'), 15000);
+  }
+
+  stopRecording(error?: string) {
+    if (!this.state.phase) return;
+
+    clearTimeout(this.playbackTimer);
+    const steps = this.recorder?.finish();
+    this.recorder = undefined;
+    const recording = steps?.length && !error ? steps : this.state.recording;
+    this.update({ recording, phase: undefined, recordingError: error ?? (steps && !steps.length ? '未录到操作' : undefined) });
+    this.refreshConnections();
+  }
+
   private advance() {
     if (!this.state.enabled || this.active) return;
 
@@ -225,20 +268,8 @@ export class InteractionController {
     const action = this.pending.shift();
     if (!action) return;
 
-    const id = ++this.lastActionId;
-    this.active = { id, action, awaiting: new Set(followers) };
     this.notifyAction(action);
-    // 跟随面板超时未回报时暂停该面板，并继续后续操作
-    this.actionTimer = setTimeout(() => {
-      for (const previewId of this.active?.awaiting ?? []) {
-        this.fail(previewId, new Error('跟随面板在 7 秒内未返回操作结果'), 'timeout');
-      }
-
-      this.completeAction();
-    }, 7000);
-    for (const previewId of followers) {
-      this.send(previewId, { type: 'apply', id, action });
-    }
+    this.dispatch(action, followers);
   }
 
   private clearPending() {
@@ -250,6 +281,8 @@ export class InteractionController {
   private completeAction() {
     clearTimeout(this.actionTimer);
     this.active = undefined;
+    if (this.state.phase === 'playing') return this.playNext();
+
     this.advance();
   }
 
@@ -258,13 +291,34 @@ export class InteractionController {
     const enabled = this.canSync;
 
     for (const [previewId, link] of this.links) {
+      const playback = this.state.phase === 'playing';
+      const capturing = this.state.phase === 'recording' && previewId === this.state.primaryId;
       const command: SyncCommand = {
         type: 'sync',
-        enabled: enabled && link.ready && !this.state.pausedIds.includes(previewId),
-        primary: previewId === this.state.primaryId,
+        enabled: capturing || playback || (enabled && link.ready && !this.state.pausedIds.includes(previewId)),
+        primary: !playback && previewId === this.state.primaryId,
+        playback,
       };
 
       this.send(previewId, command);
+    }
+  }
+
+  private dispatch(action: SyncAction, followers: number[]) {
+    const id = ++this.lastActionId;
+    this.active = { id, action, awaiting: new Set(followers) };
+    // 跟随面板超时未回报时暂停该面板，并继续后续操作
+    this.actionTimer = setTimeout(() => {
+      if (this.state.phase === 'playing') return this.stopRecording('复现超时，请检查面板');
+
+      for (const previewId of this.active?.awaiting ?? []) {
+        this.fail(previewId, new Error('跟随面板在 7 秒内未返回操作结果'), 'timeout');
+      }
+
+      this.completeAction();
+    }, 7000);
+    for (const previewId of followers) {
+      this.send(previewId, { type: 'apply', id, action });
     }
   }
 
@@ -310,9 +364,23 @@ export class InteractionController {
     this.update({ pausedIds });
   }
 
+  private playNext() {
+    const step = this.state.recording?.[this.cursor++];
+
+    if (!step) {
+      this.playbackTimer = setTimeout(() => this.stopRecording(), 480);
+      return;
+    }
+
+    this.playbackTimer = setTimeout(() => {
+      this.dispatch(step.action, [...this.previews]);
+    }, step.delay);
+  }
+
   private receiveResult(previewId: number, id: number, error?: Error) {
     if (this.active?.id !== id) return;
     if (!this.active.awaiting.delete(previewId)) return;
+    if (error && this.state.phase === 'playing') return this.stopRecording(`第 ${this.cursor} 步复现失败，请检查示例`);
 
     if (error) this.fail(previewId, error, 'replay');
     if (this.active.awaiting.size === 0) this.completeAction();
@@ -328,8 +396,20 @@ export class InteractionController {
       return link?.ready && link.reproducible;
     });
 
+    const phase = this.state.phase;
     this.update({ failedIds, waiting, reproducible });
+    if (phase === 'playing' || phase === 'recording' || (phase && failedIds.length)) {
+      return this.stopRecording('预览已变更，操作已中止');
+    }
+
+    if (phase && [...this.previews].every(id => this.links.get(id)?.ready)) {
+      clearTimeout(this.playbackTimer);
+      if (phase === 'arming') this.recorder = new Recorder();
+      this.update({ phase: phase === 'arming' ? 'recording' : 'playing' });
+    }
+
     this.configureSync();
+    if (this.state.phase === 'playing') this.playNext();
     this.notifyConnectionsChange([...this.previews], [...this.links].filter(([, link]) => link.ready).map(([id]) => id), this.state.primaryId);
   }
 

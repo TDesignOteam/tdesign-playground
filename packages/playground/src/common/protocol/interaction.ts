@@ -1,4 +1,4 @@
-import { SYNC_ID_ATTRIBUTE } from '../dom';
+import { SYNC_ID_ATTRIBUTE } from '../dom.ts';
 
 const ANCHOR_FIELDS = [SYNC_ID_ATTRIBUTE, 'id', 'label', 'name', 'placeholder', 'text'] as const;
 
@@ -73,7 +73,7 @@ export type SyncAction =
 
 export type SyncCommand =
   | { id: number; type: 'reproduce' }
-  | { enabled: boolean; primary: boolean; type: 'sync' }
+  | { enabled: boolean; playback?: boolean; primary: boolean; type: 'sync' }
   | { action: SyncAction; id: number; type: 'apply' };
 
 export type SyncEvent =
@@ -187,7 +187,7 @@ export function isSyncCommand(value: unknown): value is SyncCommand {
   if (value.type === 'reproduce') return 'id' in value && Number.isSafeInteger(value.id);
 
   if (value.type === 'sync') {
-    return 'enabled' in value && typeof value.enabled === 'boolean' && 'primary' in value && typeof value.primary === 'boolean';
+    return (!('playback' in value) || typeof value.playback === 'boolean') && 'enabled' in value && typeof value.enabled === 'boolean' && 'primary' in value && typeof value.primary === 'boolean';
   }
   return value.type === 'apply' && 'id' in value && Number.isSafeInteger(value.id)
     && 'action' in value && isSyncAction(value.action);

@@ -3,6 +3,7 @@ import { isSyncCommand } from '@common/protocol';
 import { InteractionCapture } from './capture';
 import { toSyncError } from './error';
 import { FocusMirror } from './focus';
+import { showReplayPointer } from './pointer';
 import { InteractionReplay } from './replay';
 import { InteractionTargets } from './targets';
 
@@ -17,6 +18,7 @@ export class InteractionSession {
   private readonly replay: InteractionReplay;
   private readonly unsubscribe: () => void;
   private current: AbortController | undefined;
+  private hidePointer?: () => void;
   private role: Role = 'disabled';
   private stopRun?: () => void;
 
@@ -60,6 +62,7 @@ export class InteractionSession {
 
       this.focus.setFollowing(this.role === 'follower');
       this.resetReplay();
+      if (message.playback) this.hidePointer = showReplayPointer();
       this.capture.configure(this.role === 'primary');
       return;
     }
@@ -111,6 +114,8 @@ export class InteractionSession {
   }
 
   private resetReplay() {
+    this.hidePointer?.();
+    this.hidePointer = undefined;
     this.current?.abort();
     this.current = undefined;
     this.replay.reset();

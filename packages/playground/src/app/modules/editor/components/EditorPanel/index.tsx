@@ -1,4 +1,4 @@
-import { InfoCircleIcon, RollbackIcon } from 'tdesign-icons-react';
+import { InfoCircleIcon, RefreshIcon, RollbackIcon } from 'tdesign-icons-react';
 import { Tag } from 'tdesign-react';
 
 import { openGuide, TooltipIcon } from '@app/components';
@@ -19,8 +19,10 @@ interface Props {
   editor: MutableRefObject<EditorView | null>;
   environment: Environment;
   initialSource: string;
+  undoCount: number;
   onChange: (source: string) => void;
   onReset: () => void;
+  onRollback: () => void;
   onRun: () => void;
 }
 
@@ -30,7 +32,7 @@ const SOURCE_HINTS = {
   'vue-next': '支持 <script>、<script setup> 和 <style>。',
 };
 
-export const EditorPanel: FC<Props> = ({ editor, environment, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
+export const EditorPanel: FC<Props> = ({ undoCount, onRollback, editor, environment, initialSource, compiling, edited, canReset, onChange, onRun, onReset }) => {
   const { framework, icons, optional = [], packageName } = environment;
   const runtime = RUNTIMES[framework];
   const isReact = framework === 'react';
@@ -58,11 +60,17 @@ export const EditorPanel: FC<Props> = ({ editor, environment, initialSource, com
             onClick={() => openGuide('start')}
           />
         </div>
-        {edited && <Tag size="small" theme="warning" variant="light">有未运行的修改</Tag>}
+        {edited && <Tag size="small" theme="warning" variant="light">未运行</Tag>}
         <TooltipIcon
-          className="editor-panel__reset"
-          disabled={compiling || !canReset}
+          className="editor-panel__rollback"
+          disabled={compiling || !undoCount}
           icon={<RollbackIcon />}
+          tooltip={`回退上一版（可回退 ${undoCount} 次，停笔 1 秒自动保存）`}
+          onClick={onRollback}
+        />
+        <TooltipIcon
+          disabled={compiling || !canReset}
+          icon={<RefreshIcon />}
           tooltip="还原示例"
           onClick={onReset}
         />

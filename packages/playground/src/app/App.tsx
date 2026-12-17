@@ -29,6 +29,7 @@ export const App: FC<Props> = ({ environment, snapshot, error, packages }) => {
     environment,
     packages,
     panels: snapshot?.panels,
+    recording: snapshot?.recording,
     review: snapshot?.review,
     themeMode,
   }));

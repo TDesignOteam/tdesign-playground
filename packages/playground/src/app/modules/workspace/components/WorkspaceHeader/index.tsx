@@ -45,9 +45,9 @@ export const WorkspaceHeader: FC<Props> = ({
 }) => {
   const { name, logo: projectLogo } = useProject();
   const projectTitle = name + ' Playground';
-  const { environment, primaryId, review, syncEnabled, visualDiff } = useWorkspaceHeader();
+  const { environment, primaryId, phase, recording, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
-  const snapshot = versions && { review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
+  const snapshot = versions && { recording, review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
 
   return (
     <header className="workspace-header">
@@ -102,7 +102,7 @@ export const WorkspaceHeader: FC<Props> = ({
           </span>
           <ShareButton
             environment={environment}
-            snapshot={snapshot}
+            snapshot={phase ? undefined : snapshot}
           />
         </span>
         <span className="workspace-header__divided-action workspace-header__divided-action--editor">
@@ -114,6 +114,7 @@ export const WorkspaceHeader: FC<Props> = ({
             {sourceVisible ? '隐藏源码' : '显示源码'}
           </Button>
           <Button
+            disabled={Boolean(phase)}
             icon={<AddIcon />}
             tag="button"
             variant="outline"

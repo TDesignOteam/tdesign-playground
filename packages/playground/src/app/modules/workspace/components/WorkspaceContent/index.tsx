@@ -66,13 +66,13 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         />
       )}
       {previews.versions && (
-        <div
-          ref={(element) => { if (element) element.inert = !previews.multiple; }}
-          className={classNames('workspace__comparison', { 'workspace__comparison--visible': previews.multiple })}
-        >
-          <div className="min-h-0 overflow-hidden">
-            <ComparisonToolbar onPrimaryChange={layout.revealPreview} onRevealAll={layout.restore} />
-          </div>
+        <div className="workspace__comparison">
+          <ComparisonToolbar
+            edited={source.edited}
+            runShared={pendingShare ? source.run : undefined}
+            onPrimaryChange={layout.revealPreview}
+            onRevealAll={layout.restore}
+          />
         </div>
       )}
       {previews.error && (
@@ -101,8 +101,10 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             editor={source.editor}
             environment={environment}
             initialSource={source.initialSource}
+            undoCount={source.undoCount}
             onChange={source.setDraft}
             onReset={source.reset}
+            onRollback={source.rollback}
             onRun={source.run}
           />
         </section>
