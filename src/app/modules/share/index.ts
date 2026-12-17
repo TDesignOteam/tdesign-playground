@@ -1,4 +1,5 @@
 import { formatPkgLabel, isPkg, isRelease } from '@app/modules/preview/utils';
+import { parseExtension, validExtensions } from '@common/extensions';
 import { isFramework, libraryPackage } from '@common/framework';
 import { isThemeMode } from '@common/theme';
 
@@ -21,8 +22,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isPanel(value: unknown, framework: Framework): value is SharePanel {
   if (!isRecord(value)) return false;
 
-  const { id, version } = value;
-
+  const { id, version, extensions } = value;
+  if (extensions !== undefined && !validExtensions(extensions, framework)) return false;
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
   if (isRelease(version)) return true;
@@ -101,7 +102,14 @@ function encodeBadgeText(text: string) {
 
 export async function createShareContent(snapshot: ShareSnapshot, framework: Framework, pageUrl: string): Promise<ShareContent> {
   const url = await createShareUrl(snapshot, framework, pageUrl);
-  const versions = snapshot.panels.map(panel => formatPkgLabel(panel.version, framework, snapshot.review)).join(' / ');
+  const versions = snapshot.panels.map((panel) => {
+    const version = formatPkgLabel(panel.version, framework, snapshot.review);
+    const labels = panel.extensions?.map((source) => {
+      const item = parseExtension(source, framework);
+      return item && item.title + ' ' + item.label;
+    });
+    return [version, ...(labels ?? [])].join(' + ');
+  }).join(' / ');
   const title = `${libraryPackage(framework).replaceAll('-', ' ').toUpperCase()} DEMO`;
   const label = `${title}（${versions}）`;
   const logo = framework === 'react' ? 'logo=react&logoColor=61DAFB' : 'logo=vuedotjs&logoColor=4FC08D';

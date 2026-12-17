@@ -2,7 +2,8 @@ import { InfoCircleIcon, RollbackIcon } from 'tdesign-icons-react';
 import { Tag } from 'tdesign-react';
 
 import { TooltipIcon, useUsageGuide } from '@app/components';
-import { iconsPackage, libraryPackage, RUNTIMES } from '@common/framework';
+import { extensionNames } from '@common/extensions';
+import { libraryPackage, RUNTIMES } from '@common/framework';
 
 import { SourceEditor } from '../SourceEditor';
 
@@ -34,7 +35,8 @@ export const EditorPanel: FC<Props> = ({ editor, framework, initialSource, compi
   const openGuide = useUsageGuide();
   const runtime = RUNTIMES[framework];
   const isReact = framework === 'react';
-  const dependencies = [runtime.package, libraryPackage(framework), iconsPackage(framework)];
+  const [icons, ...optional] = extensionNames(framework);
+  const dependencies = [runtime.package, libraryPackage(framework), icons, ...optional.map(name => name + '（需先导入并选中）')];
   if (isReact) dependencies.push('react-dom');
   if (framework === 'vue') dependencies.push('@vue/composition-api');
 

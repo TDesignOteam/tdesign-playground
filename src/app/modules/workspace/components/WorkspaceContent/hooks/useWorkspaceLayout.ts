@@ -39,11 +39,19 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
     const grid = previewGrid.current;
     if (!grid) return;
 
-    const observer = new ResizeObserver(() => setGridWidth(grid.clientWidth));
+    // 只测量内容高度，避免同步后的占位高度影响下一次测量。
+    const rows = Array.from(grid.querySelectorAll<HTMLElement>('.version-select__dependencies'));
+    const update = () => {
+      setGridWidth(grid.clientWidth);
+      const height = Math.max(0, ...rows.map(row => row.offsetWidth ? row.offsetHeight : 0));
+      grid.style.setProperty('--dependency-height', height + 'px');
+    };
+    const observer = new ResizeObserver(update);
     observer.observe(grid);
-    setGridWidth(grid.clientWidth);
+    rows.forEach(row => observer.observe(row));
+    update();
     return () => observer.disconnect();
-  }, [ready]);
+  }, [ready, previews]);
 
   function arrange(ids: number[]) {
     if (!ids.length || !group.current) return;

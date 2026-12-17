@@ -3,6 +3,7 @@ import type { Framework } from '@common/framework';
 export interface CompileRequest {
   framework: Framework;
   id: number;
+  refreshId: number;
   source: string;
 }
 

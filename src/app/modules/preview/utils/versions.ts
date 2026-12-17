@@ -35,8 +35,7 @@ export function parsePkg(source: unknown, framework: Framework): PkgSource | und
 }
 
 export function isRelease(version: unknown): version is string {
-  return typeof version === 'string' && RELEASE_PATTERN.test(version)
-    && compareReleases(version, MIN_RELEASE_VERSION) >= 0;
+  return typeof version === 'string' && RELEASE_PATTERN.test(version);
 }
 
 export function isPkg(source: unknown, framework: Framework): source is string {

@@ -10,7 +10,7 @@ export function useCompiler(
   const compiler = useRef<Worker | null>(null);
   const requestId = useRef(0);
 
-  const compile = useCallback((source: string) => {
+  const compile = useCallback((source: string, refreshId = 0) => {
     update({ compiling: true, error: '' });
     if (!compiler.current) {
       const worker = new Worker(new URL('../workers/compiler.worker.ts', import.meta.url), { type: 'module' });
@@ -33,7 +33,7 @@ export function useCompiler(
       };
     }
 
-    const request: CompileRequest = { id: ++requestId.current, framework, source };
+    const request: CompileRequest = { id: ++requestId.current, framework, source, refreshId };
     compiler.current.postMessage(request);
   }, [framework, update]);
 

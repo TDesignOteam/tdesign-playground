@@ -4,8 +4,9 @@ import { useShallow } from 'zustand/shallow';
 import { createStore } from 'zustand/vanilla';
 
 import { ComparisonController, WAITING_FOR_PANELS } from '@app/modules/comparison/controllers';
-import { resolveVersion } from '@app/modules/preview/utils';
+import { isPkg, resolveVersion } from '@app/modules/preview/utils';
 import { BUILTIN } from '@common/builtin';
+import { extensionSource, resolveExtensions } from '@common/extensions';
 
 import type { StoreApi } from 'zustand/vanilla';
 import type { ComparisonState } from '@app/modules/comparison';
@@ -14,7 +15,10 @@ import type { VersionCatalog } from '@app/modules/preview';
 import type { Framework } from '@common/framework';
 import type { ThemeMode } from '@common/theme';
 
+export type VersionChange = { version: string } | { extensions: string[] };
+
 interface WorkspacePanel {
+  extensions?: string[];
   id: number;
   version?: string;
 }
@@ -62,16 +66,21 @@ interface WorkspaceState {
   themeMode: ThemeMode;
   addPkg: (source: string) => void;
   addPreview: () => number;
+  removePkg: (source: string) => void;
   removePreview: (id: number) => void;
   requestCatalog: () => void;
   setCatalog: (state: CatalogState) => void;
   updateCompilation: (patch: Partial<CompilationState>) => void;
-  updateVersion: (id: number, version: string) => void;
+  updateVersion: (id: number, patch: VersionChange) => void;
 }
 
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
 
 export function createWorkspaceStore({ review, blocked, comparison, framework, panels = [1, 2].map(id => ({ id, version: BUILTIN[framework] })), themeMode }: Options) {
+  panels = panels.map((panel: WorkspacePanel) => ({
+    ...panel,
+    extensions: panel.extensions?.map(source => extensionSource(source, framework)),
+  }));
   // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
@@ -103,13 +112,20 @@ export function createWorkspaceStore({ review, blocked, comparison, framework, p
       controls,
       framework,
       review,
-      packages: [],
+      packages: Array.from(new Set(panels.flatMap(({ extensions, version }: WorkspacePanel) => [
+        ...(extensions ?? []),
+        ...(isPkg(version, framework) ? [version] : []),
+      ]))),
       panels,
       themeMode,
 
       addPkg(source) {
         // 同一测试包只保留一份，新加入的排在前面
         set(state => state.packages.includes(source) ? state : { packages: [source, ...state.packages] });
+      },
+
+      removePkg(source) {
+        set(state => ({ packages: state.packages.filter(value => value !== source) }));
       },
 
       addPreview() {
@@ -119,10 +135,16 @@ export function createWorkspaceStore({ review, blocked, comparison, framework, p
         return id;
       },
 
-      updateVersion(id, version) {
-        set(state => ({ panels: state.panels.map(panel => panel.id === id ? { id, version } : panel) }));
-        // 多面板同步开启时，版本变化需要重新建立同步
-        if (isPanelSyncEnabled(get())) controls.restart();
+      updateVersion(id, patch) {
+        set(state => ({ panels: state.panels.map(panel => panel.id === id ? { ...panel, ...patch } : panel) }));
+        const state = get();
+        if (!isPanelSyncEnabled(state)) return;
+
+        // 缺少依赖的面板不参与同步，保留其余面板的运行进度。
+        const dependencies = state.compilation.artifact?.dependencies;
+        if ('extensions' in patch && dependencies && resolveExtensions(patch.extensions, dependencies, framework).missing) return;
+
+        controls.restart();
       },
 
       removePreview(id) {
@@ -197,7 +219,9 @@ export function useWorkspaceComparison() {
 }
 
 export function useWorkspaceVersions() {
-  return useWorkspaceStore(({ catalogState, framework, packages, panels, review, requestCatalog }) => ({
+  return useWorkspaceStore(({ catalogState, framework, packages, panels, review, requestCatalog, addPkg, removePkg }) => ({
+    addPkg,
+    removePkg,
     requestCatalog,
     review,
     catalog: catalogState.catalog,
@@ -207,34 +231,33 @@ export function useWorkspaceVersions() {
   }));
 }
 
-export function useWorkspacePreview() {
-  return useWorkspaceStore(({ compilation, controls, framework, themeMode, addPkg, blocked, panels }) => ({
+export function useWorkspacePreview(previewId: number) {
+  return useWorkspaceStore(({ compilation, controls, framework, themeMode, blocked, panels }) => ({
+    extensions: panels.find(panel => panel.id === previewId)?.extensions,
     builtin: !blocked && !compilation.artifact && panels.length === 1 && panels[0].version === BUILTIN[framework],
     compiling: compilation.compiling,
     controls,
     framework,
     artifact: compilation.artifact,
     themeMode,
-    addPkg,
   }));
 }
 
 export function useWorkspacePanel(previewId: number) {
   return useWorkspaceStore((state) => {
-    const { catalogState, comparison, compilation, controls, panels, updateVersion } = state;
+    const { catalogState, comparison, compilation, panels, updateVersion } = state;
     const panel = panels.find(({ id }) => id === previewId);
     const isPrimary = comparison.primaryId === previewId;
     const syncEnabled = isPanelSyncEnabled(state);
     const primaryFailed = comparison.failedIds.includes(comparison.primaryId);
 
     return {
-      controls,
       isPrimary,
       locked: syncEnabled && !isPrimary && !primaryFailed && !comparison.pausedIds.includes(previewId) && !comparison.pausedIds.includes(comparison.primaryId),
       removeDisabled: panels.length < 2,
       revision: comparison.revision,
       artifactId: compilation.artifact?.id,
-      syncEnabled,
+      extensions: panel?.extensions,
       syncPaused: comparison.pausedIds.includes(previewId),
       version: resolveVersion(panel?.version, catalogState.catalog?.latest),
       waiting: syncEnabled && comparison.waiting,

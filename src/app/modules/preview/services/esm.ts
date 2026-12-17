@@ -2,12 +2,15 @@ import type { PreviewAssets } from '@common/protocol';
 import type { PkgSource } from '../utils';
 
 const FILE_LIMITS = {
+  'entry.mjs': 256 * 1024,
+  'extension.bundle.mjs': 10 * 1024 * 1024,
+  'es/style/index.css': 2 * 1024 * 1024,
   'package.json': 256 * 1024,
   'dist/tdesign.min.js': 8 * 1024 * 1024,
   'dist/tdesign.min.css': 4 * 1024 * 1024,
 };
 
-async function getFileText(response: Response, file: keyof typeof FILE_LIMITS) {
+export async function getFileText(response: Response, file: keyof typeof FILE_LIMITS) {
   if (!response.ok) throw new Error(`esm.sh 加载 ${file} 失败（HTTP ${response.status}）。`);
   if (response.headers.get('content-type')?.startsWith('text/html')) {
     throw new Error(`esm.sh 未返回有效的 ${file}。`);
@@ -29,8 +32,9 @@ async function getFileText(response: Response, file: keyof typeof FILE_LIMITS) {
   return text;
 }
 
-async function fetchFile(base: string, file: keyof typeof FILE_LIMITS, query = '?raw', isPr = false) {
-  const signal = AbortSignal.timeout(25_000);
+async function fetchFile(base: string, file: keyof typeof FILE_LIMITS, query = '?raw', isPr = false, abort?: AbortSignal) {
+  const timeout = AbortSignal.timeout(25_000);
+  const signal = abort ? AbortSignal.any([timeout, abort]) : timeout;
 
   try {
     const response = await fetch(`${base}/${file}${query}`, {
@@ -42,19 +46,21 @@ async function fetchFile(base: string, file: keyof typeof FILE_LIMITS, query = '
     const text = await getFileText(response, file);
     return { text, url: response.url };
   } catch (error) {
-    if (signal.aborted) throw new Error(`从 esm.sh 加载 ${file} 超时。`, { cause: error });
+    if (timeout.aborted) throw new Error(`从 esm.sh 加载 ${file} 超时。`, { cause: error });
     throw error;
   }
 }
 
-export async function fetchPkgAssets({ name, ref, isPr }: PkgSource, refresh: boolean): Promise<PreviewAssets> {
-  const base = `https://esm.sh/pr/Tencent/${name}/${name}@`;
+export async function resolvePreviewPackage(path: string, name: string, refresh: boolean, signal?: AbortSignal) {
+  const base = 'https://esm.sh/' + path.slice(0, path.lastIndexOf('@') + 1);
+  const ref = path.slice(path.lastIndexOf('@') + 1);
+  const isPr = ref.length < 7;
   // 手动刷新时重新查询 PR 对应的提交，避免复用已缓存的重定向
   const query = isPr && refresh ? `?raw&t=${Date.now()}` : '?raw';
-  const manifest = await fetchFile(base + ref, 'package.json', query, isPr);
+  const manifest = await fetchFile(base + ref, 'package.json', query, isPr, signal);
   const commit = /@([a-f0-9]{7,40})\/package\.json\?/.exec(manifest.url)?.[1];
 
-  if (!commit || manifest.url !== `${base}${commit}/package.json${query}`) {
+  if (!commit || (!isPr && !commit.startsWith(ref)) || manifest.url !== `${base}${commit}/package.json${query}`) {
     throw new Error(`esm.sh 未返回 ${name} 的有效提交地址。`);
   }
 
@@ -64,11 +70,16 @@ export async function fetchPkgAssets({ name, ref, isPr }: PkgSource, refresh: bo
     || !('version' in metadata) || typeof metadata.version !== 'string' || !metadata.version) {
     throw new Error(`请使用 ${name} 的有效测试包。`);
   }
+  return { commit, version: metadata.version };
+}
 
+export async function fetchPkgAssets({ name, ref }: PkgSource, refresh: boolean): Promise<PreviewAssets> {
+  const base = `https://esm.sh/pr/Tencent/${name}/${name}@`;
+  const { commit, version } = await resolvePreviewPackage('pr/Tencent/' + name + '/' + name + '@' + ref, name, refresh);
   // 使用同一提交的原始构建产物，避免 PR 更新导致脚本与样式版本不一致
   const [library, libraryCss] = await Promise.all([
     fetchFile(base + commit, 'dist/tdesign.min.js'),
     fetchFile(base + commit, 'dist/tdesign.min.css'),
   ]);
-  return { version: metadata.version, library: library.text, libraryCss: libraryCss.text };
+  return { pkgCommit: commit, version, library: library.text, libraryCss: libraryCss.text };
 }

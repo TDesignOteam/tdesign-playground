@@ -1,31 +1,43 @@
 import { useState } from 'react';
-import { LinkIcon } from 'tdesign-icons-react';
+import { InfoCircleIcon } from 'tdesign-icons-react';
 import { Button, Input, MessagePlugin } from 'tdesign-react';
 
-import { isPkg } from '../../../utils';
+import { TooltipIcon } from '@app/components';
+import { extensionNames, extensionSource, parseExtension } from '@common/extensions';
+import { libraryPackage } from '@common/framework';
+
+import { isPkg, isRelease, parsePkg } from '../../../utils';
 
 import type { FC, FormEvent } from 'react';
 import type { Framework } from '@common/framework';
 
 interface Props {
   framework: Framework;
-  onApply: (url: string) => void;
   onEscape: () => void;
+  onImport: (url: string) => void;
 }
 
-const INSTALL_COMMAND = /^npm\s+(?:i|install)\s+/;
+const INSTALL_COMMAND = /^(?:npm\s+(?:i|install)|pnpm\s+add)\s+/;
 const QUOTED_ARGUMENT = /^(['"])(.*)\1$/;
 
 function extractPkgLink(value: string, framework: Framework) {
   const text = value.trim();
+  const prefix = libraryPackage(framework) + '@';
   const argumentsToCheck = INSTALL_COMMAND.test(text) ? text.split(/\s+/).slice(2) : [text];
   const links = argumentsToCheck
     .map(argument => argument.replace(QUOTED_ARGUMENT, '$2').replace(/^https\\:/i, 'https:'))
-    .filter(link => isPkg(link, framework));
-  if (links.length === 1) return links[0];
+    .map(link => link.startsWith(prefix) && isRelease(link.slice(prefix.length)) ? link.slice(prefix.length) : link)
+    .filter(link => isPkg(link, framework) || parseExtension(link, framework) || isRelease(link));
+  if (links.length !== 1) return;
+
+  const pkg = parsePkg(links[0], framework);
+  if (pkg) return 'https://pkg.pr.new/Tencent/' + pkg.name + '/' + pkg.name + '@' + pkg.ref;
+  return extensionSource(links[0], framework);
 }
 
-export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
+export const PkgInput: FC<Props> = ({ framework, onImport, onEscape }) => {
+  const library = libraryPackage(framework);
+  const packages = [library, ...extensionNames(framework)].join('、');
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
 
@@ -35,11 +47,12 @@ export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
 
     if (!url) {
       setInvalid(true);
-      MessagePlugin.error({ content: '请输入有效的 pkg.pr.new 链接', closeBtn: true });
+      MessagePlugin.error({ content: '请输入包名@版本号或 pkg.pr.new 链接，支持 ' + packages, closeBtn: true });
       return;
     }
 
-    onApply(url);
+    onImport(url);
+    setInput('');
   }
 
   return (
@@ -52,8 +65,19 @@ export const PkgInput: FC<Props> = ({ framework, onApply, onEscape }) => {
         <Input
           borderless
           inputClass="version-select__package-input"
-          placeholder="粘贴 pkg.pr.new 链接或该包的 npm i 命令"
-          prefixIcon={<LinkIcon />}
+          placeholder="包名@版本号、pkg 链接或安装命令"
+          prefixIcon={(
+            <TooltipIcon
+              icon={<InfoCircleIcon />}
+              tooltip={(
+                <div>
+                  <p>{packages}</p>
+                  <p>输入包名@版本号或 pkg.pr.new 链接，再在列表中选中。</p>
+                  <p>也可以粘贴 npm i 或 pnpm add 命令，每次导入一个包。</p>
+                </div>
+              )}
+            />
+          )}
           size="small"
           status={invalid ? 'error' : 'default'}
           value={input}

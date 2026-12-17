@@ -29,7 +29,7 @@ export function useWorkspaceSource(framework: Framework, source: string | undefi
   function run() {
     if (compiling) return;
 
-    compile(editor.current?.state.doc.toString() ?? draft);
+    compile(editor.current?.state.doc.toString() ?? draft, artifact ? Date.now() : 0);
   }
 
   function reset() {

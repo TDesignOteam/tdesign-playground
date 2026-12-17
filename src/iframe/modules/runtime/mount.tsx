@@ -50,6 +50,7 @@ function mountReact(container: HTMLElement, message: Program, { onError, onReady
     ['react', React],
     ['react/jsx-runtime', jsxRuntime],
     ['react-dom', reactDom],
+    ['react-dom/client', { createRoot }],
   ]);
   const { Demo } = evaluateDemo(message, modules);
   if (!Demo) throw new Error('请从 Demo.tsx 默认导出一个 React 组件。');

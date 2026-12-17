@@ -1,20 +1,15 @@
+import { assetEntry, createAssetCache } from './assetCache';
 import { fetchPkgAssets } from './esm';
 
 import type { PreviewAssets } from '@common/protocol';
 import type { PkgSource } from '../utils';
+import type { AssetEntry } from './assetCache';
 
 const CACHE_NAME = 'tdesign-playground-pkgs';
 const MAX_ENTRIES = 6;
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
+const cachedPackage = createAssetCache<PreviewAssets>(MAX_ENTRIES);
 
-interface CachedPackage {
-  assets: PreviewAssets;
-  expiresAt: number;
-}
-
-const memory = new Map<string, CachedPackage>();
-const pending = new Map<string, { refresh: boolean; result: Promise<CachedPackage> }>();
+type CachedPackage = AssetEntry<PreviewAssets>;
 
 function isFresh(entry: unknown): entry is CachedPackage {
   if (!entry || typeof entry !== 'object' || !('expiresAt' in entry) || !('assets' in entry)
@@ -23,6 +18,7 @@ function isFresh(entry: unknown): entry is CachedPackage {
   const assets = entry.assets;
 
   return Boolean(assets && typeof assets === 'object'
+    && 'pkgCommit' in assets && typeof assets.pkgCommit === 'string' && /^[a-f0-9]{7,40}$/.test(assets.pkgCommit)
     && 'version' in assets && typeof assets.version === 'string'
     && 'library' in assets && typeof assets.library === 'string' && assets.library
     && 'libraryCss' in assets && typeof assets.libraryCss === 'string' && assets.libraryCss);
@@ -69,39 +65,17 @@ async function loadEntry(pkg: PkgSource, refresh: boolean) {
   }
 
   const assets = await fetchPkgAssets(pkg, refresh);
-  const expiresAt = Date.now() + (pkg.isPr ? 5 * MINUTE : 7 * DAY);
-  const entry = { assets, expiresAt };
+  const entry = assetEntry(assets, pkg.isPr);
   await saveCache(cache, pkg.url, entry);
   return entry;
 }
 
-export async function loadPkg(pkg: PkgSource, refresh: boolean): Promise<PreviewAssets> {
-  const { url } = pkg;
-  const active = pending.get(url);
-  if (active && (!refresh || active.refresh)) return (await active.result).assets;
+export function loadPkg(pkg: PkgSource, refreshId: number) {
+  const refresh = pkg.isPr ? refreshId : 0;
 
-  const cached = memory.get(url);
-  if (!refresh && isFresh(cached)) return cached.assets;
-
-  const result = (async () => {
-    // 手动刷新在已有加载完成后更新缓存，避免旧请求覆盖新结果
-    await active?.result.catch(() => {});
-    const load = () => loadEntry(pkg, refresh);
+  return cachedPackage(pkg.url, refresh, () => {
+    const load = () => loadEntry(pkg, Boolean(refresh));
     // 同一地址的下载在多个标签页之间互斥，避免并发写入缓存
-    const entry = await (navigator.locks ? navigator.locks.request(`${CACHE_NAME}:${url}`, load) : load());
-    memory.delete(url);
-    memory.set(url, entry);
-    if (memory.size > MAX_ENTRIES) {
-      const oldest = memory.keys().next().value;
-      if (oldest !== undefined) memory.delete(oldest);
-    }
-    return entry;
-  })();
-
-  pending.set(url, { refresh, result });
-  try {
-    return (await result).assets;
-  } finally {
-    if (pending.get(url)?.result === result) pending.delete(url);
-  }
+    return navigator.locks ? navigator.locks.request(`${CACHE_NAME}:${pkg.url}`, load) : load();
+  });
 }

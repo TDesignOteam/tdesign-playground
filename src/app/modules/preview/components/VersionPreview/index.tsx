@@ -11,7 +11,7 @@ import type { PreviewOptions } from './usePreview';
 
 import './index.less';
 
-interface Props extends Pick<PreviewOptions, 'previewId' | 'refreshPkg' | 'version'> {
+interface Props extends Pick<PreviewOptions, 'previewId' | 'version'> {
   locked: boolean;
   panelNumber?: string;
   waiting: boolean;

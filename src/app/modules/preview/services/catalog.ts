@@ -25,7 +25,7 @@ export async function loadCatalog(framework: Framework): Promise<VersionCatalog>
   if (!response.ok) throw new Error(`npm 返回 HTTP ${response.status}`);
 
   const metadata: NpmMetadata = await response.json();
-  const releases = Object.keys(metadata.versions ?? {}).filter(isRelease)
+  const releases = Object.keys(metadata.versions ?? {}).filter(version => isRelease(version) && compareReleases(version, MIN_RELEASE_VERSION) >= 0)
     .sort((a, b) => compareReleases(b, a));
   const tagged = metadata['dist-tags']?.latest;
   const latest = typeof tagged === 'string' && releases.includes(tagged) ? tagged : releases[0];

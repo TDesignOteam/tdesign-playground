@@ -1,7 +1,7 @@
 import { BUILTIN, COMPOSITION_API_VERSION } from '@common/builtin';
 import { libraryPackage, RUNTIMES } from '@common/framework';
 
-import { isRelease, MIN_RELEASE_VERSION, parsePkg } from '../utils';
+import { isRelease, parsePkg } from '../utils';
 import { fetchNpmFile } from './npm';
 import { loadPkg } from './package';
 
@@ -44,15 +44,15 @@ function loadRuntime(framework: Framework) {
   return runtime;
 }
 
-export function loadPreviewAssets(framework: Framework, version: string, refreshPkg = false): Promise<PreviewAssets> {
+export function loadPreviewAssets(framework: Framework, version: string, refreshId = 0): Promise<PreviewAssets> {
   const pkg = parsePkg(version, framework);
 
   if (pkg) {
-    return Promise.all([loadPkg(pkg, refreshPkg), loadRuntime(framework)])
+    return Promise.all([loadPkg(pkg, refreshId), loadRuntime(framework)])
       .then(([assets, runtime]) => ({ ...assets, ...runtime }));
   }
 
-  if (!isRelease(version)) return Promise.reject(new Error(`请选择 ${MIN_RELEASE_VERSION} 及以上的稳定版本。`));
+  if (!isRelease(version)) return Promise.reject(new Error(`请选择有效的稳定版本。`));
 
   const packageName = libraryPackage(framework);
   const key = `${packageName}@${version}`;
@@ -65,6 +65,7 @@ export function loadPreviewAssets(framework: Framework, version: string, refresh
     loadRuntime(framework),
   ]).then(([library, libraryCss, runtime]) => ({ version, library, libraryCss, ...runtime })).catch((error: unknown) => {
     if (assetsCache.get(key) === assets) assetsCache.delete(key);
+    if (version.startsWith('0.')) throw new Error('历史版本 ' + key + ' 需要提供 dist/tdesign.min.js 和 dist/tdesign.min.css，请检查产物或网络。', { cause: error });
     throw error;
   });
 

@@ -7,7 +7,8 @@
     padding-inline: var(--td-size-5);
   }
 
-  &__field {
+  &__field,
+  &__dependencies {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--td-size-3);
@@ -18,9 +19,27 @@
     color: var(--td-text-color-secondary);
   }
 
+  &__links {
+    min-height: var(--dependency-height, 0);
+  }
+
+  &__dependencies {
+    align-items: start;
+    padding-top: var(--td-size-3);
+
+    .t-link {
+      max-width: 100%;
+    }
+  }
+
   &--open &__input:not(:focus-within) {
     border-color: var(--td-border-level-2-color);
     box-shadow: none;
+  }
+
+  &__popup .t-select-option > span {
+    flex: 1;
+    min-width: 0;
   }
 
   &__package-form {

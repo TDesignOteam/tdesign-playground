@@ -2,6 +2,7 @@ import type { WorkspaceSettings } from '@app/store/workspace';
 import type { ThemeMode } from '@common/theme';
 
 export interface SharePanel {
+  extensions?: string[];
   id: number;
   version: string;
 }

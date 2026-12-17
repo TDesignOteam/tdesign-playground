@@ -6,6 +6,7 @@ const keys = ['runtime', 'compositionApi', 'library', 'icons', 'javascript'] as 
 
 export type Program = Pick<RunMessage, 'framework' | 'version'> & {
   compositionApi?: Factory;
+  extensions?: Record<string, Factory>;
   icons?: Factory;
   javascript: Factory;
   library: Factory;
@@ -19,6 +20,16 @@ export async function loadProgram(message: RunMessage): Promise<Program> {
     const exposeVue = key === 'runtime' && framework === 'vue-next' ? 'module.exports = Vue;' : '';
     return `${key}: function(require,module,exports){\n${message[key]}\n${exposeVue}\n}`;
   });
+
+  if (message.extensions) {
+    // 仅在 扩展模块内屏蔽沙盒不可用的存储，不改动示例的 window。
+    const modules = Object.entries(message.extensions).map(([name, script]) => (
+      JSON.stringify(name) + ': function(require,module,exports,localStorage){\n' + script + '\n}'
+    ));
+
+    factories.push('extensions: {' + modules.join(',') + '}');
+  }
+
   const script = document.createElement('script') as HTMLScriptElement & { program?: Omit<Program, 'framework' | 'version'> };
   // 在任何模块执行前叠加更严格的 CSP，关闭后续脚本加载。
   const source = `document.currentScript.lock();\ndocument.currentScript.program = {${factories.join(',')}};`;

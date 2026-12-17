@@ -6,8 +6,10 @@ import type { ThemeMode } from '../theme';
 
 export interface PreviewAssets {
   compositionApi?: string;
+  extensions?: Record<string, string>;
   library: string;
   libraryCss: string;
+  pkgCommit?: string;
   runtime?: string;
   version: string;
 }
@@ -39,6 +41,8 @@ export function isRunMessage(value: unknown): value is RunMessage {
   if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'tdesign-run') return false;
   return 'javascript' in value && typeof value.javascript === 'string'
     && 'framework' in value && isFramework(value.framework)
+    && (!('extensions' in value) || (value.extensions !== null && typeof value.extensions === 'object'
+      && Object.values(value.extensions).every(script => typeof script === 'string')))
     && (!('icons' in value) || typeof value.icons === 'string')
     && (!('css' in value) || typeof value.css === 'string')
     && (!('runtime' in value) || typeof value.runtime === 'string')

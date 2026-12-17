@@ -2,24 +2,25 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useWorkspacePreview } from '@app/store/workspace';
 import { MessageBridge } from '@common/bridge';
+import { resolveExtensions } from '@common/extensions';
+import { iconsPackage } from '@common/framework';
 import { isPreviewMessage } from '@common/protocol';
 
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
-import { formatPkgLabel, isPkg } from '../../utils';
+import { formatPkgLabel } from '../../utils';
 
 import type { PreviewAssets, RunMessage, ThemeMessage } from '@common/protocol';
 
 export interface PreviewOptions {
   blocked: boolean;
   previewId: number;
-  refreshPkg: boolean;
   version: string;
 }
 
 type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
-export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewOptions) {
-  const { artifact, compiling, controls, framework, themeMode, addPkg, builtin } = useWorkspacePreview();
+export function usePreview({ blocked, previewId, version }: PreviewOptions) {
+  const { artifact, extensions, compiling, controls, framework, themeMode, builtin } = useWorkspacePreview(previewId);
 
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
@@ -77,28 +78,50 @@ export function usePreview({ blocked, previewId, refreshPkg, version }: PreviewO
   useEffect(() => {
     if (!artifact) return;
 
+    const { selected, missing } = resolveExtensions(extensions ?? [], artifact.dependencies, framework);
+
+    if (missing) {
+      phase.current = 'failed';
+      setError('未选择依赖 ' + missing + '，请在当前面板的版本列表中导入并选中。');
+      setStatus('error');
+      controls.previewFailed(previewId);
+      return;
+    }
+
+    const { refreshId } = artifact;
     const controller = new AbortController();
 
-    Promise.all([
-      loadPreviewAssets(framework, version, refreshPkg),
-      loadPreviewIcons(framework, artifact.dependencies),
-    ]).then(([loaded, loadedIcons]) => {
+    async function load(dependencies: string[]) {
+      const customIcons = selected.some(item => item.name === iconsPackage(framework));
+      const [base, loadedIcons] = await Promise.all([
+        loadPreviewAssets(framework, version, refreshId),
+        customIcons ? undefined : loadPreviewIcons(framework, dependencies),
+      ]);
+
+      controller.signal.throwIfAborted();
+      if (!selected.length) return { loaded: base, loadedIcons };
+
+      const { loadExtensions } = await import('../../services/extensions');
+      const loaded = await loadExtensions(selected, framework, base, refreshId, controller.signal);
+      return { loaded, loadedIcons };
+    }
+
+    load(artifact.dependencies).then(({ loaded, loadedIcons }) => {
       if (controller.signal.aborted) return;
 
       setIcons(loadedIcons);
       setAssets(loaded);
-      if (isPkg(version, framework)) addPkg(version);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
 
       phase.current = 'failed';
       const message = error instanceof Error ? error.message : String(error);
-      setError(`无法加载 ${label}。请点击右上角的 “重新运行” 重试。\n${message}`);
+      setError('当前面板加载失败，请检查依赖版本或重新运行。\n' + message);
       setStatus('error');
       controls.previewFailed(previewId);
     });
     return () => controller.abort();
-  }, [artifact, framework, version, label, refreshPkg, addPkg, previewId, controls]);
+  }, [artifact, extensions, framework, version, previewId, controls]);
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;

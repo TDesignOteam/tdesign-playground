@@ -10,7 +10,7 @@ export function useWorkspacePanels() {
   const retry = useVersionCatalog();
 
   const versions = useMemo(() => {
-    const resolved = panels.map(({ id, version }) => ({ id, version: resolveVersion(version, latest) }));
+    const resolved = panels.map(({ id, version, extensions }) => ({ id, extensions, version: resolveVersion(version, latest) }));
     return resolved.every(panel => Boolean(panel.version)) ? resolved : undefined;
   }, [panels, latest]);
   const layout = useWorkspaceLayout(panels, Boolean(versions));
