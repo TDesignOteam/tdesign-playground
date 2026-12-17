@@ -1,0 +1,31 @@
+import type { Framework } from './framework';
+
+interface ExtensionPolicy {
+  libraryImport?: string;
+  repo?: string;
+  style?: string;
+  title: string;
+  verifyRepository?: boolean;
+}
+
+export interface Environment {
+  entry: { global: string; script: string; style: string };
+  exampleFile: string;
+  framework: Framework;
+  icons?: { file: string; name: string };
+  minRelease?: string;
+  optional?: string[];
+  packageName: string;
+  repository: string;
+  version: string;
+  bundleImport?: (path: string) => string | undefined;
+  extension?: (name: string, repo?: string) => ExtensionPolicy | undefined;
+}
+
+export interface PlaygroundConfig {
+  environments: Environment[];
+  examples: Record<string, string>;
+  logo: string;
+  name: string;
+  storagePrefix: string;
+}
