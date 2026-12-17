@@ -10,6 +10,6 @@ export function resolveEnvironment(environments: Environment[], requested: strin
 export function hasWorkspaceChanges(snapshot: WorkspaceSettings, environment: Environment, example: string) {
   const { panels, source, primaryId, syncEnabled, visualDiff } = snapshot;
 
-  return Boolean(snapshot.review || snapshot.recording) || source !== example || syncEnabled || !visualDiff || primaryId !== 1 || panels.length !== 2
+  return Boolean(snapshot.review || snapshot.recording) || source !== example || !syncEnabled || !visualDiff || primaryId !== 1 || panels.length !== 2
     || panels.some(panel => panel.version !== environment.version || panel.extensions?.length);
 }

@@ -89,7 +89,7 @@ export function createWorkspaceStore({ snapshot, blocked, environment, packages,
     extensions: panel.extensions?.map(source => extensionSource(source, environment)),
   }));
   const panels: WorkspacePanel[] = shared ?? [1, 2].map(id => ({ id, version: environment.version }));
-  const enabled = panels.length > 1 && Boolean(snapshot?.syncEnabled);
+  const enabled = panels.length > 1 && (snapshot?.syncEnabled ?? true);
   const recorded = shared && snapshot?.recording
     ? captureContext(snapshot.recording, snapshot.source, themeMode, shared, {})
     : undefined;

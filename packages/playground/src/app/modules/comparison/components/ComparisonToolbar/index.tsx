@@ -167,17 +167,26 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
             同步操作
             <TooltipIcon
               icon={<InfoCircleIcon />}
-              tooltip="开启会重置预览，其他面板将跟随主面板操作。点击查看说明"
+              tooltip={enabled ? `请在主面板 ${name(primaryId)} 操作，其他面板会跟随。关闭同步后可切换主面板。` : '开启会重置预览，其他面板将跟随主面板操作。点击查看说明'}
               onClick={() => openGuide('sync')}
             />
-            <Switch aria-label="同步操作" disabled={single || running} value={enabled} onChange={value => controls.setEnabled(Boolean(value))} />
+            <Switch
+              aria-label="同步操作"
+              disabled={single || running}
+              value={enabled}
+              onChange={(value) => {
+                if (value) onPrimaryChange(primaryId);
+                controls.setEnabled(Boolean(value));
+              }}
+            />
           </div>
           <Select
             className="comparison-toolbar__primary"
-            disabled={single || running}
-            label={<span>主面板</span>}
+            disabled={enabled || single || running}
+            label={enabled ? undefined : <span>主面板</span>}
             options={options}
             value={primaryId}
+            valueDisplay={enabled ? '所有面板' : undefined}
             onChange={selectPrimary}
           />
           {pausedPanels.length > 0 && (
