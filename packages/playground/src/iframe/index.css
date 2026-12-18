@@ -1,0 +1,65 @@
+:root {
+  font: var(--td-font-body-medium);
+  color: #202638;
+  color-scheme: light;
+  background: #f8f9fc;
+}
+
+:root[theme-mode='dark'] {
+  color: var(--td-text-color-primary);
+  color-scheme: dark;
+  background: var(--td-bg-color-page);
+}
+
+body {
+  padding: var(--td-size-8);
+  margin: 0;
+}
+
+#preview-canvas[data-overflow] {
+  /* 内容无法收窄时，保留示例原宽并将两侧留白计入滚动范围 */
+  box-sizing: content-box;
+  width: 100%;
+}
+
+:where([data-playground-focus-visible]) {
+  outline: auto 1px -webkit-focus-ring-color;
+}
+
+.playground-replay-pointer,
+.playground-replay-select {
+  position: fixed;
+  z-index: 2147483647;
+  pointer-events: none;
+}
+
+.playground-replay-pointer {
+  width: 14px;
+  height: 14px;
+  background: var(--td-brand-color, #0052d9);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #0052d940;
+  transform: translate(-50%, -50%);
+}
+
+.playground-replay-select {
+  outline: 2px solid var(--td-brand-color, #0052d9);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.playground-replay-select > span {
+  position: absolute;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 13px/18px system-ui;
+  color: white;
+  white-space: nowrap;
+  background: var(--td-brand-color, #0052d9);
+  border-radius: 4px;
+}

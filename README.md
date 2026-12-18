@@ -4,14 +4,65 @@
 
 均支持组件库的 npm 稳定版和 PR 测试包。可同步多个预览面板的操作、查看视觉差异，并通过链接分享示例。
 
+## 项目结构
+
+- `apps/tdesign` 维护环境配置、默认示例和组件库适配。主页面、预览沙盒和构建入口共用 `src/config.ts`。
+- `packages/playground` 是私有 workspace 包 `@playground/web`，提供编辑器、编译 Worker、依赖加载、沙盒和多面板对比。基座不导入应用源码。
+
+| 入口 | 应用侧调用 | 用途 |
+| --- | --- | --- |
+| `@playground/web` | `src/main.tsx` | 调用 `createPlayground` 挂载主页面，返回卸载函数 |
+| `@playground/web/preview` | `src/preview.ts` | 调用 `mountPreview` 注册当前应用的环境和沙盒适配 |
+| `@playground/web/vite` | `vite.config.ts` | 生成 Vite 配置、内置示例和独立沙盒 |
+
+工作区直接使用应用配置的首个环境，用户主动切换后记住框架偏好。URL 中的 `?framework=` 优先，早期未指定框架的分享仍按 React 解析。切换会重置源码和面板，有修改时可以先复制分享链接。普通工作区的导入列表按框架保留到页面刷新，分享示例使用独立列表。
+
+构建时从同一份内容生成使用说明和供 AI 使用的 Markdown，部署后访问 `/guide/` 和 `/guide.md`。应用通过 `versionGuide` 补充依赖说明。
+
+构建时复制应用的 `public/`，生成的沙盒与说明页优先。分享弹窗与 Markdown 共用 `badge.svg`，图片不可用时改用普通 Markdown 链接。TDesign 的徽章源文件位于 `apps/tdesign/public/badge.svg`。
+
+沙盒适配在构建时打包，跨窗口消息只传递数据。分享链接仅在应用已声明的环境中解析。
+
+主应用使用 Vite 8、Rolldown 和 Oxc。内置示例通过 esbuild 转换为 CommonJS，独立沙盒通过 esbuild 打包并生成 CSP 摘要。
+
+在仓库根目录执行 `pnpm install --frozen-lockfile`。开发和构建也从根目录运行，生产产物位于 `dist/`。
+
+## 维护入口
+
+以下路径相对于 `packages/playground/src`。应用在 `common/project.ts` 定义的环境契约中声明可用资源，主页面与沙盒的消息格式及校验位于 `common/protocol`。
+
+- **画面对比**　`iframe/modules/visual/capture.ts` 采集节点，`app/modules/comparison/controllers/visual.ts` 等待画面稳定并调用 `app/modules/comparison/utils/snapshots.ts`，按各面板的快照下标发回高亮标记。列表分组与实际标记可以是一对多关系。
+- **录制与分享**　`app/modules/comparison/controllers/interaction.ts` 等待目标面板就绪、按序回放操作。敏感输入与回显过滤位于 `iframe/modules/privacy.ts`。`app/store/recording.ts` 校验录制环境，`app/modules/share` 编解码链接。链接中的 `recording.enabled` 表示录制时的同步模式，工作区当前模式由 `syncEnabled` 保存。
+- **依赖加载**　`app/modules/preview/services` 根据环境策略解析资源。录制时分别保留用户选择和实际加载的版本，便于识别同一 PR 后续推送导致的版本变化。
+
 ## 开发与验证
 
 | 命令               | 用途                                   |
 | ------------------ | -------------------------------------- |
 | `pnpm dev`         | 启动本地开发服务                       |
-| `pnpm typecheck`   | 检查应用运行时及 ESLint 配置的类型     |
+| `pnpm typecheck`   | 检查应用、基座和代码规范配置的类型     |
 | `pnpm lint:fix`    | 自动修复 JS、TS、TSX 和 CSS 的规范问题 |
 | `pnpm lint:eslint` | 自动修复脚本规范问题                   |
 | `pnpm lint:css`    | 自动修复 CSS 规范问题                  |
 | `pnpm lint:check`  | 只检查 ESLint 和 Stylelint，不改写文件 |
 | `pnpm build`       | 执行类型检查并构建生产产物。           |
+| `pnpm --filter @playground/web typecheck` | 独立检查基座类型 |
+| `pnpm --filter @playground/web test` | 运行基座测试，无需构建应用 |
+| `pnpm test`        | 运行 Node.js 回归测试                 |
+| `pnpm test:browser` | 构建后用本机 Chrome 运行浏览器回归测试 |
+
+### 双版本复现
+
+新工作区默认开启同步，选择框固定显示「全部面板」。关闭同步后可切换主面板。分享链接保留分享时的同步开关。开启同步会重置预览，关闭后可直接在两侧继续操作。
+
+未录制时，录制区只显示「开始录制」。示例内的操作按钮可直接点击并录制。
+
+先选择主面板。开启同步时录制和复现覆盖全部面板，关闭时只操作主面板。有录制时才显示「一键复现」。分享的录制会保留录制时的主面板和同步模式。回放原生下拉框时，蓝框会短暂显示选项变化。
+
+评审链接可在分享数据中附带 `review`，包含 `repo`、`number`、`title`、`base`、`baseSha`、`headSha`。提交使用完整 SHA，版本名称根据实际选中的包匹配。下拉列表优先展示 PR、目标分支和 npm 最新稳定版。评审信息来自分享时的快照，页面不请求 GitHub API。
+
+### 结果与画面对比
+
+开启自动标记时，面板就绪或画面变化后会等待快照稳定再对比。关闭时仅手动对比，画面变化后清除旧结果。可随时使用「对比当前画面」查看当前内容、状态、样式和相对布局变化。点击差异数量查看详情，使用箭头定位。手动对比会标记本次全部差异，不改变「自动标记差异」开关。
+
+持续更新导致自动对比超时后，沙盒会等内容停止变化再通知工作区。开启自动标记且同步回放正常结束时，优先按名称比较 `<output data-diff="观察点名称">` 内的公开结果。观察点名称需唯一且跨版本一致，缺少有效观察点时对比画面。
