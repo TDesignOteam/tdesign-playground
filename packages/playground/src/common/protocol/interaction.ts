@@ -71,13 +71,14 @@ export type SyncAction =
   | { left: ViewportScrollLeft; target: 'viewport'; top: number; type: 'scroll' }
   | { left: number; target: SyncTarget; top: number; type: 'scroll' };
 
+export type PlaybackState = 'playing' | 'completed' | 'idle';
+
 export type SyncCommand =
-  | { id: number; type: 'reproduce' }
-  | { enabled: boolean; playback?: boolean; primary: boolean; type: 'sync' }
+  | { enabled: boolean; playback: PlaybackState; primary: boolean; type: 'sync' }
   | { action: SyncAction; id: number; type: 'apply' };
 
 export type SyncEvent =
-  | { reproducible: boolean; type: 'ready' }
+  | { type: 'ready' }
   | { action: SyncAction; type: 'action' }
   | { error: Error; event: string; type: 'sync-error' }
   | { error?: Error; id: number; type: 'result' };
@@ -184,10 +185,10 @@ export function isSyncAction(value: unknown): value is SyncAction {
 
 export function isSyncCommand(value: unknown): value is SyncCommand {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
-  if (value.type === 'reproduce') return 'id' in value && Number.isSafeInteger(value.id);
 
   if (value.type === 'sync') {
-    return (!('playback' in value) || typeof value.playback === 'boolean') && 'enabled' in value && typeof value.enabled === 'boolean' && 'primary' in value && typeof value.primary === 'boolean';
+    return 'playback' in value && (value.playback === 'playing' || value.playback === 'completed' || value.playback === 'idle')
+      && 'enabled' in value && typeof value.enabled === 'boolean' && 'primary' in value && typeof value.primary === 'boolean';
   }
   return value.type === 'apply' && 'id' in value && Number.isSafeInteger(value.id)
     && 'action' in value && isSyncAction(value.action);
@@ -198,7 +199,7 @@ export function isSyncEvent(value: unknown): value is SyncEvent {
 
   switch (value.type) {
     case 'ready':
-      return 'reproducible' in value && typeof value.reproducible === 'boolean';
+      return true;
     case 'action':
       return 'action' in value && isSyncAction(value.action);
     case 'sync-error':

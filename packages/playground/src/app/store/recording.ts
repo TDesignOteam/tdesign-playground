@@ -2,12 +2,23 @@ import type { SharePanel } from '@app/modules/share';
 import type { Recording } from '@common/recording';
 import type { ThemeMode } from '@common/theme';
 
+/**
+ * 保存录制时的运行环境，用于校验回放和分享的一致性
+ */
 export interface RecordingContext {
-  panels: { pinned: SharePanel; selected: SharePanel }[];
+  panels: {
+    // 预览实际解析的版本及依赖
+    pinned: SharePanel;
+    // 用户选择的版本及依赖
+    selected: SharePanel;
+  }[];
   source: string;
   theme: ThemeMode;
 }
 
+/**
+ * 将预览包引用固定到已加载的提交和依赖版本
+ */
 export function pinPanel(panel: SharePanel, commit?: string, resolved?: Map<string, string>): SharePanel {
   const { version, extensions } = panel;
 
@@ -19,7 +30,8 @@ export function pinPanel(panel: SharePanel, commit?: string, resolved?: Map<stri
 }
 
 export function captureContext(recording: Recording, source: string, theme: ThemeMode, panels: SharePanel[], loaded: Record<number, SharePanel>) {
-  const selected = panels.filter(panel => recording.enabled || panel.id === recording.primaryId);
+  const { enabled: syncEnabled, primaryId } = recording;
+  const selected = panels.filter(panel => syncEnabled || panel.id === primaryId);
   return { source, theme, panels: selected.map(panel => ({ selected: panel, pinned: loaded[panel.id] ?? panel })) };
 }
 
@@ -30,6 +42,7 @@ function matches(panel: SharePanel, current?: SharePanel) {
 export function recordingIssue(context: RecordingContext, recording: Recording, source: string, theme: ThemeMode, panels: SharePanel[], loaded: Record<number, SharePanel>) {
   if (source !== context.source) return '源码已修改';
   if (theme !== context.theme) return '主题已切换';
+  // 单面板录制不受其他面板增删影响
   if (recording.enabled && panels.length !== context.panels.length) return '面板数量已变化';
 
   for (const { selected: panel, pinned } of context.panels) {

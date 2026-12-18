@@ -10,7 +10,7 @@ import type { VisualState } from './visual';
 export interface ComparisonState extends InteractionState {
   visualDiff: boolean;
   visualResult: VisualState['result'];
-  visualStatus: string;
+  visualStatus: VisualState['status'];
 }
 
 /**
@@ -21,28 +21,21 @@ export class ComparisonController {
   private readonly visual: VisualController;
 
   constructor(previewIds: number[], state: ComparisonState, update: (patch: Partial<ComparisonState>) => void) {
+    const { visualDiff, visualStatus, visualResult, ...interaction } = state;
+
     this.visual = new VisualController(
-      { enabled: state.visualDiff, result: null, status: state.visualStatus },
+      { enabled: visualDiff, result: visualResult, status: visualStatus },
       () => this.interaction.busy,
       next => update({ visualDiff: next.enabled, visualResult: next.result, visualStatus: next.status }),
       (id, message) => this.interaction.send(id, message),
     );
     this.interaction = new InteractionController(
       previewIds,
-      {
-        recording: state.recording,
-        enabled: state.enabled,
-        failedIds: state.failedIds,
-        primaryId: state.primaryId,
-        reproducible: state.reproducible,
-        revisions: state.revisions,
-        pausedIds: state.pausedIds,
-        waiting: state.waiting,
-      },
+      interaction,
       (action) => {
-        if (action.type !== 'hover' && action.type !== 'selection' && action.type !== 'scroll') this.visual.compare();
+        if (!['hover', 'focus', 'selection', 'scroll'].includes(action.type)) this.visual.edited();
       },
-      (ids, readyIds, primaryId) => this.visual.setConnections(ids, readyIds, primaryId),
+      (...args) => this.visual.setConnections(...args),
       update,
     );
   }
@@ -55,7 +48,6 @@ export class ComparisonController {
     const detach = this.interaction.attach(id, bridge);
     const unsubscribe = bridge.subscribe((message) => {
       if (!isVisualEvent(message)) return;
-      if (message.type === 'visual-dirty' && this.interaction.syncing) return;
 
       this.visual.receive(id, message);
     });
@@ -97,10 +89,6 @@ export class ComparisonController {
 
   removePreview(id: number) {
     return this.interaction.removePreview(id);
-  }
-
-  reproduce() {
-    this.interaction.reproduce(target => this.visual.begin(target));
   }
 
   restart() {

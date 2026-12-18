@@ -2,10 +2,11 @@ import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
 
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { isSensitive } from '../privacy';
+import { ReplayIndicators } from './pointer';
 import { HoverMirror } from './styles';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragAxis, FieldValue, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '@common/protocol';
+import type { DragAxis, FieldValue, PlaybackState, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '@common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 
@@ -95,6 +96,7 @@ class MouseReplay {
 
 export class InteractionReplay {
   private readonly hover = new HoverMirror();
+  private readonly indicators = new ReplayIndicators();
   private readonly mouse = new MouseReplay();
 
   constructor(private readonly targets: InteractionTargets, private readonly canvas: HTMLElement, private readonly focus: FocusMirror) {}
@@ -167,7 +169,8 @@ export class InteractionReplay {
     }
   }
 
-  reset() {
+  reset(playback: PlaybackState) {
+    this.indicators.reset(playback);
     this.hover.apply(null);
     this.mouse.reset();
   }
@@ -326,6 +329,8 @@ export class InteractionReplay {
         throw new Error('下拉框有无法选中的值。');
       }
 
+      const before = this.indicators.selection(element);
+
       if (element.multiple) {
         options.forEach((option) => {
           option.selected = selected.has(option.value);
@@ -333,6 +338,8 @@ export class InteractionReplay {
       } else {
         element.selectedIndex = options.findIndex(option => selected.has(option.value));
       }
+
+      this.indicators.showSelection(element, before);
       return;
     }
 

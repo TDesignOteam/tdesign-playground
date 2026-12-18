@@ -7,8 +7,8 @@
 
   &__bar {
     display: grid;
-    grid-template-areas: 'sync markers replay diff';
-    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas: 'sync replay markers diff';
+    grid-template-columns: auto minmax(180px, 1fr) auto auto;
     gap: 12px 20px;
     align-items: center;
     min-height: 36px;
@@ -43,6 +43,10 @@
 
   &__markers {
     grid-area: markers;
+  }
+
+  &__replay,
+  &__markers {
     padding-inline-start: 20px;
     border-inline-start: 1px solid var(--td-component-stroke);
   }
@@ -52,7 +56,13 @@
     grid-area: replay;
     grid-auto-flow: column;
     gap: 6px;
+    align-items: center;
     justify-self: start;
+  }
+
+  &__time {
+    font-variant-numeric: tabular-nums;
+    color: var(--td-text-color-secondary);
   }
 
   &__diff {
@@ -96,11 +106,12 @@
   }
 
   // 根据容器宽度分行，结果、复现能力和加载状态不参与换行决策。
-  @container (width < 1100px) {
+  @container (width < 1240px) {
     &__bar {
       column-gap: 12px;
     }
 
+    &__replay,
     &__markers {
       padding-inline-start: 12px;
     }
@@ -110,7 +121,7 @@
     }
   }
 
-  @container (width < 1060px) {
+  @container (width < 1150px) {
     &__bar {
       grid-template:
         'sync markers' 32px
@@ -119,17 +130,21 @@
 
     &__markers {
       justify-self: end;
+    }
+
+    &__replay,
+    &__markers {
       padding: 0;
       border: 0;
     }
   }
 
-  @container (width < 650px) {
+  @container (width < 750px) {
     &__bar {
       grid-template:
         'sync sync' 32px
-        'markers replay' 24px
-        'diff diff' 32px / 1fr auto;
+        'replay markers' 24px
+        'diff diff' auto / 1fr auto;
       gap: 10px 4px;
     }
 
@@ -150,6 +165,7 @@
 
     &__summary {
       flex: 1;
+      flex-wrap: wrap;
       justify-content: flex-start;
       min-width: 0;
     }
@@ -164,6 +180,18 @@
   }
 
   @container (width < 380px) {
+    &__bar {
+      grid-template:
+        'sync' 32px
+        'replay' 24px
+        'markers' 24px
+        'diff' auto / minmax(0, 1fr);
+    }
+
+    &__time {
+      font-size: 12px;
+    }
+
     &__setting,
     &__status {
       font-size: 12px;

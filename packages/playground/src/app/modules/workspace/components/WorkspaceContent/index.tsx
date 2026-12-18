@@ -8,7 +8,7 @@ import { recordingIssue } from '@app/store/recording';
 import { useWorkspaceHeader } from '@app/store/workspace';
 
 import { WorkspaceHeader } from '../WorkspaceHeader';
-import { useWorkspaceNotice, useWorkspacePanels, useWorkspaceSource } from './hooks';
+import { useWorkspacePanels, useWorkspaceSource } from './hooks';
 
 import type { CSSProperties, FC } from 'react';
 import type { Environment } from '@common/project';
@@ -36,7 +36,6 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
   const frozen = Boolean(phase);
   const { layout } = previews;
   const pendingShare = blocked && !shareError && !source.started;
-  const notice = useWorkspaceNotice(blocked, pendingShare);
 
   function run() {
     if (frozen) return;
@@ -53,7 +52,6 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         draft={source.draft}
         pendingShare={pendingShare}
         recordingIssue={issue}
-        showSafetyHelp={notice.showSafetyHelp}
         sourceMaximized={layout.sourceMaximized}
         sourceVisible={layout.sourceVisible}
         themeMode={themeMode}
@@ -63,15 +61,6 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
-      {notice.message && (
-        <Alert
-          className="mx-td-5 mt-td-4 flex-none"
-          closeBtn
-          message={notice.message}
-          theme="warning"
-          onClose={notice.close}
-        />
-      )}
       {shareError && <Alert className="mx-td-5 mt-td-4 flex-none" closeBtn message={shareError} theme="warning" />}
       {source.error && (
         <Alert
@@ -87,6 +76,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             edited={source.edited}
             recordingIssue={issue}
             runShared={pendingShare ? source.run : undefined}
+            onEqualize={layout.equalize}
             onPrimaryChange={layout.revealPreview}
             onRevealAll={layout.restore}
           />

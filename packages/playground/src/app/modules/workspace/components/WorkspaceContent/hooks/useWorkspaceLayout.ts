@@ -81,6 +81,11 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
 
   return {
     ...previewMotion,
+    equalize() {
+      restore();
+      const equal = 100 / previews.length;
+      group.current?.setLayout(Object.fromEntries(previews.map(({ id }) => [id, equal])));
+    },
     group,
     hidden,
     restore,

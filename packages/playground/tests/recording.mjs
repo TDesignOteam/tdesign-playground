@@ -3,7 +3,8 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 
 import { captureContext, pinPanel, recordingIssue } from '../src/app/store/recording.ts';
-import { isRecording, MAX_STEPS, Recorder } from '../src/common/recording.ts';
+import { isRecording, MAX_DURATION, MAX_STEPS, Recorder } from '../src/common/recording.ts';
+import { mockGlobals } from './helpers/globals.mjs';
 
 const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
 
@@ -61,15 +62,13 @@ for (const enabled of [false, true]) {
         close() {},
         subscribe(callback) { receive[id] = callback; },
         send(message) {
-          if (message.type === 'apply' || message.type === 'reproduce') applied.push(id);
+          if (message.type === 'apply') applied.push(id);
         },
       });
-      receive[id]({ type: 'ready', reproducible: true });
+      receive[id]({ type: 'ready' });
     }
 
     [1, 3].forEach(connect);
-    controller.reproduce(() => 1);
-    assert.deepEqual(applied.splice(0), targets);
     controller.startRecording();
     assert.deepEqual(Object.keys(state.revisions).map(Number), targets);
     targets.forEach(connect);
@@ -92,6 +91,21 @@ for (const enabled of [false, true]) {
     assert.deepEqual(applied, targets);
   });
 }
+
+test('录制到时自动保留已录操作并恢复工作区', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let state = { enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  let receive;
+  const controller = new InteractionController([1], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  controller.startRecording();
+  controller.attach(1, { close() {}, subscribe(callback) { receive = callback; }, send() {} });
+  receive({ type: 'ready' });
+  receive({ type: 'action', action });
+  t.mock.timers.tick(MAX_DURATION);
+  assert.equal(state.phase, undefined);
+  assert.equal(state.recording.steps.length, 1);
+});
 
 test('独立录制只检查目标面板，恢复源码、主题和版本后可复用', () => {
   const target = { id: 3, version: '1.21.1', extensions: ['@tdesign-vue-next/chat@0.7.0'] };
@@ -140,7 +154,7 @@ for (const outcome of ['success', 'error', 'timeout']) {
         subscribe(callback) { receive[id] = callback; },
         send(message) { if (message.type === 'apply') applied.push(message.action); },
       });
-      receive[id]({ type: 'ready', reproducible: false });
+      receive[id]({ type: 'ready' });
     }
     const events = [action, { type: 'drag', x: 0.1, y: 0.2 }, { type: 'drag', x: 0.3, y: 0.4 }];
     events.forEach(action => receive[1]({ type: 'action', action }));
@@ -164,15 +178,37 @@ for (const outcome of ['success', 'error', 'timeout']) {
   });
 }
 
+test('分享徽章沿用部署目录，切换面板配置只改变目标链接', async () => {
+  const { createShareContent, parseShare } = await jiti.import('../src/app/modules/share/index.ts');
+  const env = { framework: 'react', packageName: 'demo', repository: 'example/demo' };
+  const page = 'https://example.org/tools/demo/?framework=vue#share=old';
+  const snapshot = { source: 'demo', theme: 'light', visualDiff: true, syncEnabled: false, primaryId: 1 };
+  const panels = [{ id: 1, version: '1.0.0' }, { id: 2, version: '2.0.0' }];
+  for (const selection of [panels.slice(0, 1), panels]) {
+    const data = { ...snapshot, panels: selection };
+    const content = await createShareContent(data, env, page, 'Example [UI]');
+    assert.equal(content.badgeUrl, 'https://example.org/tools/demo/badge.svg');
+    assert.equal(content.label, 'Open in Example [UI] Playground');
+    assert.equal(content.markdown, '[![Open in Example \\[UI\\] Playground](' + content.badgeUrl + ')](' + content.url + ')');
+    assert.deepEqual((await parseShare(new URL(content.url).hash, env)).snapshot, data);
+  }
+});
+
 test('分享区分体积超限和配置错误，链接还原录制步骤与目标', async () => {
   const { createShareUrl, parseShare, ShareSizeError } = await jiti.import('../src/app/modules/share/index.ts');
   const env = { icons: { name: 'tdesign-icons-vue-next' }, framework: 'vue-next', repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' };
+  const target = { scope: 'demo', path: [{ tag: 'select', index: 0, count: 1 }] };
+  const steps = ['input', 'change'].map(type => ({ action: { type, target, value: ['80'] }, delay: 50 }));
   const snapshot = {
     panels: [{ id: 3, version: 'https://pkg.pr.new/tdesign-vue-next@abcdef1', iconVersion: '0.4.12' }],
     source: 'test', theme: 'light', visualDiff: true, syncEnabled: false, primaryId: 3,
-    recording: { enabled: false, primaryId: 3, steps: [{ action, delay: 50 }] },
+    recording: { enabled: false, primaryId: 3, steps },
   };
   const share = patch => createShareUrl({ ...snapshot, ...patch }, env, 'https://example.org/');
+  // 独立构造旧版未压缩链接，避免编码和解码同时修改时掩盖兼容性问题
+  const legacy = { ...snapshot, panels: [...snapshot.panels, { id: 4, version: '1.21.1' }], recording: { enabled: true, primaryId: 3, steps } };
+  const hash = '#share=1.' + Buffer.from(JSON.stringify(legacy)).toString('base64url');
+  assert.deepEqual((await parseShare(hash, env)).snapshot, legacy);
   const url = new URL(await share({}));
   assert.deepEqual((await parseShare(url.hash, env)).snapshot, snapshot);
   await assert.rejects(share({ source: 'a'.repeat(256 * 1024) }), ShareSizeError);
@@ -186,6 +222,7 @@ test('回放从预览就绪开始计时，面板确认耗时不叠加到下一�
   t.mock.method(performance, 'now', () => now);
   const recording = { enabled: false, primaryId: 1, steps: [2000, 5000].map(delay => ({ action, delay })) };
   const applied = [];
+  const playback = [];
   let receive;
   const state = { ...recording, recording, revisions: {}, failedIds: [], pausedIds: [] };
   const controller = new InteractionController([1], state, () => {}, () => {}, () => {});
@@ -194,14 +231,17 @@ test('回放从预览就绪开始计时，面板确认耗时不叠加到下一�
   controller.attach(1, {
     close() {},
     subscribe(callback) { receive = callback; },
-    send(message) { if (message.type === 'apply') applied.push(message.id); },
+    send(message) {
+      if (message.type === 'apply') applied.push(message.id);
+      if (message.type === 'sync') playback.push(message.playback);
+    },
   });
   function advance(ms) {
     now += ms;
     t.mock.timers.tick(ms);
   }
   advance(16000);
-  receive({ type: 'ready', reproducible: false });
+  receive({ type: 'ready' });
   advance(1999);
   assert.deepEqual(applied, []);
   advance(1);
@@ -212,6 +252,9 @@ test('回放从预览就绪开始计时，面板确认耗时不叠加到下一�
   assert.deepEqual(applied, [1]);
   advance(1);
   assert.deepEqual(applied, [1, 2]);
+  receive({ type: 'result', id: 2 });
+  advance(480);
+  assert.deepEqual(playback.slice(-2), ['playing', 'completed']);
 });
 
 test('分享编译失败立即退出准备状态，保留编译错误和原录制', async (t) => {
@@ -241,4 +284,35 @@ test('录制固定的默认图标走原始脚本入口且不再请求 latest', a
   const result = await loadPreviewIcons({ icons }, [icons.name], '0.4.12');
   assert.deepEqual(result, { script: 'demo', version: '0.4.12' });
   assert.deepEqual(urls, ['https://cdn.jsdelivr.net/npm/tdesign-icons-vue-next@0.4.12/dist/index.min.js']);
+});
+
+test('回放选择提示去重，正常结束后自行消失，中止时立即移除', async (t) => {
+  const { ReplayIndicators } = await import('../src/iframe/modules/interaction/pointer.ts');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const boxes = new Set();
+  mockGlobals(t, {
+    window: new EventTarget(),
+    innerWidth: 400,
+    document: {
+      documentElement: { append: box => boxes.add(box) },
+      createElement: () => ({ style: {}, offsetWidth: 100, append(child) { this.label = child.textContent; }, remove() { boxes.delete(this); } }),
+    },
+  });
+  const hints = new ReplayIndicators();
+  const select = { selectedOptions: [{ label: '80 ms' }], getBoundingClientRect: () => ({ left: 8, top: 40, width: 80, height: 30 }) };
+  hints.showSelection(select, '280 ms');
+  assert.equal(boxes.size, 0);
+  hints.reset('playing');
+  hints.showSelection(select, '280 ms');
+  const [box] = boxes;
+  assert.equal(box.label, '280 ms → 80 ms');
+  hints.showSelection(select, '80 ms');
+  hints.reset('completed');
+  assert.deepEqual([...boxes], [box]);
+  t.mock.timers.tick(1100);
+  assert.equal(boxes.size, 0);
+  hints.reset('playing');
+  hints.showSelection(select, '600 ms');
+  hints.reset('idle');
+  assert.equal(boxes.size, 0);
 });

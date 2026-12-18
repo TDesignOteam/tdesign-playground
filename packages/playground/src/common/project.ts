@@ -8,6 +8,9 @@ interface ExtensionPolicy {
   verifyRepository?: boolean;
 }
 
+/**
+ * 由应用声明单个框架的资源入口、可选依赖和导入策略
+ */
 export interface Environment {
   entry: { global: string; script: string; style: string };
   exampleFile: string;

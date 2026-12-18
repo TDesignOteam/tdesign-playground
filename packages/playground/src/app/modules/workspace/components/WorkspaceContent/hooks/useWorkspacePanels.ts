@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react';
+import { MessagePlugin } from 'tdesign-react';
 
-import { resolveVersion, useVersionCatalog } from '@app/modules/preview';
+import { previewNumber, resolveVersion, useVersionCatalog } from '@app/modules/preview';
 import { useWorkspacePanelList } from '@app/store/workspace';
 
 import { useWorkspaceLayout } from './useWorkspaceLayout';
@@ -20,8 +21,11 @@ export function useWorkspacePanels() {
   useLayoutEffect(() => {
     if (syncPrimary === undefined || !hidden.includes(syncPrimary)) return;
 
-    const next = panels.find(panel => !hidden.includes(panel.id));
-    if (next) controls.setPrimary(next.id);
+    const index = panels.findIndex(panel => !hidden.includes(panel.id));
+    if (index < 0) return;
+
+    controls.setPrimary(panels[index].id);
+    MessagePlugin.info('主面板已切换到 ' + previewNumber(index + 1));
   }, [controls, hidden, panels, syncPrimary]);
 
   function add() {

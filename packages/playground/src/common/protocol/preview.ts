@@ -18,7 +18,7 @@ export interface PreviewAssets {
  * 父页面发给预览 iframe 的运行指令
  */
 export interface RunMessage extends PreviewAssets {
-  channel: 'tdesign-run';
+  channel: 'playground-run';
   css?: string;
   framework: Framework;
   icons?: string;
@@ -27,7 +27,7 @@ export interface RunMessage extends PreviewAssets {
 }
 
 export interface ThemeMessage {
-  channel: 'tdesign-theme';
+  channel: 'playground-theme';
   themeMode: ThemeMode;
 }
 
@@ -35,10 +35,10 @@ export interface ThemeMessage {
  * 预览 iframe 上报给父页面的生命周期事件
  */
 export type PreviewEvent = { type: 'mounted' } | { data: string; type: 'error' };
-export type PreviewMessage = PreviewEvent & { channel: 'tdesign-preview' };
+export type PreviewMessage = PreviewEvent & { channel: 'playground-preview' };
 
 export function isRunMessage(value: unknown): value is RunMessage {
-  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'tdesign-run') return false;
+  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'playground-run') return false;
   return 'javascript' in value && typeof value.javascript === 'string'
     && 'framework' in value && isFramework(value.framework)
     && (!('extensions' in value) || (value.extensions !== null && typeof value.extensions === 'object'
@@ -54,12 +54,12 @@ export function isRunMessage(value: unknown): value is RunMessage {
 }
 
 export function isThemeMessage(value: unknown): value is ThemeMessage {
-  return Boolean(value && typeof value === 'object' && 'channel' in value && value.channel === 'tdesign-theme'
+  return Boolean(value && typeof value === 'object' && 'channel' in value && value.channel === 'playground-theme'
     && 'themeMode' in value && isThemeMode(value.themeMode));
 }
 
 export function isPreviewMessage(value: unknown): value is PreviewMessage {
-  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'tdesign-preview') return false;
+  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'playground-preview') return false;
   if (!('type' in value)) return false;
   return value.type === 'mounted'
     || (value.type === 'error' && 'data' in value && typeof value.data === 'string');

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import classNames from 'classnames';
 import { ShareIcon } from 'tdesign-icons-react';
-import { Button, Checkbox, Dialog, Loading, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
+import { Button, Checkbox, Dialog, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
 
 import { createShareContent, ShareSizeError } from '@app/modules/share';
+import { useProject } from '@app/project';
 
 import type { FC } from 'react';
 import type { ShareContent, ShareSnapshot } from '@app/modules/share';
@@ -19,55 +19,58 @@ interface Props {
 }
 
 export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, environment }) => {
+  const { name } = useProject();
   const [content, setContent] = useState<ShareContent | null>(null);
   const [visible, setVisible] = useState(false);
-  const [badgeStatus, setBadgeStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [includeSteps, setIncludeSteps] = useState(true);
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
 
-  const preparing = useRef(false);
+  const [preparing, setPreparing] = useState(false);
+  const [badgeMissing, setBadgeMissing] = useState(false);
   const copying = useRef(false);
 
-  const text = format === 'markdown' ? content?.markdown : content?.url;
+  const markdown = badgeMissing && content ? '[Open in Playground](' + content.url + ')' : content?.markdown;
+  const text = format === 'markdown' ? markdown : content?.url;
 
   async function share(include = true) {
     if (!snapshot || !current) return;
-    if (preparing.current) return;
+    if (preparing) return;
 
-    preparing.current = true;
+    setPreparing(true);
     try {
       let nextContent: ShareContent;
 
       try {
-        nextContent = await createShareContent(include ? snapshot : current, environment, location.href);
+        nextContent = await createShareContent(include ? snapshot : current, environment, location.href, name);
       } catch (error) {
         if (!(error instanceof ShareSizeError && include && snapshot.recording && !visible)) throw error;
 
-        nextContent = await createShareContent(current, environment, location.href);
+        nextContent = await createShareContent(current, environment, location.href, name);
         include = false;
         MessagePlugin.warning('带录制的链接过长，已排除操作记录。');
       }
 
       setIncludeSteps(include);
-      setBadgeStatus('loading');
       setContent(nextContent);
-      setFormat('link');
-      setVisible(true);
+      if (!visible) {
+        setFormat('link');
+        setVisible(true);
+      }
     } catch (error) {
       MessagePlugin.error({ content: error instanceof Error ? error.message : '无法生成链接。', closeBtn: true });
     } finally {
-      preparing.current = false;
+      setPreparing(false);
     }
   }
 
   async function copy() {
-    if (!text || preparing.current) return;
+    if (!text || preparing) return;
     if (copying.current) return;
 
     copying.current = true;
     try {
       await navigator.clipboard.writeText(text);
-      MessagePlugin.success({ content: format === 'markdown' ? 'Markdown 徽章已复制' : '链接已复制', closeBtn: true });
+      MessagePlugin.success({ content: format === 'markdown' ? 'Markdown 已复制' : '链接已复制', closeBtn: true });
     } catch {
       MessagePlugin.warning({ content: '无法写入剪贴板，请选中文本框内容手动复制。', closeBtn: true });
     } finally {
@@ -77,7 +80,7 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
 
   return (
     <>
-      <Button disabled={!snapshot} icon={<ShareIcon />} variant="outline" onClick={() => share()}>分享</Button>
+      <Button disabled={!snapshot || preparing} icon={<ShareIcon />} variant="outline" onClick={() => share()}>分享</Button>
       <Dialog
         destroyOnClose
         footer={false}
@@ -91,20 +94,13 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
       >
         {content && (
           <div className="flex flex-col gap-td-4">
-            <div className={classNames('share-dialog__badge', { 'share-dialog__badge--placeholder': badgeStatus !== 'ready' })}>
-              {badgeStatus === 'loading' && <Loading size="small" />}
-              {badgeStatus === 'error' && <span className="text-td-secondary">徽章加载失败</span>}
-              <a className="flex-none" hidden={badgeStatus !== 'ready'} href={content.url} rel="noreferrer" target="_blank">
-                <img
-                  className="min-h-[20px] block"
-                  alt={content.label}
-                  referrerPolicy="no-referrer"
-                  src={content.badgeUrl}
-                  onError={() => setBadgeStatus('error')}
-                  onLoad={() => setBadgeStatus('ready')}
-                />
-              </a>
-            </div>
+            {!badgeMissing && (
+              <div className="share-dialog__badge">
+                <a href={content.url} rel="noreferrer" target="_blank">
+                  <img className="max-w-full block" alt={content.label} src={content.badgeUrl} onError={() => setBadgeMissing(true)} />
+                </a>
+              </div>
+            )}
             {recordingIssue && (
               <p className="text-td-warning">
                 {recordingIssue}
@@ -112,8 +108,8 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
               </p>
             )}
             {snapshot?.recording && (
-              <Checkbox checked={includeSteps} onChange={checked => share(Boolean(checked))}>
-                包含录制操作及普通输入内容，请确认没有隐私信息
+              <Checkbox checked={includeSteps} disabled={preparing} onChange={checked => share(Boolean(checked))}>
+                包含录制操作及普通输入内容
               </Checkbox>
             )}
             <Tabs
@@ -121,7 +117,7 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
               onChange={value => setFormat(value === 'markdown' ? 'markdown' : 'link')}
             >
               <Tabs.TabPanel label="链接" value="link" />
-              <Tabs.TabPanel label="Markdown 徽章" value="markdown" />
+              <Tabs.TabPanel label={badgeMissing ? 'Markdown' : 'Markdown 徽章'} value="markdown" />
             </Tabs>
             <Textarea
               autosize={{ minRows: 4, maxRows: 6 }}
@@ -131,9 +127,9 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
             />
             <div className="mt-td-6 flex flex-wrap gap-td-4 items-center justify-end">
               <p className="flex-[1_1_240px] text-td-secondary">
-                {format === 'markdown' ? '粘贴到支持 Markdown 图片的地方，徽章将链接到本次分享' : '链接包含本次分享的源码、版本和配置'}
+                {format === 'markdown' ? '粘贴到支持 Markdown 的地方，点击即可打开本次分享' : '链接包含本次分享的源码、版本和配置'}
               </p>
-              <Button onClick={copy}>
+              <Button disabled={preparing} onClick={copy}>
                 {format === 'markdown' ? '复制 Markdown' : '复制链接'}
               </Button>
             </div>

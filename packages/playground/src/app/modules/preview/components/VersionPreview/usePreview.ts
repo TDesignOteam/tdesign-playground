@@ -45,7 +45,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   useLayoutEffect(() => {
     if (!sent.current) return;
 
-    const message: ThemeMessage = { channel: 'tdesign-theme', themeMode };
+    const message: ThemeMessage = { channel: 'playground-theme', themeMode };
     frame.current?.contentWindow?.postMessage(message, '*');
   }, [themeMode]);
 
@@ -159,7 +159,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
 
     sent.current = true;
     const message: RunMessage = {
-      channel: 'tdesign-run',
+      channel: 'playground-run',
       ...assets,
       framework: environment.framework,
       javascript: artifact.javascript,

@@ -19,6 +19,7 @@ interface Props {
     narrowLayout: boolean;
     previewGrid: RefObject<HTMLDivElement>;
     previewTrackWidth: number;
+    equalize: () => void;
     onLayoutChanged: (sizes: Record<string, number>) => void;
     restore: () => void;
     show: (id: number) => void;
@@ -29,11 +30,6 @@ interface Props {
 
 export const PreviewGrid: FC<Props> = ({ frozen, previews, layout, children }) => {
   const { minPreviewWidth, narrowLayout, previewGrid, previewTrackWidth } = layout;
-
-  function equalize() {
-    const equal = 100 / previews.length;
-    layout.group.current?.setLayout(Object.fromEntries(previews.map(({ id }) => [id, equal])));
-  }
 
   return (
     <section className="preview-grid">
@@ -59,7 +55,7 @@ export const PreviewGrid: FC<Props> = ({ frozen, previews, layout, children }) =
           <Group className="preview-grid__group" disabled={frozen || narrowLayout} groupRef={layout.group} onLayoutChanged={layout.onLayoutChanged}>
             {previews.map(({ id }, index) => (
               <Fragment key={id}>
-                {index > 0 && <Separator className="preview-grid__separator" disableDoubleClick title="拖动调整预览宽度，双击恢复等宽" onDoubleClick={frozen ? undefined : equalize} />}
+                {index > 0 && <Separator className="preview-grid__separator" disableDoubleClick title="拖动调整预览宽度，双击恢复等宽" onDoubleClick={frozen ? undefined : layout.equalize} />}
                 <Panel
                   id={String(id)}
                   className="preview-grid__panel"

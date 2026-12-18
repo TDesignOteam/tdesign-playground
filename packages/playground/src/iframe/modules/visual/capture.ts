@@ -174,6 +174,9 @@ function interactionRegions(root: Element) {
   return { regions, ancestors };
 }
 
+/**
+ * 采集示例与独立弹层的可见节点，按快照顺序保留沙盒内的元素引用
+ */
 export function capture(root: Element, canvas: HTMLElement) {
   const snapshot: VisualSnapshot = { width: document.documentElement.clientWidth, nodes: [], limited: false };
   const elements: Element[] = [];

@@ -9,6 +9,9 @@ import { ProjectContext } from './project';
 import type { Framework } from '@common/framework';
 import type { PlaygroundConfig } from '@common/project';
 
+/**
+ * 按项目配置挂载工作区，返回卸载函数
+ */
 export function createPlayground(container: HTMLElement, project: PlaygroundConfig) {
   const { environments } = project;
   if (!environments.length) throw new Error('请至少配置一个运行环境。');

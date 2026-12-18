@@ -5,12 +5,13 @@ import { Button, Dialog, MessagePlugin, Popup, Select, Switch } from 'tdesign-re
 import { openGuide, TooltipIcon } from '@app/components';
 import { previewNumber } from '@app/modules/preview';
 import { useWorkspaceComparison } from '@app/store/workspace';
+import { MAX_DURATION, MAX_STEPS } from '@common/recording';
 
-import { WAITING_FOR_PANELS } from '../../controllers';
 import { changedRanges } from '../../utils';
 import { SyncErrorDialog } from './SyncErrorDialog';
 
 import type { FC } from 'react';
+import type { VisualDifference } from '../../utils';
 
 import './index.less';
 
@@ -23,6 +24,15 @@ interface DiffLineProps {
   value?: string;
 }
 
+const statusLabels = {
+  idle: '',
+  waiting: '等待面板运行就绪',
+  comparing: '对比中',
+  settling: '等待画面稳定',
+  stale: '画面已变更，待对比',
+  timeout: '画面未稳定，请重试',
+};
+
 const phaseLabels = {
   arming: ['取消准备', '准备录制'],
   finishing: ['等待同步', '正在完成同步'],
@@ -34,9 +44,21 @@ const phaseLabels = {
 interface Props {
   edited: boolean;
   recordingIssue?: string;
+  onEqualize: () => void;
   onPrimaryChange: (previewId: number) => void;
   onRevealAll: () => void;
   runShared?: () => void;
+}
+
+function differenceLabel(change: VisualDifference) {
+  switch (change.kind) {
+    case 'observation': return change.label;
+    case 'added': return '新增元素';
+    case 'removed': return '移除元素';
+    case 'content': return change.unexpanded ? '内容或状态变化（值未展开）' : '内容或状态变化';
+    case 'style': return change.unexpanded ? '样式变化（伪元素或未展开的属性）' : '样式变化 · 计算样式';
+    case 'layout': return change.relatedNodes ? '布局变化（' + (change.relatedNodes.length + 1) + ' 处同幅位移）' : '布局变化';
+  }
 }
 
 function highlight(text: string, peer?: string) {
@@ -73,7 +95,19 @@ const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, val
   );
 };
 
-export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared, onPrimaryChange, onRevealAll }) => {
+function RecordingCountdown() {
+  const [remaining, setRemaining] = useState(MAX_DURATION / 1000);
+
+  useEffect(() => {
+    const deadline = performance.now() + MAX_DURATION;
+    const timer = setInterval(() => setRemaining(Math.max(0, Math.ceil((deadline - performance.now()) / 1000))), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return <span className="comparison-toolbar__time">{`剩余 ${remaining} 秒`}</span>;
+}
+
+export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared, onEqualize, onPrimaryChange, onRevealAll }) => {
   const {
     controls,
     result,
@@ -85,9 +119,8 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
     pausedIds,
     recording,
     recordingError,
-    ready,
+    compiled,
     phase,
-    reproducible,
     visualDiff,
     waiting,
   } = useWorkspaceComparison();
@@ -104,17 +137,19 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
   const changes = result?.changes ?? [];
   const count = changes.length;
   const selected = result?.selected ?? -1;
-  const running = visualStatus === '复现中' || Boolean(phase);
+  const running = Boolean(phase);
   const single = panels.length === 1;
   const targetFailed = (sync: boolean, id: number) => sync ? failedIds.length > 0 : failedIds.includes(id);
-  const canRecord = !running && !edited && ready && !waiting && !targetFailed(enabled, primaryId);
-  const canReplay = recording
-    ? !running && !edited && !recordingIssue && (Boolean(runShared) || (ready && !targetFailed(recording.enabled, recording.primaryId)))
-    : reproducible && canRecord;
-  const pending = single || waiting || running || visualStatus === '对比中' || Boolean(failedIds.length) || visualStatus === WAITING_FOR_PANELS;
+  const canRecord = !running && !edited && compiled && !waiting && !targetFailed(enabled, primaryId);
+  const canReplay = recording && !running && !edited && !recordingIssue
+    && (Boolean(runShared) || (compiled && !targetFailed(recording.enabled, recording.primaryId)));
+  const pending = single || waiting || running || visualStatus === 'comparing' || Boolean(failedIds.length) || visualStatus === 'waiting';
   const name = (id: number) => options.find(option => option.value === id)?.label;
-  const status = failedIds.length ? '面板不可用' : visualStatus;
-  const summary = result ? result.mode + '暂无差异' : status;
+  const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
+  const modeLabel = result?.mode === 'observations' ? '结果' : '画面';
+  let summary = result ? modeLabel + '暂无差异' : status;
+  if (result?.layoutSkipped) summary = '内容与样式暂无差异';
+  if (result?.limited) summary = '已采集区域暂无差异';
   const position = selected < 0 ? count : (selected + 1) + '/' + count;
 
   function compare() {
@@ -130,16 +165,12 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
     }
   }
 
-  function reproduce() {
-    const mode = recording ?? { enabled, primaryId };
-    revealTargets(mode.enabled, mode.primaryId);
-    if (recording) {
-      controls.playRecording();
-      runShared?.();
-      return;
-    }
+  function replayRecording() {
+    if (!recording) return;
 
-    controls.reproduce();
+    revealTargets(recording.enabled, recording.primaryId);
+    controls.playRecording();
+    runShared?.();
   }
 
   function selectDifference(index: number) {
@@ -186,24 +217,17 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
             disabled={enabled || single || running}
             label={enabled ? undefined : <span>主面板</span>}
             options={options}
+            showArrow={!enabled}
             value={primaryId}
-            valueDisplay={enabled ? '所有面板' : undefined}
+            valueDisplay={enabled ? '全部面板' : undefined}
             onChange={selectPrimary}
           />
           {pausedPanels.length > 0 && (
             <SyncErrorDialog panels={pausedPanels} onContinue={() => controls.setEnabled(false)} onRestart={() => controls.restart()} />
           )}
         </div>
-        <div className="comparison-toolbar__setting comparison-toolbar__markers">
-          自动标记差异
-          <TooltipIcon
-            icon={<InfoCircleIcon />}
-            tooltip={`以面板 ${name(primaryId)} 为基准。关闭自动标记后仍可逐条定位，点击查看说明`}
-            onClick={() => openGuide('diff')}
-          />
-          <Switch aria-label="自动标记差异" disabled={single || Boolean(phase)} value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
-        </div>
         <div className="comparison-toolbar__replay">
+          {phase === 'recording' && <RecordingCountdown />}
           {phase && (
             <Button disabled={phase === 'finishing'} size="small" theme="danger" variant="outline" onClick={() => controls.stopRecording()}>
               {phaseLabels[phase][0]}
@@ -214,13 +238,10 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
               {recording ? '重新录制' : '开始录制'}
             </Button>
           )}
-          {!phase && (recording || reproducible) && (
-            <Button disabled={!canReplay} size="small" theme="primary" variant="outline" onClick={reproduce}>
+          {!phase && recording && (
+            <Button disabled={!canReplay} size="small" theme="primary" variant="outline" onClick={replayRecording}>
               {runShared ? '运行并复现' : '一键复现'}
             </Button>
-          )}
-          {!phase && recordingIssue && (
-            <TooltipIcon icon={<InfoCircleIcon />} theme="warning" tooltip={recordingIssue + '，请恢复原配置或重新录制。'} />
           )}
           {confirming && (
             <Dialog
@@ -240,7 +261,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
                 {enabled && !single ? '将重置全部面板并同步操作。' : '仅重置和录制所选主面板。'}
                 录制期间请在主面板操作，完成后点击「结束录制」。
               </p>
-              <p>普通输入内容会随操作一起分享，请勿输入隐私信息。最多记录 300 个事件，累计等待不超过 60 秒。</p>
+              <p>{`普通输入内容会随操作一起分享。最多记录 ${MAX_STEPS} 个事件，${MAX_DURATION / 1000} 秒后自动结束并保存。`}</p>
               {recording && (
                 <Button
                   size="small"
@@ -256,6 +277,15 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
               )}
             </Dialog>
           )}
+        </div>
+        <div className="comparison-toolbar__setting comparison-toolbar__markers">
+          自动标记差异
+          <TooltipIcon
+            icon={<InfoCircleIcon />}
+            tooltip={`以面板 ${name(primaryId)} 为基准。手动对比始终标记全部差异，点击查看说明`}
+            onClick={() => openGuide('diff')}
+          />
+          <Switch aria-label="自动标记差异" disabled={single || Boolean(phase)} value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
         </div>
         <div className="comparison-toolbar__diff">
           <div className="comparison-toolbar__summary" role="status">
@@ -284,16 +314,16 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
                               {i + 1}
                               .
                               {' '}
-                              {change.label === '样式变化' ? '样式变化 · 计算样式' : change.label}
+                              {differenceLabel(change)}
                             </strong>
                             {change.selector && <code>{change.selector}</code>}
-                            <DiffLine dom={change.beforeDOM} panel={name(primaryId)} peerDOM={change.afterDOM} peerValue={change.after} side="before" value={change.before} />
-                            <DiffLine dom={change.afterDOM} panel={name(change.peer)} peerDOM={change.beforeDOM} peerValue={change.before} side="after" value={change.after} />
+                            <DiffLine dom={change.beforeDOM} panel={name(primaryId)} peerDOM={change.afterDOM} peerValue={change.afterText} side="before" value={change.beforeText} />
+                            <DiffLine dom={change.afterDOM} panel={name(change.peerPanelId)} peerDOM={change.beforeDOM} peerValue={change.beforeText} side="after" value={change.afterText} />
                           </button>
-                          {change.impacts && (
+                          {change.layoutImpacts && (
                             <details className="comparison-toolbar__impacts">
-                              <summary>{`连带影响 · ${change.impacts.length} 处位移`}</summary>
-                              {change.impacts.map(({ offset, selector }, index) => (
+                              <summary>{`连带影响 · ${change.layoutImpacts.length} 处位移`}</summary>
+                              {change.layoutImpacts.map(({ offset, selector }, index) => (
                                 <div key={index}>
                                   <code>{selector}</code>
                                   <span>{`${offset > 0 ? '下移' : '上移'} ${Number(Math.abs(offset).toFixed(1))}px`}</span>
@@ -309,8 +339,8 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
                   trigger="click"
                   onVisibleChange={(visible) => { if (!visible) controls.hoverDifference(-1); }}
                 >
-                  <Button className="comparison-toolbar__count" size="small" theme={result.mode === '画面' ? 'warning' : 'primary'} variant="text">
-                    {`${result.mode}差异 ${position}`}
+                  <Button className="comparison-toolbar__count" size="small" theme={result.mode === 'visual' ? 'warning' : 'primary'} variant="text">
+                    {`${modeLabel}差异 ${position}`}
                     <ChevronDownIcon />
                   </Button>
                 </Popup>
@@ -320,11 +350,24 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
             )}
             {!phase && !single && !count && (
               <span className="comparison-toolbar__status">
-                {result && !result.limited && <CheckCircleFilledIcon />}
+                {result && !result.limited && !result.layoutSkipped && <CheckCircleFilledIcon />}
                 {summary}
               </span>
             )}
-            {!phase && result?.limited && <span className="comparison-toolbar__limited" title="仅部分节点参与对比">部分</span>}
+            {!phase && count > 0 && result?.limited && <span className="comparison-toolbar__limited" title="仅部分节点参与对比">部分</span>}
+            {!phase && result?.layoutSkipped && (
+              <Button
+                size="small"
+                title="面板宽度不同，已跳过非等宽面板的布局对比。点击恢复等宽并重新对比"
+                variant="text"
+                onClick={() => {
+                  onEqualize();
+                  controls.compare();
+                }}
+              >
+                已忽略布局 · 等宽对比
+              </Button>
+            )}
           </div>
           <Button className="comparison-toolbar__compare" aria-label="对比当前画面" disabled={pending} icon={<ContrastIcon />} theme="primary" variant="outline" onClick={compare}>
             对比
@@ -332,6 +375,12 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
           </Button>
         </div>
       </div>
+      {!phase && recordingIssue && (
+        <div className="text-td-warning mt-td-3" role="status">
+          {recordingIssue}
+          ，恢复原配置或重新录制后可复现。
+        </div>
+      )}
     </div>
   );
 };

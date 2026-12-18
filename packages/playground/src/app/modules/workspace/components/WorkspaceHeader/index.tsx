@@ -1,4 +1,4 @@
-import { AddIcon, BookOpenIcon, CodeIcon, InfoCircleIcon, MoonIcon, PlayIcon, SunnyIcon } from 'tdesign-icons-react';
+import { AddIcon, BookOpenIcon, CodeIcon, MoonIcon, PlayIcon, SunnyIcon } from 'tdesign-icons-react';
 import { Button, Tooltip } from 'tdesign-react';
 
 import { openGuide } from '@app/components';
@@ -21,7 +21,6 @@ interface Props {
   draft: string;
   pendingShare: boolean;
   recordingIssue?: string;
-  showSafetyHelp: boolean;
   sourceMaximized: boolean;
   sourceVisible: boolean;
   themeMode: ThemeMode;
@@ -43,7 +42,6 @@ export const WorkspaceHeader: FC<Props> = ({
   themeMode,
   versions,
   onAddPreview,
-  showSafetyHelp,
   onRun,
   onToggleSource,
   onToggleTheme,
@@ -88,11 +86,6 @@ export const WorkspaceHeader: FC<Props> = ({
                 </a>
               </Tooltip>
             </>
-          )}
-          {showSafetyHelp && (
-            <Tooltip content="查看安全提示">
-              <Button aria-label="查看安全提示" icon={<InfoCircleIcon />} shape="circle" size="small" theme="warning" variant="text" onClick={() => openGuide('safety')} />
-            </Tooltip>
           )}
         </div>
       </div>

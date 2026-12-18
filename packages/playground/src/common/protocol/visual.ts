@@ -1,9 +1,15 @@
 export const MAX_VISUAL_NODES = 800;
 
+/**
+ * 记录可见节点参与对比所需的结构、内容和布局信息
+ */
 export interface VisualNode {
+  // 计算样式指纹
   appearance: number;
-  box: number[];
+  box: [x: number, y: number, width: number, height: number];
+  // 内容指纹，纯容器节点为空
   content: number | null;
+  // 是否脱离正常文档流
   detached?: boolean;
   detail?: { markup: string; selector: string; styles: [string, string][]; text: string };
   interacting: boolean;
@@ -12,6 +18,7 @@ export interface VisualNode {
 }
 
 export interface VisualSnapshot {
+  // 本轮采集是否因达到上限而截断
   limited: boolean;
   nodes: VisualNode[];
   width: number;
@@ -30,7 +37,6 @@ export type VisualCommand =
 
 export type VisualEvent =
   | { type: 'visual-dirty' }
-  | { id: number; state: 'done' | 'error' | 'manual'; type: 'reproduced' }
   | {
     id: number;
     snapshot: VisualSnapshot | null;
@@ -86,11 +92,6 @@ export function isVisualCommand(value: unknown): value is VisualCommand {
 export function isVisualEvent(value: unknown): value is VisualEvent {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
   if (value.type === 'visual-dirty') return true;
-
-  if (value.type === 'reproduced') {
-    return 'id' in value && Number.isSafeInteger(value.id) && 'state' in value
-      && (value.state === 'done' || value.state === 'error' || value.state === 'manual');
-  }
   return Boolean(value.type === 'visual-snapshot'
     && 'id' in value && Number.isSafeInteger(value.id) && 'snapshot' in value
     && (value.snapshot === null || isVisualSnapshot(value.snapshot)));

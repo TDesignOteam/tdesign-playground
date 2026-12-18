@@ -26,6 +26,7 @@ export function sampleFor(type: string, hint: string) {
 }
 
 function sample(field: Element) {
+  // 密码切换为明文后仍按敏感字段处理
   if (field instanceof HTMLInputElement && field.type === 'password') passwords.add(field);
   if (passwords.has(field)) return samples.password;
 
@@ -46,6 +47,9 @@ export function isSensitive(element: Element) {
   return !!field && !!sample(field);
 }
 
+/**
+ * 汇总敏感字段值、文件名和示例值，供快照采集时识别页面回显
+ */
 export function privateValues() {
   const values = new Set(usedSamples);
 
@@ -67,6 +71,9 @@ export function privateValues() {
   };
 }
 
+/**
+ * 在沙盒内识别敏感输入并使用示例值，返回事件清理函数
+ */
 export function installPrivateFields(adapter: PreviewAdapter['controls']) {
   controls = adapter;
   const controller = new AbortController();

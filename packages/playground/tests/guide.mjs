@@ -14,11 +14,11 @@ test('独立说明与 Markdown 共享项目配置，页面转义文本且无需�
   await buildGuide({ name: 'A&B', environments: [env], versionGuide: ['依赖 <script>demo</script>'] }, pathToFileURL(dir + '/'));
   const html = await readFile(join(dir, 'guide/index.html'), 'utf8');
   const md = await readFile(join(dir, 'guide.md'), 'utf8');
-  for (const text of ['demo@1.0.0', '?framework=react', 'data-repro-state', 'data-diff', '依赖']) {
+  for (const text of ['demo@1.0.0', '?framework=react', '开始录制', 'data-diff', '依赖']) {
     assert.ok(html.includes(text) && md.includes(text));
   }
   assert.match(html, /A&amp;B/);
   assert.doesNotMatch(html, /<script/);
-  assert.match(md, /<button type="button" data-repro/);
+  assert.match(md, /<button type="button">运行本例/);
   for (const section of ['start', 'sync', 'diff', 'replay', 'safety', 'ai']) assert.ok(html.includes('id="' + section + '"'));
 });

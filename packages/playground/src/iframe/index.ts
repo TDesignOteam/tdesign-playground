@@ -22,7 +22,7 @@ function stripSourceMap(source: string) {
 }
 
 function send(event: PreviewEvent) {
-  const message: PreviewMessage = { channel: 'tdesign-preview', ...event };
+  const message: PreviewMessage = { channel: 'playground-preview', ...event };
   window.parent.postMessage(message, '*');
 }
 
@@ -33,6 +33,9 @@ function preventLink(event: MouseEvent) {
   }
 }
 
+/**
+ * 在预览沙盒中绑定项目适配器并接收工作区的运行指令
+ */
 export function mountPreview(environments: Environment[], adapter: PreviewAdapter) {
   const container = document.getElementById('root');
   const canvas = document.getElementById('preview-canvas');

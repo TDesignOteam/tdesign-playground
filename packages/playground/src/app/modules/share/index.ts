@@ -1,5 +1,5 @@
-import { formatPkgLabel, isPkg, isRelease } from '@app/modules/preview/utils';
-import { parseExtension, validExtensions } from '@common/extensions';
+import { isPkg, isRelease } from '@app/modules/preview/utils';
+import { validExtensions } from '@common/extensions';
 import { isRecording } from '@common/recording';
 import { isThemeMode } from '@common/theme';
 
@@ -48,6 +48,9 @@ function isReview(value: unknown, environment: Environment): value is ReviewCont
     && typeof headSha === 'string' && /^[0-9a-f]{40}$/.test(headSha) && baseSha !== headSha;
 }
 
+/**
+ * 校验分享数据所属环境、面板配置以及录制目标的有效性
+ */
 function isSnapshot(value: unknown, environment: Environment): value is ShareSnapshot {
   if (!isRecord(value)) return false;
   if (value.review !== undefined && !isReview(value.review, environment)) return false;
@@ -100,26 +103,12 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   return url.href;
 }
 
-function encodeBadgeText(text: string) {
-  // 徽章文本先转义连字符和下划线，再编码 URL 特殊字符
-  return encodeURIComponent(text.replace(/_/g, '__').replace(/-/g, '--'));
-}
-
-export async function createShareContent(snapshot: ShareSnapshot, environment: Environment, pageUrl: string): Promise<ShareContent> {
+export async function createShareContent(snapshot: ShareSnapshot, environment: Environment, pageUrl: string, projectName: string): Promise<ShareContent> {
   const url = await createShareUrl(snapshot, environment, pageUrl);
-  const versions = snapshot.panels.map((panel) => {
-    const version = formatPkgLabel(panel.version, environment, snapshot.review);
-    const labels = panel.extensions?.map((source) => {
-      const item = parseExtension(source, environment);
-      return item && item.title + ' ' + item.label;
-    });
-    return [version, ...(labels ?? [])].join(' + ');
-  }).join(' / ');
-  const title = `${environment.packageName.replaceAll('-', ' ').toUpperCase()} DEMO`;
-  const label = `${title}（${versions}）`;
-  const logo = environment.framework === 'react' ? 'logo=react&logoColor=61DAFB' : 'logo=vuedotjs&logoColor=4FC08D';
-  const badgeUrl = `https://img.shields.io/badge/${encodeBadgeText(title)}-${encodeBadgeText(versions)}-0052D9?style=for-the-badge&${logo}&labelColor=20232A`;
-  return { badgeUrl, label, markdown: `[![${label}](${badgeUrl})](${url})`, url };
+  const badgeUrl = new URL('badge.svg', pageUrl).href;
+  const label = `Open in ${projectName} Playground`;
+  const alt = label.replace(/[\\[\]]/g, '\\$&');
+  return { badgeUrl, label, markdown: `[![${alt}](${badgeUrl})](${url})`, url };
 }
 
 export function shareHash(hash: string) {

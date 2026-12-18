@@ -10,7 +10,9 @@ export const MAX_SHIMS = 12;
 
 const NODE_MODULE = /^\/node\/[a-z_]+\.mjs$/;
 
-// 仅解析 esm.sh 的小型入口和浏览器兼容模块，不扫描完整的扩展包。
+/**
+ * 从 esm.sh 入口与兼容模块中提取允许加载的静态依赖
+ */
 function imports(source: string, bundleImport?: (path: string) => string | undefined) {
   const paths = new Map<string, string | undefined>();
   const tree = javascriptLanguage.parser.parse(source);
@@ -30,7 +32,9 @@ export async function loadExtensionImports(entry: string, download: (path: strin
   const requested = new Set<string>();
   const visiting = new Set<string>();
 
-  // 沙盒按声明顺序注册依赖，子模块必须排在使用方之前。
+  /**
+   * 按沙盒注册顺序先加载子模块，再登记使用方
+   */
   async function visit(source: string): Promise<void> {
     const requests = imports(source, bundleImport);
     const paths = [...requests.keys()].filter(path => !(path in modules));
@@ -102,7 +106,9 @@ export function createQueue(limit: number) {
   };
 }
 
-// 下载结果可跨面板复用。每个面板独立检查预算，通过后才共享转换任务。
+/**
+ * 逐面板检查资源预算，通过后复用已下载的内容和转换任务
+ */
 export function prepareExtension(sources: Scripts, css: string, transform: (scripts: Scripts, signal: AbortSignal) => Promise<Scripts>) {
   const bytes = new Blob([...Object.values(sources), css]).size;
   const pending = createAssetCache<Scripts>(0);

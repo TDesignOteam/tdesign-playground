@@ -11,7 +11,8 @@
     "lint:check": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/*/src/**/*.{css,less}\" --max-warnings 0",
     "lint:eslint": "eslint . --fix --max-warnings 0",
     "lint:css": "stylelint \"{apps,packages}/*/src/**/*.{css,less}\" --fix --max-warnings 0",
-    "test": "node --test tests/*.mjs packages/playground/tests/*.mjs"
+    "test": "node --test tests/*.mjs packages/playground/tests/*.mjs",
+    "test:browser": "pnpm build && node --test tests/browser/*.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -29,6 +30,7 @@
     "globals": "16.5.0",
     "jiti": "2.7.0",
     "less": "4.9.1",
+    "playwright-core": "1.64.1",
     "postcss-less": "8.1.0",
     "stylelint": "17.16.0",
     "stylelint-config-recess-order": "7.10.2",

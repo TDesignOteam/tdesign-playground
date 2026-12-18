@@ -2,7 +2,11 @@ import { isSyncAction } from './protocol/interaction.ts';
 
 import type { SyncAction } from './protocol/interaction';
 
+/**
+ * 分享链接保存的操作序列及录制时的目标面板配置
+ */
 export interface Recording {
+  // 录制时是否同步所有面板
   enabled: boolean;
   primaryId: number;
   steps: Step[];
@@ -10,19 +14,20 @@ export interface Recording {
 
 interface Step {
   action: SyncAction;
+  // 距上一步操作的毫秒数
   delay: number;
 }
 
 export const MAX_STEPS = 300;
 
-const MAX_DURATION = 60_000;
+export const MAX_DURATION = 60_000;
 
 export function isRecording(value: unknown, ids: Set<number>): value is Recording {
   if (!value || typeof value !== 'object') return false;
 
-  const { enabled, primaryId, steps } = value as Partial<Recording>;
+  const { enabled: syncEnabled, primaryId, steps } = value as Partial<Recording>;
 
-  return typeof enabled === 'boolean' && (!enabled || ids.size > 1)
+  return typeof syncEnabled === 'boolean' && (!syncEnabled || ids.size > 1)
     && typeof primaryId === 'number' && ids.has(primaryId) && validSteps(steps);
 }
 

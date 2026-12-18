@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { cp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import UnoCSS from 'unocss/vite';
@@ -11,6 +13,11 @@ import type { GuideProject } from './guide';
 
 export async function playground(root: URL, project: GuideProject): Promise<UserConfig> {
   const destination = new URL('.generated/public/', root);
+
+  // 先复制应用静态资源，再生成沙盒和说明页，避免同名文件覆盖生成产物
+  const assets = new URL('public/', root);
+  await rm(destination, { recursive: true, force: true });
+  if (existsSync(assets)) await cp(assets, destination, { recursive: true });
 
   await Promise.all([
     buildGuide(project, destination),

@@ -1,8 +1,10 @@
-// 仅监听回放派发的事件，直接使用目标面板换算后的坐标。标记放在快照采集的 body 之外。
-export function showReplayPointer() {
+import type { PlaybackState } from '@common/protocol';
+
+// 标记放在画面采样区域之外，避免提示成为差异
+function showReplayPointer() {
   const marker = document.createElement('div');
-  marker.setAttribute('aria-hidden', 'true');
-  marker.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;width:14px;height:14px;border:2px solid white;border-radius:50%;background:#0052d9;box-shadow:0 0 0 5px #0052d940;transform:translate(-50%,-50%)';
+  marker.inert = true;
+  marker.className = 'playground-replay-pointer';
   const events = ['mouseover', 'mousemove', 'mousedown', 'mouseup', 'click'];
 
   function move(event: Event) {
@@ -26,4 +28,53 @@ export function showReplayPointer() {
 
     marker.remove();
   };
+}
+
+export class ReplayIndicators {
+  private box?: HTMLElement;
+  private hidePointer?: () => void;
+  private playing = false;
+  private timer?: ReturnType<typeof setTimeout>;
+
+  reset(state: PlaybackState) {
+    this.playing = state === 'playing';
+    this.hidePointer?.();
+    this.hidePointer = this.playing ? showReplayPointer() : undefined;
+    // 正常结束时保留最后一次选择提示，手动停止、重录和销毁时立即清除
+    if (state !== 'completed') this.clearSelection();
+  }
+
+  selection(select: HTMLSelectElement) {
+    if (!this.playing) return;
+    return Array.from(select.selectedOptions, option => option.label).join('、') || '未选择';
+  }
+
+  showSelection(select: HTMLSelectElement, before?: string) {
+    // 原生输入和变更事件通常成对出现，只提示实际变化
+    const after = this.selection(select);
+    if (!before || !after || before === after) return;
+
+    this.clearSelection();
+    const rect = select.getBoundingClientRect();
+    const box = document.createElement('div');
+    box.inert = true;
+    box.className = 'playground-replay-select';
+    box.style.cssText = `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px`;
+    const label = document.createElement('span');
+    label.textContent = `${before} → ${after}`;
+    label.style[rect.top >= 38 ? 'bottom' : 'top'] = 'calc(100% + 8px)';
+    box.append(label);
+    document.documentElement.append(box);
+    const width = label.offsetWidth;
+    label.style.left = Math.max(8 - rect.left, Math.min((rect.width - width) / 2, innerWidth - rect.left - width - 8)) + 'px';
+
+    this.box = box;
+    this.timer = setTimeout(() => this.clearSelection(), 1100);
+  }
+
+  private clearSelection() {
+    clearTimeout(this.timer);
+    this.box?.remove();
+    this.box = undefined;
+  }
 }

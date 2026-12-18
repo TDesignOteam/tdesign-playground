@@ -3,7 +3,7 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
 import { createStore } from 'zustand/vanilla';
 
-import { ComparisonController, WAITING_FOR_PANELS } from '@app/modules/comparison/controllers';
+import { ComparisonController } from '@app/modules/comparison/controllers';
 import { isPkg, resolveVersion } from '@app/modules/preview/utils';
 import { extensionSource, resolveExtensions } from '@common/extensions';
 
@@ -98,14 +98,13 @@ export function createWorkspaceStore({ snapshot, blocked, environment, packages,
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
     recording: snapshot?.recording,
-    reproducible: false,
     primaryId: snapshot?.primaryId ?? panels[0].id,
     failedIds: [],
     revisions: {},
     pausedIds: [],
     visualDiff: snapshot?.visualDiff ?? true,
     visualResult: null,
-    visualStatus: WAITING_FOR_PANELS,
+    visualStatus: 'waiting',
     enabled,
     waiting: enabled,
   };
@@ -247,7 +246,7 @@ export function useWorkspaceComparison() {
     recording: comparison.recording,
     recordingError: comparison.recordingError,
     phase: comparison.phase,
-    ready: Boolean(compilation.artifact && !compilation.compiling && !compilation.error),
+    compiled: Boolean(compilation.artifact && !compilation.compiling && !compilation.error),
     result: comparison.visualResult,
     visualStatus: comparison.visualStatus,
     enabled: comparison.enabled,
@@ -255,7 +254,6 @@ export function useWorkspaceComparison() {
     panels,
     primaryId: comparison.primaryId,
     pausedIds: comparison.pausedIds,
-    reproducible: comparison.reproducible,
     visualDiff: comparison.visualDiff,
     waiting: comparison.waiting,
   }));

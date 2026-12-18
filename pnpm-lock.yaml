@@ -53,6 +53,9 @@ importers:
       less:
         specifier: 4.9.1
         version: 4.9.1
+      playwright-core:
+        specifier: 1.64.1
+        version: 1.64.1
       postcss-less:
         specifier: 8.1.0
         version: 8.1.0(postcss@8.5.34)
@@ -1955,6 +1958,11 @@ packages:
 
   pkg-types@1.3.1:
     resolution: {integrity: sha512-/Jm5M4RvtBFVkKWRu2BLUTNP8/M2a+UwuAX+ae4770q1qVGtfjG+WTCupoZixokjmHiry8uI+dlY8KXYV5HVVQ==}
+
+  playwright-core@1.64.1:
+    resolution: {integrity: sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   postcss-less@8.1.0:
     resolution: {integrity: sha512-zxF4VAtac4EBH6ws1w7hVz7ygPnA8W5RVXi+BGvsjVUPd+TPqLaLI2JJXVYnBBpOFoux81na42SOrWCZykH80w==}
@@ -4290,6 +4298,8 @@ snapshots:
       confbox: 0.1.8
       mlly: 1.8.2
       pathe: 2.0.3
+
+  playwright-core@1.64.1: {}
 
   postcss-less@8.1.0(postcss@8.5.34):
     dependencies:

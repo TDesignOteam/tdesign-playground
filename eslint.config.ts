@@ -34,7 +34,7 @@ export default defineConfig(
   },
   globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
   {
-    files: ['*.js', '*.ts', 'packages/playground/scripts/**/*.{js,ts}'],
+    files: ['*.js', '*.ts', 'tests/**/*.mjs', 'packages/*/tests/**/*.mjs', 'packages/playground/scripts/**/*.{js,ts}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },

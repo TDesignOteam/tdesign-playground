@@ -6,6 +6,7 @@
     "packages/playground/uno.config.ts",
     "apps/tdesign/src",
     "apps/tdesign/vite.config.ts",
-    "eslint.config.ts"
+    "eslint.config.ts",
+    "stylelint.config.ts"
   ]
 }
