@@ -1,104 +1,90 @@
 name: Surge preview
 
 on:
-  workflow_run: { workflows: [Build Playground], types: [completed] }
-  pull_request_target: { branches: [main], types: [closed] }
+  workflow_run:
+    workflows: [Build Playground]
+    types: [completed]
 
 permissions:
   actions: read
   pull-requests: write
 
-# 同一来源分支的发布和清理串行执行
-concurrency: surge-${{ github.event.workflow_run.head_repository.id || github.event.pull_request.head.repo.id }}-${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref }}
-
 jobs:
   preview:
     if: >-
       github.repository == 'TDesignOteam/tdesign-playground' &&
-      (github.event_name == 'pull_request_target' ||
-       (github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.path == '.github/workflows/site.yml' &&
-        github.event.workflow_run.conclusion == 'success'))
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/site.yml' &&
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: surge-preview
+    concurrency: surge-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
     env:
       REPO: repos/${{ github.repository }}
       SHA: ${{ github.event.workflow_run.head_sha }}
-      CLOSED_PR: ${{ github.event.pull_request.number }}
+      MARKER: '<!-- playground-surge -->'
     steps:
-      - name: Resolve preview target
-        shell: bash
+      - name: Verify triggering PR
         env:
           GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
           HEAD_REPO: ${{ github.event.workflow_run.head_repository.id }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        shell: bash
         run: |
-          if [[ -n "$CLOSED_PR" ]]; then
-            pr=$CLOSED_PR
-            state=$(gh api "$REPO/pulls/$pr" --jq .state)
-            [[ "$state" == closed ]] || exit 0
-          else
-            # 仅发布 GitHub 确认的当前提交，不从构建产物读取 PR 编号
-            pr=$(gh api "$REPO/commits/$SHA/pulls" --paginate | jq -r '.[] |
-              select(.state == "open" and .base.ref == "main" and .base.repo.full_name == env.GITHUB_REPOSITORY
-                and .head.sha == env.SHA and (.head.repo.id | tostring) == env.HEAD_REPO and .head.ref == env.HEAD_BRANCH) | .number')
-            [[ -n "$pr" ]] || exit 0
-          fi
-          [[ "$pr" =~ ^[1-9][0-9]*$ ]] || exit 1
-          # 仅匹配机器人的预览评论，避免误改引用同一标记的用户评论
-          id=$(gh api "$REPO/issues/$pr/comments" --paginate --jq '
-            .[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- playground-surge -->"))) | .id' | sed -n '1p')
-          if [[ -n "$CLOSED_PR" && -z "$id" ]]; then exit 0; fi
-          echo "DOMAIN=tdesign-playground-pr-$pr.surge.sh" >> "$GITHUB_ENV"
+          [[ "$TITLE" =~ ^PR\ ([1-9][0-9]*)$ ]] || exit 1
+          pr=${BASH_REMATCH[1]}
+          # 运行标题只用于定位，发布前核对真实来源和最新提交
+          data=$(gh api "$REPO/pulls/$pr")
+          jq -e '.state == "open" and .base.ref == "main" and .head.sha == env.SHA
+            and .head.ref == env.HEAD_BRANCH and (.head.repo.id | tostring) == env.HEAD_REPO' <<< "$data" >/dev/null || exit 0
           echo "PR=$pr" >> "$GITHUB_ENV"
-          echo "COMMENT=$id" >> "$GITHUB_ENV"
+          echo "DOMAIN=tdesign-playground-pr-$pr.surge.sh" >> "$GITHUB_ENV"
+          echo "SHORT_SHA=${SHA:0:7}" >> "$GITHUB_ENV"
 
       - uses: actions/download-artifact@v8
-        if: env.DOMAIN && !env.CLOSED_PR
+        if: env.PR
         with:
           name: playground
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/site
 
-      # 预览产物与 CLI 分开存放，公共 Action 的 npx 只使用本地固定版本
-      - name: Prepare Surge
-        if: env.DOMAIN
-        run: |
-          if [[ -z "$CLOSED_PR" ]]; then
-            site="$RUNNER_TEMP/site"
-            test -s "$site/index.html"
-            test -s "$site/preview.html"
-            invalid=$(find "$site" \( -type l -o -name '.*' -o -iname CNAME \) -print -quit)
-            test -z "$invalid"
-          fi
-          npm install --ignore-scripts --no-audit --no-fund --no-save surge@0.59.0
+      - name: Install Surge without deployment credentials
+        if: env.PR
+        run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund surge@0.59.0
 
-      - uses: TDesignOteam/workflows/actions/setup-surge@b716e34395641bbc829620751a1e5719f5586de7
-        if: env.DOMAIN && !env.CLOSED_PR
-        env: { npm_config_offline: 'true' }
+      - name: Publish preview
+        if: env.PR
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: |
+          : "${SURGE_TOKEN:?Missing SURGE_TOKEN}"
+          site="$RUNNER_TEMP/site"
+          test -s "$site/index.html"
+          test -s "$site/preview.html"
+          invalid=$(find "$site" \( -type l -o -name '.*' -o -iname CNAME \) -print -quit)
+          test -z "$invalid"
+          "$RUNNER_TEMP/cli/node_modules/.bin/surge" "$site" "$DOMAIN"
+
+      - name: Protect comments quoting the preview marker
+        if: env.PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # 公共 Action 按正文匹配，用户引用标记时保留原评论
+          quoted=$(gh api "$REPO/issues/$PR/comments" --paginate |
+            jq -r '.[] | select(.user.login != "github-actions[bot]" and (.body | contains(env.MARKER))) | .id')
+          if [[ -n "$quoted" ]]; then echo "SKIP_COMMENT=true" >> "$GITHUB_ENV"; fi
+
+      - uses: TDesignOteam/workflows/actions/maintain-one-comment@b716e34395641bbc829620751a1e5719f5586de7
+        if: env.PR && !env.SKIP_COMMENT
         with:
-          project: ${{ runner.temp }}/site
-          domain: ${{ env.DOMAIN }}
-          token: ${{ secrets.SURGE_TOKEN }}
-          spa: 'false'
-
-      - name: Remove closed preview
-        if: env.DOMAIN && env.CLOSED_PR
-        env: { SURGE_TOKEN: '${{ secrets.SURGE_TOKEN }}' }
-        run: node_modules/.bin/surge teardown "$DOMAIN"
-
-      - name: Maintain preview comment
-        if: env.DOMAIN
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          body="<!-- playground-surge -->
-          [打开 Playground 预览](https://$DOMAIN/) · \`${SHA:0:7}\`"
-          if [[ -n "$CLOSED_PR" ]]; then
-            gh api -X DELETE "$REPO/issues/comments/$COMMENT"
-          elif [[ -n "$COMMENT" ]]; then
-            gh api --silent -X PATCH "$REPO/issues/comments/$COMMENT" -f body="$body"
-          else
-            gh api --silent "$REPO/issues/$PR/comments" -f body="$body"
-          fi
+          token: ${{ github.token }}
+          number: ${{ env.PR }}
+          body-include: ${{ env.MARKER }}
+          body: |
+            ${{ env.MARKER }}
+            [打开 Playground 预览](https://${{ env.DOMAIN }}/) · `${{ env.SHORT_SHA }}`

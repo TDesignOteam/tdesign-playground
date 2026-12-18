@@ -1,4 +1,6 @@
 name: Build Playground
+# fork 的 workflow_run 可能缺少关联 PR，发布流程会通过 API 复核编号
+run-name: ${{ github.event_name == 'pull_request' && format('PR {0}', github.event.number) || 'Deploy GitHub Pages' }}
 
 on:
   push:
