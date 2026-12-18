@@ -79,7 +79,7 @@ test('拖动后手动结果失效，自动对比识别媒体查询，恢复等�
   for (const width of [1280, 900, 390, 1600]) {
     await page.setViewportSize({ width, height: 940 });
     await page.waitForFunction(() => !/等待画面稳定|对比中/.test(globalThis.document.querySelector('.comparison-toolbar__summary').textContent));
-    await page.getByText('已忽略布局 · 等宽对比').waitFor();
+    await page.getByText('统一宽度后对比').waitFor();
     const bar = page.locator('.comparison-toolbar__bar');
     assert.ok(await bar.evaluate(el => {
       const boxes = Array.from(el.children, item => item.getBoundingClientRect());
@@ -87,9 +87,27 @@ test('拖动后手动结果失效，自动对比识别媒体查询，恢复等�
         a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left));
     }), '工具栏溢出或重叠 ' + width);
   }
-  await page.getByText('已忽略布局 · 等宽对比').click();
+  await page.getByText('统一宽度后对比').click();
   await equal.waitFor();
+  assert.equal(await page.getByText('统一宽度后对比').count(), 0);
   await mark.waitFor({ state: 'detached' });
+});
+
+test('超过四个面板时提示分享上限，删除多余面板后可再次分享', async (t) => {
+  const page = await example(t);
+  const add = page.getByText('添加面板', { exact: true });
+  const share = page.getByRole('button', { name: '分享', exact: true });
+  await add.click();
+  await add.click();
+  assert.ok(await share.isEnabled());
+  await add.click();
+  assert.ok(await share.isDisabled());
+  await share.hover();
+  await page.getByText('当前有 5 个面板，最多可分享 4 个面板。').waitFor();
+  await page.getByLabel('更多面板操作').last().click();
+  await page.getByText('删除面板', { exact: true }).click();
+  await share.click();
+  assert.match(await page.locator('.t-dialog textarea').inputValue(), /#share=/);
 });
 
 for (const sync of [true, false]) {

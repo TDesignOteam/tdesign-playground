@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { ShareIcon } from 'tdesign-icons-react';
-import { Button, Checkbox, Dialog, MessagePlugin, Tabs, Textarea } from 'tdesign-react';
+import { Button, Checkbox, Dialog, MessagePlugin, Tabs, Textarea, Tooltip } from 'tdesign-react';
 
-import { createShareContent, ShareSizeError } from '@app/modules/share';
+import { createShareContent, panelLimitMessage, ShareSizeError } from '@app/modules/share';
 import { useProject } from '@app/project';
 
 import type { FC } from 'react';
@@ -29,6 +29,7 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
   const [badgeMissing, setBadgeMissing] = useState(false);
   const copying = useRef(false);
 
+  const limit = panelLimitMessage(snapshot?.panels.length ?? 0);
   const markdown = badgeMissing && content ? '[Open in Playground](' + content.url + ')' : content?.markdown;
   const text = format === 'markdown' ? markdown : content?.url;
 
@@ -80,7 +81,9 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
 
   return (
     <>
-      <Button disabled={!snapshot || preparing} icon={<ShareIcon />} variant="outline" onClick={() => share()}>分享</Button>
+      <Tooltip content={limit}>
+        <Button disabled={!snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" variant="outline" onClick={() => share()}>分享</Button>
+      </Tooltip>
       <Dialog
         destroyOnClose
         footer={false}

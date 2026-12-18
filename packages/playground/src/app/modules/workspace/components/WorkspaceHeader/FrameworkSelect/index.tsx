@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Dialog, MessagePlugin, Select, Tag } from 'tdesign-react';
 
-import { createShareUrl } from '@app/modules/share';
+import { createShareUrl, panelLimitMessage } from '@app/modules/share';
 import { hasWorkspaceChanges } from '@app/navigation';
 import { useProject } from '@app/project';
 import { useWorkspaceHeader } from '@app/store/workspace';
@@ -20,6 +20,7 @@ export const FrameworkSelect: FC<Props> = ({ blocked, snapshot }) => {
   const { environments, examples, switchFramework } = useProject();
   const { environment, packages, phase } = useWorkspaceHeader();
   const [pending, setPending] = useState<Framework>();
+  const limit = panelLimitMessage(snapshot?.panels.length ?? 0);
   const { framework, exampleFile } = environment;
   if (environments.length === 1) return <Tag variant="light">{RUNTIMES[framework].label}</Tag>;
 
@@ -67,8 +68,12 @@ export const FrameworkSelect: FC<Props> = ({ blocked, snapshot }) => {
           onConfirm={() => switchFramework(pending, packages)}
         >
           切换后将加载默认示例，重置当前源码、预览面板和已选依赖。
-          {snapshot?.recording && <p>链接包含录制的操作和普通输入内容。</p>}
-          {snapshot && <div className="mt-td-4"><Button size="small" variant="outline" onClick={copy}>复制分享链接</Button></div>}
+          {!limit && snapshot?.recording && <p>链接包含录制的操作和普通输入内容。</p>}
+          {snapshot && (
+            <div className="mt-td-4">
+              {limit ?? <Button size="small" variant="outline" onClick={copy}>复制分享链接</Button>}
+            </div>
+          )}
         </Dialog>
       )}
     </>

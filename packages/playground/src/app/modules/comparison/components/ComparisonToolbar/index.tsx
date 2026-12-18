@@ -365,7 +365,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
                   controls.compare();
                 }}
               >
-                已忽略布局 · 等宽对比
+                统一宽度后对比
               </Button>
             )}
           </div>

@@ -66,8 +66,13 @@ function isSnapshot(value: unknown, environment: Environment): value is ShareSna
     && typeof syncEnabled === 'boolean' && typeof visualDiff === 'boolean' && isThemeMode(theme);
 }
 
+export function panelLimitMessage(count: number) {
+  return count > MAX_PANELS ? `当前有 ${count} 个面板，最多可分享 ${MAX_PANELS} 个面板。` : null;
+}
+
 export async function createShareUrl(snapshot: ShareSnapshot, environment: Environment, pageUrl: string) {
-  if (snapshot.panels.length > MAX_PANELS) throw new Error(`每条链接最多分享 ${MAX_PANELS} 个面板。`);
+  const limit = panelLimitMessage(snapshot.panels.length);
+  if (limit) throw new Error(limit);
   if (!isSnapshot(snapshot, environment)) throw new Error('面板配置无效，请检查所选版本。');
   const tooLarge = '源码和配置超过 256 KiB，请精简后再分享。';
   if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(tooLarge);
