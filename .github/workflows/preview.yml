@@ -1,0 +1,90 @@
+name: Surge preview
+
+on:
+  workflow_run:
+    workflows: [Build Playground]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  preview:
+    if: >-
+      github.repository == 'TDesignOteam/tdesign-playground' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/site.yml' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: surge-preview
+    concurrency: surge-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+    env:
+      REPO: repos/${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      MARKER: '<!-- playground-surge -->'
+    steps:
+      - name: Verify triggering PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        shell: bash
+        run: |
+          [[ "$TITLE" =~ ^PR\ ([1-9][0-9]*)$ ]] || exit 1
+          pr=${BASH_REMATCH[1]}
+          # 运行标题只用于定位，发布前核对真实来源和最新提交
+          data=$(gh api "$REPO/pulls/$pr")
+          jq -e '.state == "open" and .base.ref == "main" and .head.sha == env.SHA
+            and .head.ref == env.HEAD_BRANCH and (.head.repo.id | tostring) == env.HEAD_REPO' <<< "$data" >/dev/null || exit 0
+          echo "PR=$pr" >> "$GITHUB_ENV"
+          echo "DOMAIN=tdesign-playground-pr-$pr.surge.sh" >> "$GITHUB_ENV"
+          echo "SHORT_SHA=${SHA:0:7}" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v8
+        if: env.PR
+        with:
+          name: playground
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/site
+
+      - name: Install Surge without deployment credentials
+        if: env.PR
+        run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund surge@0.59.0
+
+      - name: Publish preview
+        if: env.PR
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: |
+          : "${SURGE_TOKEN:?Missing SURGE_TOKEN}"
+          site="$RUNNER_TEMP/site"
+          test -s "$site/index.html"
+          test -s "$site/preview.html"
+          invalid=$(find "$site" \( -type l -o -name '.*' -o -iname CNAME \) -print -quit)
+          test -z "$invalid"
+          "$RUNNER_TEMP/cli/node_modules/.bin/surge" "$site" "$DOMAIN"
+
+      - name: Protect comments quoting the preview marker
+        if: env.PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # 公共 Action 按正文匹配，用户引用标记时保留原评论
+          quoted=$(gh api "$REPO/issues/$PR/comments" --paginate |
+            jq -r '.[] | select(.user.login != "github-actions[bot]" and (.body | contains(env.MARKER))) | .id')
+          if [[ -n "$quoted" ]]; then echo "SKIP_COMMENT=true" >> "$GITHUB_ENV"; fi
+
+      - uses: TDesignOteam/workflows/actions/maintain-one-comment@b716e34395641bbc829620751a1e5719f5586de7
+        if: env.PR && !env.SKIP_COMMENT
+        with:
+          token: ${{ github.token }}
+          number: ${{ env.PR }}
+          body-include: ${{ env.MARKER }}
+          body: |
+            ${{ env.MARKER }}
+            [打开 Playground 预览](https://${{ env.DOMAIN }}/) · `${{ env.SHORT_SHA }}`
