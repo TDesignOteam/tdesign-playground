@@ -25,7 +25,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
 
   // 窄屏至少能完整显示一个面板
   const previewWidth = Math.min(DEFAULT_PREVIEW_WIDTH, gridWidth || DEFAULT_PREVIEW_WIDTH);
-  const previewTrackWidth = visible.length * previewWidth + (previews.length - 1) * SEPARATOR_WIDTH;
+  const previewTrackWidth = visible.length * previewWidth + (visible.length - 1) * SEPARATOR_WIDTH;
   // 桌面上将拖拽下限设在默认宽度以下，使轨道溢出时仍有调整空间
   const minPreviewWidth = narrowLayout ? 1 : Math.min(MIN_PREVIEW_WIDTH, Math.floor((gridWidth || previewTrackWidth) / previews.length) - SEPARATOR_WIDTH);
 
@@ -88,6 +88,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
     },
     group,
     hidden,
+    lastVisibleId: visible.at(-1)?.id,
     restore,
     sourceWidth,
     setSourceWidth,

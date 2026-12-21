@@ -420,3 +420,75 @@ test('未运行草稿只分享当前配置，保留本地操作并可直接删�
   await text('删除录制').click();
   await text('运行并复现').waitFor({ state: 'detached' });
 });
+
+test('隐藏首、中、尾面板只保留可见面板之间的分隔条，恢复后保留预览状态', async (t) => {
+  const page = await example(t);
+  const card = id => page.locator(`[data-preview-id="${id}"]`);
+  const hidden = page.locator('.preview-grid__hidden');
+  const separators = page.locator('.preview-grid__group [data-separator]');
+  const second = card(2).frameLocator('iframe');
+  await second.getByText('Plus').click();
+  await second.getByText('1-80').waitFor();
+  await page.getByText('添加面板', { exact: true }).click();
+  await card(3).frameLocator('iframe').getByText('Plus').waitFor();
+
+  async function hide(id, visible) {
+    await card(id).getByLabel('更多面板操作').click();
+    const action = page.getByText('隐藏面板', { exact: true });
+    await action.click();
+    await action.waitFor({ state: 'hidden' });
+    await page.getByText(`恢复面板 0${id}`).waitFor();
+    assert.equal(await separators.count(), visible.length - 1);
+    const bar = await hidden.boundingBox();
+    const first = await card(visible[0]).boundingBox();
+    const last = await card(visible.at(-1)).boundingBox();
+    assert.ok(Math.abs(bar.x - first.x) < 1);
+    assert.ok(Math.abs(bar.x + bar.width - last.x - last.width) < 1);
+    assert.equal(first.y - bar.y - bar.height, 8);
+  }
+
+  for (const id of [1, 2, 3]) {
+    await hide(id, [1, 2, 3].filter(value => value !== id));
+    if (id === 2) {
+      const { x, y, width } = await separators.boundingBox();
+      await page.mouse.move(x + width / 2, y + 70);
+      await page.mouse.down();
+      await page.mouse.move(x + 80, y + 70, { steps: 8 });
+      assert.ok((await separators.boundingBox()).x > x + 50);
+      await page.mouse.move(x - 80, y + 70, { steps: 12 });
+      await page.mouse.up();
+      assert.ok((await separators.boundingBox()).x < x - 50);
+      assert.equal(await separators.count(), 1);
+    }
+    await page.getByText(`恢复面板 0${id}`).click();
+    await hidden.waitFor({ state: 'hidden' });
+    assert.equal(await separators.count(), 2);
+  }
+  await hide(1, [2, 3]);
+  await hide(3, [2]);
+  await page.setViewportSize({ width: 340, height: 860 });
+  await page.waitForFunction(() => {
+    const grid = globalThis.document.querySelector('.preview-grid__scroll');
+    return grid.clientWidth < 340 && grid.scrollWidth === grid.clientWidth;
+  });
+  await page.setViewportSize({ width: 1600, height: 940 });
+  await page.getByText('全部恢复', { exact: true }).click();
+  await hidden.waitFor({ state: 'hidden' });
+  assert.equal(await separators.count(), 2);
+  await second.getByText('1-80').waitFor();
+});
+
+test('源码横向滚动时右侧始终保留 12px 空白', async (t) => {
+  const page = await example(t);
+  const scroller = page.locator('.cm-scroller');
+  const offsets = await scroller.evaluate((el) => {
+    const edge = el.closest('.editor-panel').getBoundingClientRect().right - 1;
+    const max = el.scrollWidth - el.clientWidth;
+    return [0, max / 2, max].map((x) => {
+      el.scrollLeft = x;
+      return [el.scrollLeft, edge - el.getBoundingClientRect().right];
+    });
+  });
+  assert.ok(offsets[0][0] < offsets[1][0] && offsets[1][0] < offsets[2][0]);
+  assert.deepEqual(offsets.map(([, gap]) => gap), [12, 12, 12]);
+});

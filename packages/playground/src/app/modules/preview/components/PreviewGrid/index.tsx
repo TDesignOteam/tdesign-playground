@@ -15,6 +15,7 @@ interface Props {
   layout: {
     group: RefObject<GroupImperativeHandle | null>;
     hidden: number[];
+    lastVisibleId?: number;
     minPreviewWidth: number;
     narrowLayout: boolean;
     previewGrid: RefObject<HTMLDivElement>;
@@ -53,19 +54,27 @@ export const PreviewGrid: FC<Props> = ({ frozen, previews, layout, children }) =
           style={{ minWidth: previewTrackWidth }}
         >
           <Group className="preview-grid__group" disabled={frozen || narrowLayout} groupRef={layout.group} onLayoutChanged={layout.onLayoutChanged}>
-            {previews.map(({ id }, index) => (
-              <Fragment key={id}>
-                {index > 0 && <Separator className="preview-grid__separator" disableDoubleClick title="拖动调整预览宽度，双击恢复等宽" onDoubleClick={frozen ? undefined : layout.equalize} />}
-                <Panel
-                  id={String(id)}
-                  className="preview-grid__panel"
-                  collapsible={previews.length > 1}
-                  minSize={minPreviewWidth}
-                >
-                  {children({ id, position: index + 1 })}
-                </Panel>
-              </Fragment>
-            ))}
+            {previews.map(({ id }, index) => {
+              const hidden = layout.hidden.includes(id);
+
+              // 保留 iframe 状态，隐藏面板不参与相邻面板的拖拽计算。
+              return (
+                <Fragment key={id}>
+                  <Panel
+                    id={String(id)}
+                    className="preview-grid__panel"
+                    collapsible={!hidden && previews.length > 1}
+                    disabled={hidden}
+                    minSize={hidden ? 0 : minPreviewWidth}
+                  >
+                    {children({ id, position: index + 1 })}
+                  </Panel>
+                  {!hidden && id !== layout.lastVisibleId && (
+                    <Separator className="preview-grid__separator" disableDoubleClick title="拖动调整预览宽度，双击恢复等宽" onDoubleClick={frozen ? undefined : layout.equalize} />
+                  )}
+                </Fragment>
+              );
+            })}
           </Group>
         </div>
       </div>

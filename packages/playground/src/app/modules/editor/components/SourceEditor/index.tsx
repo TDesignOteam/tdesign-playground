@@ -39,7 +39,7 @@ const SOURCE_THEME = EditorView.theme({
   },
   '&.cm-focused': { outline: 'none' },
   '.cm-content': { padding: 'var(--td-size-6) 0', caretColor: 'var(--td-brand-color)' },
-  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: 'var(--td-line-height-body-medium)' },
+  '.cm-scroller': { marginInlineEnd: 'var(--td-size-5)', fontFamily: 'var(--mono)', lineHeight: 'var(--td-line-height-body-medium)' },
   '.cm-gutters': {
     backgroundColor: 'var(--td-bg-color-secondarycontainer)',
     color: 'var(--td-text-color-placeholder)',
