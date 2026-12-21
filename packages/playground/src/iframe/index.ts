@@ -1,7 +1,7 @@
 import './index.css';
 
 import { MessageBridge } from '@common/bridge';
-import { isRunMessage, isThemeMessage } from '@common/protocol';
+import { isRunMessage, isThemeMessage, MAX_ERROR_LENGTH } from '@common/protocol';
 import { applyTheme } from '@common/theme';
 
 import { observeCanvas } from './modules/canvas';
@@ -11,7 +11,7 @@ import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
 import type { Environment } from '@common/project';
-import type { PreviewEvent, PreviewMessage, RunMessage } from '@common/protocol';
+import type { RunMessage } from '@common/protocol';
 import type { PreviewAdapter } from './adapter';
 
 const SOURCE_MAP_DIRECTIVE = /\n?\/[/*][#@]\s*sourceMappingURL=\S+\s*(?:\*\/)?\s*$/;
@@ -19,11 +19,6 @@ const SOURCE_MAP_FIELDS = ['compositionApi', 'css', 'icons', 'javascript', 'libr
 
 function stripSourceMap(source: string) {
   return source.replace(SOURCE_MAP_DIRECTIVE, '');
-}
-
-function send(event: PreviewEvent) {
-  const message: PreviewMessage = { channel: 'playground-preview', ...event };
-  window.parent.postMessage(message, '*');
 }
 
 // 禁止示例将预览区域用作链接跳转入口，保留组件内的点击处理。
@@ -44,26 +39,14 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
   addEventListener('click', preventLink, true);
   addEventListener('auxclick', preventLink, true);
 
-  addEventListener('error', (event) => {
-    if (event.filename?.startsWith('chrome-extension://')) return;
-
-    send({ type: 'error', data: String(event.error ?? event.message) });
-  });
-
-  addEventListener('unhandledrejection', ({ reason }) => {
-    // 仅上报预览自身的异常，排除浏览器扩展注入脚本产生的拒绝事件
-    const rejection: unknown = reason;
-    const stack = rejection && typeof rejection === 'object' && 'stack' in rejection ? rejection.stack : undefined;
-    const firstFrame = typeof stack === 'string' ? stack.match(/^[ \t]+at .+$/m)?.[0] : undefined;
-    if (firstFrame && /(?:\s|\()chrome-extension:\/\//.test(firstFrame)) return;
-
-    send({ type: 'error', data: String(reason) });
-  });
-
   const run = async (event: MessageEvent<unknown>) => {
     if (window.parent === window || window.origin !== 'null') return;
     if (event.origin !== location.origin || event.source !== window.parent || !isRunMessage(event.data)) return;
 
+    const port = event.ports[0];
+    if (!port) return;
+
+    const bridge = new MessageBridge(port);
     // 每个预览文档只执行一次运行指令
     removeEventListener('message', run);
 
@@ -75,9 +58,42 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
       if (source) message[field] = stripSourceMap(source);
     }
 
-    let dispose = () => {};
+    let dispose = () => bridge.close();
     let stopObservingCanvas: (() => void) | undefined;
     let failed = false;
+
+    function reportError(error: unknown) {
+      if (failed) return;
+
+      failed = true;
+      let data: string;
+
+      try {
+        data = String(error).slice(0, MAX_ERROR_LENGTH);
+      } catch {
+        // 示例可抛出无法转换为字符串的值
+        data = '预览运行失败。';
+      }
+
+      bridge.send({ type: 'error', data });
+      dispose();
+    }
+
+    addEventListener('error', (event) => {
+      if (event.filename?.startsWith('chrome-extension://')) return;
+
+      reportError(event.error ?? event.message);
+    });
+
+    addEventListener('unhandledrejection', ({ reason }) => {
+      // 仅上报预览自身的异常，排除浏览器扩展注入脚本产生的拒绝事件
+      const rejection: unknown = reason;
+      const stack = rejection && typeof rejection === 'object' && 'stack' in rejection ? rejection.stack : undefined;
+      const firstFrame = typeof stack === 'string' ? stack.match(/^[ \t]+at .+$/m)?.[0] : undefined;
+      if (firstFrame && /(?:\s|\()chrome-extension:\/\//.test(firstFrame)) return;
+
+      reportError(reason);
+    });
 
     try {
       const environment = environments.find(env => env.framework === message.framework);
@@ -93,44 +109,34 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
       }
 
       const releaseFields = installPrivateFields(adapter.controls);
-      const port = event.ports[0];
-      const bridge = port ? new MessageBridge(port) : undefined;
-      const interaction = bridge ? new InteractionSession(container, canvas, bridge, adapter.controls) : undefined;
-      const visuals = bridge ? new VisualSession(container, canvas, bridge) : undefined;
+      const interaction = new InteractionSession(container, canvas, bridge, adapter.controls);
+      const visuals = new VisualSession(container, canvas, bridge);
 
       dispose = () => {
         stopObservingCanvas?.();
         releaseFields();
-        interaction?.dispose();
-        visuals?.dispose();
-        bridge?.close();
+        interaction.dispose();
+        visuals.dispose();
+        bridge.close();
       };
 
       const unmount = await mountDemo(container, message, {
         context: { environment, prepareLibrary: adapter.prepareLibrary },
-        onError(error) {
-          if (failed) return;
-
-          failed = true;
-          dispose();
-          send({ type: 'error', data: String(error) });
-        },
+        onError: reportError,
         onReady() {
           if (failed) return;
 
           stopObservingCanvas ??= observeCanvas(canvas, container);
-          send({ type: 'mounted' });
-          interaction?.ready();
+          bridge.send({ type: 'ready' });
         },
       });
 
       addEventListener('pagehide', () => {
-        dispose();
+        if (!failed) dispose();
         unmount();
       }, { once: true });
     } catch (error) {
-      dispose();
-      send({ type: 'error', data: String(error) });
+      reportError(error);
     }
   };
 

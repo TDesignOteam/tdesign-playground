@@ -242,3 +242,87 @@ test('次面板查询中或失败时仍能独立回放主面板，整体分享�
   assert.ok(await page.getByRole('button', { name: '分享', exact: true }).isDisabled());
   assert.ok(await page.getByLabel('对比当前画面').isDisabled());
 });
+
+test('分享页还原源码不会加载预览包，主动运行后异常仅影响对应面板', async (t) => {
+  const page = await workspace(t, '?pr=123');
+  const requests = [];
+  await page.route(/^https:\/\/esm\.sh\//, (route) => {
+    const url = route.request().url();
+    requests.push(url);
+    if (url.includes('package.json')) return route.fulfill({ json: { name: 'tdesign-react', version: '1.19.0' } });
+    if (url.includes('.css')) return route.fulfill({ contentType: 'text/css', body: 'body{}' });
+    return route.fulfill({ contentType: 'application/javascript', body: 'throw new Error("预览包异常" + "x".repeat(5000))' });
+  });
+  const hash = shareHash({
+    framework: 'react', source: 'export default () => <div>Shared</div>',
+    panels: [{ id: 1, version: 'https://pkg.pr.new/Tencent/tdesign-react/tdesign-react@abcdef1' }, { id: 2, version: '1.19.0' }],
+    primaryId: 1, syncEnabled: true, theme: 'light', visualDiff: false,
+  });
+  await page.goto(server.resolvedUrls.local[0] + hash);
+  await page.locator('.editor-panel__bar--header .t-icon-refresh').click();
+  await page.locator('.cm-content').getByText(/打开 Demo/).first().waitFor();
+  const run = page.getByText('运行示例', { exact: true });
+  assert.ok(await run.isVisible());
+  assert.deepEqual(requests, []);
+  assert.equal(page.frames().length, 1);
+  await run.click();
+  const error = page.locator('[data-preview-id="1"] pre');
+  assert.match(await error.innerText(), /预览包异常/);
+  assert.ok((await error.innerText()).length <= 4096);
+  assert.equal(requests.length, 3);
+  await page.frameLocator('[data-preview-id="2"] iframe').getByText('打开 Demo').click();
+  assert.equal(page.frames().length, 2);
+});
+
+test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全局状态消息', async (t) => {
+  const hash = shareHash({
+    framework: 'react', panels: [{ id: 1, version: '1.19.0' }],
+    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    source: `
+      const checks = [() => parent.document, () => localStorage, () => document.cookie];
+      const isolated = checks.every(read => {
+        try { read(); return false } catch (error) { return error.name === 'SecurityError' }
+      });
+      parent.postMessage({channel:'playground-preview', type:'error', data:'invalid'}, '*');
+      export default () => <button onClick={async e => {
+        const button = e.currentTarget;
+        const script = document.createElement('script');
+        script.src = URL.createObjectURL(new Blob(['document.title = "unexpected"'], {type:'text/javascript'}));
+        const blocked = new Promise(resolve => { script.onerror = () => resolve(true); script.onload = () => resolve(false) });
+        document.head.append(script);
+        const offline = await fetch('/badge.svg').then(() => false, () => true);
+        if (offline && await blocked && !window.open('about:blank')) button.textContent = 'Blocked';
+      }}>{isolated ? 'Isolated' : 'Failed'}</button>`,
+  });
+  const page = await workspace(t, hash);
+  await page.getByText('运行示例', { exact: true }).click();
+  const frame = page.frameLocator('iframe');
+  await frame.getByText('Isolated').click();
+  await frame.getByText('Blocked').waitFor();
+  assert.equal(await page.locator('iframe').getAttribute('sandbox'), 'allow-scripts');
+
+  await frame.locator('body').evaluate(() => {
+    globalThis.dispatchEvent(new ErrorEvent('error', { error: Object.create(null) }));
+    globalThis.dispatchEvent(new ErrorEvent('error', { message: '重复异常' }));
+  });
+  await page.getByText('预览运行失败。', { exact: true }).waitFor();
+  assert.equal(await page.locator('iframe').count(), 0);
+});
+
+test('编译超时后释放失去响应的 Worker，重新运行可恢复', async (t) => {
+  const page = await workspace(t, shareHash({
+    framework: 'react', panels: [{ id: 1, version: '1.19.0' }], source: 'export default () => <div>Recovered</div>',
+    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+  }));
+  await page.clock.install();
+  await page.route(/compiler\.worker-/, route => route.fulfill({ contentType: 'application/javascript', body: '/* idle */' }), { times: 1 });
+  const started = page.waitForEvent('worker');
+  await page.getByText('运行示例', { exact: true }).click();
+  const worker = await started;
+  const closed = worker.waitForEvent('close');
+  await page.clock.fastForward(31_000);
+  await closed;
+  await page.getByText(/编译超时/).first().waitFor();
+  await page.getByText('重新运行', { exact: true }).click();
+  await page.frameLocator('iframe').getByText('Recovered').waitFor();
+});

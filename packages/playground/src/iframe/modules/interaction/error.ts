@@ -1,12 +1,14 @@
+import { MAX_ERROR_LENGTH } from '@common/protocol';
+
 /**
- * 保留原始堆栈，仅传输可跨预览通道复制的异常信息
+ * 限制跨面板传输的异常信息并保留堆栈开头
  */
 export function toSyncError(reason: unknown) {
-  const error = new Error(reason instanceof Error ? reason.message : String(reason));
+  const error = new Error(String(reason instanceof Error ? reason.message : reason).slice(0, MAX_ERROR_LENGTH));
 
   if (reason instanceof Error) {
-    error.name = reason.name;
-    error.stack = reason.stack;
+    error.name = String(reason.name).slice(0, 64);
+    error.stack = typeof reason.stack === 'string' ? reason.stack.slice(0, MAX_ERROR_LENGTH) : undefined;
   }
   return error;
 }

@@ -1,6 +1,7 @@
 import { assetEntry, createAssetCache } from './assetCache';
-import { getFileText, resolvePreviewPackage } from './esm';
+import { resolvePreviewPackage } from './esm';
 import { createQueue, loadExtensionImports, matchesBundle, matchesRepository, MAX_SHIMS, prepareExtension } from './extensionImports';
+import { getFileText } from './resource';
 
 import type { parseExtension } from '@common/extensions';
 import type { Environment } from '@common/project';
@@ -17,15 +18,13 @@ const cachedShim = createAssetCache<string>(MAX_SHIMS);
 
 async function download(path: string, signal: AbortSignal, file: 'extension.bundle.mjs' | 'extension.css' | 'entry.mjs' = 'extension.bundle.mjs') {
   const response = await fetch(CDN + path, { credentials: 'omit', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]) });
-  const mime = response.headers.get('content-type') ?? '';
-  const supported = file.endsWith('.css') ? /^text\/css\b/i : /^(?:application|text)\/javascript\b/i;
-  if (response.ok && !supported.test(mime)) throw new Error('扩展依赖文件类型不匹配：' + mime);
   return getFileText(response, file);
 }
 
 async function bundle(path: string, external: string, signal: AbortSignal) {
   const response = await fetch(CDN + path + '?bundle&external=' + external + '&target=es2022', {
     cache: 'no-store',
+    redirect: 'error',
     credentials: 'omit',
     signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
   });

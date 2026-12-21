@@ -1,10 +1,12 @@
-import { fetchNpmFile } from './npm';
+import { assetEntry, createAssetCache } from './assetCache.ts';
+import { fetchNpmFile } from './npm.ts';
+import { getFileText } from './resource.ts';
 
 import type { Environment } from '@common/project';
 
 type Icons = { script: string; version: string };
 
-const iconsCache = new Map<string, Promise<Icons>>();
+const iconsCache = createAssetCache<Icons>(6);
 
 async function latestVersion(packageName: string) {
   // latest 标签的地址不变，跳过 HTTP 缓存才能读到新发布的稳定版
@@ -15,7 +17,7 @@ async function latestVersion(packageName: string) {
     signal: AbortSignal.timeout(12_000),
   });
   if (!metadataResponse.ok) throw new Error(`无法查询 ${packageName} 最新版（npm HTTP ${metadataResponse.status}）`);
-  const metadata: unknown = await metadataResponse.json();
+  const metadata: unknown = JSON.parse(await getFileText(metadataResponse, 'package.json'));
 
   if (!metadata || typeof metadata !== 'object'
     || !('name' in metadata) || metadata.name !== packageName
@@ -23,11 +25,6 @@ async function latestVersion(packageName: string) {
     throw new Error(`npm 未返回有效的 ${packageName} 稳定版本。`);
   }
   return metadata.version;
-}
-
-async function loadIcons(name: string, file: string, pinned?: string) {
-  const version = pinned ?? await latestVersion(name);
-  return { version, script: await fetchNpmFile(name, version, file) };
 }
 
 export function loadPreviewIcons(environment: Environment, dependencies: readonly string[], pinned?: string): Promise<Icons | undefined> {
@@ -38,14 +35,10 @@ export function loadPreviewIcons(environment: Environment, dependencies: readonl
   if (!dependencies.includes(packageName)) return Promise.resolve(undefined);
 
   const key = packageName + '@' + (pinned ?? 'latest') + '/' + file;
-  const cached = iconsCache.get(key);
-  if (cached) return cached;
 
-  const icons = loadIcons(packageName, file, pinned).catch((error: unknown) => {
-    iconsCache.delete(key);
-    throw error;
+  return iconsCache(key, 0, async () => {
+    const version = pinned ?? await latestVersion(packageName);
+    const script = await fetchNpmFile(packageName, version, file);
+    return assetEntry({ version, script }, !pinned);
   });
-
-  iconsCache.set(key, icons);
-  return icons;
 }

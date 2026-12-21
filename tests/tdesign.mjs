@@ -17,6 +17,10 @@ test('三个框架保留正式版链接、测试包简写与所属仓库校验',
       const url = 'https://pkg.pr.new/' + prefix + name + '@123';
       assert.equal(versionLink(url, environment).href, 'https://github.com/' + repo + '/pull/123');
     }
+    const headSha = 'a'.repeat(40);
+    const link = versionLink(`https://pkg.pr.new/${name}@${headSha}`, environment, { headSha, number: 42 });
+    assert.equal(link.label, 'PR #42 · aaaaaaa');
+    assert.equal(link.href, 'https://github.com/' + repo + '/commit/' + headSha);
     for (const prefix of ['other/', 'Tencent/other/', 'other/' + name + '/']) {
       assert.equal(parsePkg('https://pkg.pr.new/' + prefix + name + '@123', environment), undefined);
     }
@@ -29,7 +33,9 @@ test('PR 解析后从同一提交读取项目脚本和样式', async (t) => {
   const urls = [];
   t.mock.method(globalThis, 'fetch', async url => {
     urls.push(url);
-    const response = Response.json({ name: pkg.name, version: '1.2.3' });
+    const response = url.includes('package.json')
+      ? Response.json({ name: pkg.name, version: '1.2.3' })
+      : new Response('asset', { headers: { 'content-type': url.includes('.css') ? 'text/css' : 'application/javascript' } });
     return Object.defineProperty(response, 'url', { value: url.replace('@123/', '@abcdef0/') });
   });
   const assets = await fetchPkgAssets(pkg, false);

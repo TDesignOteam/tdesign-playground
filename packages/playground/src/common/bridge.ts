@@ -5,9 +5,13 @@ type Listener = (message: unknown) => void;
  */
 export class MessageBridge {
   private readonly listeners = new Set<Listener>();
+  private readonly post: (message: unknown) => void;
+
   private closed = false;
 
   constructor(private readonly port: MessagePort) {
+    // 在加载示例前绑定原生方法，避免运行时代码通过修改原型接管端口
+    this.post = port.postMessage.bind(port);
     port.addEventListener('message', this.receive);
     // 先启动端口，否则已排队的消息不会派发
     port.start();
@@ -23,7 +27,7 @@ export class MessageBridge {
   }
 
   send(message: unknown) {
-    if (!this.closed) this.port.postMessage(message);
+    if (!this.closed) this.post(message);
   }
 
   subscribe(listener: Listener) {

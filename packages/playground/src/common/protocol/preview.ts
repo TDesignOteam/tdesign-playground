@@ -1,8 +1,8 @@
-import { isFramework } from '../framework';
-import { isThemeMode } from '../theme';
+import { isFramework } from '../framework.ts';
+import { isThemeMode } from '../theme.ts';
 
-import type { Framework } from '../framework';
-import type { ThemeMode } from '../theme';
+import type { Framework } from '../framework.ts';
+import type { ThemeMode } from '../theme.ts';
 
 export interface PreviewAssets {
   compositionApi?: string;
@@ -34,8 +34,8 @@ export interface ThemeMessage {
 /**
  * 预览 iframe 上报给父页面的生命周期事件
  */
-export type PreviewEvent = { type: 'mounted' } | { data: string; type: 'error' };
-export type PreviewMessage = PreviewEvent & { channel: 'playground-preview' };
+type PreviewEvent = { type: 'ready' } | { data: string; type: 'error' };
+export const MAX_ERROR_LENGTH = 4096;
 
 export function isRunMessage(value: unknown): value is RunMessage {
   if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'playground-run') return false;
@@ -58,9 +58,8 @@ export function isThemeMessage(value: unknown): value is ThemeMessage {
     && 'themeMode' in value && isThemeMode(value.themeMode));
 }
 
-export function isPreviewMessage(value: unknown): value is PreviewMessage {
-  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'playground-preview') return false;
-  if (!('type' in value)) return false;
-  return value.type === 'mounted'
-    || (value.type === 'error' && 'data' in value && typeof value.data === 'string');
+export function isPreviewEvent(value: unknown): value is PreviewEvent {
+  if (!value || typeof value !== 'object' || !('type' in value)) return false;
+  return value.type === 'ready'
+    || (value.type === 'error' && 'data' in value && typeof value.data === 'string' && value.data.length <= MAX_ERROR_LENGTH);
 }

@@ -1,5 +1,5 @@
 import { isSyncEvent } from '@common/protocol';
-import { MAX_DURATION, Recorder } from '@common/recording';
+import { MAX_DURATION, MAX_STEPS, Recorder } from '@common/recording';
 
 import type { MessageBridge } from '@common/bridge';
 import type { SyncAction, SyncCommand } from '@common/protocol';
@@ -97,13 +97,13 @@ export class InteractionController {
 
       switch (data.type) {
         case 'ready':
-          if (this.state.failedIds.includes(previewId)) return;
+          if (link.ready || this.state.failedIds.includes(previewId)) return;
 
           link.ready = true;
           this.refreshConnections();
           return;
         case 'action':
-          if (this.state.phase === 'finishing') return;
+          if (this.state.phase && this.state.phase !== 'recording') return;
 
           if (this.recorder && previewId === this.state.primaryId) {
             if (!this.recorder.append(data.action, performance.now())) return this.stopRecording('超出录制限制，请分段录制');
@@ -340,6 +340,12 @@ export class InteractionController {
     if (!this.recorder && action.type === 'drag' && this.pending[lastIndex]?.type === 'drag') {
       this.pending[lastIndex] = action;
     } else {
+      // 跟随面板未及时确认时暂停同步，避免积压或丢弃操作后继续回放
+      if (this.pending.length >= MAX_STEPS) {
+        this.stopRecording('待同步操作过多，录制已中止');
+        return this.fail(previewId, new Error('待同步操作过多'), 'capture');
+      }
+
       this.pending.push(action);
     }
 

@@ -34,10 +34,6 @@ export class InteractionSession {
     this.focus.setFollowing(false);
   }
 
-  ready() {
-    this.bridge.send({ type: 'ready' });
-  }
-
   private readonly receive = (message: unknown) => {
     if (!isSyncCommand(message)) return;
 

@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useProject } from '@app/project';
 import { pinPanel } from '@app/store/recording';
 import { useWorkspacePreview } from '@app/store/workspace';
 import { MessageBridge } from '@common/bridge';
 import { parseExtension, resolveExtensions } from '@common/extensions';
-import { isPreviewMessage } from '@common/protocol';
+import { isPreviewEvent, MAX_ERROR_LENGTH } from '@common/protocol';
 
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
 import { formatPkgLabel } from '../../utils';
@@ -28,7 +28,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const [panel] = useState(() => playbackPanel ?? { ...selectedPanel, id: previewId, version });
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
-  const phase = useRef<'loading' | 'mounted' | 'failed'>('loading');
+  const phase = useRef<'loading' | 'ready' | 'failed'>('loading');
   const detach = useRef<() => void>();
 
   const [status, setStatus] = useState<PreviewStatus>('loading');
@@ -38,6 +38,17 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
 
   const versionError = version === 'latest' ? catalogError : null;
   const label = formatPkgLabel(version, environment);
+
+  const fail = useCallback((message?: string) => {
+    if (phase.current === 'failed') return;
+
+    phase.current = 'failed';
+    detach.current?.();
+    detach.current = undefined;
+    if (message) setError(message.slice(0, MAX_ERROR_LENGTH));
+    setStatus(message ? 'error' : 'timeout');
+    controls.previewFailed(previewId);
+  }, [controls, previewId]);
 
   useLayoutEffect(() => {
     if (frame.current) frame.current.inert = blocked;
@@ -55,45 +66,14 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     if (versionError) return controls.previewFailed(previewId);
 
     controls.previewLoading(previewId);
-    if (version === 'latest') return;
-
-    function receive(event: MessageEvent<unknown>) {
-      // 只接受当前预览 iframe 的消息，沙箱文档上报的源是不透明源
-      if (event.source !== frame.current?.contentWindow || event.origin !== 'null') return;
-
-      const message = event.data;
-      if (phase.current === 'failed' || !isPreviewMessage(message)) return;
-
-      if (message.type === 'mounted') {
-        phase.current = 'mounted';
-        setStatus('ready');
-      } else {
-        phase.current = 'failed';
-        setError(message.data);
-        setStatus('error');
-        controls.previewFailed(previewId);
-      }
-    }
-
-    addEventListener('message', receive);
-    return () => {
-      detach.current?.();
-      removeEventListener('message', receive);
-    };
+    return () => detach.current?.();
   }, [artifact, previewId, controls, version, versionError]);
 
   useEffect(() => {
     if (!artifact || panel.version === 'latest') return;
 
     const { selected, missing } = resolveExtensions(panel.extensions ?? [], artifact.dependencies, environment);
-
-    if (missing) {
-      phase.current = 'failed';
-      setError('未选择依赖 ' + missing + '，请在当前面板的版本列表中导入并选中。');
-      setStatus('error');
-      controls.previewFailed(previewId);
-      return;
-    }
+    if (missing) return fail('未选择依赖 ' + missing + '，请在当前面板的版本列表中导入并选中。');
 
     const { refreshId } = artifact;
     const controller = new AbortController();
@@ -124,43 +104,27 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
 
-      phase.current = 'failed';
       const message = error instanceof Error ? error.message : String(error);
-      setError('当前面板加载失败，请检查依赖版本或重新运行。\n' + message);
-      setStatus('error');
-      controls.previewFailed(previewId);
+      fail('当前面板加载失败，请检查依赖版本或重新运行。\n' + message);
     });
     return () => controller.abort();
-  }, [artifact, panel, version, environment, storagePrefix, previewId, controls, setLoaded]);
+  }, [artifact, panel, version, environment, storagePrefix, fail, setLoaded]);
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;
 
     // 资源已加载但预览未回报挂载时，标记为超时
     const timeout = setTimeout(() => {
-      if (phase.current !== 'loading') return;
-
-      phase.current = 'failed';
-      setStatus('timeout');
-      controls.previewFailed(previewId);
+      if (phase.current === 'loading') fail();
     }, 10_000);
     return () => clearTimeout(timeout);
-  }, [assets, status, controls, previewId]);
+  }, [assets, status, fail]);
 
   function runPreview() {
     const target = frame.current?.contentWindow;
     if (!artifact || !assets || !target || phase.current === 'failed') return;
-
     // 同一个预览只允许首次加载，文档被替换时撤销通道并卸载 iframe。
-    if (sent.current) {
-      phase.current = 'failed';
-      detach.current?.();
-      detach.current = undefined;
-      setError('预览页面发生跳转，已停止运行。');
-      setStatus('error');
-      controls.previewFailed(previewId);
-      return;
-    }
+    if (sent.current) return fail('预览页面发生跳转，已停止运行。');
 
     sent.current = true;
     const message: RunMessage = {
@@ -172,9 +136,23 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       ...(artifact.css === undefined ? {} : { css: artifact.css }),
       ...(icons === undefined ? {} : { icons }),
     };
-    // 把同步通道的一端交给预览，另一端留在父页面
+    // 生命周期与交互消息共用当前面板的私有端口，不接受全局窗口上报
     const channel = new MessageChannel();
-    detach.current = controls.attach(previewId, new MessageBridge(channel.port1));
+    const bridge = new MessageBridge(channel.port1);
+    detach.current = controls.attach(previewId, bridge);
+    bridge.subscribe((event) => {
+      if (phase.current === 'failed' || !isPreviewEvent(event)) return;
+
+      if (event.type === 'ready') {
+        if (phase.current !== 'loading') return;
+
+        phase.current = 'ready';
+        setStatus('ready');
+        return;
+      }
+
+      fail(event.data || '预览运行失败。');
+    });
     target.postMessage(message, '*', [channel.port2]);
   }
 

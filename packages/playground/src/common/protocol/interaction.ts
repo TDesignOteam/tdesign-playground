@@ -97,7 +97,7 @@ function isElementAnchor(value: unknown): value is ElementAnchor {
 
 function isTarget(value: unknown): value is SyncTarget {
   if (!value || typeof value !== 'object' || !('scope' in value) || (value.scope !== 'demo' && value.scope !== 'portal')) return false;
-  if (!('path' in value) || !Array.isArray(value.path) || value.path.length > 64 || !value.path.every(isElementStep)) return false;
+  if (!('path' in value) || !Array.isArray(value.path) || value.path.length > 64 || !Array.from(value.path).every(isElementStep)) return false;
   return 'anchor' in value ? isElementAnchor(value.anchor) : value.path.length > 0;
 }
 
@@ -108,8 +108,14 @@ function isMouseTarget(value: unknown): value is MouseTarget {
 function isFieldValue(value: unknown): value is FieldValue {
   if (typeof value === 'boolean') return true;
   if (typeof value === 'string') return value.length <= 20_000;
-  return Array.isArray(value) && value.length <= 1000
-    && value.every(item => typeof item === 'string') && value.join('').length <= 20_000;
+  if (!Array.isArray(value) || value.length > 1000) return false;
+
+  let length = 0;
+
+  for (const item of value) {
+    if (typeof item !== 'string' || (length += item.length) > 20_000) return false;
+  }
+  return true;
 }
 
 function hasPoint(value: object): value is Point {

@@ -53,7 +53,8 @@ export function useWorkspaceSource(environment: Environment, source: string | un
   function reset() {
     const view = editor.current;
     if (view) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: example } });
-    compile(example);
+    // 还原源码会保留分享者指定的依赖，首次执行仍需明确运行
+    if (!blocked || artifact) compile(example);
   }
 
   return {

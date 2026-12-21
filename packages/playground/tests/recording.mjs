@@ -283,3 +283,21 @@ test('回放选择提示去重，正常结束后自行消失，中止时立即�
   hints.reset('idle');
   assert.equal(boxes.size, 0);
 });
+
+test('跟随面板未响应时限制积压操作，重复就绪不能重置队列', (t) => {
+  t.mock.method(console, 'error', () => {});
+  let state = { enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  const receive = {};
+  const controller = new InteractionController([1, 2], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  for (const id of [1, 2]) {
+    controller.attach(id, { close() {}, send() {}, subscribe(callback) { receive[id] = callback; } });
+    receive[id]({ type: 'ready' });
+  }
+  for (let i = 0; i <= MAX_STEPS; i++) receive[1]({ type: 'action', action });
+  assert.deepEqual(state.pausedIds, []);
+  receive[1]({ type: 'ready' });
+  receive[1]({ type: 'action', action });
+  assert.deepEqual(state.pausedIds, [1]);
+  assert.equal(controller.busy, false);
+});
