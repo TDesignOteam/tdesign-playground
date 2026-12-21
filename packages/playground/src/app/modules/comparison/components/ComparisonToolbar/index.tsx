@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircleFilledIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ContrastIcon, InfoCircleIcon } from 'tdesign-icons-react';
-import { Button, Dialog, MessagePlugin, Popup, Select, Switch } from 'tdesign-react';
+import { Button, Dialog, MessagePlugin, Popup, Switch } from 'tdesign-react';
 
 import { openGuide, TooltipIcon } from '@app/components';
 import { previewNumber } from '@app/modules/preview';
@@ -44,10 +44,11 @@ const phaseLabels = {
 interface Props {
   edited: boolean;
   recordingIssue?: string;
+  targets: number[];
+  compileForReplay?: () => void;
   onEqualize: () => void;
-  onPrimaryChange: (previewId: number) => void;
   onRevealAll: () => void;
-  runShared?: () => void;
+  onRevealPanel: (previewId: number) => void;
 }
 
 function differenceLabel(change: VisualDifference) {
@@ -107,19 +108,21 @@ function RecordingCountdown() {
   return <span className="comparison-toolbar__time">{`剩余 ${remaining} 秒`}</span>;
 }
 
-export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared, onEqualize, onPrimaryChange, onRevealAll }) => {
+export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, compileForReplay, onEqualize, onRevealPanel, onRevealAll }) => {
   const {
     controls,
     result,
     visualStatus,
     enabled,
     failedIds,
+    recordableIds,
     panels,
     primaryId,
     pausedIds,
     recording,
     recordingError,
     compiled,
+    compiling,
     phase,
     visualDiff,
     waiting,
@@ -131,21 +134,19 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
     if (recordingError) MessagePlugin.warning(recordingError);
   }, [recordingError]);
 
-  const options = panels.map(({ id }, index) => ({ value: id, label: previewNumber(index + 1) }));
-  const pausedPanels = options.filter(({ value }) => pausedIds.includes(value));
+  const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
+  const name = (id: number) => labels.get(id);
 
   const changes = result?.changes ?? [];
   const count = changes.length;
   const selected = result?.selected ?? -1;
   const running = Boolean(phase);
   const single = panels.length === 1;
-  const targetUnavailable = (sync: boolean, id: number) => panels.some(panel =>
-    (sync || panel.id === id) && (panel.version === 'latest' || failedIds.includes(panel.id)));
-  const canRecord = !running && !edited && compiled && !waiting && !targetUnavailable(enabled, primaryId);
-  const canReplay = recording && !running && !edited && !recordingIssue
-    && (Boolean(runShared) || compiled) && !targetUnavailable(recording.enabled, recording.primaryId);
-  const pending = single || waiting || running || visualStatus === 'comparing' || targetUnavailable(true, primaryId) || visualStatus === 'waiting';
-  const name = (id: number) => options.find(option => option.value === id)?.label;
+  const unavailable = panels.filter(panel => panel.version === 'latest' || failedIds.includes(panel.id));
+  const canRecord = !running && !edited && compiled && (enabled ? recordableIds.length === panels.length : recordableIds.length > 0);
+  const canReplay = recording && !running && !compiling && !recordingIssue && (Boolean(compileForReplay) || compiled)
+    && !unavailable.some(panel => targets.includes(panel.id) && (!compileForReplay || panel.version === 'latest'));
+  const pending = single || waiting || running || visualStatus === 'comparing' || Boolean(unavailable.length) || visualStatus === 'waiting';
   const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
   const modeLabel = result?.mode === 'observations' ? '结果' : '画面';
   let summary = result ? modeLabel + '暂无差异' : status;
@@ -153,25 +154,32 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
   if (result?.limited) summary = '已采集区域暂无差异';
   const position = selected < 0 ? count : (selected + 1) + '/' + count;
 
+  const previousPhase = useRef(phase);
+
+  useEffect(() => {
+    const stopped = previousPhase.current === 'recording' || previousPhase.current === 'finishing';
+    previousPhase.current = phase;
+    if (stopped && !phase && recording && !recordingError) {
+      MessagePlugin.success(`已保存 ${recording.steps.length} 个操作事件，可复现或分享。`);
+    }
+  }, [phase, recording, recordingError]);
+
   function compare() {
     onRevealAll();
     controls.compare();
   }
 
-  function revealTargets(sync: boolean, id: number) {
-    if (sync && !single) {
-      onRevealAll();
-    } else {
-      onPrimaryChange(id);
-    }
-  }
-
   function replayRecording() {
-    if (!recording) return;
+    if (!canReplay) return;
 
-    revealTargets(recording.enabled, recording.primaryId);
+    if (targets.length === 1) {
+      onRevealPanel(targets[0]);
+    } else {
+      onRevealAll();
+    }
+
+    compileForReplay?.();
     controls.playRecording();
-    runShared?.();
   }
 
   function selectDifference(index: number) {
@@ -185,13 +193,6 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
     selectDifference(index);
   }
 
-  function selectPrimary(id: unknown) {
-    if (typeof id !== 'number') return;
-
-    controls.setPrimary(id);
-    onPrimaryChange(id);
-  }
-
   return (
     <div className="comparison-toolbar">
       <div className="comparison-toolbar__bar">
@@ -200,7 +201,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
             同步操作
             <TooltipIcon
               icon={<InfoCircleIcon />}
-              tooltip={enabled ? `请在主面板 ${name(primaryId)} 操作，其他面板会跟随。关闭同步后可切换主面板。` : '开启会重置预览，其他面板将跟随主面板操作。点击查看说明'}
+              tooltip={enabled ? `请在主面板 ${name(primaryId)} 操作，其他面板会跟随。关闭同步后可分别操作。` : '开启会重置预览，其他面板将跟随主面板操作。点击查看说明'}
               onClick={() => openGuide('sync')}
             />
             <Switch
@@ -208,23 +209,13 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
               disabled={single || running}
               value={enabled}
               onChange={(value) => {
-                if (value) onPrimaryChange(primaryId);
+                if (value) onRevealPanel(primaryId);
                 controls.setEnabled(Boolean(value));
               }}
             />
           </div>
-          <Select
-            className="comparison-toolbar__primary"
-            disabled={enabled || single || running}
-            label={enabled ? undefined : <span>主面板</span>}
-            options={options}
-            showArrow={!enabled}
-            value={primaryId}
-            valueDisplay={enabled ? '全部面板' : undefined}
-            onChange={selectPrimary}
-          />
-          {pausedPanels.length > 0 && (
-            <SyncErrorDialog panels={pausedPanels} onContinue={() => controls.setEnabled(false)} onRestart={() => controls.restart()} />
+          {pausedIds.length > 0 && (
+            <SyncErrorDialog labels={pausedIds.map(name).join('、')} onContinue={() => controls.setEnabled(false)} onRestart={() => controls.restart()} />
           )}
         </div>
         <div className="comparison-toolbar__replay">
@@ -234,48 +225,55 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
               {phaseLabels[phase][0]}
             </Button>
           )}
-          {!phase && !(runShared && recording) && (
+          {!phase && !(compileForReplay && recording && !edited) && (
             <Button disabled={!canRecord} size="small" tag="button" variant="outline" onClick={() => setConfirming(true)}>
               {recording ? '重新录制' : '开始录制'}
             </Button>
           )}
           {!phase && recording && (
             <Button disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
-              {runShared ? '运行并复现' : '一键复现'}
+              {compileForReplay ? '运行并复现' : '一键复现'}
             </Button>
+          )}
+          {!phase && !recording && (
+            <TooltipIcon
+              icon={<InfoCircleIcon />}
+              tooltip="先运行示例，再录制预览中的点击、输入和滚动。可用修改后的源码和依赖复现，也可分享。点击查看说明"
+              onClick={() => openGuide('replay')}
+            />
+          )}
+          {!phase && recording && (
+            <Popup
+              content={(
+                <div>
+                  <p>{recording.enabled ? '同步复现 · 当前全部面板' : '独立复现 · 面板 ' + targets.map(id => name(id) ?? '已删除').join('、')}</p>
+                  <p>{`${recording.steps.length} 个操作事件 · 使用当前源码和依赖`}</p>
+                  <Button size="small" theme="danger" variant="text" onClick={() => controls.clearRecording()}>删除录制</Button>
+                </div>
+              )}
+              trigger="click"
+            >
+              <Button aria-label="录制详情" icon={<InfoCircleIcon />} shape="circle" size="small" title="录制详情" variant="text" />
+            </Popup>
           )}
           {confirming && (
             <Dialog
-              confirmBtn="开始录制"
-              header={`录制面板 ${name(primaryId)} 的操作`}
+              confirmBtn={{ content: '开始录制', disabled: !canRecord }}
+              header="录制预览操作"
               placement="center"
               visible
               width="min(420px, calc(100vw - 32px))"
               onClose={() => setConfirming(false)}
               onConfirm={() => {
                 setConfirming(false);
-                revealTargets(enabled, primaryId);
+                onRevealAll();
                 controls.startRecording();
               }}
             >
-              <p>
-                {enabled && !single ? '将重置全部面板并同步操作。' : '仅重置和录制所选主面板。'}
-                录制期间请在主面板操作，完成后点击「结束录制」。
-              </p>
-              <p>{`普通输入内容会随操作一起分享。最多记录 ${MAX_STEPS} 个事件，${MAX_DURATION / 1000} 秒后自动结束并保存。`}</p>
-              {recording && (
-                <Button
-                  size="small"
-                  theme="danger"
-                  variant="text"
-                  onClick={() => {
-                    controls.clearRecording();
-                    setConfirming(false);
-                  }}
-                >
-                  删除现有录制
-                </Button>
-              )}
+              <p>{enabled ? `将重置全部面板。请在主面板 ${name(primaryId)} 操作，其他面板会跟随。` : `将重置已就绪的面板 ${recordableIds.map(name).join('、')}。可交替操作，自动记录每一步所在的面板。`}</p>
+              <p className="my-td-3">点击、输入或滚动后，点击「结束录制」。可修改源码或依赖后复现，也可分享给他人。</p>
+              <p>{`普通输入会随操作分享，请勿输入隐私信息。上限 ${MAX_STEPS} 个事件，${MAX_DURATION / 1000} 秒后自动结束。`}</p>
+              {recording && <p>成功保存后将替换原录制。</p>}
             </Dialog>
           )}
         </div>
@@ -292,7 +290,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
           <div className="comparison-toolbar__summary" role="status">
             {phase && (
               <span className="text-td-brand">
-                {phase === 'recording' && `面板 ${name(primaryId)} `}
+                {phase === 'recording' && enabled && `面板 ${name(primaryId)} `}
                 {phaseLabels[phase][1]}
               </span>
             )}
@@ -379,7 +377,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
       {!phase && recordingIssue && (
         <div className="text-td-warning mt-td-3" role="status">
           {recordingIssue}
-          ，恢复原配置或重新录制后可复现。
+          ，请重新录制。
         </div>
       )}
     </div>

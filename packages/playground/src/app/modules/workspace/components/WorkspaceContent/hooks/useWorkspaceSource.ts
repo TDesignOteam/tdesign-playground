@@ -50,11 +50,11 @@ export function useWorkspaceSource(environment: Environment, source: string | un
     compile(editor.current?.state.doc.toString() ?? draft, artifact ? Date.now() : 0);
   }
 
-  function reset() {
+  function reset(frozen: boolean) {
     const view = editor.current;
     if (view) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: example } });
     // 还原源码会保留分享者指定的依赖，首次执行仍需明确运行
-    if (!blocked || artifact) compile(example);
+    if (!frozen && (!blocked || artifact)) compile(example);
   }
 
   return {
@@ -69,6 +69,11 @@ export function useWorkspaceSource(environment: Environment, source: string | un
     error,
     initialSource,
     reset,
+    compileForReplay() {
+      // 先撤下旧产物，避免复现准备阶段收到上一次运行的就绪通知
+      updateCompilation({ artifact: null });
+      compile(draft, Date.now());
+    },
     run,
     setDraft,
     started: Boolean(artifact || compiling || error),

@@ -21,6 +21,7 @@ interface Props {
 export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, environment }) => {
   const { name } = useProject();
   const [content, setContent] = useState<ShareContent | null>(null);
+  const [notice, setNotice] = useState<string>();
   const [visible, setVisible] = useState(false);
   const [includeSteps, setIncludeSteps] = useState(true);
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
@@ -51,6 +52,7 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
         MessagePlugin.warning('带录制的链接过长，已排除操作记录。');
       }
 
+      setNotice(recordingIssue);
       setIncludeSteps(include);
       setContent(nextContent);
       if (!visible) {
@@ -81,7 +83,7 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
 
   return (
     <>
-      <Tooltip content={limit}>
+      <Tooltip content={limit ?? (snapshot?.recording && '分享当前源码、配置和录制操作')}>
         <Button disabled={!snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" variant="outline" onClick={() => share()}>分享</Button>
       </Tooltip>
       <Dialog
@@ -104,13 +106,13 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
                 </a>
               </div>
             )}
-            {recordingIssue && (
+            {notice && (
               <p className="text-td-warning">
-                {recordingIssue}
-                ，本次分享不包含录制操作。恢复原配置或重新录制后可分享操作。
+                本次仅分享源码和配置。
+                {notice}
               </p>
             )}
-            {snapshot?.recording && (
+            {!notice && snapshot?.recording && (
               <Checkbox checked={includeSteps} onChange={checked => share(Boolean(checked))}>
                 包含录制操作及普通输入内容
               </Checkbox>

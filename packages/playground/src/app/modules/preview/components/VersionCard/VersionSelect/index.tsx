@@ -17,11 +17,12 @@ import './index.less';
 interface Props {
   extensions?: string[];
   frozen: boolean;
+  recording: boolean;
   version: string;
   onSelect: (change: VersionChange) => void;
 }
 
-export const VersionSelect: FC<Props> = ({ frozen, extensions, version, onSelect }) => {
+export const VersionSelect: FC<Props> = ({ frozen, recording, extensions, version, onSelect }) => {
   const { catalog, environment, packages, panels, review, requestCatalog, addPkg, removePkg } = useWorkspaceVersions();
 
   const [visible, setVisible] = useState(false);
@@ -130,15 +131,16 @@ export const VersionSelect: FC<Props> = ({ frozen, extensions, version, onSelect
   }
 
   return (
-    <div ref={(node) => { if (node) node.inert = frozen; }} className={classNames('version-select', { 'version-select--open': visible })}>
+    <div ref={(node) => { if (node) node.inert = frozen && !recording; }} className={classNames('version-select', { 'version-select--open': visible })}>
       <label className="version-select__field">
         <span>版本</span>
         <Select
-          disabled={frozen}
+          disabled={frozen && !recording}
+          empty={recording ? '录制期间仅可导入，结束后可切换版本' : undefined}
           filterable
           inputProps={{ inputClass: 'version-select__input' }}
           inputValue={search}
-          options={options}
+          options={recording ? [] : options}
           panelTopContent={(
             <PkgInput
               key={version}
@@ -154,7 +156,7 @@ export const VersionSelect: FC<Props> = ({ frozen, extensions, version, onSelect
           popupVisible={visible}
           size="small"
           value={version}
-          onChange={selectPackage}
+          onChange={frozen ? undefined : selectPackage}
           onInputChange={setSearch}
           onPopupVisibleChange={updateVisibility}
         />
@@ -177,6 +179,7 @@ export const VersionSelect: FC<Props> = ({ frozen, extensions, version, onSelect
                     <span className="truncate" title={item.name}>{item.title + ' ' + item.label}</span>
                   </Link>
                   <Button
+                    disabled={frozen}
                     icon={<CloseIcon />}
                     shape="circle"
                     size="small"

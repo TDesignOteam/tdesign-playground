@@ -18,7 +18,7 @@ interface Props {
 
 export const FrameworkSelect: FC<Props> = ({ blocked, snapshot }) => {
   const { environments, examples, switchFramework } = useProject();
-  const { environment, packages, phase } = useWorkspaceHeader();
+  const { environment, packages, phase, recording } = useWorkspaceHeader();
   const [pending, setPending] = useState<Framework>();
   const limit = panelLimitMessage(snapshot?.panels.length ?? 0);
   const { framework, exampleFile } = environment;
@@ -28,7 +28,7 @@ export const FrameworkSelect: FC<Props> = ({ blocked, snapshot }) => {
     const next = environments.find(env => env.framework === value);
     if (!next || next.framework === framework) return;
 
-    if (blocked || !snapshot || hasWorkspaceChanges(snapshot, environment, examples[exampleFile])) {
+    if (blocked || recording || !snapshot || hasWorkspaceChanges(snapshot, environment, examples[exampleFile])) {
       setPending(next.framework);
     } else {
       switchFramework(next.framework, packages);
@@ -68,6 +68,7 @@ export const FrameworkSelect: FC<Props> = ({ blocked, snapshot }) => {
           onConfirm={() => switchFramework(pending, packages)}
         >
           切换后将加载默认示例，重置当前源码、预览面板和已选依赖。
+          {recording && snapshot && !snapshot.recording && <p>本次仅分享源码和配置，不包含录制操作。</p>}
           {!limit && snapshot?.recording && <p>链接包含录制的操作和普通输入内容。</p>}
           {snapshot && (
             <div className="mt-td-4">

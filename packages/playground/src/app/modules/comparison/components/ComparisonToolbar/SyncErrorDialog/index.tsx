@@ -3,14 +3,12 @@ import { Dialog } from 'tdesign-react';
 import type { FC } from 'react';
 
 interface Props {
-  panels: { label: string; value: number }[];
+  labels: string;
   onContinue: () => void;
   onRestart: () => void;
 }
 
-export const SyncErrorDialog: FC<Props> = ({ panels, onContinue, onRestart }) => {
-  const labels = panels.map(({ label }) => label).join('、');
-
+export const SyncErrorDialog: FC<Props> = ({ labels, onContinue, onRestart }) => {
   return (
     <Dialog
       cancelBtn="保留状态，独立操作"

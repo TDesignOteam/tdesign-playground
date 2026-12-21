@@ -26,7 +26,9 @@ interface Props {
 
 export const VersionCard: FC<Props> = ({ onRetry, previewId, position, solo, onHide, onMaximize, onRestore, onRemove }) => {
   const panel = useVersionCard(previewId);
-  const { syncPaused } = panel;
+  const { syncPaused, syncEnabled } = panel;
+  const primaryLabel = syncEnabled ? '主面板' : '基准面板';
+  const lockHint = panel.frozen && (!panel.recording || !syncEnabled) ? '操作期间已锁定' : '请在主面板操作';
   const number = position === undefined ? undefined : previewNumber(position);
 
   return (
@@ -39,13 +41,14 @@ export const VersionCard: FC<Props> = ({ onRetry, previewId, position, solo, onH
           {number && (
             <span className="version-card__number">{number}</span>
           )}
-          {panel.isPrimary ? '主面板' : '对比面板'}
+          {panel.isPrimary ? primaryLabel : '对比面板'}
         </h3>
+        {panel.recording && !panel.locked && <span className="text-td-error">● 录制中</span>}
         {(syncPaused || panel.locked) && (
           <TooltipIcon
             icon={syncPaused ? <ErrorCircleIcon /> : <LockOnIcon />}
             theme={syncPaused ? 'warning' : undefined}
-            tooltip={syncPaused ? '此面板已暂停同步' : '请在主面板操作'}
+            tooltip={syncPaused ? '此面板已暂停同步' : lockHint}
           />
         )}
         <div ref={(node) => { if (node) node.inert = panel.frozen; }} className="version-card__actions inert:opacity-40">
@@ -70,7 +73,7 @@ export const VersionCard: FC<Props> = ({ onRetry, previewId, position, solo, onH
           )}
         </div>
       </header>
-      <VersionSelect extensions={panel.extensions} frozen={panel.frozen} version={panel.version} onSelect={panel.selectVersion} />
+      <VersionSelect extensions={panel.extensions} frozen={panel.frozen} recording={panel.recording} version={panel.version} onSelect={panel.selectVersion} />
       <VersionPreview
         key={panel.previewKey}
         locked={panel.locked}

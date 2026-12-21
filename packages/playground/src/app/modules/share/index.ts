@@ -1,6 +1,6 @@
 import { isPkg, isRelease, parsePkg } from '@app/modules/preview/utils';
 import { parseExtension, validExtensions } from '@common/extensions';
-import { isRecording } from '@common/recording';
+import { isRecording, replayTargets } from '@common/recording';
 import { isThemeMode } from '@common/theme';
 
 import type { ReviewContext } from '@app/store/workspace';
@@ -69,8 +69,11 @@ function isSnapshot(value: unknown, environment: Environment): value is Omit<Sha
 
 function canReplay(recording: unknown, panels: SharePanel[], environment: Environment): recording is Recording {
   if (!isRecording(recording, new Set(panels.map(panel => panel.id)))) return false;
+
+  const targets = replayTargets(recording, panels.map(panel => panel.id));
+
   return panels.every((panel) => {
-    if (!recording.enabled && panel.id !== recording.primaryId) return true;
+    if (!targets.includes(panel.id)) return true;
     if (panel.version === 'latest' || parsePkg(panel.version, environment)?.isPr) return false;
     return !panel.extensions?.some(source => parseExtension(source, environment)?.mutable);
   });

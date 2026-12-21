@@ -38,8 +38,8 @@
 以下路径相对于 `packages/playground/src`。应用在 `common/project.ts` 定义的环境契约中声明可用资源，主页面与沙盒的消息格式及校验位于 `common/protocol`。
 
 - **画面对比**　`iframe/modules/visual/capture.ts` 采集节点，`app/modules/comparison/controllers/visual.ts` 等待画面稳定并调用 `app/modules/comparison/utils/snapshots.ts`，按各面板的快照下标发回高亮标记。列表分组与实际标记可以是一对多关系。
-- **录制与分享**　`app/modules/comparison/controllers/interaction.ts` 等待目标面板就绪、按序回放操作。敏感输入与回显过滤位于 `iframe/modules/privacy.ts`。`app/store/recording.ts` 校验录制环境，`app/modules/share` 编解码链接。链接中的 `recording.enabled` 表示录制时的同步模式，工作区当前模式由 `syncEnabled` 保存。
-- **依赖加载**　`app/modules/preview/services` 根据环境策略解析资源。录制时分别保留用户选择和实际加载的版本，便于识别同一 PR 后续推送导致的版本变化。
+- **录制与分享**　`app/modules/comparison/controllers/interaction.ts` 等待目标面板就绪、按序回放操作。敏感输入与回显过滤位于 `iframe/modules/privacy.ts`。`app/store/recording.ts` 固定参与复现的依赖版本，`app/modules/share` 编解码链接。链接中的 `recording.enabled` 表示录制时的同步模式，工作区当前模式由 `syncEnabled` 保存。
+- **依赖加载**　`app/modules/preview/services` 根据环境策略解析资源。按面板加载主库、图标和已选扩展。
 
 ## 开发与验证
 
@@ -79,11 +79,13 @@
 
 ### 双版本复现
 
-新工作区默认开启同步，选择框固定显示「全部面板」。关闭同步后可切换主面板。分享链接保留分享时的同步开关。开启同步会重置预览，关闭后可直接在两侧继续操作。
+新工作区默认开启同步，主面板的操作会同步到其他面板。隐藏主面板时由首个可见面板接管。分享链接保留分享时的同步开关。开启同步会重置预览，关闭后可直接在两侧继续操作。
 
-未录制时，录制区只显示「开始录制」。示例内的操作按钮可直接点击并录制。
+运行示例后点击「开始录制」，在标有「录制中」的面板操作，点击「结束录制」保存。
 
-先选择主面板。开启同步时录制和复现覆盖全部面板，关闭时只操作主面板。有录制时才显示「一键复现」。分享的录制会保留录制时的主面板和同步模式。回放原生下拉框时，蓝框会短暂显示选项变化。
+开启同步时只录制主面板上的操作，复现时广播到当前全部面板。关闭同步后可交替操作开始录制时已就绪的面板，步骤按时间顺序保存 `panelId`，未指定时使用 `recording.primaryId`。复现时只重置涉及的面板。删除了独立录制的目标面板后需重新录制。
+
+录制期间可以编辑草稿和导入候选包。结束后修改源码或切换依赖，仍可用当前环境复现。当前源码运行成功且录制目标就绪后，分享可保留操作序列和录制时的同步模式。草稿未运行或目标未就绪时仅分享源码和配置，保留本地录制。未修改的分享链接可以直接转发，无需运行。点击「录制详情」可查看复现范围或删除录制。回放原生下拉框时，蓝框会短暂显示选项变化。
 
 评审链接可在分享数据中附带 `review`，包含 `repo`、`number`、`title`、`base`、`baseSha`、`headSha`。提交使用完整 SHA，版本名称根据实际选中的包匹配。下拉列表优先展示 PR、目标分支和 npm 最新稳定版。评审信息来自分享时的快照，页面不请求 GitHub API。
 

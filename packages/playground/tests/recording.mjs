@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 
-import { captureContext, pinPanel, recordingIssue, sharePanels } from '../src/app/store/recording.ts';
+import { pinPanel, sharePanels } from '../src/app/store/recording.ts';
 import { isRecording, MAX_DURATION, MAX_STEPS, Recorder } from '../src/common/recording.ts';
 import { mockGlobals } from './helpers/globals.mjs';
 
@@ -22,7 +22,7 @@ test('录制保留首次等待和长间隔，剔除结束录制时的失焦', ()
   assert.ok(isRecording({ ...recording, enabled: true }, ids));
   assert.equal(isRecording({ ...recording, primaryId: 2 }, ids), false);
   assert.equal(isRecording({ ...recording, enabled: 'false' }, ids), false);
-  assert.equal(isRecording({ ...recording, enabled: true }, new Set([3])), false);
+  assert.equal(isRecording({ ...recording, enabled: true }, new Set([3])), true);
 });
 
 test('分享拒绝未知动作、无效定位、异常延时及超限录制', () => {
@@ -47,6 +47,19 @@ test('分享拒绝未知动作、无效定位、异常延时及超限录制', ()
 const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../src/app', '@common': import.meta.dirname + '/../src/common' } });
 const { InteractionController } = await jiti.import('../src/app/modules/comparison/controllers/interaction.ts');
 
+function previewConnection(controller, receive, onApply) {
+  return (id) => {
+    controller.attach(id, {
+      close() {},
+      subscribe(callback) { receive[id] = callback; },
+      send(message) {
+        if (message.type === 'apply') onApply?.(id, message.action);
+      },
+    });
+    receive[id]({ type: 'ready' });
+  };
+}
+
 for (const enabled of [false, true]) {
   test((enabled ? '同步' : '独立') + '录制与复现使用相同面板，分享后恢复原模式', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -57,21 +70,12 @@ for (const enabled of [false, true]) {
     const controller = new InteractionController([1, 3], state, () => {}, () => {}, next => { state = next; });
     t.after(() => controller.dispose());
 
-    function connect(id) {
-      controller.attach(id, {
-        close() {},
-        subscribe(callback) { receive[id] = callback; },
-        send(message) {
-          if (message.type === 'apply') applied.push(id);
-        },
-      });
-      receive[id]({ type: 'ready' });
-    }
+    const connect = previewConnection(controller, receive, id => applied.push(id));
 
     [1, 3].forEach(connect);
     controller.startRecording();
-    assert.deepEqual(Object.keys(state.revisions).map(Number), targets);
-    targets.forEach(connect);
+    assert.deepEqual(Object.keys(state.revisions).map(Number), [1, 3]);
+    [1, 3].forEach(connect);
     controller.setEnabled(!enabled);
     controller.setPrimary(1);
     receive[3]({ type: 'action', action });
@@ -86,7 +90,7 @@ for (const enabled of [false, true]) {
     controller.startRecording(true);
     targets.forEach(connect);
     t.mock.timers.tick(180);
-    assert.equal(state.primaryId, 3);
+    assert.equal(state.primaryId, enabled ? 3 : 1);
     assert.equal(state.enabled, enabled);
     assert.deepEqual(applied, targets);
   });
@@ -95,53 +99,69 @@ for (const enabled of [false, true]) {
 test('录制到时自动保留已录操作并恢复工作区', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let state = { enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
-  let receive;
+  const receive = {};
   const controller = new InteractionController([1], state, () => {}, () => {}, next => { state = next; });
   t.after(() => controller.dispose());
+  const connect = previewConnection(controller, receive);
+  connect(1);
   controller.startRecording();
-  controller.attach(1, { close() {}, subscribe(callback) { receive = callback; }, send() {} });
-  receive({ type: 'ready' });
-  receive({ type: 'action', action });
+  connect(1);
+  receive[1]({ type: 'action', action });
   t.mock.timers.tick(MAX_DURATION);
   assert.equal(state.phase, undefined);
   assert.equal(state.recording.steps.length, 1);
 });
 
-test('独立录制只检查目标面板，恢复源码、主题和版本后可复用', () => {
-  const target = { id: 3, version: '1.21.1', extensions: ['@tdesign-vue-next/chat@0.7.0'] };
-  const other = { id: 1, version: '1.21.0' };
-  const recording = { enabled: false, primaryId: 3 };
-  const context = captureContext(recording, 'original', 'light', [other, target], {});
-  const check = (panels, source = 'original', theme = 'light') => recordingIssue(context, recording, source, theme, panels, {});
-  assert.ok(check([target], 'draft'));
-  assert.ok(check([target], 'original', 'dark'));
-  assert.ok(check([other]));
-  assert.ok(check([{ ...target, version: other.version }]));
-  assert.ok(check([{ ...target, extensions: [] }]));
-  assert.equal(check([target]), undefined);
-  assert.equal(check([{ ...other, version: '1.20.0' }, target, { ...other, id: 5 }]), undefined);
+test('独立录制按操作顺序回放，只重置涉及的面板，删除目标后不改投其他面板', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(performance, 'now', () => 0);
+  const applied = [];
+  const receive = {};
+  let state = { enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  const controller = new InteractionController([1, 3, 5], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  const connect = previewConnection(controller, receive, id => applied.push(id));
+  [1, 3, 5].forEach(connect);
+  controller.startRecording();
+  [1, 3, 5].forEach(connect);
+  const order = [5, 3, 5];
+  for (const id of order) receive[id]({ type: 'action', action });
+  controller.stopRecording();
+  assert.deepEqual(state.recording.steps.map(step => step.panelId), order);
+  controller.startRecording(true);
+  assert.deepEqual(state.revisions, { 1: 1, 3: 2, 5: 2 });
+  [3, 5].forEach(connect);
+  order.forEach((panelId, index) => {
+    t.mock.timers.tick(1);
+    receive[panelId]({ type: 'result', id: index + 1 });
+  });
+  assert.deepEqual(applied, order);
+  t.mock.timers.tick(480);
+  controller.removePreview(3);
+  controller.startRecording(true);
+  assert.match(state.recordingError, /已删除/);
+  assert.equal(state.phase, undefined);
 });
 
-test('同步录制按面板 ID 和实际提交校验，添加后再移除可恢复', () => {
-  const chat = 'https://pkg.pr.new/Tencent/tdesign-vue-next/@tdesign-vue-next/chat@7179';
-  const panel = { id: 2, version: 'https://pkg.pr.new/tdesign-vue-next@7179', extensions: [chat] };
-  const pinned = pinPanel(panel, 'abcdef1', new Map([[chat, chat.replace('7179', 'abcdef1')]]));
-  const recording = { enabled: true, primaryId: 1 };
-  const first = { id: 1, version: '1.21.1' };
-  const context = captureContext(recording, 'source', 'dark', [first, panel], { 2: pinned });
-  assert.equal(context.panels[1].pinned.version, 'https://pkg.pr.new/tdesign-vue-next@abcdef1');
-  assert.deepEqual(context.panels[1].pinned.extensions, [chat.replace('7179', 'abcdef1')]);
-  const assets = { 2: { ...pinned, selectedVersion: panel.version } };
-  assert.equal(sharePanels([panel], assets)[0].version, pinned.version);
-  assert.equal(sharePanels([first, panel], assets, context)[1], pinned);
-  const changed = { ...panel, version: '1.20.0' };
-  assert.deepEqual(sharePanels([changed], assets), [changed]);
-  const check = (panels, loaded = pinned) => recordingIssue(context, recording, 'source', 'dark', panels, { 2: loaded });
-  assert.ok(check([first]));
-  assert.ok(check([first, panel, { ...first, id: 3 }]));
-  assert.ok(check([first, { ...panel, id: 3 }]));
-  assert.ok(check([first, panel], pinPanel(panel, 'abcdef2')));
-  assert.equal(check([first, panel]), undefined);
+test('分享操作随当前面板更新依赖，切换时不沿用旧包', async (t) => {
+  const { createWorkspaceStore } = await jiti.import('../src/app/store/workspace.ts');
+  const chat = 'https://pkg.pr.new/tdesign-vue-next@7179';
+  const panel = { id: 1, version: chat };
+  const recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 0, panelId: 1 }] };
+  const snapshot = { panels: [panel], primaryId: 1, recording };
+  const store = createWorkspaceStore({ environment: { repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' }, snapshot, themeMode: 'light', blocked: true });
+  const { controls, setLoaded, updateVersion, updateCompilation } = store.getState();
+  t.after(() => controls.dispose());
+  const share = () => {
+    const { panels, loaded, comparison } = store.getState();
+    return sharePanels(panels, loaded, comparison.recording)[0];
+  };
+  setLoaded(pinPanel(panel, 'abc1234'));
+  assert.equal(share().version, chat.replace('7179', 'abc1234'));
+  updateVersion(1, { version: '1.21.1' });
+  assert.equal(share().version, '1.21.1');
+  updateCompilation({ artifact: { source: 'changed' } });
+  assert.equal(store.getState().comparison.recording, recording);
 });
 
 for (const outcome of ['success', 'error', 'timeout']) {
@@ -152,15 +172,10 @@ for (const outcome of ['success', 'error', 'timeout']) {
     let state = { enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
     const controller = new InteractionController([1, 2], state, () => {}, () => {}, next => { state = next; });
     t.after(() => controller.dispose());
+    const connect = previewConnection(controller, receive, (_, action) => applied.push(action));
+    [1, 2].forEach(connect);
     controller.startRecording();
-    for (const id of [1, 2]) {
-      controller.attach(id, {
-        close() {},
-        subscribe(callback) { receive[id] = callback; },
-        send(message) { if (message.type === 'apply') applied.push(message.action); },
-      });
-      receive[id]({ type: 'ready' });
-    }
+    [1, 2].forEach(connect);
     const events = [action, { type: 'drag', x: 0.1, y: 0.2 }, { type: 'drag', x: 0.3, y: 0.4 }];
     events.forEach(action => receive[1]({ type: 'action', action }));
     controller.stopRecording();
@@ -300,4 +315,19 @@ test('跟随面板未响应时限制积压操作，重复就绪不能重置队�
   receive[1]({ type: 'action', action });
   assert.deepEqual(state.pausedIds, [1]);
   assert.equal(controller.busy, false);
+});
+
+test('同步录制删至单面板后仍可分享，再加面板时恢复同步回放', (t) => {
+  const recording = { enabled: true, primaryId: 1, steps: [{ delay: 0, action }] };
+  let state = { recording, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  const controller = new InteractionController([1, 2], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  controller.removePreview(1);
+  assert.equal(state.enabled, false);
+  assert.deepEqual(state.recording, { ...recording, primaryId: 2 });
+  assert.ok(isRecording(state.recording, new Set([2])));
+  controller.addPreview(3);
+  controller.startRecording(true);
+  assert.equal(state.enabled, true);
+  assert.deepEqual(state.revisions, { 2: 1, 3: 1 });
 });

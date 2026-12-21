@@ -49,13 +49,13 @@ export const WorkspaceHeader: FC<Props> = ({
 }) => {
   const { name, logo: projectLogo } = useProject();
   const projectTitle = name + ' Playground';
-  const { environment, primaryId, phase, recording, recorded, loaded, review, syncEnabled, visualDiff } = useWorkspaceHeader();
+  const { environment, primaryId, phase, recording, loaded, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
   const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
   const settings = { framework: environment.framework, review, source: draft, primaryId, syncEnabled, visualDiff, theme: themeMode };
-  const current = versions && { ...settings, panels: sharePanels(versions, loaded) };
-  const snapshot = versions && recording && recorded && !recordingIssue
-    ? { ...settings, recording, panels: sharePanels(versions, loaded, recorded) }
+  const current = versions && { ...settings, panels: recordingIssue ? versions : sharePanels(versions, loaded) };
+  const snapshot = versions && recording && !recordingIssue
+    ? { ...settings, recording, panels: sharePanels(versions, loaded, recording) }
     : current;
 
   return (
@@ -114,7 +114,7 @@ export const WorkspaceHeader: FC<Props> = ({
         </span>
         <span className="workspace-header__divided-action workspace-header__divided-action--editor">
           <Button
-            disabled={Boolean(phase)}
+            disabled={Boolean(phase) && phase !== 'recording'}
             icon={<CodeIcon />}
             variant="outline"
             onClick={onToggleSource}

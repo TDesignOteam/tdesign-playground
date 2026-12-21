@@ -1,5 +1,5 @@
 import { isSyncEvent } from '@common/protocol';
-import { MAX_DURATION, MAX_STEPS, Recorder } from '@common/recording';
+import { MAX_DURATION, MAX_STEPS, Recorder, replayTargets } from '@common/recording';
 
 import type { MessageBridge } from '@common/bridge';
 import type { SyncAction, SyncCommand } from '@common/protocol';
@@ -11,6 +11,8 @@ export interface InteractionState {
   pausedIds: number[];
   phase?: 'arming' | 'recording' | 'finishing' | 'loading' | 'playing';
   primaryId: number;
+  // 空闲时为就绪面板，录制期间固定为开始时的参与面板
+  recordableIds: number[];
   recording?: Recording;
   recordingError?: string;
   revisions: Record<number, number>;
@@ -37,6 +39,7 @@ export class InteractionController {
   private playbackDue = 0;
   private playbackTimer?: ReturnType<typeof setTimeout>;
   private recorder?: Recorder;
+  private targets: number[] = [];
 
   constructor(
     previewIds: number[],
@@ -62,10 +65,6 @@ export class InteractionController {
 
   private get followers() {
     return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready && !this.state.pausedIds.includes(id));
-  }
-
-  private get targets() {
-    return this.state.enabled ? [...this.previews] : [this.state.primaryId];
   }
 
   addPreview(previewId: number) {
@@ -105,14 +104,17 @@ export class InteractionController {
         case 'action':
           if (this.state.phase && this.state.phase !== 'recording') return;
 
-          if (this.recorder && previewId === this.state.primaryId) {
-            if (!this.recorder.append(data.action, performance.now())) return this.stopRecording('超出录制限制，请分段录制');
+          if (this.recorder) {
+            if (!this.targets.includes(previewId) || (this.state.enabled && previewId !== this.state.primaryId)) return;
+
+            const panelId = this.state.enabled ? undefined : previewId;
+            if (!this.recorder.append(data.action, performance.now(), panelId)) return this.stopRecording('超出录制限制，请分段录制');
           }
 
           this.enqueueAction(previewId, data.action);
           return;
         case 'sync-error':
-          if (this.recorder && previewId === this.state.primaryId) return this.stopRecording('无法记录该操作，请重试');
+          if (this.recorder && this.targets.includes(previewId)) return this.stopRecording('无法记录该操作，请重试');
           if (previewId !== this.state.primaryId || !this.canSync) return;
 
           this.fail(previewId, data.error, 'capture', data.event);
@@ -172,7 +174,18 @@ export class InteractionController {
     const primaryId = this.previews.has(previousPrimaryId) ? previousPrimaryId : [...this.previews][0];
     const pausedIds = this.state.pausedIds.filter(id => id !== previewId);
     const failedIds = this.state.failedIds.filter(id => id !== previewId);
-    this.update({ primaryId, pausedIds, failedIds, enabled: this.state.enabled && this.previews.size > 1 });
+    const recording = this.state.recording;
+
+    this.update({
+      primaryId,
+      pausedIds,
+      failedIds,
+      enabled: this.state.enabled && this.previews.size > 1,
+      // 只迁移同步来源，临时只剩一个面板时仍保留广播语义
+      recording: recording?.enabled && recording.primaryId === previewId
+        ? { ...recording, primaryId }
+        : recording,
+    });
     // 主面板变更且仍有暂停记录时，重新建立同步
     if (this.state.enabled && primaryId !== previousPrimaryId && pausedIds.length) {
       this.restart();
@@ -231,9 +244,18 @@ export class InteractionController {
     if (this.state.phase || (play && !recording)) return;
 
     if (play && recording) {
-      // 在计算重启范围之前恢复录制时的同步模式
-      const { enabled: syncEnabled, primaryId } = recording;
-      this.update({ enabled: syncEnabled, primaryId });
+      this.targets = replayTargets(recording, this.previews);
+      if (this.targets.some(id => !this.previews.has(id))) {
+        return this.update({ recordingError: '录制面板已删除，请重新录制' });
+      }
+
+      const enabled = recording.enabled && this.previews.size > 1;
+      const primaryId = enabled && this.previews.has(recording.primaryId) ? recording.primaryId : this.state.primaryId;
+      this.update({ enabled, primaryId });
+    } else {
+      // 录制开始后不再接纳迟到的面板，避免用户操作未被记录
+      this.targets = this.state.recordableIds;
+      if (!this.targets.length || (this.state.enabled && this.targets.length !== this.previews.size)) return;
     }
 
     this.cursor = 0;
@@ -256,7 +278,7 @@ export class InteractionController {
     const steps = this.recorder?.finish();
     this.recorder = undefined;
     const { enabled, primaryId } = this.state;
-    const recording = steps?.length && !error ? { enabled, primaryId, steps } : this.state.recording;
+    const recording = steps?.length && !error ? { enabled, primaryId: steps[0].panelId ?? primaryId, steps } : this.state.recording;
     this.update({ recording, phase: undefined, recordingError: error ?? (steps && !steps.length ? '未录到操作' : undefined) });
     this.refreshConnections();
   }
@@ -301,11 +323,11 @@ export class InteractionController {
     for (const [previewId, link] of this.links) {
       const targeted = targets.includes(previewId);
       const playing = this.state.phase === 'playing' && targeted;
-      const capturing = this.state.phase === 'recording' && previewId === this.state.primaryId;
+      const capturing = this.state.phase === 'recording' && targeted && (!this.state.enabled || previewId === this.state.primaryId);
       const command: SyncCommand = {
         type: 'sync',
         enabled: capturing || playing || (syncEnabled && link.ready && !this.state.pausedIds.includes(previewId)),
-        primary: !playing && previewId === this.state.primaryId,
+        primary: capturing || (!playing && previewId === this.state.primaryId),
         playback: playing ? 'playing' : 'idle',
       };
       if (playbackCompleted && targeted) command.playback = 'completed';
@@ -380,7 +402,10 @@ export class InteractionController {
   }
 
   private playNext() {
-    const step = this.state.recording?.steps[this.cursor++];
+    const recording = this.state.recording;
+    if (!recording) return;
+
+    const step = recording.steps[this.cursor++];
 
     if (!step) {
       this.playbackTimer = setTimeout(() => {
@@ -393,7 +418,8 @@ export class InteractionController {
     // 以上一步的计划时间为基准，避免把每次面板确认的耗时累加到录制间隔
     this.playbackDue += step.delay;
     this.playbackTimer = setTimeout(() => {
-      this.dispatch(step.action, this.targets);
+      const targets = recording.enabled ? this.targets : [step.panelId ?? recording.primaryId];
+      this.dispatch(step.action, targets);
     }, Math.max(0, Math.ceil(this.playbackDue - performance.now())));
   }
 
@@ -414,7 +440,9 @@ export class InteractionController {
 
     const targets = this.targets;
     const phase = this.state.phase;
-    this.update({ failedIds, waiting });
+
+    const readyIds = [...this.links].filter(([, link]) => link.ready).map(([id]) => id);
+    this.update({ failedIds, waiting, recordableIds: phase === 'recording' || phase === 'arming' ? targets : readyIds });
     const ready = targets.every(id => this.links.get(id)?.ready);
     if (phase && targets.some(id => failedIds.includes(id))) return this.stopRecording('预览加载失败，操作已中止');
 
@@ -440,7 +468,6 @@ export class InteractionController {
     // 回放结束时统一对比，操作间隔内无需反复检查面板是否空闲
     if (this.state.phase === 'playing') return this.playNext();
 
-    const readyIds = [...this.links].filter(([, link]) => link.ready).map(([id]) => id);
     this.notifyConnectionsChange([...this.previews], readyIds, this.state.primaryId, playbackCompleted && this.state.enabled);
   }
 

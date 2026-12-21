@@ -130,6 +130,11 @@ test('只校验录制目标依赖，动态扩展不能进入回放，固定版�
     const independent = { ...sync, recording: { ...recording, enabled: false } };
     assert.deepEqual((await read(independent)).snapshot, independent);
     await write(independent);
+    const multi = { ...independent, recording: { ...independent.recording, steps: [1, 2].map(panelId => ({ panelId, action, delay: 10 })) } };
+    if (dynamic.includes(extension)) await assert.rejects(write(multi), /固定/);
+    else assert.deepEqual((await read(multi)).snapshot, multi);
+    multi.recording.steps[1].panelId = 77;
+    assert.ok((await read(multi)).warning);
   }
 });
 
