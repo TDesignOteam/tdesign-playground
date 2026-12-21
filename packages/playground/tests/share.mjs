@@ -138,6 +138,18 @@ test('只校验录制目标依赖，动态扩展不能进入回放，固定版�
   }
 });
 
+test('轨迹随分享链接往返，超限时只省略轨迹，保留操作', async () => {
+  const { snapshot, environment } = await parseShare(fixtures.react, environments);
+  const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
+  const recording = { enabled: true, primaryId: 1, steps: [{ delay: 60000, action }] };
+  const trail = Array.from({ length: 1200 }, (_, i) => [50, i, 300]);
+  for (const source of ['demo', 'x'.repeat(255 * 1024)]) {
+    const url = await createShareUrl({ ...snapshot, source, recording: { ...recording, trail } }, environment, 'https://example.org/');
+    const result = await parseShare(new URL(url).hash, environments);
+    assert.deepEqual(result.snapshot.recording, source === 'demo' ? { ...recording, trail } : recording);
+  }
+});
+
 test('版本列表返回时只解析仍选择 latest 的面板', async (t) => {
   const { createWorkspaceStore } = await jiti.import('../src/app/store/workspace.ts');
   const { snapshot, environment } = await parseShare(fixtures.react, environments);

@@ -79,9 +79,13 @@ export class InteractionTargets {
     return { scope, path: this.pathFrom(base, element) };
   }
 
+  isBackground(candidate: EventTarget | null) {
+    return candidate instanceof Element && candidate.contains(this.root);
+  }
+
   mouse(candidate: EventTarget | null, hover = false) {
     if (!(candidate instanceof Element)) return null;
-    if (candidate.contains(this.root)) return 'background' as const;
+    if (this.isBackground(candidate)) return 'background' as const;
 
     // 浮层展示内容可能不同，悬停和普通内容跳过文本锚点
     const anchorText = this.root.contains(candidate) || (!hover && candidate.closest(this.portalSelector) !== null);

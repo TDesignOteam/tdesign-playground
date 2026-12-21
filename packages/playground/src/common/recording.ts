@@ -1,4 +1,4 @@
-import { isSyncAction } from './protocol/interaction.ts';
+import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from './protocol/interaction.ts';
 
 import type { SyncAction } from './protocol/interaction';
 
@@ -11,7 +11,11 @@ export interface Recording {
   // 同步操作的来源，独立录制时为首个操作的面板
   primaryId: number;
   steps: Step[];
+  trail?: PointerSample[];
 }
+
+// 与操作共用录制起点，仅保存相邻轨迹点之间的毫秒数。
+type PointerSample = [delay: number, x: number, y: number, panelId?: number];
 
 interface Step {
   action: SyncAction;
@@ -25,10 +29,12 @@ export const MAX_STEPS = 300;
 
 export const MAX_DURATION = 60_000;
 
+const MAX_POINTS = MAX_DURATION / POINTER_INTERVAL + 1;
+
 export function isRecording(value: unknown, ids: Set<number>): value is Recording {
   if (!value || typeof value !== 'object') return false;
 
-  const { enabled: syncEnabled, primaryId, steps } = value as Partial<Recording>;
+  const { enabled: syncEnabled, primaryId, steps, trail } = value as Partial<Recording>;
 
   if (typeof syncEnabled !== 'boolean'
     || typeof primaryId !== 'number' || !ids.has(primaryId)
@@ -36,17 +42,40 @@ export function isRecording(value: unknown, ids: Set<number>): value is Recordin
 
   let duration = 0;
 
-  return steps.every(step => step && Number.isInteger(step.delay) && step.delay >= 0
+  if (!steps.every(step => step && Number.isInteger(step.delay) && step.delay >= 0
     && (step.panelId === undefined || (!syncEnabled && ids.has(step.panelId)))
-    && (duration += step.delay) <= MAX_DURATION && isSyncAction(step.action));
+    && (duration += step.delay) <= MAX_DURATION && isSyncAction(step.action))) return false;
+
+  if (trail !== undefined) {
+    if (!Array.isArray(trail) || trail.length > MAX_POINTS) return false;
+
+    // 轨迹只能指向操作涉及的面板，不能扩大独立回放范围。
+    const targets = independentTargets(steps, primaryId);
+    let elapsed = 0;
+
+    for (const point of trail) {
+      if (!Array.isArray(point) || point.length !== (syncEnabled ? 3 : 4)) return false;
+
+      const [delay, x, y, id] = point;
+
+      if (!Number.isInteger(delay) || delay < 0 || (elapsed += delay) > MAX_DURATION
+        || !isPointerCoordinate(x) || !isPointerCoordinate(y) || (!syncEnabled && (id === undefined || !targets.has(id)))) return false;
+    }
+  }
+  return true;
+}
+
+function independentTargets(steps: Step[], primaryId: number) {
+  return new Set(steps.map(step => step.panelId ?? primaryId));
 }
 
 export function replayTargets(recording: Recording, ids: Iterable<number>) {
   if (recording.enabled) return [...ids];
-  return [...new Set(recording.steps.map(step => step.panelId ?? recording.primaryId))];
+  return [...independentTargets(recording.steps, recording.primaryId)];
 }
 
 export class Recorder {
+  private readonly points: { panelId?: number; time: number; x: number; y: number }[] = [];
   private readonly started: number;
   private readonly steps: Step[] = [];
   private duration = 0;
@@ -55,6 +84,21 @@ export class Recorder {
 
   constructor(started: number) {
     this.started = started;
+  }
+
+  get trail() {
+    // 路过其他面板不应使它成为复现目标。
+    const panels = new Set(this.steps.map(step => step.panelId));
+    const trail: PointerSample[] = [];
+    let previous = 0;
+
+    for (const { time, x, y, panelId: id } of this.points) {
+      if (!panels.has(id)) continue;
+      const delay = time - previous;
+      trail.push(id === undefined ? [delay, x, y] : [delay, x, y, id]);
+      previous = time;
+    }
+    return trail;
   }
 
   append(action: SyncAction, time: number, panelId?: number) {
@@ -76,5 +120,12 @@ export class Recorder {
       this.steps.pop();
     }
     return this.steps;
+  }
+
+  move(x: number, y: number, time: number, panelId?: number) {
+    const elapsed = Math.round(time - this.started);
+    if (this.points.length >= MAX_POINTS || elapsed > MAX_DURATION) return;
+
+    this.points.push({ time: elapsed, x, y, panelId });
   }
 }

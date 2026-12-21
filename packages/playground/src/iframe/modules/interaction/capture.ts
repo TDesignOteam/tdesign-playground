@@ -1,7 +1,8 @@
 import { CHECK_INPUT_SELECTOR } from '@common/dom';
-import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS } from '@common/protocol';
+import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_INTERVAL, POINTER_SCALE } from '@common/protocol';
 
 import { canvasOffset, viewportScrollEnd } from '../canvas';
+import { isSensitive } from '../privacy';
 import { toSyncError } from './error';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
@@ -20,6 +21,10 @@ const KEY_EVENTS = ['keydown', 'keyup'] as const;
 const SELECTION_EVENTS = ['select', 'selectionchange'] as const;
 const SCROLL_INTERVAL_MS = 60;
 
+function pointerCoordinate(offset: number, size: number) {
+  return Math.round(Math.max(0, Math.min(1, offset / size)) * POINTER_SCALE);
+}
+
 export class InteractionCapture {
   private readonly listeners = new AbortController();
   private readonly pendingScroll = new Map<Element | Document, ScrollAction>();
@@ -31,9 +36,14 @@ export class InteractionCapture {
   private enabled = false;
   private hasCapturedFocus = false;
   private labelControl: HTMLElement | null = null;
+  private lastDrag?: DragAction;
   private lastInput: string | undefined;
+  private lastPointer?: { time: number; x: number; y: number };
   private lastSelection: { field: Element; key: string } | undefined;
   private pendingDrag: DragAction | undefined;
+  private pendingPointer?: { x: number; y: number };
+  private pointerTarget: Element | null = null;
+  private pointerTimer?: ReturnType<typeof setTimeout>;
   private scrollTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -60,7 +70,7 @@ export class InteractionCapture {
       document.addEventListener(name, this.captureSelection, options);
     }
 
-    document.addEventListener('mousemove', this.captureDrag, options);
+    document.addEventListener('mousemove', this.captureMove, options);
     document.addEventListener('focusin', this.captureFocus, options);
     document.addEventListener('focusout', this.captureFocus, options);
     document.addEventListener('scroll', this.captureScroll, options);
@@ -75,14 +85,6 @@ export class InteractionCapture {
     this.listeners.abort();
     this.reset();
   }
-
-  private readonly captureDrag = (event: MouseEvent) => {
-    if (!this.enabled || !event.isTrusted || !this.dragOrigin || !(event.buttons & 1)) return;
-
-    this.dragOrigin.moved = true;
-    this.pendingDrag = this.dragPosition(event, this.dragOrigin);
-    this.dragFrame ||= requestAnimationFrame(this.flushDrag);
-  };
 
   private readonly captureEvent = (event: Event) => {
     if (!this.enabled || !event.isTrusted || !(event.target instanceof Element)) return;
@@ -161,9 +163,12 @@ export class InteractionCapture {
   private readonly captureHover = (event: MouseEvent) => {
     if (!this.enabled || !event.isTrusted || !(event.target instanceof Element)) return;
 
+    this.clearPointer();
     const entering = event.type === 'mouseover';
     // 文档内的移入和移出成对触发，只记录移出。来自文档外的移入单独记录
     if (entering && event.relatedTarget instanceof Element) return;
+
+    this.pointerTarget = null;
 
     try {
       const previous = entering ? null : event.target;
@@ -182,6 +187,8 @@ export class InteractionCapture {
         ...this.mousePosition(reference, event),
       };
       if (!isSyncAction(action)) return;
+
+      if (target && target !== 'background' && next instanceof Element) this.pointerTarget = next;
 
       this.flushScroll();
       this.send({ type: 'action', action });
@@ -220,6 +227,7 @@ export class InteractionCapture {
     element: Element,
     mouseEvent: (typeof MOUSE_EVENTS)[number] | undefined,
   ): SyncAction | undefined {
+    this.clearPointer();
     if (event.type === 'click') {
       // 原生 label 激活可能再次触发关联控件的 click 事件
       if (element === this.labelControl) return;
@@ -245,6 +253,7 @@ export class InteractionCapture {
     let drag: DragBounds | undefined;
 
     if (event.type === 'mousedown' && event.button === 0) {
+      this.lastDrag = undefined;
       this.dragOrigin = { x: event.clientX, y: event.clientY, moved: false };
       drag = getDragBounds(element, event);
     }
@@ -252,6 +261,29 @@ export class InteractionCapture {
     const details = { ...this.mousePosition(element, event), button: event.button, buttons: event.buttons, detail: event.detail, target };
     return mouseEvent ? { ...details, type: 'mouse', event: mouseEvent, ...(drag && { drag }) } : { ...details, type: 'click' };
   }
+
+  private readonly captureMove = (event: MouseEvent) => {
+    if (!this.enabled || !event.isTrusted) return;
+
+    if (!event.buttons) {
+      const { clientX: x, clientY: y } = event;
+      // 未匹配到可同步元素时仅采集背景，敏感目标不产生轨迹。
+      if (event.target !== this.pointerTarget && !this.targets.isBackground(event.target)) return;
+
+      this.pendingPointer = { x, y };
+      const wait = this.lastPointer ? POINTER_INTERVAL - (performance.now() - this.lastPointer.time) : 0;
+      if (wait <= 0) return this.flushPointer();
+
+      this.pointerTimer ??= setTimeout(this.flushPointer, wait);
+      return;
+    }
+
+    if (!this.dragOrigin || !(event.buttons & 1)) return;
+
+    this.dragOrigin.moved = true;
+    this.pendingDrag = this.dragPosition(event, this.dragOrigin);
+    this.dragFrame ||= requestAnimationFrame(this.flushDrag);
+  };
 
   private readonly captureScroll = (event: Event) => {
     if (!event.isTrusted) return;
@@ -314,6 +346,12 @@ export class InteractionCapture {
     this.checkedByClick = undefined;
   };
 
+  private clearPointer() {
+    clearTimeout(this.pointerTimer);
+    this.pointerTimer = undefined;
+    this.pendingPointer = undefined;
+  }
+
   private dragPosition(event: MouseEvent, origin: DragOrigin): DragAction {
     return { type: 'drag', x: event.clientX - origin.x, y: event.clientY - origin.y };
   }
@@ -321,8 +359,34 @@ export class InteractionCapture {
   private readonly flushDrag = () => {
     cancelAnimationFrame(this.dragFrame);
     this.dragFrame = 0;
-    if (this.pendingDrag) this.send({ type: 'action', action: this.pendingDrag });
+    const action = this.pendingDrag;
+
+    if (action && (action.x !== this.lastDrag?.x || action.y !== this.lastDrag.y)) {
+      this.send({ type: 'action', action });
+      this.lastDrag = action;
+    }
+
     this.pendingDrag = undefined;
+  };
+
+  private readonly flushPointer = () => {
+    const point = this.pendingPointer;
+    this.clearPointer();
+    if (!point) return;
+
+    const { x, y } = point;
+    const last = this.lastPointer;
+    if (last && Math.hypot(x - last.x, y - last.y) < 2) return;
+    if (this.pointerTarget && isSensitive(this.pointerTarget)) return;
+
+    // 复用悬停位置，按目标元素的尺寸映射不同宽度的面板。背景按视口映射。
+    const rect = this.pointerTarget?.getBoundingClientRect();
+    this.lastPointer = { time: performance.now(), x, y };
+    this.send({
+      type: 'pointer',
+      x: pointerCoordinate(x - (rect?.left ?? 0), rect?.width || innerWidth),
+      y: pointerCoordinate(y - (rect?.top ?? 0), rect?.height || innerHeight),
+    });
   };
 
   private readonly flushScroll = () => {
@@ -365,6 +429,9 @@ export class InteractionCapture {
 
   private reset() {
     this.resetScroll();
+    this.clearPointer();
+    this.lastPointer = undefined;
+    this.pointerTarget = null;
     this.pendingDrag = undefined;
     this.flushDrag();
     this.dragOrigin = undefined;

@@ -1,45 +1,68 @@
+import { POINTER_INTERVAL, POINTER_SCALE } from '@common/protocol';
+
 import type { PlaybackState } from '@common/protocol';
 
 // 标记放在画面采样区域之外，避免提示成为差异
-function showReplayPointer() {
+function createPointer() {
   const marker = document.createElement('div');
   marker.inert = true;
   marker.className = 'playground-replay-pointer';
-  const events = ['mouseover', 'mousemove', 'mousedown', 'mouseup', 'click'];
+  let timer: ReturnType<typeof setTimeout>;
+
+  function place(x: number, y: number, smooth: boolean) {
+    clearTimeout(timer);
+    marker.style.transition = smooth && marker.isConnected ? `translate ${POINTER_INTERVAL}ms linear` : 'none';
+    marker.style.translate = `${x}px ${y}px`;
+    if (!marker.isConnected) document.documentElement.append(marker);
+    timer = setTimeout(() => marker.remove(), 900);
+  }
 
   function move(event: Event) {
     if (!(event instanceof MouseEvent) || event.isTrusted) return;
 
-    marker.style.left = event.clientX + 'px';
-    marker.style.top = event.clientY + 'px';
-    if (!marker.isConnected) document.documentElement.append(marker);
+    place(event.clientX, event.clientY, false);
     if (event.type === 'click' || event.type === 'mousedown') {
       marker.animate([{ boxShadow: '0 0 0 1px #0052d9' }, { boxShadow: '0 0 0 18px #0052d900' }], 450);
     }
   }
 
+  const events = ['mouseover', 'mousemove', 'mousedown', 'mouseup', 'click'];
+
   for (const type of events) {
     window.addEventListener(type, move, true);
   }
-  return () => {
-    for (const type of events) {
-      window.removeEventListener(type, move, true);
-    }
+  return {
+    move(x: number, y: number) {
+      place(x, y, true);
+    },
+    dispose() {
+      clearTimeout(timer);
+      for (const type of events) {
+        window.removeEventListener(type, move, true);
+      }
 
-    marker.remove();
+      marker.remove();
+    },
   };
 }
 
 export class ReplayIndicators {
   private box?: HTMLElement;
-  private hidePointer?: () => void;
   private playing = false;
+  private pointer?: ReturnType<typeof createPointer>;
   private timer?: ReturnType<typeof setTimeout>;
 
-  reset(state: PlaybackState) {
+  move(x: number, y: number, rect?: DOMRect) {
+    this.pointer?.move(
+      (rect?.left ?? 0) + x / POINTER_SCALE * (rect?.width || innerWidth),
+      (rect?.top ?? 0) + y / POINTER_SCALE * (rect?.height || innerHeight),
+    );
+  }
+
+  reset(state: PlaybackState, following: boolean) {
     this.playing = state === 'playing';
-    this.hidePointer?.();
-    this.hidePointer = this.playing ? showReplayPointer() : undefined;
+    this.pointer?.dispose();
+    this.pointer = following ? createPointer() : undefined;
     // 正常结束时保留最后一次选择提示，手动停止、重录和销毁时立即清除
     if (state !== 'completed') this.clearSelection();
   }

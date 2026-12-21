@@ -6,7 +6,7 @@ import { PreviewHighlighter } from './highlight';
 import type { MessageBridge } from '@common/bridge';
 
 // 输入时已收到 input，失焦时的 change 会误清刚完成的对比
-const EDIT_EVENTS = ['input', 'click', 'keydown', 'pointerdown'];
+const EDIT_EVENTS = ['input', 'click', 'keydown', 'pointerdown', 'focusout'];
 const WATCH_OPTIONS = { subtree: true, childList: true, characterData: true, attributes: true };
 
 export class VisualSession {
@@ -52,7 +52,8 @@ export class VisualSession {
   }
 
   private readonly edited = (event: Event) => {
-    if (event.isTrusted) this.bridge.send({ type: 'visual-dirty' });
+    // 聚焦中的控件会跳过样式对比，原生或镜像焦点移走后都需要重新采样。
+    if (event.isTrusted || event.type === 'focusout') this.bridge.send({ type: 'visual-dirty' });
   };
 
   private readonly invalidate = () => {

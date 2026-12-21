@@ -53,7 +53,6 @@ interface Props {
 
 function differenceLabel(change: VisualDifference) {
   switch (change.kind) {
-    case 'observation': return change.label;
     case 'added': return '新增元素';
     case 'removed': return '移除元素';
     case 'content': return change.unexpanded ? '内容或状态变化（值未展开）' : '内容或状态变化';
@@ -146,10 +145,9 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
   const canRecord = !running && !edited && compiled && (enabled ? recordableIds.length === panels.length : recordableIds.length > 0);
   const canReplay = recording && !running && !compiling && !recordingIssue && (Boolean(compileForReplay) || compiled)
     && !unavailable.some(panel => targets.includes(panel.id) && (!compileForReplay || panel.version === 'latest'));
-  const pending = single || waiting || running || visualStatus === 'comparing' || Boolean(unavailable.length) || visualStatus === 'waiting';
+  const pending = single || waiting || visualStatus === 'comparing' || Boolean(unavailable.length) || visualStatus === 'waiting';
   const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
-  const modeLabel = result?.mode === 'observations' ? '结果' : '画面';
-  let summary = result ? modeLabel + '暂无差异' : status;
+  let summary = result ? '画面暂无差异' : status;
   if (result?.layoutSkipped) summary = '内容与样式暂无差异';
   if (result?.limited) summary = '已采集区域暂无差异';
   const position = selected < 0 ? count : (selected + 1) + '/' + count;
@@ -219,6 +217,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
           )}
         </div>
         <div className="comparison-toolbar__replay">
+          {phase && <span className="text-td-brand" role="status">{phaseLabels[phase][1]}</span>}
           {phase === 'recording' && <RecordingCountdown />}
           {phase && (
             <Button disabled={phase === 'finishing'} size="small" theme="danger" variant="outline" onClick={() => controls.stopRecording()}>
@@ -272,7 +271,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
             >
               <p>{enabled ? `将重置全部面板。请在主面板 ${name(primaryId)} 操作，其他面板会跟随。` : `将重置已就绪的面板 ${recordableIds.map(name).join('、')}。可交替操作，自动记录每一步所在的面板。`}</p>
               <p className="my-td-3">点击、输入或滚动后，点击「结束录制」。可修改源码或依赖后复现，也可分享给他人。</p>
-              <p>{`普通输入会随操作分享，请勿输入隐私信息。上限 ${MAX_STEPS} 个事件，${MAX_DURATION / 1000} 秒后自动结束。`}</p>
+              <p>{`鼠标轨迹和普通输入会随操作分享，请勿输入隐私信息。上限 ${MAX_STEPS} 个事件，${MAX_DURATION / 1000} 秒后自动结束。`}</p>
               {recording && <p>成功保存后将替换原录制。</p>}
             </Dialog>
           )}
@@ -284,17 +283,11 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
             tooltip={`以面板 ${name(primaryId)} 为基准。手动对比始终标记全部差异，点击查看说明`}
             onClick={() => openGuide('diff')}
           />
-          <Switch aria-label="自动标记差异" disabled={single || Boolean(phase)} value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
+          <Switch aria-label="自动标记差异" disabled={single} value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
         </div>
         <div className="comparison-toolbar__diff">
           <div className="comparison-toolbar__summary" role="status">
-            {phase && (
-              <span className="text-td-brand">
-                {phase === 'recording' && enabled && `面板 ${name(primaryId)} `}
-                {phaseLabels[phase][1]}
-              </span>
-            )}
-            {!phase && !single && result && count > 0 && (
+            {!single && result && count > 0 && (
               <>
                 <Popup
                   content={(
@@ -338,8 +331,8 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
                   trigger="click"
                   onVisibleChange={(visible) => { if (!visible) controls.hoverDifference(-1); }}
                 >
-                  <Button className="comparison-toolbar__count" size="small" theme={result.mode === 'visual' ? 'warning' : 'primary'} variant="text">
-                    {`${modeLabel}差异 ${position}`}
+                  <Button className="comparison-toolbar__count" size="small" theme="warning" variant="text">
+                    {`画面差异 ${position}`}
                     <ChevronDownIcon />
                   </Button>
                 </Popup>
@@ -347,14 +340,14 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
                 <Button aria-label="下一处差异" icon={<ChevronRightIcon />} size="small" title="下一处" variant="outline" onClick={() => navigate(1)} />
               </>
             )}
-            {!phase && !single && !count && (
+            {!single && !count && (
               <span className="comparison-toolbar__status">
                 {result && !result.limited && !result.layoutSkipped && <CheckCircleFilledIcon />}
                 {summary}
               </span>
             )}
-            {!phase && count > 0 && result?.limited && <span className="comparison-toolbar__limited" title="仅部分节点参与对比">部分</span>}
-            {!phase && result?.layoutSkipped && (
+            {count > 0 && result?.limited && <span className="comparison-toolbar__limited" title="仅部分节点参与对比">部分</span>}
+            {result?.layoutSkipped && (
               <Button
                 size="small"
                 title="面板宽度不同，已跳过非等宽面板的布局对比。点击恢复等宽并重新对比"

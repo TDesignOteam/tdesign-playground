@@ -25,7 +25,6 @@ export class PreviewHighlighter {
     if (focus !== undefined) elements[focus]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.highlighted = marks.flatMap(({ index, active, gap, text }) => {
       const element = elements[index];
-      if (!gap && element?.matches('output[data-diff]:empty')) return [];
       return element ? [{ element, gap, text, color: COLORS[side], selected: active }] : [];
     });
     if (!this.highlighted.length) {

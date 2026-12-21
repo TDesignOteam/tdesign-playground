@@ -14,7 +14,7 @@ test('独立说明与 Markdown 共享项目配置，页面转义文本且无需�
   await buildGuide({ name: 'A&B', environments: [env], versionGuide: ['依赖 <script>demo</script>'] }, pathToFileURL(dir + '/'));
   const html = await readFile(join(dir, 'guide/index.html'), 'utf8');
   const md = await readFile(join(dir, 'guide.md'), 'utf8');
-  for (const text of ['demo@1.0.0', '?framework=react', '开始录制', 'data-diff', '依赖']) {
+  for (const text of ['demo@1.0.0', '?framework=react', '开始录制', '普通操作、录制和复现', '依赖']) {
     assert.ok(html.includes(text) && md.includes(text));
   }
   assert.match(html, /A&amp;B/);

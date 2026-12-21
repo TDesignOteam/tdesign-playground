@@ -74,18 +74,22 @@ for (const framework of ['vue-next', 'vue', 'react']) {
   });
 }
 
-test('拖动后手动结果失效，自动对比识别媒体查询，恢复等宽后清除标记', async (t) => {
-  const page = await example(t);
-  const compare = page.getByLabel('对比当前画面');
-  const equal = page.getByText('画面暂无差异');
+async function resizePreviews(page) {
   const separator = page.getByTitle('拖动调整预览宽度，双击恢复等宽');
-  await compare.click();
-  await equal.waitFor();
   const { x, y, width } = await separator.boundingBox();
   await page.mouse.move(x + width / 2, y + 70);
   await page.mouse.down();
   await page.mouse.move(x + 145, y + 70, { steps: 12 });
   await page.mouse.up();
+}
+
+test('拖动后手动结果失效，自动对比识别媒体查询，恢复等宽后清除标记', async (t) => {
+  const page = await example(t);
+  const compare = page.getByLabel('对比当前画面');
+  const equal = page.getByText('画面暂无差异');
+  await compare.click();
+  await equal.waitFor();
+  await resizePreviews(page);
   await page.getByText('画面已变更，待对比').waitFor();
   await page.getByLabel('自动标记差异').click();
   await page.getByText('画面差异 1').waitFor();
@@ -106,6 +110,76 @@ test('拖动后手动结果失效，自动对比识别媒体查询，恢复等�
   await equal.waitFor();
   assert.equal(await page.getByText('统一宽度后对比').count(), 0);
   await mark.waitFor({ state: 'detached' });
+});
+
+test('同步复现后按开关标记画面，计数相同仍能发现按钮的样式差异', async (t) => {
+  const page = await example(t, true);
+  const text = label => page.getByText(label, { exact: true });
+  const toggle = page.getByLabel('自动标记差异');
+  const left = page.frameLocator('iframe').first();
+  const right = page.frameLocator('iframe').last();
+  const marks = left.locator('playground-visual-diff div');
+  const replay = text('一键复现');
+
+  await resizePreviews(page);
+  await toggle.click();
+  await text('开始录制').click();
+  await confirmRecording(page);
+  await left.getByText('Plus').click();
+  await right.getByText('1-80').waitFor();
+  await text('结束录制').click();
+
+  async function play() {
+    await replay.click();
+    await text('停止复现').waitFor();
+    await replay.waitFor();
+    await left.getByText('1-80').waitFor();
+    await right.getByText('1-80').waitFor();
+  }
+
+  await play();
+  await text('画面差异 1').waitFor();
+  await marks.first().waitFor();
+  await toggle.click();
+  await play();
+  assert.equal(await marks.count(), 0);
+  assert.equal(await page.locator('.comparison-toolbar__summary').innerText(), '');
+  await page.getByLabel('对比当前画面').click();
+  await text('画面差异 1').waitFor();
+  await marks.first().waitFor();
+});
+
+test('独立录制与复现中显示中间差异，两侧计数追平后自动清除', async (t) => {
+  const page = await example(t);
+  const text = label => page.getByText(label, { exact: true });
+  const left = page.frameLocator('iframe').first();
+  const right = page.frameLocator('iframe').last();
+  const mark = left.locator('playground-visual-diff div').first();
+  const difference = text('画面差异 1');
+  const equal = text('画面暂无差异');
+  await page.getByLabel('自动标记差异').click();
+  await text('开始录制').click();
+  await confirmRecording(page);
+  await left.getByText('Plus').click();
+  await difference.waitFor();
+  await mark.waitFor();
+  // 留出稳定采样后的可见时间，确保复现时第二步尚未执行。
+  await page.waitForTimeout(900);
+  await right.getByText('Plus').click();
+  await equal.waitFor();
+  await mark.waitFor({ state: 'detached' });
+  await text('结束录制').click();
+
+  await text('一键复现').click();
+  await text('复现中').waitFor();
+  await difference.waitFor();
+  await mark.waitFor();
+  assert.ok(await text('复现中').isVisible());
+  await right.getByText('1-80').waitFor();
+  await equal.waitFor();
+  await mark.waitFor({ state: 'detached' });
+  await text('一键复现').waitFor();
+  assert.ok(await equal.isVisible());
 });
 
 test('超过四个面板时提示分享上限，删除多余面板后可再次分享', async (t) => {
@@ -491,4 +565,56 @@ test('源码横向滚动时右侧始终保留 12px 空白', async (t) => {
   });
   assert.ok(offsets[0][0] < offsets[1][0] && offsets[1][0] < offsets[2][0]);
   assert.deepEqual(offsets.map(([, gap]) => gap), [12, 12, 12]);
+});
+
+test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 mousemove', async (t) => {
+  const page = await workspace(t, shareHash({
+    framework: 'vue-next', primaryId: 1, syncEnabled: true, theme: 'light', visualDiff: true,
+    panels: [1, 2].map(id => ({ id, version: '1.21.1' })),
+    source: `<template><button data-sync-id="move" style="width:300px;height:100px" @mousemove="moves++" @click="clicked=true">
+      {{ clicked ? '完成' : '开始' }}-{{ moves }}
+    </button></template>
+    <script setup>import { ref } from 'vue'; const clicked=ref(false), moves=ref(0)</script>`,
+  }));
+  const text = label => page.getByText(label, { exact: true });
+  const follower = page.frameLocator('iframe').last();
+  const pointer = follower.locator('.playground-replay-pointer');
+  await text('运行示例').click();
+  await follower.getByText('开始-0').waitFor();
+  await resizePreviews(page);
+  await text('开始录制').click();
+  await confirmRecording(page);
+  const { x, y } = await page.frameLocator('iframe').first().locator('button').boundingBox();
+  await page.mouse.move(x + 15, y + 40);
+  await page.mouse.move(x + 270, y + 40, { steps: 45 });
+  await pointer.waitFor();
+  const widths = await page.locator('iframe').evaluateAll(frames => frames.map(frame => frame.clientWidth));
+  assert.ok(Math.abs(widths[0] - widths[1]) > 100);
+  const frame = await page.locator('iframe').last().elementHandle().then(el => el.contentFrame());
+  await frame.waitForFunction(() => {
+    const dot = globalThis.document.querySelector('.playground-replay-pointer')?.getBoundingClientRect();
+    const button = globalThis.document.querySelector('button').getBoundingClientRect();
+    return dot && Math.abs(dot.left + dot.width / 2 - button.left - 270) < 2;
+  });
+  await page.mouse.click(x + 270, y + 40);
+  await follower.getByText('完成-0').waitFor();
+  await text('结束录制').click();
+  await text('一键复现').waitFor();
+  await text('分享').click();
+  await text('Markdown 徽章').click();
+  const link = await page.locator('.share-dialog__badge a').getAttribute('href');
+  const { trail, steps } = readShare(link).recording;
+  assert.ok(trail.length > 3 && trail.length < 46);
+  assert.ok(steps.every(step => step.action.type !== 'pointer'));
+  await page.goto(link);
+  await text('运行并复现').click();
+  await pointer.waitFor();
+  const replay = await page.locator('iframe').last().elementHandle().then(el => el.contentFrame());
+  await replay.waitForFunction(() => {
+    const x = globalThis.document.querySelector('.playground-replay-pointer')?.getBoundingClientRect().left;
+    return x > 80 && x < 250;
+  });
+  await follower.getByText('完成-0').waitFor();
+  await text('一键复现').waitFor();
+  await pointer.waitFor({ state: 'detached' });
 });

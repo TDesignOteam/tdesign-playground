@@ -13,12 +13,7 @@ type NodeChange =
 /**
  * 描述主面板和对比面板之间的差异及其在各自快照中的定位信息
  */
-export type VisualDifference = (NodeChange | {
-  kind: 'observation';
-  label: string;
-  peerIndex?: number;
-  primaryIndex?: number;
-}) & {
+export type VisualDifference = NodeChange & {
   afterDOM?: string;
   afterText?: string;
   beforeDOM?: string;
@@ -35,51 +30,6 @@ export type VisualDifference = (NodeChange | {
 // 忽略子像素取整和面板宽度微差带来的布局噪声
 const LAYOUT_TOLERANCE = 2;
 const MAX_ANCHOR_DISTANCE = 80;
-
-function observations(snapshot: VisualSnapshot) {
-  const points = new Map<string, { index: number; selector?: string; value: string }>();
-
-  for (const [index, node] of snapshot.nodes.entries()) {
-    if (!node.observation) continue;
-    const { label, value } = node.observation;
-    if (points.has(label)) return;
-
-    points.set(label, { index, value, selector: node.detail?.selector });
-  }
-  return points;
-}
-
-/**
- * 按名称比较两侧观察点，返回值为空数组时表示结果一致
- */
-export function compareResults(primary: VisualSnapshot, comparison: VisualSnapshot) {
-  const primaryPoints = observations(primary);
-  const peerPoints = observations(comparison);
-  // 观察点缺失、重名或快照截断时，整组面板改用画面对比
-  if (!primaryPoints?.size || !peerPoints?.size || primary.limited || comparison.limited) return;
-
-  const changes: VisualDifference[] = [];
-
-  for (const label of new Set([...primaryPoints.keys(), ...peerPoints.keys()])) {
-    const beforePoint = primaryPoints.get(label);
-    const afterPoint = peerPoints.get(label);
-
-    if (beforePoint?.value !== afterPoint?.value) {
-      const selector = (beforePoint ?? afterPoint)?.selector;
-
-      changes.push({
-        kind: 'observation',
-        label,
-        primaryIndex: beforePoint?.index,
-        peerIndex: afterPoint?.index,
-        beforeText: beforePoint?.value,
-        afterText: afterPoint?.value,
-        ...(selector && { selector }),
-      });
-    }
-  }
-  return changes;
-}
 
 function describeChange(item: NodeChange, primary: VisualSnapshot, comparison: VisualSnapshot): VisualDifference {
   const source = item.primaryIndex === undefined ? undefined : primary.nodes[item.primaryIndex];
@@ -109,7 +59,7 @@ function describeChange(item: NodeChange, primary: VisualSnapshot, comparison: V
     return { ...detail, unexpanded: true, beforeText: source.detail.selector, afterText: target.detail.selector };
   }
 
-  const summary = (node?: VisualNode) => node && (node.observation?.value ?? (node.detail?.text || node.detail?.selector || '可见'));
+  const summary = (node?: VisualNode) => node && (node.detail?.text || node.detail?.selector || '可见');
   const beforeText = summary(source);
   const afterText = summary(target);
   if (item.kind === 'content' && beforeText === afterText) return { ...detail, unexpanded: true, beforeText, afterText };

@@ -29,6 +29,7 @@ export class InteractionSession {
 
   dispose() {
     this.unsubscribe();
+    this.role = 'disabled';
     this.resetReplay();
     this.capture.dispose();
     this.focus.setFollowing(false);
@@ -51,6 +52,7 @@ export class InteractionSession {
     }
 
     if (this.role !== 'follower') return;
+    if (message.type === 'pointer') return this.replay.movePointer(message.x, message.y);
 
     this.current?.abort();
     const controller = new AbortController();
@@ -67,6 +69,6 @@ export class InteractionSession {
   private resetReplay(playback: PlaybackState = 'idle') {
     this.current?.abort();
     this.current = undefined;
-    this.replay.reset(playback);
+    this.replay.reset(playback, this.role === 'follower');
   }
 }

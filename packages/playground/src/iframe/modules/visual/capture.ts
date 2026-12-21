@@ -26,7 +26,7 @@ const PAINT_PROPERTIES = [
 const TEXT_PROPERTIES = ['color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textAlign', 'whiteSpace'] as const;
 const SVG_PROPERTIES = ['fill', 'fillOpacity', 'stroke', 'strokeWidth', 'strokeOpacity'] as const;
 const MAX_SCANNED_ELEMENTS = 6000;
-const ANCHOR_ATTRIBUTES = [SYNC_ID_ATTRIBUTE, 'data-diff', 'id', 'data-row-key'];
+const ANCHOR_ATTRIBUTES = [SYNC_ID_ATTRIBUTE, 'id', 'data-row-key'];
 const INTERACTIVE_CONTROL_SELECTOR = 'button,input,select,textarea,a[href],summary,label,[contenteditable]';
 
 function anchor(element: Element) {
@@ -79,7 +79,7 @@ function markup(element: Element, text: string) {
   const shorten = (value: string) => value.length > 140 ? `${value.slice(0, 139)}…` : value;
   let html = `<${tag}`;
 
-  for (const name of ['class', 'data-diff', 'type', 'role', 'disabled', 'aria-invalid']) {
+  for (const name of ['class', 'type', 'role', 'disabled', 'aria-invalid']) {
     const value = element.getAttribute(name);
     if (value !== null) html += ` ${name}="${escape(shorten(value))}"`;
   }
@@ -103,9 +103,7 @@ function markup(element: Element, text: string) {
   return html.length > 1200 ? `${html.slice(0, 1199)}…` : html;
 }
 
-function selector(element: Element, label?: string) {
-  if (label) return `output[data-diff="${CSS.escape(label)}"]`;
-
+function selector(element: Element) {
   const row = element.closest('tr');
   const cell = element.closest('td,th');
   const path = [];
@@ -230,13 +228,7 @@ export function capture(root: Element, canvas: HTMLElement) {
           || style.boxShadow !== 'none' || style.outlineStyle !== 'none');
         const visual = element.matches(VISUAL_ELEMENTS_SELECTOR) || element.hasAttribute('contenteditable');
 
-        const label = element.matches('output[data-diff]') ? element.getAttribute('data-diff')?.trim() : undefined;
-        const raw = label ? element.textContent ?? '' : '';
-        const value = label && (containsPrivate(raw) || element.querySelector('[data-sensitive]')) ? '已隐藏' : raw.trim();
-        if (label && (label.length > 80 || value.length > 512)) snapshot.limited = true;
-        const observation = label && label.length <= 80 && value.length <= 512 ? { label, value } : undefined;
-
-        if (observation || text || painted || visual || before || after) {
+        if (text || painted || visual || before || after) {
           const properties = [
             ...PAINT_PROPERTIES,
             ...(element instanceof SVGElement ? SVG_PROPERTIES : []),
@@ -246,7 +238,7 @@ export function capture(root: Element, canvas: HTMLElement) {
           const appearance = fingerprint([before, after, ...styles.map(pair => pair[1])]);
           const detail = {
             markup: markup(element, text),
-            selector: selector(element, observation?.label).slice(0, 180),
+            selector: selector(element).slice(0, 180),
             text: describe(element, text).slice(0, 180),
             styles: styles.map(([name, value]): [string, string] => [name, /url\(/i.test(value) ? '资源地址已隐藏' : value.slice(0, 120)]),
           };
@@ -255,7 +247,6 @@ export function capture(root: Element, canvas: HTMLElement) {
             key,
             detached: ['absolute', 'fixed', 'sticky'].includes(style.position),
             detail,
-            observation,
             content: text || visual ? fingerprint([text, ...fieldAppearance(element)]) : null,
             appearance,
             box: [rect.left + scrollX - nodeOffset, rect.top + scrollY, rect.width, rect.height],

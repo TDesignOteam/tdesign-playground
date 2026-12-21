@@ -1,4 +1,4 @@
-import { canCompareLayout, changedRanges, compareResults, compareVisuals } from '../utils';
+import { canCompareLayout, changedRanges, compareVisuals } from '../utils';
 
 import type { VisualCommand, VisualEvent, VisualMark, VisualSnapshot } from '@common/protocol';
 import type { VisualDifference } from '../utils';
@@ -11,7 +11,6 @@ export interface VisualState {
     changes: PanelDifference[];
     layoutSkipped: boolean;
     limited: boolean;
-    mode: 'observations' | 'visual';
     selected: number;
   } | null;
   status: 'idle' | 'waiting' | 'comparing' | 'settling' | 'stale' | 'timeout';
@@ -28,7 +27,6 @@ export class VisualController {
   private frames = new Map<number, VisualSnapshot>();
   private hovered = -1;
   private ids: number[] = [];
-  private preferResults = false;
   private previousSignature = '';
   private serial = 0;
   private timer?: ReturnType<typeof setTimeout>;
@@ -40,9 +38,8 @@ export class VisualController {
     private readonly send: (previewId: number, message: VisualCommand) => void,
   ) {}
 
-  compare(preferResults = false) {
+  compare() {
     this.cancel('comparing');
-    this.preferResults = preferResults;
     this.schedule();
   }
 
@@ -85,7 +82,7 @@ export class VisualController {
 
     if (!this.deadline || message.id !== this.serial || !this.ids.includes(id)) return;
 
-    if (!message.snapshot) {
+    if (!message.snapshot || this.isBusy()) {
       this.previousSignature = '';
       this.schedule();
       return;
@@ -118,17 +115,23 @@ export class VisualController {
     this.paint(true);
   }
 
-  setConnections(ids: number[], ready: number[], primary: number, preferResults = false) {
+  setConnections(ids: number[], ready: number[], primary: number) {
     const connected = ids.length > 1 && ids.every(id => ready.includes(id));
+
+    const ordered = [primary, ...ids.filter(id => id !== primary)];
+
+    // 连接和基准面板未变时保留当前结果及正在进行的采样。
+    if (connected && this.state.status !== 'waiting' && ordered.length === this.ids.length
+      && ordered.every((id, index) => id === this.ids[index])) return;
 
     // 先清除上一组面板的标记，新一轮采样使用更新后的面板顺序
     if (connected && this.state.enabled) {
-      this.compare(preferResults);
+      this.compare();
     } else {
       this.cancel(connected ? 'idle' : 'waiting');
     }
 
-    this.ids = [primary, ...ids.filter(id => id !== primary)];
+    this.ids = ordered;
   }
 
   setEnabled(enabled: boolean) {
@@ -167,15 +170,11 @@ export class VisualController {
   private finish() {
     const [primary, ...peers] = this.ids;
     const base = this.frames.get(primary)!;
-    const results = this.preferResults ? peers.map(id => compareResults(base, this.frames.get(id)!)) : [];
-    const useObservations = this.preferResults && results.every(result => result !== undefined);
-    const changes = peers.flatMap((peer, i) => {
-      const list = useObservations ? results[i]! : compareVisuals(base, this.frames.get(peer)!);
-      return list.map(change => ({ ...change, peerPanelId: peer }));
-    });
+    const changes = peers.flatMap(peer => compareVisuals(base, this.frames.get(peer)!)
+      .map(change => ({ ...change, peerPanelId: peer })));
     const limited = [...this.frames.values()].some(snapshot => snapshot.limited);
-    const layoutSkipped = !useObservations && peers.some(id => !canCompareLayout(base, this.frames.get(id)!));
-    this.update({ status: 'idle', result: { changes, selected: -1, limited, layoutSkipped, mode: useObservations ? 'observations' : 'visual' } });
+    const layoutSkipped = peers.some(id => !canCompareLayout(base, this.frames.get(id)!));
+    this.update({ status: 'idle', result: { changes, selected: -1, limited, layoutSkipped } });
     this.paint();
   }
 
@@ -211,7 +210,7 @@ export class VisualController {
         const other = id === this.ids[0] ? afterText : beforeText;
         const mark: VisualMark = { index, active: i === active };
 
-        if (value && value === (node?.observation?.value ?? node?.detail?.text)) {
+        if (value && value === node?.detail?.text) {
           const ranges = changedRanges(value, other ?? '');
           if (ranges.length && ranges.length <= 32) mark.text = { ranges, value };
         }
@@ -232,7 +231,7 @@ export class VisualController {
     this.serial++;
     this.frames.clear();
     this.timer = setTimeout(() => {
-      // 回放和同步期间不消耗首轮采样的超时预算
+      // 等待操作确认期间不消耗首轮采样的超时预算
       if (this.isBusy() || document.hidden) return this.schedule();
 
       this.deadline ??= setTimeout(() => this.cancel('timeout'), COMPARE_TIMEOUT);

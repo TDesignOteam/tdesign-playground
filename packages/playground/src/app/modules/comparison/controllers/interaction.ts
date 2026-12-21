@@ -38,6 +38,7 @@ export class InteractionController {
   private lastActionId = 0;
   private playbackDue = 0;
   private playbackTimer?: ReturnType<typeof setTimeout>;
+  private pointerTimer?: ReturnType<typeof setTimeout>;
   private recorder?: Recorder;
   private targets: number[] = [];
 
@@ -45,7 +46,7 @@ export class InteractionController {
     previewIds: number[],
     private state: InteractionState,
     private readonly notifyAction: (action: SyncAction) => void,
-    private readonly notifyConnectionsChange: (ids: number[], readyIds: number[], primaryId: number, preferResults: boolean) => void,
+    private readonly notifyConnectionsChange: (ids: number[], readyIds: number[], primaryId: number) => void,
     private readonly notifyStateChange: (state: InteractionState) => void,
   ) {
     this.previews = new Set(previewIds);
@@ -53,7 +54,7 @@ export class InteractionController {
 
   get busy() {
     // 等待预览或处理同步操作时暂停视觉采样
-    return this.state.phase === 'playing' || this.state.waiting || Boolean(this.active || this.pending.length);
+    return this.state.waiting || Boolean(this.active || this.pending.length);
   }
 
   private get canSync() {
@@ -101,18 +102,28 @@ export class InteractionController {
           link.ready = true;
           this.refreshConnections();
           return;
-        case 'action':
+        case 'pointer':
+        case 'action': {
           if (this.state.phase && this.state.phase !== 'recording') return;
+          if (this.state.enabled && previewId !== this.state.primaryId) return;
+          if (this.recorder && !this.targets.includes(previewId)) return;
 
-          if (this.recorder) {
-            if (!this.targets.includes(previewId) || (this.state.enabled && previewId !== this.state.primaryId)) return;
+          const panelId = this.state.enabled ? undefined : previewId;
 
-            const panelId = this.state.enabled ? undefined : previewId;
-            if (!this.recorder.append(data.action, performance.now(), panelId)) return this.stopRecording('超出录制限制，请分段录制');
+          if (data.type === 'pointer') {
+            this.recorder?.move(data.x, data.y, performance.now(), panelId);
+            if (this.canSync) this.showPointer(this.followers, data.x, data.y);
+            return;
+          }
+
+          if (this.recorder && !this.recorder.append(data.action, performance.now(), panelId)) {
+            return this.stopRecording('超出录制限制，请分段录制');
           }
 
           this.enqueueAction(previewId, data.action);
           return;
+        }
+
         case 'sync-error':
           if (this.recorder && this.targets.includes(previewId)) return this.stopRecording('无法记录该操作，请重试');
           if (previewId !== this.state.primaryId || !this.canSync) return;
@@ -140,6 +151,7 @@ export class InteractionController {
 
   dispose() {
     clearTimeout(this.playbackTimer);
+    clearTimeout(this.pointerTimer);
     this.clearPending();
     for (const { bridge } of this.links.values()) {
       bridge.close();
@@ -275,10 +287,16 @@ export class InteractionController {
     }
 
     clearTimeout(this.playbackTimer);
+    clearTimeout(this.pointerTimer);
+    this.pointerTimer = undefined;
     const steps = this.recorder?.finish();
+    const trail = this.recorder?.trail;
     this.recorder = undefined;
     const { enabled, primaryId } = this.state;
-    const recording = steps?.length && !error ? { enabled, primaryId: steps[0].panelId ?? primaryId, steps } : this.state.recording;
+    const recording = steps?.length && !error
+      ? { enabled, primaryId: steps[0].panelId ?? primaryId, steps, ...(trail?.length && { trail }) }
+      : this.state.recording;
+
     this.update({ recording, phase: undefined, recordingError: error ?? (steps && !steps.length ? '未录到操作' : undefined) });
     this.refreshConnections();
   }
@@ -296,7 +314,6 @@ export class InteractionController {
     const action = this.pending.shift();
     if (!action) return;
 
-    this.notifyAction(action);
     this.dispatch(action, followers);
   }
 
@@ -336,6 +353,8 @@ export class InteractionController {
   }
 
   private dispatch(action: SyncAction, followers: number[]) {
+    // 回放派发的合成事件不会触发沙盒的可信输入监听，与同步操作共用失效通知。
+    this.notifyAction(action);
     const id = ++this.lastActionId;
     this.active = { id, action, awaiting: new Set(followers) };
     // 跟随面板超时未回报时暂停该面板，并继续后续操作
@@ -405,9 +424,11 @@ export class InteractionController {
     const recording = this.state.recording;
     if (!recording) return;
 
-    const step = recording.steps[this.cursor++];
+    const step = recording.steps[this.cursor];
 
     if (!step) {
+      if (this.pointerTimer !== undefined) return;
+
       this.playbackTimer = setTimeout(() => {
         this.update({ phase: undefined });
         this.refreshConnections(this.state.failedIds, true);
@@ -418,9 +439,40 @@ export class InteractionController {
     // 以上一步的计划时间为基准，避免把每次面板确认的耗时累加到录制间隔
     this.playbackDue += step.delay;
     this.playbackTimer = setTimeout(() => {
+      this.cursor++;
       const targets = recording.enabled ? this.targets : [step.panelId ?? recording.primaryId];
       this.dispatch(step.action, targets);
     }, Math.max(0, Math.ceil(this.playbackDue - performance.now())));
+  }
+
+  // 蓝点共享操作的起始时钟，但不等待面板确认。最后一段移动结束后才收起提示。
+  private playPointer(recording: Recording, start: number) {
+    const { trail } = recording;
+    if (!trail?.length) return;
+
+    let index = 0;
+    let due = start + trail[0][0];
+    const move = () => {
+      const now = performance.now();
+
+      // 后台标签页恢复时直接显示最新位置，避免集中补发过期点。
+      while (index + 1 < trail.length && due + trail[index + 1][0] <= now) {
+        due += trail[++index][0];
+      }
+
+      const [, x, y, panelId] = trail[index++];
+      this.showPointer(recording.enabled ? this.targets : [panelId ?? recording.primaryId], x, y);
+      if (index === trail.length) {
+        this.pointerTimer = undefined;
+        if (!this.active && this.cursor === recording.steps.length) this.playNext();
+        return;
+      }
+
+      due += trail[index][0];
+      this.pointerTimer = setTimeout(move, Math.max(0, Math.ceil(due - now)));
+    };
+
+    this.pointerTimer = setTimeout(move, Math.max(0, Math.ceil(due - performance.now())));
   }
 
   private receiveResult(previewId: number, id: number, error?: Error) {
@@ -442,6 +494,7 @@ export class InteractionController {
     const phase = this.state.phase;
 
     const readyIds = [...this.links].filter(([, link]) => link.ready).map(([id]) => id);
+    this.notifyConnectionsChange([...this.previews], readyIds, this.state.primaryId);
     this.update({ failedIds, waiting, recordableIds: phase === 'recording' || phase === 'arming' ? targets : readyIds });
     const ready = targets.every(id => this.links.get(id)?.ready);
     if (phase && targets.some(id => failedIds.includes(id))) return this.stopRecording('预览加载失败，操作已中止');
@@ -465,10 +518,18 @@ export class InteractionController {
     }
 
     this.configureSync(playbackCompleted);
-    // 回放结束时统一对比，操作间隔内无需反复检查面板是否空闲
-    if (this.state.phase === 'playing') return this.playNext();
+    if (this.state.phase === 'playing' && this.state.recording) {
+      // 同一时刻先派发悬停操作，让蓝点使用当前元素的坐标系。
+      const start = this.playbackDue;
+      this.playNext();
+      this.playPointer(this.state.recording, start);
+    }
+  }
 
-    this.notifyConnectionsChange([...this.previews], readyIds, this.state.primaryId, playbackCompleted && this.state.enabled);
+  private showPointer(ids: number[], x: number, y: number) {
+    for (const id of ids) {
+      this.send(id, { type: 'pointer', x, y });
+    }
   }
 
   private update(patch: Partial<InteractionState>) {

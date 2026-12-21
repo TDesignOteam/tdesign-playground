@@ -98,6 +98,7 @@ export class InteractionReplay {
   private readonly hover = new HoverMirror();
   private readonly indicators = new ReplayIndicators();
   private readonly mouse = new MouseReplay();
+  private pointerTarget: Element | null = null;
 
   constructor(private readonly targets: InteractionTargets, private readonly canvas: HTMLElement, private readonly focus: FocusMirror) {}
 
@@ -169,10 +170,15 @@ export class InteractionReplay {
     }
   }
 
-  reset(playback: PlaybackState) {
-    this.indicators.reset(playback);
-    this.hover.apply(null);
+  movePointer(x: number, y: number) {
+    this.indicators.move(x, y, this.pointerTarget?.getBoundingClientRect());
+  }
+
+  reset(playback: PlaybackState, following: boolean) {
+    this.pointerTarget = null;
     this.mouse.reset();
+    this.indicators.reset(playback, following);
+    this.hover.apply(null);
   }
 
   private applyClick(element: Element, options: MouseEventInit) {
@@ -207,6 +213,7 @@ export class InteractionReplay {
   private applyHover(action: HoverAction) {
     const from = this.hoverElement(action.from);
     const target = this.hoverElement(action.target);
+    this.pointerTarget = action.target === 'background' ? null : target;
     this.hover.apply(target);
     if (from === target) return;
 

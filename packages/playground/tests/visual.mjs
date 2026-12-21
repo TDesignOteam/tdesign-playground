@@ -3,26 +3,16 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 
 import { changedRanges } from '../src/app/modules/comparison/utils/inline.ts';
-import { compareResults, compareVisuals } from '../src/app/modules/comparison/utils/snapshots.ts';
+import { compareVisuals } from '../src/app/modules/comparison/utils/snapshots.ts';
 import { mockGlobals } from './helpers/globals.mjs';
 
 const node = (key, y, height = 20) => ({ appearance: 1, box: [0, y, 100, height], content: 1, interacting: false, key });
 const frame = (...nodes) => ({ limited: false, nodes, width: 400 });
-const result = (label, value) => ({ ...node(label, 0), observation: { label, value } });
 
 test('前项增高造成的整体位移只算一次，独立位移仍保留', () => {
   const base = frame(node('a/1', 0), node('a/2', 20), node('a/2/b', 20), node('a/3', 40));
   const changed = frame(node('a/1', 0, 40), node('a/2', 40), node('a/2/b', 40), node('a/3', 70));
   assert.deepEqual(compareVisuals(base, changed).map(item => item.primaryIndex), [0, 3]);
-});
-
-test('匹配观察点名称，忽略顺序，跳过重复与截断结果', () => {
-  const a = result('第一行', '保留');
-  const b = result('历史', '2');
-  const c = result('历史', '1');
-  assert.deepEqual(compareResults(frame(a, b), frame(c, a)), [{ kind: 'observation', label: '历史', primaryIndex: 1, peerIndex: 0, beforeText: '2', afterText: '1' }]);
-  assert.equal(compareResults(frame(a, a), frame(a)), undefined);
-  assert.equal(compareResults({ ...frame(b), limited: true }, frame(c)), undefined);
 });
 
 test('仅一侧有内容时标记新增或移除，截断时不误判', () => {
@@ -175,17 +165,42 @@ test('自动对比等待同步完成，持续变化超时后停止采样，收�
   assert.equal(state.status, 'idle');
 });
 
-test('同步回放完成优先比较观察点，手动对比仍检查画面', (t) => {
-  const { controller, frames, state, settle } = comparison(t, true);
-  frames[0] = frame(result('计数', '1'));
-  frames[1] = frame(result('计数', '2'));
-  controller.setConnections([1, 2], [1, 2], 1, true);
+test('第二轮快照返回时有操作尚未确认，丢弃该轮并重新等待稳定', (t) => {
+  const { busy, frames, state, sample, settle } = comparison(t, true);
+  sample();
+  // 发出采样时空闲，第一份快照返回前开始同步。
+  busy.mock.mockImplementationOnce(() => false);
+  busy.mock.mockImplementation(() => true);
+  sample();
+  assert.equal(state.result, null);
+  busy.mock.mockImplementation(() => false);
+  frames[1].nodes[0].content++;
   settle();
-  assert.equal(state.result.mode, 'observations');
-  assert.equal(state.result.changes[0].label, '计数');
+  assert.deepEqual(state.result.changes.map(item => item.kind), ['content']);
+});
+
+test('面板重新就绪后按开关对比，自动与手动返回相同的样式和内容差异', (t) => {
+  const { controller, frames, state, marks, settle } = comparison(t, true);
+  frames[1].nodes[0].appearance++;
+  frames[1].nodes[1].content++;
+  controller.setConnections([1, 2], [1], 1);
+  settle();
+  assert.equal(state.result, null);
+  controller.setConnections([1, 2], [1, 2], 1);
+  settle();
+  const automatic = state.result;
+  controller.setConnections([1, 2], [2, 1], 1);
+  settle();
+  assert.equal(state.result, automatic);
+  assert.deepEqual(automatic.changes.map(item => item.kind), ['style', 'content']);
+  assert.deepEqual([...marks.values()], [[0, 1], [0, 1]]);
+  controller.setEnabled(false);
+  controller.setConnections([1, 2], [1, 2], 1);
+  settle();
+  assert.equal(state.result, null);
   controller.compare();
   settle();
-  assert.equal(state.result.mode, 'visual');
+  assert.deepEqual(state.result, automatic);
 });
 
 test('同幅位移保留所有标记，跨列和脱离文档流的位移独立定位', (t) => {
@@ -207,23 +222,6 @@ test('同幅位移保留所有标记，跨列和脱离文档流的位移独立�
   assert.deepEqual([...marks.values()], [[0, 1], [0, 1]]);
   controller.select(2);
   assert.deepEqual([...marks.values()], [[3], [3]]);
-});
-
-test('观察点名称与界面文案相同时仍按结果对比，截断后回退到画面', (t) => {
-  const { controller, frames, state, settle } = comparison(t, true);
-  frames[0] = frame(result('样式变化', '1'));
-  frames[1] = frame(result('样式变化', '1'));
-  const compare = () => {
-    controller.setConnections([1, 2], [1, 2], 1, true);
-    settle();
-    return state.result;
-  };
-  assert.equal(compare().mode, 'observations');
-  assert.deepEqual(state.result.changes, []);
-  frames[1].nodes[0].observation.value = '2';
-  assert.equal(compare().changes[0].kind, 'observation');
-  frames[1].limited = true;
-  assert.equal(compare().mode, 'visual');
 });
 
 test('宽度差超过容差时跳过布局并保留样式，等宽后重新比较布局', (t) => {

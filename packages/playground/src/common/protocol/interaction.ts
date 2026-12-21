@@ -71,13 +71,24 @@ export type SyncAction =
   | { left: ViewportScrollLeft; target: 'viewport'; top: number; type: 'scroll' }
   | { left: number; target: SyncTarget; top: number; type: 'scroll' };
 
+// 悬停元素或视口的相对坐标量化成整数，轨迹只驱动提示，不派发 DOM 事件。
+export const POINTER_SCALE = 4096;
+export const POINTER_INTERVAL = 50;
+type PointerMessage = { type: 'pointer'; x: number; y: number };
+
+export function isPointerCoordinate(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= POINTER_SCALE;
+}
+
 export type PlaybackState = 'playing' | 'completed' | 'idle';
 
 export type SyncCommand =
+  | PointerMessage
   | { enabled: boolean; playback: PlaybackState; primary: boolean; type: 'sync' }
   | { action: SyncAction; id: number; type: 'apply' };
 
 export type SyncEvent =
+  | PointerMessage
   | { type: 'ready' }
   | { action: SyncAction; type: 'action' }
   | { error: Error; event: string; type: 'sync-error' }
@@ -191,6 +202,7 @@ export function isSyncAction(value: unknown): value is SyncAction {
 
 export function isSyncCommand(value: unknown): value is SyncCommand {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
+  if (value.type === 'pointer') return isSyncEvent(value);
 
   if (value.type === 'sync') {
     return 'playback' in value && (value.playback === 'playing' || value.playback === 'completed' || value.playback === 'idle')
@@ -204,6 +216,8 @@ export function isSyncEvent(value: unknown): value is SyncEvent {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
 
   switch (value.type) {
+    case 'pointer':
+      return 'x' in value && 'y' in value && isPointerCoordinate(value.x) && isPointerCoordinate(value.y);
     case 'ready':
       return true;
     case 'action':

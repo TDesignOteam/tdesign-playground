@@ -18,6 +18,7 @@ const MAX_JSON_BYTES = 256 * 1024;
 
 export const MAX_PANELS = 4;
 
+const JSON_TOO_LARGE = '源码和配置超过 256 KiB，请精简后再分享。';
 const INVALID_LINK = '分享数据损坏或超出大小限制，请重新获取链接。';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -92,11 +93,21 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
     throw new Error('请确认录制目标和版本已固定。');
   }
 
-  const tooLarge = '源码和配置超过 256 KiB，请精简后再分享。';
-  if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(tooLarge);
+  if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(JSON_TOO_LARGE);
   const panels = snapshot.panels.map(({ id, version, extensions, iconVersion }) => ({ id, version, extensions, iconVersion }));
-  const json = new TextEncoder().encode(JSON.stringify({ ...snapshot, panels }));
-  if (json.length > MAX_JSON_BYTES) throw new ShareSizeError(tooLarge);
+
+  try {
+    return await encodeShareUrl({ ...snapshot, panels }, pageUrl);
+  } catch (error) {
+    // 链接接近上限时优先保留操作，省略可选的指针轨迹。
+    if (!(error instanceof ShareSizeError) || !snapshot.recording?.trail?.length) throw error;
+    return encodeShareUrl({ ...snapshot, panels, recording: { ...snapshot.recording, trail: undefined } }, pageUrl);
+  }
+}
+
+async function encodeShareUrl(snapshot: ShareSnapshot, pageUrl: string) {
+  const json = new TextEncoder().encode(JSON.stringify(snapshot));
+  if (json.length > MAX_JSON_BYTES) throw new ShareSizeError(JSON_TOO_LARGE);
   const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
   if (bytes.length > MAX_PAYLOAD_BYTES) throw new ShareSizeError('生成的链接过长，请精简源码后再试。');

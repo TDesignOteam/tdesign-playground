@@ -14,7 +14,6 @@ export interface VisualNode {
   detail?: { markup: string; selector: string; styles: [string, string][]; text: string };
   interacting: boolean;
   key: string;
-  observation?: { label: string; value: string };
 }
 
 export interface VisualSnapshot {
@@ -55,8 +54,6 @@ function isVisualSnapshot(value: unknown): value is VisualSnapshot {
       && Array.isArray(node.detail.styles) && node.detail.styles.length <= 32
       && Array.from(node.detail.styles).every(pair => Array.isArray(pair) && pair.length === 2
         && Array.from(pair).every(item => typeof item === 'string' && item.length <= 120))))
-      && (node.observation === undefined || (node.observation && typeof node.observation.label === 'string'
-        && node.observation.label.length <= 80 && typeof node.observation.value === 'string' && node.observation.value.length <= 512))
       && typeof node.key === 'string' && node.key.length <= 1024 && Number.isSafeInteger(node.appearance)
       && (node.content === null || Number.isSafeInteger(node.content)) && typeof node.interacting === 'boolean'
       && Array.isArray(node.box) && node.box.length === 4 && Array.from(node.box).every(Number.isFinite));

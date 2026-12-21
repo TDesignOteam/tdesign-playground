@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 
 import { pinPanel, sharePanels } from '../src/app/store/recording.ts';
+import { isSyncCommand, isSyncEvent } from '../src/common/protocol/interaction.ts';
 import { isRecording, MAX_DURATION, MAX_STEPS, Recorder } from '../src/common/recording.ts';
 import { mockGlobals } from './helpers/globals.mjs';
 
@@ -23,6 +24,29 @@ test('录制保留首次等待和长间隔，剔除结束录制时的失焦', ()
   assert.equal(isRecording({ ...recording, primaryId: 2 }, ids), false);
   assert.equal(isRecording({ ...recording, enabled: 'false' }, ids), false);
   assert.equal(isRecording({ ...recording, enabled: true }, new Set([3])), true);
+});
+
+test('轨迹独立限长，不占用操作步数或改变操作间隔，拒绝非法时间、坐标和面板', () => {
+  const recorder = new Recorder(0);
+  recorder.append(action, 100, 1);
+  for (let i = 0; i < 1500; i++) recorder.move(100, 200, i * 40, 1);
+  assert.ok(recorder.append(action, MAX_DURATION, 1));
+  const recording = { enabled: false, primaryId: 1, trail: recorder.trail, steps: recorder.finish() };
+  assert.deepEqual(recording.steps.map(step => step.delay), [100, MAX_DURATION - 100]);
+  assert.equal(recording.trail.length, 1201);
+  assert.equal(isRecording({ ...recording, trail: [[50, 1, 1, 2]] }, new Set([1, 2])), false);
+  const ids = new Set([1]);
+  assert.ok(isRecording(recording, ids));
+  for (const trail of [null, [null], [...recorder.trail, [60000, 1, 1, 1]], [[2, 0, 0, 1], [-1, 0, 0, 1]], [[60000, 0, 0, 1], [1, 0, 0, 1]],
+    [[0, 0, 0]], [[1, 1, 1, 3]], [[60001, 0, 0, 1]]]) {
+    assert.equal(isRecording({ ...recording, trail }, ids), false);
+  }
+  for (const x of [NaN, -1, 1.2, 4097, '0']) {
+    const message = { type: 'pointer', x, y: 0 };
+    assert.equal(isSyncEvent(message), false);
+    assert.equal(isSyncCommand(message), false);
+    assert.equal(isRecording({ ...recording, trail: [[0, x, 0, 1]] }, ids), false);
+  }
 });
 
 test('分享拒绝未知动作、无效定位、异常延时及超限录制', () => {
@@ -47,12 +71,13 @@ test('分享拒绝未知动作、无效定位、异常延时及超限录制', ()
 const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../src/app', '@common': import.meta.dirname + '/../src/common' } });
 const { InteractionController } = await jiti.import('../src/app/modules/comparison/controllers/interaction.ts');
 
-function previewConnection(controller, receive, onApply) {
+function previewConnection(controller, receive, onApply, onPointer) {
   return (id) => {
     controller.attach(id, {
       close() {},
       subscribe(callback) { receive[id] = callback; },
       send(message) {
+        if (message.type === 'pointer') onPointer?.(id);
         if (message.type === 'apply') onApply?.(id, message.action);
       },
     });
@@ -63,6 +88,9 @@ function previewConnection(controller, receive, onApply) {
 for (const enabled of [false, true]) {
   test((enabled ? '同步' : '独立') + '录制与复现使用相同面板，分享后恢复原模式', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const pointers = [];
     const targets = enabled ? [1, 3] : [3];
     const applied = [];
     const receive = {};
@@ -70,7 +98,7 @@ for (const enabled of [false, true]) {
     const controller = new InteractionController([1, 3], state, () => {}, () => {}, next => { state = next; });
     t.after(() => controller.dispose());
 
-    const connect = previewConnection(controller, receive, id => applied.push(id));
+    const connect = previewConnection(controller, receive, id => applied.push(id), id => pointers.push(id));
 
     [1, 3].forEach(connect);
     controller.startRecording();
@@ -78,10 +106,17 @@ for (const enabled of [false, true]) {
     [1, 3].forEach(connect);
     controller.setEnabled(!enabled);
     controller.setPrimary(1);
+    now = 50;
+    receive[1]({ type: 'pointer', x: 50, y: 70 });
+    receive[3]({ type: 'pointer', x: 10, y: 20 });
+    assert.equal(controller.busy, false);
+    assert.deepEqual(pointers.splice(0), enabled ? [1] : []);
+    now = 100;
     receive[3]({ type: 'action', action });
     assert.deepEqual(applied.splice(0), enabled ? [1] : []);
     if (enabled) receive[1]({ type: 'result', id: 1 });
     controller.stopRecording();
+    assert.equal(state.recording.trail.length, 1);
     assert.equal(state.recording.primaryId, 3);
     assert.equal(state.recording.enabled, enabled);
 
@@ -89,12 +124,72 @@ for (const enabled of [false, true]) {
     controller.setEnabled(!enabled);
     controller.startRecording(true);
     targets.forEach(connect);
-    t.mock.timers.tick(180);
+    now += 50;
+    t.mock.timers.tick(50);
+    assert.deepEqual(applied, []);
+    now += 50;
+    t.mock.timers.tick(50);
     assert.equal(state.primaryId, enabled ? 3 : 1);
     assert.equal(state.enabled, enabled);
     assert.deepEqual(applied, targets);
+    assert.deepEqual(pointers, targets);
   });
 }
+
+test('慢面板确认期间仍播放轨迹，停止后清理未播点', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const receive = {};
+  const points = [];
+  const recording = { enabled: true, primaryId: 1, steps: [{ action, delay: 10 }],
+    trail: Array.from({ length: 6 }, (_, i) => [50, i, i]) };
+  const state = { enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {}, recording };
+  let actions = 0;
+  const controller = new InteractionController([1, 2], state, () => actions++, () => {}, () => {});
+  t.after(() => controller.dispose());
+  const connect = previewConnection(controller, receive, undefined, id => points.push(id));
+  controller.startRecording(true);
+  [1, 2].forEach(connect);
+  for (now = 50; now <= 250; now += 50) t.mock.timers.tick(50);
+  assert.deepEqual(points, [1, 2, 1, 2, 1, 2, 1, 2, 1, 2]);
+  assert.equal(actions, 1);
+  controller.stopRecording();
+  t.mock.timers.tick(500);
+  assert.equal(points.length, 10);
+});
+
+test('最后一次操作已确认时，保留尾部轨迹并在播放后结束', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const receive = {};
+  const points = [];
+  const recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 10 }], trail: [[800, 1, 2, 1]] };
+  let state = { enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {}, recording };
+  const controller = new InteractionController([1], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  controller.startRecording(true);
+  previewConnection(controller, receive, undefined, id => points.push(id))(1);
+  now = 10;
+  t.mock.timers.tick(10);
+  receive[1]({ type: 'result', id: 1 });
+  now = 800;
+  t.mock.timers.tick(790);
+  assert.equal(state.phase, 'playing');
+  assert.deepEqual(points, [1]);
+  t.mock.timers.tick(480);
+  assert.equal(state.phase, undefined);
+});
+
+test('轨迹按相邻时间差保存，过滤未操作面板后保留原始间隔', () => {
+  const recorder = new Recorder(100);
+  recorder.move(1, 2, 150, 1);
+  recorder.move(2, 3, 200, 2);
+  recorder.move(3, 4, 250, 1);
+  recorder.append(action, 300, 1);
+  assert.deepEqual(recorder.trail, [[50, 1, 2, 1], [100, 3, 4, 1]]);
+});
 
 test('录制到时自动保留已录操作并恢复工作区', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -224,12 +319,15 @@ test('回放从预览就绪开始计时，面板确认耗时不叠加到下一�
   }
   advance(16000);
   receive({ type: 'ready' });
+  assert.equal(controller.busy, false);
   advance(1999);
   assert.deepEqual(applied, []);
   advance(1);
   assert.deepEqual(applied, [1]);
+  assert.equal(controller.busy, true);
   advance(800);
   receive({ type: 'result', id: 1 });
+  assert.equal(controller.busy, false);
   advance(4199);
   assert.deepEqual(applied, [1]);
   advance(1);
@@ -269,7 +367,7 @@ test('录制固定的默认图标走原始脚本入口且不再请求 latest', a
 });
 
 test('回放选择提示去重，正常结束后自行消失，中止时立即移除', async (t) => {
-  const { ReplayIndicators } = await import('../src/iframe/modules/interaction/pointer.ts');
+  const { ReplayIndicators } = await jiti.import('../src/iframe/modules/interaction/pointer.ts');
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const boxes = new Set();
   mockGlobals(t, {
@@ -284,18 +382,18 @@ test('回放选择提示去重，正常结束后自行消失，中止时立即�
   const select = { selectedOptions: [{ label: '80 ms' }], getBoundingClientRect: () => ({ left: 8, top: 40, width: 80, height: 30 }) };
   hints.showSelection(select, '280 ms');
   assert.equal(boxes.size, 0);
-  hints.reset('playing');
+  hints.reset('playing', true);
   hints.showSelection(select, '280 ms');
   const [box] = boxes;
   assert.equal(box.label, '280 ms → 80 ms');
   hints.showSelection(select, '80 ms');
-  hints.reset('completed');
+  hints.reset('completed', false);
   assert.deepEqual([...boxes], [box]);
   t.mock.timers.tick(1100);
   assert.equal(boxes.size, 0);
-  hints.reset('playing');
+  hints.reset('playing', true);
   hints.showSelection(select, '600 ms');
-  hints.reset('idle');
+  hints.reset('idle', false);
   assert.equal(boxes.size, 0);
 });
 
