@@ -4,6 +4,7 @@ import { Button, Tooltip } from 'tdesign-react';
 import { openGuide } from '@app/components';
 import { MAX_PANELS } from '@app/modules/share';
 import { useProject } from '@app/project';
+import { sharePanels } from '@app/store/recording';
 import { useWorkspaceHeader } from '@app/store/workspace';
 
 import { FrameworkSelect } from './FrameworkSelect';
@@ -48,12 +49,13 @@ export const WorkspaceHeader: FC<Props> = ({
 }) => {
   const { name, logo: projectLogo } = useProject();
   const projectTitle = name + ' Playground';
-  const { environment, primaryId, phase, recording, recorded, review, syncEnabled, visualDiff } = useWorkspaceHeader();
+  const { environment, primaryId, phase, recording, recorded, loaded, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
   const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
-  const current = versions && { review, source: draft, primaryId, syncEnabled, visualDiff, panels: versions, theme: themeMode };
-  const snapshot = current && recording && recorded && !recordingIssue
-    ? { ...current, recording, panels: current.panels.map(panel => recorded.panels.find(({ selected }) => selected.id === panel.id)?.pinned ?? panel) }
+  const settings = { framework: environment.framework, review, source: draft, primaryId, syncEnabled, visualDiff, theme: themeMode };
+  const current = versions && { ...settings, panels: sharePanels(versions, loaded) };
+  const snapshot = versions && recording && recorded && !recordingIssue
+    ? { ...settings, recording, panels: sharePanels(versions, loaded, recorded) }
     : current;
 
   return (

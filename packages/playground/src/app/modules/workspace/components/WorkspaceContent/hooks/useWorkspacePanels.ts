@@ -1,20 +1,17 @@
-import { useLayoutEffect, useMemo } from 'react';
+import { useLayoutEffect } from 'react';
 import { MessagePlugin } from 'tdesign-react';
 
-import { previewNumber, resolveVersion, useVersionCatalog } from '@app/modules/preview';
+import { previewNumber, useVersionCatalog } from '@app/modules/preview';
 import { useWorkspacePanelList } from '@app/store/workspace';
 
 import { useWorkspaceLayout } from './useWorkspaceLayout';
 
 export function useWorkspacePanels() {
-  const { error, latest, panels, addPreview, removePreview, controls, syncPrimary } = useWorkspacePanelList();
+  const { error, panels, addPreview, removePreview, controls, syncPrimary } = useWorkspacePanelList();
   const retry = useVersionCatalog();
 
-  const versions = useMemo(() => {
-    const resolved = panels.map(({ id, version, extensions }) => ({ id, extensions, version: resolveVersion(version, latest) }));
-    return resolved.every(panel => Boolean(panel.version)) ? resolved : undefined;
-  }, [panels, latest]);
-  const layout = useWorkspaceLayout(panels, Boolean(versions));
+  const versions = panels.some(panel => panel.version === 'latest') ? undefined : panels;
+  const layout = useWorkspaceLayout(panels);
 
   const { hidden } = layout;
 
@@ -43,7 +40,6 @@ export function useWorkspacePanels() {
   return {
     error,
     layout,
-    loading: !versions && !error,
     multiple: panels.length > 1,
     panels,
     versions,

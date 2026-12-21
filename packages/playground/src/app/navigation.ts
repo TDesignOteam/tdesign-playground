@@ -1,10 +1,9 @@
 import type { Environment } from '@common/project';
 import type { WorkspaceSettings } from './store/workspace';
 
-export function resolveEnvironment(environments: Environment[], requested: string | null, shared: boolean, preference: string | null) {
-  // 早期 React 分享没有 framework，不能套用本机偏好。
-  const framework = requested ?? (shared ? 'react' : preference);
-  return environments.find(env => env.framework === framework) ?? (shared ? undefined : environments[0]);
+export function resolveEnvironment(environments: Environment[], requested: string | null, preference: string | null) {
+  if (requested !== null) return environments.find(env => env.framework === requested);
+  return environments.find(env => env.framework === preference) ?? environments[0];
 }
 
 export function hasWorkspaceChanges(snapshot: WorkspaceSettings, environment: Environment, example: string) {

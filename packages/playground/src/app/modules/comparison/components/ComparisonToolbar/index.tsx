@@ -139,11 +139,12 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
   const selected = result?.selected ?? -1;
   const running = Boolean(phase);
   const single = panels.length === 1;
-  const targetFailed = (sync: boolean, id: number) => sync ? failedIds.length > 0 : failedIds.includes(id);
-  const canRecord = !running && !edited && compiled && !waiting && !targetFailed(enabled, primaryId);
+  const targetUnavailable = (sync: boolean, id: number) => panels.some(panel =>
+    (sync || panel.id === id) && (panel.version === 'latest' || failedIds.includes(panel.id)));
+  const canRecord = !running && !edited && compiled && !waiting && !targetUnavailable(enabled, primaryId);
   const canReplay = recording && !running && !edited && !recordingIssue
-    && (Boolean(runShared) || (compiled && !targetFailed(recording.enabled, recording.primaryId)));
-  const pending = single || waiting || running || visualStatus === 'comparing' || Boolean(failedIds.length) || visualStatus === 'waiting';
+    && (Boolean(runShared) || compiled) && !targetUnavailable(recording.enabled, recording.primaryId);
+  const pending = single || waiting || running || visualStatus === 'comparing' || targetUnavailable(true, primaryId) || visualStatus === 'waiting';
   const name = (id: number) => options.find(option => option.value === id)?.label;
   const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
   const modeLabel = result?.mode === 'observations' ? '结果' : '画面';
@@ -234,12 +235,12 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
             </Button>
           )}
           {!phase && !(runShared && recording) && (
-            <Button disabled={!canRecord} size="small" variant="outline" onClick={() => setConfirming(true)}>
+            <Button disabled={!canRecord} size="small" tag="button" variant="outline" onClick={() => setConfirming(true)}>
               {recording ? '重新录制' : '开始录制'}
             </Button>
           )}
           {!phase && recording && (
-            <Button disabled={!canReplay} size="small" theme="primary" variant="outline" onClick={replayRecording}>
+            <Button disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
               {runShared ? '运行并复现' : '一键复现'}
             </Button>
           )}
@@ -369,7 +370,7 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, runShared
               </Button>
             )}
           </div>
-          <Button className="comparison-toolbar__compare" aria-label="对比当前画面" disabled={pending} icon={<ContrastIcon />} theme="primary" variant="outline" onClick={compare}>
+          <Button className="comparison-toolbar__compare" aria-label="对比当前画面" disabled={pending} icon={<ContrastIcon />} tag="button" theme="primary" variant="outline" onClick={compare}>
             对比
             <span className="comparison-toolbar__subject">当前画面</span>
           </Button>

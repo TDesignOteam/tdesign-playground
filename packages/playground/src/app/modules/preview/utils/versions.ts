@@ -14,10 +14,6 @@ const RELEASE_PATTERN = /^\d+\.\d+\.\d+$/;
 
 const PKG_PATTERN = /^https:\/\/pkg\.pr\.new\/(?:([\w-]+)\/(?:([\w-]+)\/)?)?([a-z-]+)@(\d{1,6}|[a-f0-9]{7,40})$/i;
 
-export function resolveVersion(version: string | undefined, latest: string | undefined) {
-  return version ?? latest ?? '';
-}
-
 export function parsePkg(source: unknown, environment: Environment): PkgSource | undefined {
   if (typeof source !== 'string') return;
 

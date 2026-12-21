@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
+import { Alert, Button } from 'tdesign-react';
 
-import { parseShare, shareHash } from '@app/modules/share';
+import { parseShare } from '@app/modules/share';
 
 import { App } from './App';
 import { resolveEnvironment } from './navigation';
@@ -33,32 +34,32 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
 
   async function openWorkspace() {
     const url = new URL(location.href);
-    const hash = shareHash(url.hash);
-    const requested = url.searchParams.get('framework');
-    const environment = resolveEnvironment(environments, requested, Boolean(hash), preference);
-    const key = (environment?.framework ?? 'invalid') + ':' + hash;
+    const hash = url.hash.startsWith('#share') ? url.hash : '';
+    const key = hash || url.search;
     if (key === activeKey) return;
 
     activeKey = key;
-    const result = await parseShare(hash, environment);
-    if (key !== activeKey) return;
 
-    if (url.searchParams.has('pr')) {
-      const review = result.snapshot?.review;
-
-      if (review) {
-        url.searchParams.set('pr', String(review.number));
-      } else {
-        url.searchParams.delete('pr');
-      }
-
-      history.replaceState(history.state, '', url);
+    function showError(message: string) {
+      root.render(
+        <main className="mx-auto p-td-5 max-w-xl">
+          <Alert message={message} theme="error" />
+          <Button className="mt-td-4" href={url.pathname}>打开默认工作区</Button>
+        </main>,
+      );
     }
 
-    const current = environment ?? environments[0];
+    if (!hash && url.searchParams.has('pr')) return showError('仅凭 PR 编号无法加载示例，请使用完整分享链接。');
 
-    function switchFramework(framework: Framework, packages: string[]) {
-      if (!hash) imports.set(current.framework, packages);
+    const result = hash ? await parseShare(hash, environments) : undefined;
+    if (key !== activeKey) return;
+    if (result && 'error' in result) return showError(result.error);
+
+    const environment = result?.environment ?? resolveEnvironment(environments, url.searchParams.get('framework'), preference);
+    if (!environment) return showError('当前项目不支持所选框架。');
+
+    const switchFramework = (framework: Framework, packages: string[]) => {
+      if (!hash) imports.set(environment.framework, packages);
       preference = framework;
       try {
         localStorage.setItem(preferenceKey, framework);
@@ -72,11 +73,11 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
       next.hash = '';
       history.replaceState(history.state, '', next);
       openWorkspace();
-    }
+    };
 
     root.render(
       <ProjectContext.Provider value={{ ...project, switchFramework }}>
-        <App key={key} environment={current} packages={hash ? undefined : imports.get(current.framework)} {...result} />
+        <App key={key} environment={environment} packages={hash ? undefined : imports.get(environment.framework)} snapshot={result?.snapshot} warning={result?.warning} />
       </ProjectContext.Provider>,
     );
   }

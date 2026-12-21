@@ -29,6 +29,19 @@ export function pinPanel(panel: SharePanel, commit?: string, resolved?: Map<stri
   };
 }
 
+/**
+ * 录制目标使用录制时的快照。普通面板只有在当前选择与加载请求一致时才固定主库提交。
+ */
+export function sharePanels(panels: SharePanel[], loaded: Record<number, SharePanel & { selectedVersion: string }>, recorded?: RecordingContext) {
+  return panels.map((panel) => {
+    const target = recorded?.panels.find(({ selected }) => selected.id === panel.id);
+    if (target) return target.pinned;
+
+    const actual = loaded[panel.id];
+    return actual?.selectedVersion === panel.version ? { ...panel, version: actual.version } : panel;
+  });
+}
+
 export function captureContext(recording: Recording, source: string, theme: ThemeMode, panels: SharePanel[], loaded: Record<number, SharePanel>) {
   const { enabled: syncEnabled, primaryId } = recording;
   const selected = panels.filter(panel => syncEnabled || panel.id === primaryId);

@@ -8,7 +8,7 @@ const MIN_PREVIEW_WIDTH = 280;
 const SEPARATOR_WIDTH = 16;
 const NARROW_VIEWPORT = '(max-width: 1020px)';
 
-export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
+export function useWorkspaceLayout(previews: { id: number }[]) {
   const previewGrid = useRef<HTMLDivElement>(null);
 
   const [sourceMode, setSourceMode] = useState<'split' | 'hidden' | 'maximized'>('split');
@@ -63,7 +63,7 @@ export function useWorkspaceLayout(previews: { id: number }[], ready: boolean) {
     rows.forEach(row => observer.observe(row));
     update();
     return () => observer.disconnect();
-  }, [ready, previews]);
+  }, [previews]);
 
   function arrange(ids: number[]) {
     if (!ids.length || !group.current) return;

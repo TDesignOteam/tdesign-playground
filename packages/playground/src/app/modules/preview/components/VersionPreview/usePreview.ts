@@ -4,7 +4,7 @@ import { useProject } from '@app/project';
 import { pinPanel } from '@app/store/recording';
 import { useWorkspacePreview } from '@app/store/workspace';
 import { MessageBridge } from '@common/bridge';
-import { resolveExtensions } from '@common/extensions';
+import { parseExtension, resolveExtensions } from '@common/extensions';
 import { isPreviewMessage } from '@common/protocol';
 
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
@@ -22,7 +22,7 @@ type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const { storagePrefix } = useProject();
-  const { artifact, panel: selectedPanel, compiling, controls, environment, themeMode, builtin, setLoaded, playbackPanel } = useWorkspacePreview(previewId);
+  const { catalogError, artifact, panel: selectedPanel, compiling, controls, environment, themeMode, builtin, setLoaded, playbackPanel } = useWorkspacePreview(previewId);
 
   // 每次复现会重新挂载目标预览。固定本次挂载使用的版本，避免复现结束后重新加载。
   const [panel] = useState(() => playbackPanel ?? { ...selectedPanel, id: previewId, version });
@@ -36,6 +36,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const [icons, setIcons] = useState<string>();
   const [error, setError] = useState('');
 
+  const versionError = version === 'latest' ? catalogError : null;
   const label = formatPkgLabel(version, environment);
 
   useLayoutEffect(() => {
@@ -51,8 +52,10 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
 
   useLayoutEffect(() => {
     if (!artifact) return;
+    if (versionError) return controls.previewFailed(previewId);
 
     controls.previewLoading(previewId);
+    if (version === 'latest') return;
 
     function receive(event: MessageEvent<unknown>) {
       // 只接受当前预览 iframe 的消息，沙箱文档上报的源是不透明源
@@ -77,10 +80,10 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       detach.current?.();
       removeEventListener('message', receive);
     };
-  }, [artifact, previewId, controls]);
+  }, [artifact, previewId, controls, version, versionError]);
 
   useEffect(() => {
-    if (!artifact) return;
+    if (!artifact || panel.version === 'latest') return;
 
     const { selected, missing } = resolveExtensions(panel.extensions ?? [], artifact.dependencies, environment);
 
@@ -113,7 +116,9 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     load(artifact.dependencies).then(({ loaded, loadedIcons, resolved }) => {
       if (controller.signal.aborted) return;
 
-      setLoaded({ ...pinPanel(panel, loaded.pkgCommit, resolved), iconVersion: loadedIcons?.version });
+      // 未导入的动态依赖没有参与运行，不应写入录制快照。
+      const extensions = panel.extensions?.filter(source => resolved?.has(source) || !parseExtension(source, environment)?.mutable);
+      setLoaded({ ...pinPanel({ ...panel, extensions }, loaded.pkgCommit, resolved), iconVersion: loadedIcons?.version }, version);
       setIcons(loadedIcons?.script);
       setAssets(loaded);
     }).catch((error: unknown) => {
@@ -126,7 +131,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       controls.previewFailed(previewId);
     });
     return () => controller.abort();
-  }, [artifact, panel, environment, storagePrefix, previewId, controls, setLoaded]);
+  }, [artifact, panel, version, environment, storagePrefix, previewId, controls, setLoaded]);
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;
@@ -174,6 +179,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   }
 
   return {
+    catalogError: versionError,
     assets,
     compiling,
     error,

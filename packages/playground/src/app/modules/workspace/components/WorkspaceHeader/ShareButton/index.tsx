@@ -111,7 +111,7 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
               </p>
             )}
             {snapshot?.recording && (
-              <Checkbox checked={includeSteps} disabled={preparing} onChange={checked => share(Boolean(checked))}>
+              <Checkbox checked={includeSteps} onChange={checked => share(Boolean(checked))}>
                 包含录制操作及普通输入内容
               </Checkbox>
             )}

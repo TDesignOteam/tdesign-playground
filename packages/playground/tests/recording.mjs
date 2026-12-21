@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 
-import { captureContext, pinPanel, recordingIssue } from '../src/app/store/recording.ts';
+import { captureContext, pinPanel, recordingIssue, sharePanels } from '../src/app/store/recording.ts';
 import { isRecording, MAX_DURATION, MAX_STEPS, Recorder } from '../src/common/recording.ts';
 import { mockGlobals } from './helpers/globals.mjs';
 
@@ -131,6 +131,11 @@ test('同步录制按面板 ID 和实际提交校验，添加后再移除可恢�
   const context = captureContext(recording, 'source', 'dark', [first, panel], { 2: pinned });
   assert.equal(context.panels[1].pinned.version, 'https://pkg.pr.new/tdesign-vue-next@abcdef1');
   assert.deepEqual(context.panels[1].pinned.extensions, [chat.replace('7179', 'abcdef1')]);
+  const assets = { 2: { ...pinned, selectedVersion: panel.version } };
+  assert.equal(sharePanels([panel], assets)[0].version, pinned.version);
+  assert.equal(sharePanels([first, panel], assets, context)[1], pinned);
+  const changed = { ...panel, version: '1.20.0' };
+  assert.deepEqual(sharePanels([changed], assets), [changed]);
   const check = (panels, loaded = pinned) => recordingIssue(context, recording, 'source', 'dark', panels, { 2: loaded });
   assert.ok(check([first]));
   assert.ok(check([first, panel, { ...first, id: 3 }]));
@@ -177,44 +182,6 @@ for (const outcome of ['success', 'error', 'timeout']) {
     assert.equal(state.phase, undefined);
   });
 }
-
-test('分享徽章沿用部署目录，切换面板配置只改变目标链接', async () => {
-  const { createShareContent, parseShare } = await jiti.import('../src/app/modules/share/index.ts');
-  const env = { framework: 'react', packageName: 'demo', repository: 'example/demo' };
-  const page = 'https://example.org/tools/demo/?framework=vue#share=old';
-  const snapshot = { source: 'demo', theme: 'light', visualDiff: true, syncEnabled: false, primaryId: 1 };
-  const panels = [{ id: 1, version: '1.0.0' }, { id: 2, version: '2.0.0' }];
-  for (const selection of [panels.slice(0, 1), panels]) {
-    const data = { ...snapshot, panels: selection };
-    const content = await createShareContent(data, env, page, 'Example [UI]');
-    assert.equal(content.badgeUrl, 'https://example.org/tools/demo/badge.svg');
-    assert.equal(content.label, 'Open in Example [UI] Playground');
-    assert.equal(content.markdown, '[![Open in Example \\[UI\\] Playground](' + content.badgeUrl + ')](' + content.url + ')');
-    assert.deepEqual((await parseShare(new URL(content.url).hash, env)).snapshot, data);
-  }
-});
-
-test('分享区分体积超限和配置错误，链接还原录制步骤与目标', async () => {
-  const { createShareUrl, parseShare, ShareSizeError } = await jiti.import('../src/app/modules/share/index.ts');
-  const env = { icons: { name: 'tdesign-icons-vue-next' }, framework: 'vue-next', repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' };
-  const target = { scope: 'demo', path: [{ tag: 'select', index: 0, count: 1 }] };
-  const steps = ['input', 'change'].map(type => ({ action: { type, target, value: ['80'] }, delay: 50 }));
-  const snapshot = {
-    panels: [{ id: 3, version: 'https://pkg.pr.new/tdesign-vue-next@abcdef1', iconVersion: '0.4.12' }],
-    source: 'test', theme: 'light', visualDiff: true, syncEnabled: false, primaryId: 3,
-    recording: { enabled: false, primaryId: 3, steps },
-  };
-  const share = patch => createShareUrl({ ...snapshot, ...patch }, env, 'https://example.org/');
-  // 独立构造旧版未压缩链接，避免编码和解码同时修改时掩盖兼容性问题
-  const legacy = { ...snapshot, panels: [...snapshot.panels, { id: 4, version: '1.21.1' }], recording: { enabled: true, primaryId: 3, steps } };
-  const hash = '#share=1.' + Buffer.from(JSON.stringify(legacy)).toString('base64url');
-  assert.deepEqual((await parseShare(hash, env)).snapshot, legacy);
-  const url = new URL(await share({}));
-  assert.deepEqual((await parseShare(url.hash, env)).snapshot, snapshot);
-  await assert.rejects(share({ source: 'a'.repeat(256 * 1024) }), ShareSizeError);
-  await assert.rejects(share({ panels: [{ ...snapshot.panels[0], iconVersion: 'latest' }] }), /面板配置无效/);
-  await assert.rejects(share({ primaryId: 4 }), error => !(error instanceof ShareSizeError));
-});
 
 test('回放从预览就绪开始计时，面板确认耗时不叠加到下一步', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });

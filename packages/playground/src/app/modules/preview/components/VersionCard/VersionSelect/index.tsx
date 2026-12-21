@@ -6,7 +6,7 @@ import { Button, Link, MessagePlugin, Select } from 'tdesign-react';
 import { useWorkspaceVersions } from '@app/store/workspace';
 import { MAX_EXTENSIONS, parseExtension, toggleExtension } from '@common/extensions';
 
-import { formatPkgLabel, isPkg, isRelease, resolveVersion, versionLink } from '../../../utils';
+import { formatPkgLabel, isPkg, isRelease, versionLink } from '../../../utils';
 import { PkgInput } from './PkgInput';
 
 import type { FC } from 'react';
@@ -49,7 +49,7 @@ export const VersionSelect: FC<Props> = ({ frozen, extensions, version, onSelect
     const availablePackages = new Set([...packages, ...(extensions ?? [])]);
     if (isPkg(version, environment)) availablePackages.add(version);
     const selectedReleases = panels
-      .map(panel => resolveVersion(panel.version, catalog?.latest))
+      .map(panel => panel.version)
       .filter(isRelease);
     const releases = new Set([...(catalog?.releases ?? []), ...selectedReleases]);
 

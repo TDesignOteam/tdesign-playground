@@ -1,4 +1,6 @@
 import type { WorkspaceSettings } from '@app/store/workspace';
+import type { Framework } from '@common/framework';
+import type { Environment } from '@common/project';
 import type { ThemeMode } from '@common/theme';
 
 export interface SharePanel {
@@ -16,11 +18,12 @@ export interface ShareContent {
 }
 
 export interface ShareSnapshot extends WorkspaceSettings {
-  panels: SharePanel[];
+  framework: Framework;
   theme: ThemeMode;
 }
 
-export interface ShareResult {
-  error?: string;
-  snapshot?: ShareSnapshot;
-}
+export type ShareResult = { error: string } | {
+  environment: Environment;
+  snapshot: ShareSnapshot;
+  warning?: string;
+};

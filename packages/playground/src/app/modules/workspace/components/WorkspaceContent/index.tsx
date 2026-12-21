@@ -3,7 +3,7 @@ import { Alert, Button } from 'tdesign-react';
 
 import { ComparisonToolbar } from '@app/modules/comparison';
 import { EditorPanel } from '@app/modules/editor';
-import { PreviewGrid, PreviewLoading, VersionCard } from '@app/modules/preview';
+import { PreviewGrid, VersionCard } from '@app/modules/preview';
 import { recordingIssue } from '@app/store/recording';
 import { useWorkspaceHeader } from '@app/store/workspace';
 
@@ -20,22 +20,22 @@ interface Props {
   blocked: boolean;
   environment: Environment;
   initialSource?: string;
-  shareError?: string;
+  shareWarning?: string;
   themeMode: ThemeMode;
   onToggleTheme: () => void;
 }
 
-export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSource, shareError, themeMode, onToggleTheme }) => {
+export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSource, shareWarning, themeMode, onToggleTheme }) => {
   const source = useWorkspaceSource(environment, initialSource, blocked);
   const previews = useWorkspacePanels();
 
   const { phase, recording, recorded, loaded } = useWorkspaceHeader();
-  const issue = recording && recorded && previews.versions
-    ? recordingIssue(recorded, recording, source.draft, themeMode, previews.versions, loaded)
+  const issue = recording && recorded
+    ? recordingIssue(recorded, recording, source.draft, themeMode, previews.panels, loaded)
     : undefined;
   const frozen = Boolean(phase);
   const { layout } = previews;
-  const pendingShare = blocked && !shareError && !source.started;
+  const pendingShare = blocked && !source.started;
 
   function run() {
     if (frozen) return;
@@ -61,7 +61,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
-      {shareError && <Alert className="mx-td-5 mt-td-4 flex-none" closeBtn message={shareError} theme="warning" />}
+      {shareWarning && <Alert className="mx-td-5 mt-td-4 flex-none" closeBtn message={shareWarning} theme="warning" />}
       {source.error && (
         <Alert
           className="mx-td-5 mt-td-4 max-h-[min(12rem,30dvh)] overflow-auto"
@@ -70,19 +70,17 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
           theme="error"
         />
       )}
-      {previews.versions && (
-        <div className="workspace__comparison">
-          <ComparisonToolbar
-            edited={source.edited}
-            recordingIssue={issue}
-            runShared={pendingShare ? source.run : undefined}
-            onEqualize={layout.equalize}
-            onPrimaryChange={layout.revealPreview}
-            onRevealAll={layout.restore}
-          />
-        </div>
-      )}
-      {previews.error && (
+      <div className="workspace__comparison">
+        <ComparisonToolbar
+          edited={source.edited}
+          recordingIssue={issue}
+          runShared={pendingShare ? source.run : undefined}
+          onEqualize={layout.equalize}
+          onPrimaryChange={layout.revealPreview}
+          onRevealAll={layout.restore}
+        />
+      </div>
+      {previews.error && previews.versions && (
         <Alert
           className="mx-td-5 mt-td-4 flex-none"
           closeBtn
@@ -145,26 +143,20 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             layout.setSourceWidth(Math.max(240, event.clientX - left - divider.clientWidth / 2));
           }}
         />
-        {previews.loading && (
-          <section className="workspace__preview-loading">
-            <PreviewLoading text="正在加载版本" />
-          </section>
-        )}
-        {previews.versions && (
-          <PreviewGrid frozen={frozen} layout={layout} previews={previews.panels}>
-            {({ id, position }) => (
-              <VersionCard
-                position={previews.multiple ? position : undefined}
-                previewId={id}
-                solo={layout.hidden.length === previews.panels.length - 1}
-                onHide={() => layout.hide(id)}
-                onMaximize={() => layout.maximize(id)}
-                onRemove={() => previews.remove(id)}
-                onRestore={layout.restore}
-              />
-            )}
-          </PreviewGrid>
-        )}
+        <PreviewGrid frozen={frozen} layout={layout} previews={previews.panels}>
+          {({ id, position }) => (
+            <VersionCard
+              position={previews.multiple ? position : undefined}
+              previewId={id}
+              solo={layout.hidden.length === previews.panels.length - 1}
+              onHide={() => layout.hide(id)}
+              onMaximize={() => layout.maximize(id)}
+              onRemove={() => previews.remove(id)}
+              onRestore={layout.restore}
+              onRetry={previews.retry}
+            />
+          )}
+        </PreviewGrid>
       </main>
     </div>
   );

@@ -7,15 +7,12 @@ const vue = { framework: 'vue-next', version: '1.0.0' };
 const react = { framework: 'react', version: '2.0.0' };
 const environments = [vue, react];
 
-test('框架优先使用链接、已选偏好、项目顺序，旧分享固定按 React 解析', () => {
-  assert.equal(resolveEnvironment(environments, null, false, null), vue);
-  assert.equal(resolveEnvironment(environments, null, false, 'react'), react);
-  assert.equal(resolveEnvironment(environments, 'vue-next', false, 'react'), vue);
-  assert.equal(resolveEnvironment(environments, null, true, 'vue-next'), react);
-  assert.equal(resolveEnvironment(environments, 'vue-next', true, 'react'), vue);
-  assert.equal(resolveEnvironment([vue], null, true, null), undefined);
-  assert.equal(resolveEnvironment([vue], 'unknown', true, null), undefined);
-  assert.equal(resolveEnvironment([vue], null, false, 'react'), vue);
+test('框架优先使用链接、已选偏好、项目顺序，不支持的框架不能回退', () => {
+  assert.equal(resolveEnvironment(environments, null, null), vue);
+  assert.equal(resolveEnvironment(environments, null, 'react'), react);
+  assert.equal(resolveEnvironment(environments, 'vue-next', 'react'), vue);
+  assert.equal(resolveEnvironment([vue], 'unknown', null), undefined);
+  assert.equal(resolveEnvironment([vue], null, 'react'), vue);
 });
 
 test('按默认示例判断重置风险，运行过的修改、版本、依赖和对比设置均需确认', () => {

@@ -21,9 +21,10 @@ interface Props {
   onMaximize: () => void;
   onRemove: () => void;
   onRestore: () => void;
+  onRetry: () => void;
 }
 
-export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMaximize, onRestore, onRemove }) => {
+export const VersionCard: FC<Props> = ({ onRetry, previewId, position, solo, onHide, onMaximize, onRestore, onRemove }) => {
   const panel = useVersionCard(previewId);
   const { syncPaused } = panel;
   const number = position === undefined ? undefined : previewNumber(position);
@@ -77,6 +78,7 @@ export const VersionCard: FC<Props> = ({ previewId, position, solo, onHide, onMa
         previewId={previewId}
         version={panel.version}
         waiting={panel.waiting}
+        onRetry={onRetry}
       />
     </article>
   );

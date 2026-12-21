@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { after, before } from 'node:test';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
@@ -29,10 +30,14 @@ async function workspace(t, query) {
   return page;
 }
 
-// 使用旧版未压缩链接，避免测试和应用共用编码逻辑
-async function example(t, syncEnabled = false) {
+function shareHash(snapshot) {
+  return '#share=2.' + gzipSync(JSON.stringify(snapshot)).toString('base64url');
+}
+
+async function example(t, syncEnabled = false, extensions) {
   const snapshot = {
-    panels: [1, 2].map(id => ({ id, version: '1.21.1' })),
+    framework: 'vue-next',
+    panels: [1, 2].map(id => ({ id, version: '1.21.1', extensions })),
     primaryId: 1, syncEnabled, theme: 'light', visualDiff: false,
     source: `<template>
       <button @click="n++">Plus</button>
@@ -42,7 +47,7 @@ async function example(t, syncEnabled = false) {
     <script setup>import {ref} from 'vue';const n=ref(0),freq=ref('80')</script>
     <style>button{color:red}@media(max-width:490px){button{color:blue}}</style>`,
   };
-  const page = await workspace(t, '?framework=vue-next#share=1.' + Buffer.from(JSON.stringify(snapshot)).toString('base64url'));
+  const page = await workspace(t, shareHash(snapshot));
   const run = page.getByText('运行示例', { exact: true });
   await run.waitFor();
   assert.equal(page.frames().length, 1);
@@ -112,7 +117,7 @@ test('超过四个面板时提示分享上限，删除多余面板后可再次�
 
 for (const sync of [true, false]) {
   test((sync ? '同步' : '单面板') + '录制选择操作，分享保留模式和 Markdown 页签', async (t) => {
-    const page = await example(t, sync);
+    const page = await example(t, sync, ['@tdesign-vue-next/chat@latest']);
     if (!sync) {
       await page.locator('.comparison-toolbar__primary').click();
       await page.locator('.t-select-option:visible').last().click();
@@ -136,11 +141,14 @@ for (const sync of [true, false]) {
     await page.getByText('Markdown 徽章', { exact: true }).click();
     const link = page.locator('.share-dialog__badge a');
     const url = await link.getAttribute('href');
+    const saved = JSON.parse(gunzipSync(Buffer.from(new URL(url).hash.slice('#share=2.'.length), 'base64url')));
+    assert.deepEqual(saved.panels.map(panel => panel.extensions), sync ? [[], []] : [['@tdesign-vue-next/chat@latest'], []]);
     await link.locator('img').evaluate(img => img.decode());
     await page.getByText('包含录制操作及普通输入内容').click();
     await page.waitForFunction(old => globalThis.document.querySelector('.share-dialog__badge a')?.href !== old, url);
     assert.match(await page.locator('.t-dialog textarea').inputValue(), /^\[!\[Open in TDesign Playground\]/);
     await page.getByText('包含录制操作及普通输入内容').click();
+    await page.waitForFunction(original => globalThis.document.querySelector('.share-dialog__badge a')?.href === original, url);
     await page.keyboard.press('Escape');
     await page.locator('.t-dialog').waitFor({ state: 'hidden' });
     await page.goto(url);
@@ -161,4 +169,76 @@ test('隐藏主面板后提示切换，恢复面板不重置主面板，缺失�
   await page.getByText('分享', { exact: true }).click();
   await page.getByText('Markdown', { exact: true }).click();
   assert.match(await page.locator('.t-dialog textarea').inputValue(), /^\[Open in Playground\]\(http/);
+});
+
+test('无效链接提供恢复入口，不运行默认示例', async (t) => {
+  const page = await workspace(t, '?pr=123');
+  await page.getByText(/仅凭 PR 编号/).waitFor();
+  for (const [hash, message] of [['#share=2.abc', /分享数据损坏/], [shareHash({}), /缺少运行框架/]]) {
+    await page.goto(server.resolvedUrls.local[0] + '?framework=react' + hash);
+    await page.getByText(message).waitFor();
+    assert.equal(page.frames().length, 1);
+    assert.equal(await page.locator('.cm-content').count(), 0);
+  }
+  await page.getByText('打开默认工作区').click();
+  await page.getByText('画面暂无差异').waitFor();
+});
+
+test('快照决定框架，latest 失败不阻塞固定版本，重试成功后分享实际版本', async (t) => {
+  const page = await workspace(t, '?pr=123');
+  let attempts = 0;
+  await page.route('https://registry.npmjs.org/tdesign-react', route => ++attempts === 1
+    ? route.fulfill({ status: 503 })
+    : route.fulfill({ json: { versions: { '1.19.0': {} }, 'dist-tags': { latest: '1.19.0' } } }));
+  const hash = shareHash({
+    framework: 'react', source: 'export default function Demo(){return <div>Ready</div>}',
+    panels: [{ id: 1, version: '1.19.0' }, { id: 2, version: 'latest' }],
+    primaryId: 1, syncEnabled: true, theme: 'light', visualDiff: false,
+  });
+  await page.goto(server.resolvedUrls.local[0] + '?framework=vue&pr=42' + hash);
+  await page.getByText('Demo.tsx').waitFor();
+  await page.getByText('运行示例', { exact: true }).click();
+  await page.locator('[data-preview-id="2"]').getByText(/无法解析 latest/).waitFor();
+  await page.frameLocator('iframe').first().getByText('Ready').waitFor();
+  await page.getByText('重试', { exact: true }).click();
+  await page.frameLocator('[data-preview-id="2"] iframe').getByText('Ready').waitFor();
+  await page.getByText('分享', { exact: true }).click();
+  const url = new URL(await page.locator('.t-dialog textarea').inputValue());
+  assert.equal(url.search, '');
+  const data = JSON.parse(gunzipSync(Buffer.from(url.hash.slice('#share=2.'.length), 'base64url')));
+  assert.equal(data.framework, 'react');
+  assert.deepEqual(data.panels.map(panel => panel.version), ['1.19.0', '1.19.0']);
+});
+
+test('次面板查询中或失败时仍能独立回放主面板，整体分享和对比保持禁用', async (t) => {
+  const page = await workspace(t, '?pr=123');
+  const request = Promise.withResolvers();
+  await page.route('https://registry.npmjs.org/tdesign-react', async route => {
+    await request.promise;
+    await route.fulfill({ status: 503 });
+  });
+  const anchor = { by: 'text', value: 'Run', tag: 'button', count: 1, index: 0 };
+  const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: { scope: 'demo', path: [], anchor } };
+  const hash = shareHash({
+    framework: 'react', source: 'export default function Demo(){return <button onClick={e=>e.currentTarget.textContent="Done"}>Run</button>}',
+    panels: [{ id: 1, version: '1.19.0' }, { id: 2, version: 'latest' }],
+    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    recording: { enabled: false, primaryId: 1, steps: [{ delay: 0, action }] },
+  });
+  await page.goto(server.resolvedUrls.local[0] + hash);
+  await page.getByText('正在解析最新版本').waitFor();
+  await page.getByText('运行并复现', { exact: true }).click();
+  const done = page.frameLocator('[data-preview-id="1"] iframe').getByText('Done');
+  await done.waitFor();
+  const replay = page.getByText('一键复现', { exact: true });
+  await replay.waitFor();
+  assert.equal(await page.getByText('面板不可用').count(), 0);
+  request.resolve();
+  await page.getByText(/无法解析 latest/).waitFor();
+  await page.getByText('面板不可用').waitFor();
+  await replay.click();
+  await done.waitFor();
+  await replay.waitFor();
+  assert.ok(await page.getByRole('button', { name: '分享', exact: true }).isDisabled());
+  assert.ok(await page.getByLabel('对比当前画面').isDisabled());
 });

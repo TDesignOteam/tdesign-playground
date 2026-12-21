@@ -15,7 +15,7 @@
 | `@playground/web/preview` | `src/preview.ts` | 调用 `mountPreview` 注册当前应用的环境和沙盒适配 |
 | `@playground/web/vite` | `vite.config.ts` | 生成 Vite 配置、内置示例和独立沙盒 |
 
-工作区直接使用应用配置的首个环境，用户主动切换后记住框架偏好。URL 中的 `?framework=` 优先，早期未指定框架的分享仍按 React 解析。切换会重置源码和面板，有修改时可以先复制分享链接。普通工作区的导入列表按框架保留到页面刷新，分享示例使用独立列表。
+工作区直接使用应用配置的首个环境，用户主动切换后记住框架偏好。普通链接的 `?framework=` 优先于本地偏好。分享链接使用快照指定的框架。切换会重置源码和面板，有修改时可以先复制分享链接。普通工作区的导入列表按框架保留到页面刷新，分享示例使用独立列表。
 
 构建时从同一份内容生成使用说明和供 AI 使用的 Markdown，部署后访问 `/guide/` 和 `/guide.md`。应用通过 `versionGuide` 补充依赖说明。
 
@@ -50,6 +50,26 @@
 | `pnpm --filter @playground/web test` | 运行基座测试，无需构建应用 |
 | `pnpm test`        | 运行 Node.js 回归测试                 |
 | `pnpm test:browser` | 构建后用本机 Chrome 运行浏览器回归测试 |
+
+### 分享链接
+
+保留部署目录，在地址后附加 `#share=2.<payload>`。将快照序列化为 UTF-8 JSON，使用 gzip 压缩后再编码为不带填充的 Base64URL。原始数据最多 256 KiB，压缩后最多 48 KiB。快照的最小示例如下。
+
+```json
+{
+  "framework": "vue-next",
+  "source": "<template><button>保存</button></template>",
+  "panels": [{ "id": 1, "version": "1.21.1" }],
+  "primaryId": 1,
+  "syncEnabled": false,
+  "visualDiff": false,
+  "theme": "light"
+}
+```
+
+- `framework` 必填，可选 `vue`、`vue-next`、`react`。分享时不读取查询参数或本机偏好，单独传入 `pr` 无法还原示例。
+- 最多四个面板。主库支持稳定版、pkg.pr.new 地址和 `latest`。收到 `latest` 时查询版本目录，重新分享使用具体版本。已加载的 PR 包优先使用实际提交。
+- Issue Fix 和 PR Review 应在快照内写入框架、两个固定提交的预览地址及可选的 `review` 和 `recording`。录制无效或目标版本未固定时只能手动运行。打开链接不会自动执行示例。
 
 ### 双版本复现
 

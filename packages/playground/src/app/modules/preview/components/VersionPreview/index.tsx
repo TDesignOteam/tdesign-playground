@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import { Alert } from 'tdesign-react';
+import { Alert, Button } from 'tdesign-react';
 
 import { PreviewLoading } from '../PreviewLoading';
 import { usePreview } from './usePreview';
@@ -13,15 +13,37 @@ interface Props extends Pick<PreviewOptions, 'previewId' | 'version'> {
   locked: boolean;
   panelNumber?: string;
   waiting: boolean;
+  onRetry: () => void;
 }
 
-export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, ...preview }) => {
-  const { builtin, themeMode, assets, compiling, error, frame, environment, hasCompiled, label, status, runPreview } = usePreview({
+export const VersionPreview: FC<Props> = ({ onRetry, locked, panelNumber, waiting, ...preview }) => {
+  const { catalogError, builtin, themeMode, assets, compiling, error, frame, environment, hasCompiled, label, status, runPreview } = usePreview({
     ...preview,
     blocked: waiting || locked,
   });
 
   const title = panelNumber ? `预览 ${panelNumber}` : '预览';
+
+  if (preview.version === 'latest') {
+    return (
+      <div className="version-preview">
+        {catalogError
+          ? (
+              <Alert
+                message={(
+                  <>
+                    无法解析 latest：
+                    {catalogError}
+                    <Button size="small" variant="text" onClick={onRetry}>重试</Button>
+                  </>
+                )}
+                theme="error"
+              />
+            )
+          : <PreviewLoading text="正在解析最新版本" />}
+      </div>
+    );
+  }
 
   if (builtin && !compiling && !error) {
     return (
