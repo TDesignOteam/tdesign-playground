@@ -87,8 +87,10 @@ export class InteractionTargets {
     if (!(candidate instanceof Element)) return null;
     if (this.isBackground(candidate)) return 'background' as const;
 
-    // 浮层展示内容可能不同，悬停和普通内容跳过文本锚点
-    const anchorText = this.root.contains(candidate) || (!hover && candidate.closest(this.portalSelector) !== null);
+    // 普通内容可能随版本变化，悬停时跳过文本。控件可能重新排序，保留语义定位。
+    const anchorText = this.root.contains(candidate)
+      ? !hover || candidate.closest(this.semanticSelector) !== null
+      : !hover && candidate.closest(this.portalSelector) !== null;
     return this.capture(candidate, anchorText) ?? null;
   }
 

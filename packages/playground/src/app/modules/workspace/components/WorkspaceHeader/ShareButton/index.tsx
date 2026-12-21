@@ -84,7 +84,7 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
   return (
     <>
       <Tooltip content={limit ?? (snapshot?.recording && '分享当前源码、配置和录制操作')}>
-        <Button disabled={!snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" variant="outline" onClick={() => share()}>分享</Button>
+        <Button disabled={!snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" theme="primary" onClick={() => share()}>分享</Button>
       </Tooltip>
       <Dialog
         destroyOnClose

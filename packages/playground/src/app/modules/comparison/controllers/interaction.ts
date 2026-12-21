@@ -58,14 +58,13 @@ export class InteractionController {
   }
 
   private get canSync() {
-    const { enabled, primaryId, pausedIds, waiting } = this.state;
-
-    return enabled && !waiting && !pausedIds.includes(primaryId) && this.links.get(primaryId)?.ready === true
-      && this.followers.length > 0;
+    return this.followers.length > 0;
   }
 
   private get followers() {
-    return [...this.previews].filter(id => id !== this.state.primaryId && this.links.get(id)?.ready && !this.state.pausedIds.includes(id));
+    const { enabled, primaryId, pausedIds, waiting } = this.state;
+    if (!enabled || waiting || pausedIds.includes(primaryId) || !this.links.get(primaryId)?.ready) return [];
+    return [...this.previews].filter(id => id !== primaryId && this.links.get(id)?.ready && !pausedIds.includes(id));
   }
 
   addPreview(previewId: number) {
@@ -112,7 +111,7 @@ export class InteractionController {
 
           if (data.type === 'pointer') {
             this.recorder?.move(data.x, data.y, performance.now(), panelId);
-            if (this.canSync) this.showPointer(this.followers, data.x, data.y);
+            this.showPointer(this.followers, data.x, data.y);
             return;
           }
 

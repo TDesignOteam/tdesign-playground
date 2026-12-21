@@ -189,6 +189,7 @@ test('超过四个面板时提示分享上限，删除多余面板后可再次�
   await add.click();
   await add.click();
   assert.ok(await share.isEnabled());
+  assert.ok(await share.evaluate(el => el.matches('.t-button--theme-primary.t-button--variant-base')));
   await add.click();
   assert.ok(await share.isDisabled());
   await share.hover();
@@ -573,7 +574,7 @@ test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 m
     panels: [1, 2].map(id => ({ id, version: '1.21.1' })),
     source: `<template><button data-sync-id="move" style="width:300px;height:100px" @mousemove="moves++" @click="clicked=true">
       {{ clicked ? '完成' : '开始' }}-{{ moves }}
-    </button></template>
+    </button><output style="display:block;width:120px;height:80px">{{ moves }}</output></template>
     <script setup>import { ref } from 'vue'; const clicked=ref(false), moves=ref(0)</script>`,
   }));
   const text = label => page.getByText(label, { exact: true });
@@ -598,6 +599,18 @@ test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 m
   });
   await page.mouse.click(x + 270, y + 40);
   await follower.getByText('完成-0').waitFor();
+
+  // 左侧计数随真实鼠标变化，右侧保持 0。文字不同也应落在相同的元素内。
+  const output = page.frameLocator('iframe').first().locator('output');
+  assert.notEqual(await output.innerText(), await follower.locator('output').innerText());
+  const box = await output.boundingBox();
+  await page.mouse.move(box.x + 30, box.y + 60);
+  await frame.waitForFunction(() => {
+    const dot = globalThis.document.querySelector('.playground-replay-pointer')?.getBoundingClientRect();
+    const rect = globalThis.document.querySelector('output').getBoundingClientRect();
+    return dot && Math.abs(dot.left + dot.width / 2 - rect.left - 30) < 2
+      && Math.abs(dot.top + dot.height / 2 - rect.top - 60) < 2;
+  });
   await text('结束录制').click();
   await text('一键复现').waitFor();
   await text('分享').click();
@@ -617,4 +630,26 @@ test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 m
   await follower.getByText('完成-0').waitFor();
   await text('一键复现').waitFor();
   await pointer.waitFor({ state: 'detached' });
+});
+
+test('控件顺序变化时跟随同名按钮，目标缺失时不把相对坐标投到视口', async (t) => {
+  const page = await example(t, true);
+  const left = page.frameLocator('iframe').first();
+  const right = page.frameLocator('iframe').last();
+  const button = right.getByText('Plus');
+  const pointer = right.locator('.playground-replay-pointer');
+  // 模拟另一版本新增一个同类按钮。
+  await button.evaluate(el => {
+    const extra = el.ownerDocument.createElement('button');
+    extra.textContent = '其他操作';
+    el.before(extra);
+  });
+  await left.getByText('Plus').hover();
+  await right.locator('button[data-playground-hover]').filter({ hasText: 'Plus' }).waitFor();
+  await pointer.waitFor();
+  await right.locator('output').evaluate(el => el.remove());
+  await left.locator('output').hover();
+  await pointer.waitFor({ state: 'detached', timeout: 600 });
+  await left.getByText('Plus').hover();
+  await pointer.waitFor();
 });

@@ -98,7 +98,7 @@ export class InteractionReplay {
   private readonly hover = new HoverMirror();
   private readonly indicators = new ReplayIndicators();
   private readonly mouse = new MouseReplay();
-  private pointerTarget: Element | null = null;
+  private pointerTarget: Element | 'background' | null = null;
 
   constructor(private readonly targets: InteractionTargets, private readonly canvas: HTMLElement, private readonly focus: FocusMirror) {}
 
@@ -171,7 +171,11 @@ export class InteractionReplay {
   }
 
   movePointer(x: number, y: number) {
-    this.indicators.move(x, y, this.pointerTarget?.getBoundingClientRect());
+    const target = this.pointerTarget;
+    if (target === 'background') return this.indicators.move(x, y);
+    if (!target?.isConnected) return this.indicators.hidePointer();
+
+    this.indicators.move(x, y, target.getBoundingClientRect());
   }
 
   reset(playback: PlaybackState, following: boolean) {
@@ -213,7 +217,9 @@ export class InteractionReplay {
   private applyHover(action: HoverAction) {
     const from = this.hoverElement(action.from);
     const target = this.hoverElement(action.target);
-    this.pointerTarget = action.target === 'background' ? null : target;
+    // 无法匹配元素时不能把元素内的相对坐标映射到整个视口。
+    this.pointerTarget = action.target === 'background' ? 'background' : target;
+    if (!this.pointerTarget) this.indicators.hidePointer();
     this.hover.apply(target);
     if (from === target) return;
 

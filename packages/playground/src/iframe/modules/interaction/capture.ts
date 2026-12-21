@@ -1,5 +1,5 @@
 import { CHECK_INPUT_SELECTOR } from '@common/dom';
-import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_INTERVAL, POINTER_SCALE } from '@common/protocol';
+import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_SCALE } from '@common/protocol';
 
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { isSensitive } from '../privacy';
@@ -38,12 +38,12 @@ export class InteractionCapture {
   private labelControl: HTMLElement | null = null;
   private lastDrag?: DragAction;
   private lastInput: string | undefined;
-  private lastPointer?: { time: number; x: number; y: number };
+  private lastPointer?: { x: number; y: number };
   private lastSelection: { field: Element; key: string } | undefined;
   private pendingDrag: DragAction | undefined;
   private pendingPointer?: { x: number; y: number };
+  private pointerFrame = 0;
   private pointerTarget: Element | null = null;
-  private pointerTimer?: ReturnType<typeof setTimeout>;
   private scrollTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -169,6 +169,7 @@ export class InteractionCapture {
     if (entering && event.relatedTarget instanceof Element) return;
 
     this.pointerTarget = null;
+    this.lastPointer = undefined;
 
     try {
       const previous = entering ? null : event.target;
@@ -271,10 +272,8 @@ export class InteractionCapture {
       if (event.target !== this.pointerTarget && !this.targets.isBackground(event.target)) return;
 
       this.pendingPointer = { x, y };
-      const wait = this.lastPointer ? POINTER_INTERVAL - (performance.now() - this.lastPointer.time) : 0;
-      if (wait <= 0) return this.flushPointer();
-
-      this.pointerTimer ??= setTimeout(this.flushPointer, wait);
+      // 跟随面板每帧取最新位置，分享数据由录制器单独降采样。
+      this.pointerFrame ||= requestAnimationFrame(this.flushPointer);
       return;
     }
 
@@ -347,8 +346,8 @@ export class InteractionCapture {
   };
 
   private clearPointer() {
-    clearTimeout(this.pointerTimer);
-    this.pointerTimer = undefined;
+    cancelAnimationFrame(this.pointerFrame);
+    this.pointerFrame = 0;
     this.pendingPointer = undefined;
   }
 
@@ -381,7 +380,7 @@ export class InteractionCapture {
 
     // 复用悬停位置，按目标元素的尺寸映射不同宽度的面板。背景按视口映射。
     const rect = this.pointerTarget?.getBoundingClientRect();
-    this.lastPointer = { time: performance.now(), x, y };
+    this.lastPointer = point;
     this.send({
       type: 'pointer',
       x: pointerCoordinate(x - (rect?.left ?? 0), rect?.width || innerWidth),

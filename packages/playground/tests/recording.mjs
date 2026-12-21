@@ -29,7 +29,7 @@ test('录制保留首次等待和长间隔，剔除结束录制时的失焦', ()
 test('轨迹独立限长，不占用操作步数或改变操作间隔，拒绝非法时间、坐标和面板', () => {
   const recorder = new Recorder(0);
   recorder.append(action, 100, 1);
-  for (let i = 0; i < 1500; i++) recorder.move(100, 200, i * 40, 1);
+  for (let i = 0; i <= 1500; i++) recorder.move(100, 200, i * 40, 1);
   assert.ok(recorder.append(action, MAX_DURATION, 1));
   const recording = { enabled: false, primaryId: 1, trail: recorder.trail, steps: recorder.finish() };
   assert.deepEqual(recording.steps.map(step => step.delay), [100, MAX_DURATION - 100]);
@@ -180,6 +180,17 @@ test('最后一次操作已确认时，保留尾部轨迹并在播放后结束',
   assert.deepEqual(points, [1]);
   t.mock.timers.tick(480);
   assert.equal(state.phase, undefined);
+});
+
+test('实时移动按时间段保留终点，分面板操作不会互相覆盖', () => {
+  const recorder = new Recorder(0);
+  recorder.move(1, 2, 10, 1);
+  recorder.move(3, 4, 25, 1);
+  recorder.move(5, 6, 40, 2);
+  recorder.move(7, 8, 65, 2);
+  recorder.append(action, 100, 1);
+  recorder.append(action, 150, 2);
+  assert.deepEqual(recorder.trail, [[25, 3, 4, 1], [15, 5, 6, 2], [25, 7, 8, 2]]);
 });
 
 test('轨迹按相邻时间差保存，过滤未操作面板后保留原始间隔', () => {

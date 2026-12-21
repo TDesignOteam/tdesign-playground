@@ -124,8 +124,16 @@ export class Recorder {
 
   move(x: number, y: number, time: number, panelId?: number) {
     const elapsed = Math.round(time - this.started);
-    if (this.points.length >= MAX_POINTS || elapsed > MAX_DURATION) return;
+    if (elapsed > MAX_DURATION) return;
 
-    this.points.push({ time: elapsed, x, y, panelId });
+    // 每个 50ms 时间段保留最后一点，停下时仍能到达实际终点。
+    const last = this.points.at(-1);
+
+    if (last && last.panelId === panelId && Math.floor(last.time / POINTER_INTERVAL) === Math.floor(elapsed / POINTER_INTERVAL)) {
+      Object.assign(last, { time: elapsed, x, y });
+      return;
+    }
+
+    if (this.points.length < MAX_POINTS) this.points.push({ time: elapsed, x, y, panelId });
   }
 }

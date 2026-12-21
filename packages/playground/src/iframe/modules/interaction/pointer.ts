@@ -3,7 +3,7 @@ import { POINTER_INTERVAL, POINTER_SCALE } from '@common/protocol';
 import type { PlaybackState } from '@common/protocol';
 
 // 标记放在画面采样区域之外，避免提示成为差异
-function createPointer() {
+function createPointer(playing: boolean) {
   const marker = document.createElement('div');
   marker.inert = true;
   marker.className = 'playground-replay-pointer';
@@ -32,8 +32,9 @@ function createPointer() {
     window.addEventListener(type, move, true);
   }
   return {
+    hide: () => marker.remove(),
     move(x: number, y: number) {
-      place(x, y, true);
+      place(x, y, playing);
     },
     dispose() {
       clearTimeout(timer);
@@ -52,6 +53,10 @@ export class ReplayIndicators {
   private pointer?: ReturnType<typeof createPointer>;
   private timer?: ReturnType<typeof setTimeout>;
 
+  hidePointer() {
+    this.pointer?.hide();
+  }
+
   move(x: number, y: number, rect?: DOMRect) {
     this.pointer?.move(
       (rect?.left ?? 0) + x / POINTER_SCALE * (rect?.width || innerWidth),
@@ -62,7 +67,7 @@ export class ReplayIndicators {
   reset(state: PlaybackState, following: boolean) {
     this.playing = state === 'playing';
     this.pointer?.dispose();
-    this.pointer = following ? createPointer() : undefined;
+    this.pointer = following ? createPointer(this.playing) : undefined;
     // 正常结束时保留最后一次选择提示，手动停止、重录和销毁时立即清除
     if (state !== 'completed') this.clearSelection();
   }
