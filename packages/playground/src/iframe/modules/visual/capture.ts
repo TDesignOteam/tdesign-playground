@@ -4,6 +4,7 @@ import { MAX_VISUAL_NODES } from '@common/protocol';
 import { canvasOffset, followsCanvas } from '../canvas';
 import { exampleClassNames, mirroredClasses } from '../interaction/styles';
 import { isSensitive, privateValues } from '../privacy';
+import { createScanBudget, MAX_SCANNED_ELEMENTS } from '../scanBudget';
 
 import type { VisualSnapshot } from '@common/protocol';
 
@@ -26,7 +27,6 @@ const PAINT_PROPERTIES = [
 ] as const;
 const TEXT_PROPERTIES = ['color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textAlign', 'whiteSpace'] as const;
 const SVG_PROPERTIES = ['fill', 'fillOpacity', 'stroke', 'strokeWidth', 'strokeOpacity'] as const;
-const MAX_SCANNED_ELEMENTS = 6000;
 const ANCHOR_ATTRIBUTES = [SYNC_ID_ATTRIBUTE, 'id', 'data-row-key'];
 const INTERACTIVE_CONTROL_SELECTOR = 'button,input,select,textarea,a[href],summary,label,[contenteditable]';
 
@@ -185,17 +185,18 @@ export function capture(root: Element, canvas: HTMLElement) {
   const { regions, ancestors, hoverRegion, transitions } = interactionRegions(root);
   const offset = canvasOffset(canvas);
   const scopes = [
-    { name: 'demo', children: Array.from(root.children), offset },
-    { name: 'portal', children: Array.from(document.body.children).filter(element => element !== canvas && !element.matches(SKIPPED_ELEMENTS_SELECTOR)), offset: 0 },
+    { name: 'demo', children: root.children, offset },
+    { name: 'portal', children: document.body.children, offset: 0 },
   ];
   const containsPrivate = privateValues();
-  let scanned = 0;
+  const visit = createScanBudget(150);
 
-  function visitChildren(children: Element[], parent: string, scope: string, counts: Map<string, number>, depth: number, offset: number, inRegion = false) {
+  function visitChildren(children: HTMLCollection, parent: string, scope: string, counts: Map<string, number>, depth: number, offset: number, inRegion = false) {
     const indexes = new Map<string, number>();
 
     for (const element of children) {
-      if (++scanned > MAX_SCANNED_ELEMENTS || elements.length >= MAX_VISUAL_NODES || depth > 40) {
+      if (element === canvas) continue;
+      if (!visit(depth) || elements.length >= MAX_VISUAL_NODES) {
         snapshot.limited = true;
         return;
       }
@@ -221,8 +222,17 @@ export function capture(root: Element, canvas: HTMLElement) {
       const rect = element.getBoundingClientRect();
 
       if (style.visibility === 'visible' && rect.width > 0 && rect.height > 0) {
-        const direct = Array.from(element.childNodes, node => node.nodeType === Node.TEXT_NODE ? node.textContent : '')
-          .join('');
+        if (element.childNodes.length > MAX_SCANNED_ELEMENTS) {
+          snapshot.limited = true;
+          return;
+        }
+
+        let direct = '';
+
+        for (const node of element.childNodes) {
+          if (node.nodeType === Node.TEXT_NODE) direct += node.textContent;
+        }
+
         const text = containsPrivate(direct) ? '已隐藏' : direct.replace(/\s+/g, ' ').trim().slice(0, 4000);
         const before = generatedContent(element, '::before');
         const after = generatedContent(element, '::after');
@@ -261,7 +271,8 @@ export function capture(root: Element, canvas: HTMLElement) {
         }
       }
 
-      if (element.childElementCount) visitChildren(Array.from(element.children), key, scope, counts, depth + 1, nodeOffset, insideRegion);
+      if (element.childElementCount) visitChildren(element.children, key, scope, counts, depth + 1, nodeOffset, insideRegion);
+      if (snapshot.limited) return;
     }
   }
 
@@ -270,6 +281,7 @@ export function capture(root: Element, canvas: HTMLElement) {
     let candidates = 0;
 
     for (const child of children) {
+      if (child === canvas || child.matches(SKIPPED_ELEMENTS_SELECTOR)) continue;
       const walker = document.createTreeWalker(child, NodeFilter.SHOW_ELEMENT);
 
       for (let node: Node | null = child; node && candidates < MAX_SCANNED_ELEMENTS; node = walker.nextNode()) {
@@ -282,6 +294,7 @@ export function capture(root: Element, canvas: HTMLElement) {
     }
 
     visitChildren(children, name, name, counts, 0, offset);
+    if (snapshot.limited) break;
   }
   return { snapshot, elements, hoverRegion, transitions };
 }

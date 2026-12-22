@@ -1,3 +1,5 @@
+import { createScanBudget } from './scanBudget';
+
 interface CanvasOverflow {
   end: number;
   start: number;
@@ -25,7 +27,7 @@ export function followsCanvas(element: Element, position: string, canvas: HTMLEl
   return canvas.contains(element.offsetParent);
 }
 
-function measureOverflow(canvas: HTMLElement, root: HTMLElement): CanvasOverflow {
+function measureOverflow(canvas: HTMLElement, root: HTMLElement, visit: (depth: number) => boolean) {
   const rect = canvas.getBoundingClientRect();
   const style = getComputedStyle(canvas);
   // 以内容区为基准，排除画布留白和页面滚动对测量结果的影响
@@ -34,10 +36,12 @@ function measureOverflow(canvas: HTMLElement, root: HTMLElement): CanvasOverflow
   let leftEdge = canvasLeft;
   let rightEdge = canvasRight;
 
-  function measure(element: Element, left: number, right: number) {
+  function measure(element: Element, left: number, right: number, depth: number): boolean {
+    if (!visit(depth)) return false;
+
     const style = getComputedStyle(element);
-    if (style.display === 'none' || style.opacity === '0' || style.contentVisibility === 'hidden') return;
-    if (!followsCanvas(element, style.position, canvas)) return;
+    if (style.display === 'none' || style.opacity === '0' || style.contentVisibility === 'hidden') return true;
+    if (!followsCanvas(element, style.position, canvas)) return true;
 
     const rect = element.getBoundingClientRect();
     const visibleLeft = Math.max(left, rect.left);
@@ -55,14 +59,15 @@ function measureOverflow(canvas: HTMLElement, root: HTMLElement): CanvasOverflow
       right = Math.min(right, innerLeft + element.clientWidth);
     }
 
-    if (right <= left) return;
+    if (right <= left) return true;
 
     for (const child of element.children) {
-      measure(child, left, right);
+      if (!measure(child, left, right, depth + 1)) return false;
     }
+    return true;
   }
 
-  measure(root, -Infinity, Infinity);
+  if (!measure(root, -Infinity, Infinity, 0)) return;
 
   const left = Math.ceil(canvasLeft - leftEdge);
   const right = Math.ceil(rightEdge - canvasRight);
@@ -77,16 +82,27 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
   const listeners = new AbortController();
   let previous: CanvasOverflow | undefined;
   let frame = 0;
+  let retryAfter = 0;
+  let retry: ReturnType<typeof setTimeout> | undefined;
 
   function reset() {
     canvas.style.removeProperty('padding-inline');
     canvas.classList.remove('preview-canvas--overflow');
   }
 
+  // 超限时丢弃不完整的测量，恢复默认布局。后续变更降频重试，内容缩减后可自行恢复。
+  function pause() {
+    reset();
+    previous = undefined;
+    retryAfter = performance.now() + 500;
+  }
+
   function update() {
     frame = 0;
     const expanded = canvas.classList.contains('preview-canvas--overflow');
-    let overflow = measureOverflow(canvas, root);
+    const visit = createScanBudget(32);
+    let overflow = measureOverflow(canvas, root, visit);
+    if (!overflow) return pause();
 
     if (previous && previous.start === overflow.start && previous.end === overflow.end) {
       // 面板缩放时，只要内容区仍有宽度且越界距离不变，就可沿用已有留白
@@ -97,13 +113,15 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
     // 从原始宽度重新计算，避免将上次收窄造成的溢出反复计入留白
     if (!expanded && canvas.style.paddingInline) {
       reset();
-      overflow = measureOverflow(canvas, root);
+      overflow = measureOverflow(canvas, root, visit);
+      if (!overflow) return pause();
     }
 
-    previous = fit(overflow);
+    previous = fit(overflow, visit);
+    if (!previous) pause();
   }
 
-  function fit(overflow: CanvasOverflow) {
+  function fit(overflow: CanvasOverflow, visit: (depth: number) => boolean) {
     const bodyStyle = getComputedStyle(document.body);
     const startGutter = Number.parseFloat(bodyStyle.paddingInlineStart);
     const endGutter = Number.parseFloat(bodyStyle.paddingInlineEnd);
@@ -121,7 +139,8 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
     if (start + end < overflow.width) {
       canvas.classList.remove('preview-canvas--overflow');
       canvas.style.paddingInline = `${start}px ${end}px`;
-      const fitted = measureOverflow(canvas, root);
+      const fitted = measureOverflow(canvas, root, visit);
+      if (!fitted) return;
       if (fitted.start <= start + startGutter && fitted.end <= end + endGutter) return fitted;
     }
 
@@ -133,7 +152,19 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
   }
 
   function schedule() {
-    frame ||= requestAnimationFrame(update);
+    if (frame || retry !== undefined) return;
+
+    const delay = retryAfter - performance.now();
+
+    if (delay <= 0) {
+      frame = requestAnimationFrame(update);
+      return;
+    }
+
+    retry = setTimeout(() => {
+      retry = undefined;
+      frame = requestAnimationFrame(update);
+    }, delay);
   }
 
   const resize = new ResizeObserver(schedule);
@@ -146,6 +177,7 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
   update();
 
   return () => {
+    clearTimeout(retry);
     cancelAnimationFrame(frame);
     resize.disconnect();
     mutations.disconnect();

@@ -270,6 +270,28 @@ test('分享操作随当前面板更新依赖，切换时不沿用旧包', async
   assert.equal(store.getState().comparison.recording, recording);
 });
 
+for (const outcome of ['late-result', 'missing-result']) {
+  test('同步超时等待面板恢复响应后区分 ' + outcome, (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    t.mock.method(console, 'error', () => {});
+    const receive = {};
+    let state = { enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    const controller = new InteractionController([1, 2], state, () => {}, () => {}, next => { state = next; });
+    t.after(() => controller.dispose());
+    const connect = previewConnection(controller, receive);
+    [1, 2].forEach(connect);
+    receive[1]({ type: 'action', action });
+    t.mock.timers.tick(9000);
+    receive[2]('pong');
+    assert.deepEqual(state.pausedIds, []);
+    t.mock.timers.tick(2000);
+    assert.deepEqual(state.pausedIds, []);
+    if (outcome === 'late-result') receive[2]({ type: 'result', id: 1 });
+    receive[2]('pong');
+    assert.deepEqual(state.pausedIds, outcome === 'late-result' ? [] : [2]);
+  });
+}
+
 for (const outcome of ['success', 'error', 'timeout']) {
   test('结束录制等待全部同步结果，保留连续拖动并处理 ' + outcome, (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -295,7 +317,10 @@ for (const outcome of ['success', 'error', 'timeout']) {
       receive[2]({ type: 'result', id: 3 });
       assert.deepEqual(state.recording.steps.map(step => step.action), events);
     } else {
-      if (outcome === 'timeout') t.mock.timers.tick(7000);
+      if (outcome === 'timeout') {
+        t.mock.timers.tick(10_000);
+        receive[2]('pong');
+      }
       else receive[2]({ type: 'result', id: 3, error: new Error('late') });
       assert.ok(state.recordingError);
       assert.equal(state.recording, undefined);

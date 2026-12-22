@@ -36,6 +36,7 @@ export interface ThemeMessage {
  */
 type PreviewEvent = { type: 'ready' } | { data: string; type: 'error' };
 export const MAX_ERROR_LENGTH = 4096;
+export const PREVIEW_RESPONSE_TIMEOUT = 10_000;
 
 export function isRunMessage(value: unknown): value is RunMessage {
   if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'playground-run') return false;

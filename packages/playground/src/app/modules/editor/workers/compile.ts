@@ -1,5 +1,7 @@
 import { createSourceFile, DiagnosticCategory, flattenDiagnosticMessageText, forEachChild, isCallExpression, isIdentifier, isStringLiteralLike, JsxEmit, ModuleKind, ScriptKind, ScriptTarget, transpileModule } from 'typescript';
 
+import { guardLoops } from './guardLoops.ts';
+
 import type { Node } from 'typescript';
 import type { Framework } from '@common/framework';
 import type { CompiledExample } from '@common/project';
@@ -9,6 +11,7 @@ function transpile(source: string, filename: string) {
     // Vue 单文件脚本以 TypeScript 文件名交给编译器，以解析类型语法
     fileName: filename === 'Demo.vue' ? 'Demo.vue.ts' : filename,
     reportDiagnostics: true,
+    transformers: { before: [guardLoops] },
     compilerOptions: {
       jsx: JsxEmit.ReactJSX,
       module: ModuleKind.CommonJS,

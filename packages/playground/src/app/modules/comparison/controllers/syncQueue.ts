@@ -1,3 +1,4 @@
+import { PREVIEW_RESPONSE_TIMEOUT } from '@common/protocol';
 import { MAX_STEPS } from '@common/recording';
 
 import type { SyncAction, SyncCommand } from '@common/protocol';
@@ -9,7 +10,7 @@ type ApplyCommand = Extract<SyncCommand, { type: 'apply' }>;
  */
 export class SyncQueue {
   private readonly pending: SyncAction[] = [];
-  private active?: { awaiting: Set<number>; command: ApplyCommand };
+  private active?: { awaiting: Set<number>; command: ApplyCommand; timedOut: boolean };
   private serial = 0;
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -18,6 +19,7 @@ export class SyncQueue {
     private readonly send: (targets: number[], command: ApplyCommand) => void,
     private readonly onFailure: (id: number, error: Error, phase: 'timeout' | 'replay') => void,
     private readonly onDrain: () => void,
+    private readonly requestResponse: (targets: number[]) => void,
   ) {}
 
   get busy() {
@@ -28,11 +30,11 @@ export class SyncQueue {
     return this.active?.command;
   }
 
-  acknowledge(previewId: number, actionId: number, error?: Error) {
+  acknowledge(previewId: number, actionId: number, error?: Error, phase: 'timeout' | 'replay' = 'replay') {
     const active = this.active;
     if (!active || active.command.id !== actionId || !active.awaiting.delete(previewId)) return;
 
-    if (error) this.onFailure(previewId, error, 'replay');
+    if (error) this.onFailure(previewId, error, phase);
     if (active === this.active && !active.awaiting.size) this.advance();
   }
 
@@ -42,19 +44,22 @@ export class SyncQueue {
     this.pending.length = 0;
   }
 
+  confirmTimeout(previewId: number) {
+    const active = this.active;
+    if (!active?.timedOut) return;
+
+    this.acknowledge(previewId, active.command.id, new Error('跟随面板未返回操作结果'), 'timeout');
+  }
+
   dispatch(action: SyncAction, targets: number[]) {
     const command: ApplyCommand = { type: 'apply', id: ++this.serial, action };
-    const active = { command, awaiting: new Set(targets) };
+    const active = { command, awaiting: new Set(targets), timedOut: false };
     this.active = active;
     this.timer = setTimeout(() => {
-      for (const id of active.awaiting) {
-        this.onFailure(id, new Error('跟随面板在 7 秒内未返回操作结果'), 'timeout');
-        // 录制或复现失败会中止整轮，普通同步只暂停超时面板
-        if (this.active !== active) return;
-      }
-
-      this.advance();
-    }, 7000);
+      // 面板繁忙时保留队列，先由心跳提示无响应。恢复回应后再确认是否丢失操作结果。
+      active.timedOut = true;
+      this.requestResponse([...active.awaiting]);
+    }, PREVIEW_RESPONSE_TIMEOUT);
     this.send(targets, command);
   }
 

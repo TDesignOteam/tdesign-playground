@@ -9,6 +9,7 @@ import { isPreviewEvent, MAX_ERROR_LENGTH } from '@common/protocol';
 
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
 import { formatPkgLabel } from '../../utils';
+import { monitorPreview } from './heartbeat';
 
 import type { PreviewAssets, RunMessage, ThemeMessage } from '@common/protocol';
 
@@ -35,6 +36,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const [assets, setAssets] = useState<PreviewAssets | null>(null);
   const [icons, setIcons] = useState<string>();
   const [error, setError] = useState('');
+  const [stalled, setStalled] = useState(false);
 
   const versionError = version === 'latest' ? catalogError : null;
   const label = formatPkgLabel(version, environment);
@@ -140,7 +142,14 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     // 生命周期与交互消息共用当前面板的私有端口，不接受全局窗口上报
     const channel = new MessageChannel();
     const bridge = new MessageBridge(channel.port1);
-    detach.current = controls.attach(previewId, bridge);
+    const disconnect = controls.attach(previewId, bridge);
+    let stopMonitor: (() => void) | undefined;
+
+    detach.current = () => {
+      stopMonitor?.();
+      disconnect();
+    };
+
     bridge.subscribe((event) => {
       if (phase.current === 'failed' || !isPreviewEvent(event)) return;
 
@@ -148,6 +157,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
         if (phase.current !== 'loading') return;
 
         phase.current = 'ready';
+        stopMonitor = monitorPreview(bridge, setStalled);
         setStatus('ready');
         return;
       }
@@ -167,6 +177,8 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     label,
     packageName: environment.packageName,
     status,
+    stalled: stalled && status === 'ready',
+    stopPreview: () => fail('已停止此面板的预览，点击“重新运行”即可恢复。'),
     runPreview,
   };
 }

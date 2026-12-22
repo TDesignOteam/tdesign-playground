@@ -71,6 +71,7 @@ export class InteractionController {
 
         if (this.state.enabled && !this.canSync) this.configureSync();
       },
+      targets => targets.forEach(id => this.send(id, 'ping')),
     );
   }
 
@@ -114,7 +115,14 @@ export class InteractionController {
     this.refreshConnections();
 
     bridge.subscribe((data) => {
-      if (this.links.get(previewId) !== link || !isSyncEvent(data)) return;
+      if (this.links.get(previewId) !== link) return;
+
+      if (data === 'pong') {
+        this.queue.confirmTimeout(previewId);
+        return;
+      }
+
+      if (!isSyncEvent(data)) return;
 
       switch (data.type) {
         case 'ready':

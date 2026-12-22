@@ -3,8 +3,27 @@ import { parseExtension } from '@common/extensions';
 import type { PreviewContext } from '../../adapter';
 import type { Program } from './load';
 
-export function evaluateModule(runModule: Program['library'], modules: ReadonlyMap<string, unknown>): unknown {
-  const module: { exports: unknown } = { exports: {} };
+// 一个同步任务内的嵌套循环共用预算，交还控制权后重新计时。
+function createLoopGuard() {
+  const now = performance.now.bind(performance);
+  let deadline = 0;
+  let iterations = 0;
+
+  return () => {
+    if (!deadline) {
+      deadline = now() + 2000;
+      queueMicrotask(() => {
+        deadline = 0;
+      });
+    } else if (++iterations % 512 === 0 && now() > deadline) {
+      throw new Error('示例循环执行超时，请检查循环条件或拆分长任务后重新运行。');
+    }
+  };
+}
+
+export function evaluateModule(runModule: Program['library'], modules: ReadonlyMap<string, unknown>, checkLoop?: () => void): unknown {
+  const module: { exports: unknown; checkLoop?: () => void } = { exports: {} };
+  if (checkLoop) module.checkLoop = checkLoop;
 
   function requireModule(name: string) {
     if (!modules.has(name)) throw new Error(`预览暂不支持导入 “${name}”。`);
@@ -30,6 +49,6 @@ export function evaluateDemo({ framework, library, icons, extensions, javascript
     }
   }
 
-  const { default: Demo } = evaluateModule(javascript, modules) as { default?: unknown };
+  const { default: Demo } = evaluateModule(javascript, modules, createLoopGuard()) as { default?: unknown };
   return { Demo, plugin: target.plugin };
 }

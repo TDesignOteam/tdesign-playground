@@ -1,10 +1,11 @@
 import classNames from 'classnames';
+import { StopCircleStrokeFilledIcon } from 'tdesign-icons-react';
 import { Alert, Button } from 'tdesign-react';
 
 import { PreviewLoading } from '../PreviewLoading';
 import { usePreview } from './usePreview';
 
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import type { PreviewOptions } from './usePreview';
 
 import './index.less';
@@ -17,7 +18,7 @@ interface Props extends Pick<PreviewOptions, 'previewId' | 'version'> {
 }
 
 export const VersionPreview: FC<Props> = ({ onRetry, locked, panelNumber, waiting, ...preview }) => {
-  const { catalogError, assets, compiling, error, frame, hasCompiled, label, packageName, status, runPreview } = usePreview({
+  const { catalogError, assets, compiling, error, frame, hasCompiled, label, packageName, status, stalled, stopPreview, runPreview } = usePreview({
     ...preview,
     blocked: waiting || locked,
   });
@@ -51,8 +52,23 @@ export const VersionPreview: FC<Props> = ({ onRetry, locked, panelNumber, waitin
     if (compiling) loadingText = '正在编译示例';
   } else if (status === 'loading') {
     loadingText = assets ? '正在渲染' : `正在加载 ${label}`;
-  } else if (status === 'ready' && waiting) {
+  } else if (status === 'ready' && waiting && !stalled) {
     loadingText = '等待其它面板就绪';
+  }
+
+  let message: ReactNode;
+
+  if (error) {
+    message = <pre className="text-td-body-sm whitespace-pre-wrap wrap-anywhere">{error}</pre>;
+  } else if (stalled) {
+    message = (
+      <div className="flex flex-wrap gap-td-4 items-center">
+        <span>预览暂时无响应，可继续等待或</span>
+        <Button icon={<StopCircleStrokeFilledIcon />} size="small" variant="outline" onClick={stopPreview}>停止预览</Button>
+      </div>
+    );
+  } else if (status === 'timeout') {
+    message = '预览未响应，请点击右上角的 “重新运行” 按钮';
   }
   return (
     <div
@@ -74,20 +90,12 @@ export const VersionPreview: FC<Props> = ({ onRetry, locked, panelNumber, waitin
       )}
       {loadingText && <PreviewLoading text={loadingText} />}
       {!hasCompiled && !compiling && <p className="p-td-5 flex-1 grid place-items-center text-td-secondary">运行后将在此显示预览</p>}
-      {error && (
+      {message && (
         <Alert
-          className="flex-none max-h-[40%] overflow-auto"
-          closeBtn
-          message={<pre className="text-td-body-sm whitespace-pre-wrap wrap-anywhere">{error}</pre>}
-          theme="error"
-        />
-      )}
-      {status === 'timeout' && (
-        <Alert
-          className="flex-none max-h-[40%] overflow-auto"
-          closeBtn
-          message="预览未响应，请点击右上角的 “重新运行” 按钮"
-          theme="warning"
+          className="version-preview__alert flex-none max-h-[40%] overflow-auto"
+          closeBtn={!stalled}
+          message={message}
+          theme={error ? 'error' : 'warning'}
         />
       )}
     </div>

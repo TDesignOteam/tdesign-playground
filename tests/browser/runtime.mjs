@@ -3,6 +3,15 @@ import test from 'node:test';
 
 import { shareHash, workspace, runVue } from './helpers/workspace.mjs';
 
+async function assertBottomAlert(page, theme) {
+  const alert = page.locator('.version-preview > .t-alert--' + theme);
+  const layout = await alert.evaluate(node => ({
+    rounded: Number.parseFloat(globalThis.getComputedStyle(node).borderRadius) > 0,
+    atBottom: Math.abs(node.getBoundingClientRect().bottom - node.parentElement.getBoundingClientRect().bottom) < 1,
+  }));
+  assert.deepEqual(layout, { rounded: true, atBottom: true });
+}
+
 test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全局状态消息', async (t) => {
   const hash = shareHash({
     framework: 'react', panels: [{ id: 1, version: '1.19.0' }],
@@ -36,6 +45,131 @@ test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全�
   });
   await page.getByText('预览运行失败。', { exact: true }).waitFor();
   assert.equal(await page.locator('iframe').count(), 0);
+});
+
+test('React 同步循环超时后卸载预览，保留源码并允许重新运行', async (t) => {
+  const page = await workspace(t, shareHash({
+    framework: 'react', panels: [{ id: 1, version: '1.19.0' }],
+    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    source: `const end = performance.now() + 3500;
+      while (performance.now() < end) {}
+      export default () => <div>slow</div>`,
+  }));
+  await page.getByText('运行示例', { exact: true }).click();
+  await page.getByText(/示例循环执行超时/).first().waitFor();
+  await assertBottomAlert(page, 'error');
+  assert.equal(await page.locator('iframe').count(), 0);
+  const editor = page.locator('.cm-content');
+  assert.match(await editor.innerText(), /3500/);
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('export default () => <div>Recovered</div>');
+  await page.getByText('重新运行', { exact: true }).click();
+  await page.frameLocator('iframe').getByText('Recovered').waitFor();
+});
+
+test('两个 Vue 版本保留嵌套循环、标签和单语句循环的行为', async (t) => {
+  for (const [framework, version] of [['vue', '1.17.1'], ['vue-next', '1.21.1']]) {
+    const page = await runVue(t, `<template><div>total {{ total }}</div></template>
+      <script>
+        let __checkLoop_1 = 0
+        outer: for (const n of [1,2,3]) {
+          for (let i=0; i<3; i++) {
+            if (i === 1) continue outer
+            __checkLoop_1 += n
+          }
+        }
+        do __checkLoop_1++; while (__checkLoop_1 < 7)
+        export default { data() { return { total: __checkLoop_1 } } }
+      </script>`, { framework, panels: [{ id: 1, version }], visualDiff: false });
+    await page.frameLocator('iframe').getByText('total 7').waitFor();
+  }
+});
+
+test('挂载后失联先提示，恢复时撤销提示，手动停止仅卸载当前面板', async (t) => {
+  const page = await runVue(t, '<template><div>alive</div></template>', { visualDiff: false }, async (page) => {
+    await page.clock.install();
+    // 使用可控制应答时机的预览，避免阻塞浏览器中共用线程的面板
+    await page.route('**/preview.html', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<body><script>
+        addEventListener('message', event => {
+          const port = event.ports[0];
+          if (!port) return;
+          port.onmessage = ({data}) => {
+            if (data === 'ping') document.body.textContent = 'pending';
+          };
+          window.respond = () => {
+            document.body.textContent = 'ready';
+            port.postMessage('pong');
+          };
+          document.body.textContent = 'watching';
+          port.postMessage({type: 'ready'});
+        });
+      </script></body>`,
+    }), { times: 1 });
+  });
+  await page.locator('iframe').nth(1).waitFor();
+  const frames = page.frames().slice(1);
+  await Promise.all(frames.map(frame => frame.getByText(/watching|pending|alive/).waitFor()));
+  const stalled = await frames[0].getByText('alive').count() ? frames[1] : frames[0];
+  const warning = page.getByText('停止预览', { exact: true });
+  await page.clock.fastForward(1500);
+  await stalled.getByText('pending').waitFor();
+  // 后台标签页可能暂停调度，恢复前台后应重新检测。
+  await page.evaluate(() => {
+    Object.defineProperty(globalThis.document, 'hidden', { configurable: true, value: true });
+    globalThis.document.dispatchEvent(new globalThis.Event('visibilitychange'));
+  });
+  await page.clock.fastForward(20_000);
+  assert.equal(await warning.count(), 0);
+  await page.evaluate(() => {
+    delete globalThis.document.hidden;
+    globalThis.document.dispatchEvent(new globalThis.Event('visibilitychange'));
+  });
+  await page.clock.runFor(1500);
+  await page.clock.fastForward(8000);
+  assert.equal(await warning.count(), 0);
+  await page.clock.fastForward(3100);
+  await warning.waitFor();
+  await assertBottomAlert(page, 'warning');
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await assertBottomAlert(page, 'warning');
+  await page.setViewportSize(desktop);
+  await stalled.evaluate(() => globalThis.respond());
+  await warning.waitFor({ state: 'hidden' });
+  await page.clock.fastForward(1500);
+  await stalled.getByText('pending').waitFor();
+  await page.clock.fastForward(10_100);
+  await warning.click();
+  await page.frameLocator('iframe').getByText('alive').waitFor();
+  assert.equal(await page.locator('iframe').count(), 1);
+});
+
+test('深层内容暂停画布测量，缩减内容后恢复，预览始终可以交互', async (t) => {
+  const page = await runVue(t, `<template><button @click="n++">click {{ n }}</button></template>
+    <script setup>import {ref} from 'vue';const n = ref(0)</script>`, { panels: [{ id: 1, version: '1.21.1' }] });
+  const button = page.frameLocator('iframe').getByRole('button');
+  await button.waitFor();
+  const frame = page.frames()[1];
+  await frame.evaluate(() => {
+    const root = globalThis.document.getElementById('root');
+    const shifted = globalThis.document.createElement('div');
+    shifted.style.cssText = 'margin-left:-100px;width:150px;height:10px';
+    root.append(shifted);
+  });
+  const expanded = () => globalThis.document.getElementById('preview-canvas').style.paddingInline !== '';
+  await frame.waitForFunction(expanded);
+  await frame.evaluate(() => {
+    let node = globalThis.document.getElementById('root');
+    for (let n = 0; n < 60; n++) node = node.appendChild(globalThis.document.createElement('div'));
+  });
+  await frame.waitForFunction(() => !globalThis.document.getElementById('preview-canvas').style.paddingInline);
+  await button.click();
+  await page.frameLocator('iframe').getByText('click 1').waitFor();
+  await frame.evaluate(() => globalThis.document.getElementById('root').lastElementChild.remove());
+  await frame.waitForFunction(expanded);
 });
 
 test('编译超时后释放失去响应的 Worker，重新运行可恢复', async (t) => {
@@ -88,6 +222,7 @@ test('Vue 3 异步组件超时后提示未响应，禁止录制空白画面', as
   await page.locator('iframe').waitFor();
   await page.clock.fastForward(11_000);
   await page.getByText(/预览未响应/).waitFor();
+  await assertBottomAlert(page, 'warning');
   assert.ok(await page.getByText('开始录制', { exact: true }).isDisabled());
   assert.equal(await page.locator('iframe').count(), 0);
 });

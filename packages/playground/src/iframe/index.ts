@@ -47,6 +47,10 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
     if (!port) return;
 
     const bridge = new MessageBridge(port);
+
+    bridge.subscribe((message) => {
+      if (message === 'ping') bridge.send('pong');
+    });
     // 每个预览文档只执行一次运行指令
     removeEventListener('message', run);
 
