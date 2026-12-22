@@ -158,11 +158,13 @@ async function decompressJson(bytes: Uint8Array<ArrayBuffer>) {
   }
 }
 
-export async function parseShare(hash: string, environments: Environment[]): Promise<ShareResult> {
-  if (!hash.startsWith(SHARE_PREFIX)) return { error: '不支持此分享格式，请重新生成链接。' };
+export async function parseShare(hash: string, environments: Environment[], requestedFramework: string | null = null): Promise<ShareResult> {
+  if (hash.length > SHARE_PREFIX.length + MAX_PAYLOAD_BYTES * 4 / 3) return { error: INVALID_LINK };
 
-  const encoded = hash.slice(SHARE_PREFIX.length);
-  if (encoded.length > MAX_PAYLOAD_BYTES * 4 / 3 || !/^[A-Za-z0-9_-]+$/.test(encoded)) return { error: INVALID_LINK };
+  const match = /^#share=2\.([A-Za-z0-9_-]+)$/.exec(hash);
+  if (!match) return { error: '不支持此分享格式，请重新生成链接。' };
+
+  const [, encoded] = match;
 
   let data: unknown;
 
@@ -174,7 +176,28 @@ export async function parseShare(hash: string, environments: Environment[]): Pro
     return { error: INVALID_LINK };
   }
 
-  if (!isRecord(data) || typeof data.framework !== 'string' || !data.framework) return { error: '分享数据缺少运行框架。' };
+  if (!isRecord(data)) return { error: INVALID_LINK };
+
+  if (!Object.hasOwn(data, 'framework')) {
+    if (typeof data.source !== 'string') return { error: INVALID_LINK };
+
+    let framework = requestedFramework;
+
+    if (framework === null) {
+      try {
+        const { inferFramework } = await import('./framework');
+        framework = inferFramework(data.source) ?? null;
+      } catch {
+        return { error: '无法解析源码框架，请检查源码或在链接中指定 framework。' };
+      }
+    }
+
+    if (framework === null) return { error: '无法确定源码框架，请在链接中指定 framework=react、framework=vue 或 framework=vue-next。' };
+
+    data.framework = framework;
+  }
+
+  if (typeof data.framework !== 'string' || !data.framework) return { error: '分享数据缺少运行框架。' };
 
   const environment = environments.find(item => item.framework === data.framework);
   if (!environment) return { error: '当前项目不支持分享链接中的框架。' };

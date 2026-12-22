@@ -30,13 +30,16 @@ test('分享快照自行选择框架，重新分享保留部署目录并清除�
   }
 });
 
-test('拒绝损坏、超限及缺少框架的快照，录制失效时仍可手动运行', async () => {
+test('拒绝损坏、超限及无效框架的快照，录制失效时仍可手动运行', async () => {
   const { snapshot, environment } = await parseShare(fixtures.react, environments);
   const read = patch => parseShare('#share=2.' + gzipSync(JSON.stringify({ ...snapshot, ...patch })).toString('base64url'), environments);
+  const uncompressed = '#share=1.' + Buffer.from(JSON.stringify(snapshot)).toString('base64url');
+  assert.equal((await parseShare(uncompressed, environments)).snapshot, undefined);
+  assert.match((await parseShare(uncompressed, environments)).error, /不支持/);
   for (const hash of ['#share=1.abc', '#share=2.abc', '#share=2.' + 'a'.repeat(65537)]) {
     assert.ok((await parseShare(hash, environments)).error);
   }
-  for (const patch of [{ framework: undefined }, { framework: 'unknown' }, { source: 'a'.repeat(262145) }, { panels: [{ id: 1, version: 'next' }] }]) {
+  for (const patch of [{ framework: null }, { framework: '' }, { framework: 'unknown' }, { source: 'a'.repeat(262145) }, { panels: [{ id: 1, version: 'next' }] }]) {
     assert.ok((await read(patch)).error);
   }
   const invalid = await read({ recording: { steps: [] } });
@@ -45,6 +48,33 @@ test('拒绝损坏、超限及缺少框架的快照，录制失效时仍可手�
   const latest = await read({ panels: [{ id: 1, version: 'latest' }] });
   assert.equal(latest.snapshot.panels[0].version, 'latest');
   await assert.rejects(createShareUrl(latest.snapshot, environment, 'https://example.org/'), /解析/);
+});
+
+test('旧分享缺少框架时识别源码，参数优先且新分享补全框架', async () => {
+  const { snapshot } = await parseShare(fixtures.react, environments);
+  const legacy = { ...snapshot };
+  delete legacy.framework;
+  const encode = data => '#share=2.' + gzipSync(JSON.stringify(data)).toString('base64url');
+  const cases = [
+    ['react', "import React from 'react'; export default () => <div>old</div>"],
+    ['react', "export default () => <div>old</div>"],
+    ['vue-next', '<script setup>const n=1</script><template>{{n}}</template>'],
+    ['vue-next', "<script>import {Button} from 'tdesign-vue-next';export default {}</script>"],
+    ['vue', "<script>import {Button} from 'tdesign-vue';export default {}</script>"],
+    ['react', "// import {Button} from 'tdesign-vue';\nexport default () => <div/>"],
+  ];
+  for (const [framework, source] of cases) {
+    const result = await parseShare(encode({ ...legacy, source }), environments);
+    assert.equal(result.environment?.framework, framework, result.error);
+    assert.equal(result.snapshot.source, source);
+    const url = await createShareUrl(result.snapshot, result.environment, 'https://example.org/');
+    assert.equal((await parseShare(new URL(url).hash, environments)).snapshot.framework, framework);
+  }
+  const ambiguous = encode({ ...legacy, source: '<template>shared</template>' });
+  assert.ok((await parseShare(ambiguous, environments)).error);
+  assert.equal((await parseShare(ambiguous, environments, 'vue')).snapshot.framework, 'vue');
+  assert.equal((await parseShare(encode(legacy), environments, 'unknown')).snapshot, undefined);
+  assert.equal((await parseShare(encode(snapshot), environments, 'vue')).snapshot.framework, 'react');
 });
 
 test('分享徽章沿用部署目录，切换面板配置只改变目标链接', async () => {

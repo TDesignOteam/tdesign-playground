@@ -66,7 +66,7 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
 
     if (!hash && url.searchParams.has('pr')) return showError('仅凭 PR 编号无法加载示例，请使用完整分享链接');
 
-    const result = hash ? await parseShare(hash, environments) : undefined;
+    const result = hash ? await parseShare(hash, environments, requestedFramework) : undefined;
     if (key !== activeKey) return;
     if (result && 'error' in result) return showError(result.error);
 
