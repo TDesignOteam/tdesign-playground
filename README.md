@@ -1,4 +1,6 @@
-# TDesign Playground
+# <img src="https://static.tdesign.tencent.com/favicon.ico" alt="" width="32" height="32" /> TDesign Playground
+
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/) [![Vite](https://img.shields.io/badge/vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 
 TDesign Playground 支持编写 `tdesign-react`、`tdesign-vue-next` 和 `tdesign-vue` 示例。要比较不同版本，可在多个面板中运行同一个示例，并为每个面板选择 npm 稳定版或 PR 测试包。
 
@@ -9,6 +11,7 @@ TDesign Playground 支持编写 `tdesign-react`、`tdesign-vue-next` 和 `tdesig
 ## 本地开发
 
 ```sh
+nvm use
 pnpm install
 pnpm dev
 ```
