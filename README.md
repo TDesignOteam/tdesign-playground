@@ -2,9 +2,9 @@
 
 TDesign Playground 支持编写 `tdesign-react`、`tdesign-vue-next` 和 `tdesign-vue` 示例。要比较不同版本，可在多个面板中运行同一个示例，并为每个面板选择 npm 稳定版或 PR 测试包。
 
-运行后，可以同步面板操作、查看画面差异，也可以录制操作以便复现。点击分享生成链接或 Markdown 徽章，一次最多分享四个面板。
+运行后，可同步面板操作、查看画面差异，也可录制操作以便复现。点击「分享」可生成链接或 Markdown 徽章，最多可同时分享四个面板。
 
-应用运行后，可点击 “使用说明” 查看详细用法，也可直接访问 `/guide/` 或 `/guide.md`。正文在 [`apps/tdesign/guide.md`](apps/tdesign/guide.md) 维护。二级标题末尾的 `<!-- #章节锚点 -->` 用于生成目录和章节链接。
+详细用法可点击 “使用说明” 或访问 `/guide/`、`/guide.md`。文档维护于 [`apps/tdesign/guide.md`](apps/tdesign/guide.md)，二级标题末尾的 `<!-- #章节锚点 -->` 用于生成目录和章节链接。
 
 ## 本地开发
 
