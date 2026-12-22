@@ -1,8 +1,4 @@
-import { interactionStyles } from './styles';
-
-const FOCUS_ATTRIBUTE = 'data-playground-focus';
-const FOCUS_WITHIN_ATTRIBUTE = 'data-playground-focus-within';
-const FOCUS_VISIBLE_ATTRIBUTE = 'data-playground-focus-visible';
+import { interactionStyles, mirroredClasses } from './styles';
 
 /**
  * 同步跟随面板的焦点样式和焦点事件
@@ -15,27 +11,27 @@ export class FocusMirror {
   apply(next: Element | null, visible = false) {
     if (next) interactionStyles.extend();
     if (this.active === next) {
-      next?.toggleAttribute(FOCUS_VISIBLE_ATTRIBUTE, visible);
+      next?.classList.toggle(mirroredClasses['focus-visible'], visible);
       return;
     }
 
     const previous = this.active;
     this.active = next;
-    previous?.removeAttribute(FOCUS_ATTRIBUTE);
-    previous?.removeAttribute(FOCUS_VISIBLE_ATTRIBUTE);
+    previous?.classList.remove(mirroredClasses.focus);
+    previous?.classList.remove(mirroredClasses['focus-visible']);
     for (const ancestor of this.ancestors) {
-      ancestor.removeAttribute(FOCUS_WITHIN_ATTRIBUTE);
+      ancestor.classList.remove(mirroredClasses['focus-within']);
     }
 
     this.ancestors = [];
     if (previous) this.emitFocus(previous, 'blur', next);
     if (!next) return;
 
-    // 通过属性还原焦点样式，避免移动主面板的真实焦点
-    next.setAttribute(FOCUS_ATTRIBUTE, '');
-    next.toggleAttribute(FOCUS_VISIBLE_ATTRIBUTE, visible);
+    // 通过类名还原焦点样式，避免移动主面板的真实焦点
+    next.classList.add(mirroredClasses.focus);
+    next.classList.toggle(mirroredClasses['focus-visible'], visible);
     for (let node: Element | null = next; node; node = node.parentElement) {
-      node.setAttribute(FOCUS_WITHIN_ATTRIBUTE, '');
+      node.classList.add(mirroredClasses['focus-within']);
       this.ancestors.push(node);
     }
 

@@ -8,11 +8,11 @@
     "build": "pnpm typecheck && vite build --config apps/tdesign/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "lint:fix": "pnpm lint:eslint && pnpm lint:css",
-    "lint:check": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/*/src/**/*.{css,less}\" --max-warnings 0",
+    "lint:check": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --max-warnings 0",
     "lint:eslint": "eslint . --fix --max-warnings 0",
-    "lint:css": "stylelint \"{apps,packages}/*/src/**/*.{css,less}\" --fix --max-warnings 0",
-    "test": "node --test tests/*.mjs packages/playground/tests/*.mjs",
-    "test:browser": "pnpm build && node --test tests/browser/*.mjs"
+    "lint:css": "stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --fix --max-warnings 0",
+    "test": "pnpm build && node --test tests/playground/*.mjs tests/tdesign/*.mjs tests/build/*.mjs",
+    "test:browser": "pnpm build && node --test --test-concurrency=1 tests/browser/*.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -21,6 +21,7 @@
     "@types/react": "18.3.32",
     "@types/react-dom": "18.3.7",
     "@unocss/eslint-config": "66.6.8",
+    "@vitejs/plugin-react": "6.0.1",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "eslint-plugin-jsdoc": "63.3.3",

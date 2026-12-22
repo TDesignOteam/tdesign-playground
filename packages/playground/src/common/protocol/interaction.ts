@@ -71,7 +71,7 @@ export type SyncAction =
   | { left: ViewportScrollLeft; target: 'viewport'; top: number; type: 'scroll' }
   | { left: number; target: SyncTarget; top: number; type: 'scroll' };
 
-// 悬停元素或视口的相对坐标量化成整数，轨迹只驱动提示，不派发 DOM 事件。
+// 悬停元素或视口的相对坐标量化成整数，轨迹只驱动提示，不派发 DOM 事件
 export const POINTER_SCALE = 4096;
 export const POINTER_INTERVAL = 50;
 type PointerMessage = { type: 'pointer'; x: number; y: number };

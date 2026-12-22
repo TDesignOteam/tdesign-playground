@@ -17,15 +17,18 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
   const [gridWidth, setGridWidth] = useState(0);
 
   const group = useGroupRef();
+  const panelCount = useRef(previews.length);
   const saved = useRef<Record<string, number>>({});
   const [hidden, setHidden] = useState<number[]>([]);
   const [sourceWidth, setSourceWidth] = useState<number>();
   const visible = previews.filter(panel => !hidden.includes(panel.id));
-  const previewMotion = usePreviewMotion(previewGrid, previews);
+  const previewMotion = usePreviewMotion(previewGrid, previews.length);
 
-  // 窄屏至少能完整显示一个面板
-  const previewWidth = Math.min(DEFAULT_PREVIEW_WIDTH, gridWidth || DEFAULT_PREVIEW_WIDTH);
-  const previewTrackWidth = visible.length * previewWidth + (visible.length - 1) * SEPARATOR_WIDTH;
+  const gaps = (visible.length - 1) * SEPARATOR_WIDTH;
+  const defaultWidth = visible.length * Math.min(DEFAULT_PREVIEW_WIDTH, gridWidth || DEFAULT_PREVIEW_WIDTH) + gaps;
+  // 窄屏无法并排容纳全部面板时，按可视区域的宽度分页
+  const paged = narrowLayout && visible.length > 1 && gridWidth > 0 && gridWidth < defaultWidth;
+  const previewTrackWidth = paged ? visible.length * gridWidth + gaps : defaultWidth;
   // 桌面上将拖拽下限设在默认宽度以下，使轨道溢出时仍有调整空间
   const minPreviewWidth = narrowLayout ? 1 : Math.min(MIN_PREVIEW_WIDTH, Math.floor((gridWidth || previewTrackWidth) / previews.length) - SEPARATOR_WIDTH);
 
@@ -51,8 +54,8 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
     const grid = previewGrid.current;
     if (!grid) return;
 
-    // 只测量内容高度，避免同步后的占位高度影响下一次测量。
-    const rows = Array.from(grid.querySelectorAll<HTMLElement>('.version-select__dependencies'));
+    // 只测量内容高度，避免同步后的占位高度影响下一次测量
+    const rows = Array.from(grid.querySelectorAll<HTMLElement>('[data-preview-dependencies]'));
     const update = () => {
       setGridWidth(grid.clientWidth);
       const height = Math.max(0, ...rows.map(row => row.offsetWidth ? row.offsetHeight : 0));
@@ -68,8 +71,15 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
   function arrange(ids: number[]) {
     if (!ids.length || !group.current) return;
 
+    if (!sourceMaximized) previewMotion.captureLayout();
     if (!hidden.length) saved.current = group.current.getLayout();
-    const size = (id: number) => ids.includes(id) ? saved.current[id] || 100 / previews.length : 0;
+
+    function size(id: number) {
+      if (!ids.includes(id)) return 0;
+      if (narrowLayout) return 1;
+      return saved.current[id] || 100 / previews.length;
+    }
+
     const total = previews.reduce((sum, { id }) => sum + size(id), 0);
     group.current.setLayout(Object.fromEntries(previews.map(({ id }) => [id, size(id) * 100 / total])));
   }
@@ -82,6 +92,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
   return {
     ...previewMotion,
     equalize() {
+      if (!sourceMaximized) previewMotion.captureLayout();
       restore();
       const equal = 100 / previews.length;
       group.current?.setLayout(Object.fromEntries(previews.map(({ id }) => [id, equal])));
@@ -96,8 +107,20 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
     maximize: (id: number) => arrange([id]),
     show: (id: number) => arrange([...visible.map(panel => panel.id), id]),
     onLayoutChanged(sizes: Record<string, number>) {
+      if (Object.keys(sizes).length !== previews.length) return;
+
+      const changed = panelCount.current !== previews.length;
+      panelCount.current = previews.length;
       const next = previews.filter(({ id }) => sizes[id] === 0).map(panel => panel.id);
-      if (next.join() !== hidden.join()) setHidden(next);
+      if (next.join() === hidden.join()) return;
+
+      // 面板组会按编号组合恢复历史宽度，增删时以当前可见列表为准
+      if (changed) {
+        arrange(visible.map(panel => panel.id));
+        return;
+      }
+
+      setHidden(next);
     },
     minPreviewWidth,
     previewGrid,
@@ -105,6 +128,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
     sourceMaximized,
     toggleMaximizeSource: () => setSourceMode(sourceMaximized ? 'split' : 'maximized'),
     narrowLayout,
+    paged,
     previewTrackWidth,
     toggleSource: () => setSourceMode(sourceMode === 'split' ? 'hidden' : 'split'),
     revealPreview(id: number) {

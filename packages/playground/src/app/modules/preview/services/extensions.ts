@@ -130,7 +130,7 @@ export async function loadExtensions(selected: Extension[], environment: Environ
       resolved.set(source(item.path), source(entry.root));
     }
 
-    // PR 或 latest 重新解析后仍指向同一产物时，复用固定版本的下载和转换结果。
+    // PR 或 latest 重新解析后仍指向同一产物时，复用固定版本的下载和转换结果
     const peer = item.libraryImport ? root + '/' + item.libraryImport : '';
     const key = [external, entry.path, peer, item.style].join(':');
     const prepare = await cachedExtension(key, 0, shared => schedule(shared, async () => {

@@ -1,14 +1,7 @@
-import type { WorkspaceSettings } from '@app/store/workspace';
+import type { WorkspaceSettings } from '@app/modules/workspace/types';
 import type { Framework } from '@common/framework';
 import type { Environment } from '@common/project';
 import type { ThemeMode } from '@common/theme';
-
-export interface SharePanel {
-  extensions?: string[];
-  iconVersion?: string;
-  id: number;
-  version: string;
-}
 
 export interface ShareContent {
   badgeUrl: string;

@@ -1,3 +1,5 @@
+@import url('./common/preview-background.css');
+
 :root {
   --mono: 'SFMono-Regular', consolas, 'Liberation Mono', monospace;
 

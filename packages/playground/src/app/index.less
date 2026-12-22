@@ -1,0 +1,35 @@
+.workspace-error {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--td-size-5);
+  background: var(--td-bg-color-page);
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--td-size-7);
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 60rem;
+    min-height: clamp(18rem, 48dvh, 28rem);
+    padding: clamp(var(--td-size-6), 5vw, var(--td-size-12));
+    text-align: center;
+    background: var(--td-bg-color-container);
+    border: 1px solid var(--td-component-stroke);
+    border-radius: var(--td-radius-large);
+    box-shadow: var(--td-shadow-1);
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: var(--td-comp-size-xxxl);
+    height: var(--td-comp-size-xxxl);
+    font-size: var(--td-font-size-headline-small);
+    color: var(--td-error-color);
+    background: var(--td-error-color-light);
+    border-radius: var(--td-radius-circle);
+  }
+}

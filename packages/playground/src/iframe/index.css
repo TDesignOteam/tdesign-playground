@@ -1,14 +1,15 @@
+@import url('../common/preview-background.css');
+
 :root {
   font: var(--td-font-body-medium);
   color: #202638;
   color-scheme: light;
-  background: #f8f9fc;
+  background: var(--playground-preview-background);
 }
 
 :root[theme-mode='dark'] {
   color: var(--td-text-color-primary);
   color-scheme: dark;
-  background: var(--td-bg-color-page);
 }
 
 body {
@@ -16,13 +17,13 @@ body {
   margin: 0;
 }
 
-#preview-canvas[data-overflow] {
+#preview-canvas.preview-canvas--overflow {
   /* 内容无法收窄时，保留示例原宽并将两侧留白计入滚动范围 */
   box-sizing: content-box;
   width: 100%;
 }
 
-:where([data-playground-focus-visible]) {
+:where(.playground-mirror-focus-visible) {
   outline: auto 1px -webkit-focus-ring-color;
 }
 

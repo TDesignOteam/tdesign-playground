@@ -217,7 +217,7 @@ export class InteractionReplay {
   private applyHover(action: HoverAction) {
     const from = this.hoverElement(action.from);
     const target = this.hoverElement(action.target);
-    // 无法匹配元素时不能把元素内的相对坐标映射到整个视口。
+    // 无法匹配元素时不能把元素内的相对坐标映射到整个视口
     this.pointerTarget = action.target === 'background' ? 'background' : target;
     if (!this.pointerTarget) this.indicators.hidePointer();
     this.hover.apply(target);

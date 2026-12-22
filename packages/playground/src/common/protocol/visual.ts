@@ -32,7 +32,7 @@ export interface VisualMark {
 
 export type VisualCommand =
   | { id: number; type: 'visual-sample' }
-  | { focus?: number; id: number; marks: VisualMark[]; side: 'before' | 'after'; type: 'visual-highlight' };
+  | { focus?: number; id: number; marks: VisualMark[]; side: 'before' | 'after'; type: 'visual-highlight'; watch?: boolean };
 
 export type VisualEvent =
   | { type: 'visual-dirty' }
@@ -78,6 +78,7 @@ export function isVisualCommand(value: unknown): value is VisualCommand {
   if (value.type === 'visual-highlight') {
     if (!('side' in value) || (value.side !== 'before' && value.side !== 'after')) return false;
     if (!('marks' in value) || !Array.isArray(value.marks)) return false;
+    if ('watch' in value && (value.id !== 0 || typeof value.watch !== 'boolean')) return false;
     if (value.marks.length > MAX_VISUAL_NODES) return false;
     return (!('focus' in value) || value.focus === undefined || isVisualMarkIndex(value.focus))
       && value.marks.every(mark => mark && typeof mark.active === 'boolean' && (mark.gap === undefined || ['above', 'below', 'inside'].includes(mark.gap))

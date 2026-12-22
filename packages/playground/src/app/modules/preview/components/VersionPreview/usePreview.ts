@@ -22,9 +22,9 @@ type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const { storagePrefix } = useProject();
-  const { catalogError, artifact, panel: selectedPanel, compiling, controls, environment, themeMode, builtin, setLoaded, playbackPanel } = useWorkspacePreview(previewId);
+  const { catalogError, artifact, panel: selectedPanel, compiling, controls, environment, themeMode, setLoaded, playbackPanel } = useWorkspacePreview(previewId);
 
-  // 每次复现会重新挂载目标预览。固定本次挂载使用的版本，避免复现结束后重新加载。
+  // 复现时固定本次挂载使用的版本，避免结束后重新加载
   const [panel] = useState(() => playbackPanel ?? { ...selectedPanel, id: previewId, version });
   const frame = useRef<HTMLIFrameElement>(null);
   const sent = useRef(false);
@@ -81,8 +81,8 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     async function load(dependencies: string[]) {
       const customIcons = selected.some(item => item.name === environment.icons?.name);
       const [base, loadedIcons] = await Promise.all([
-        loadPreviewAssets(environment, panel.version, refreshId, storagePrefix),
-        customIcons ? undefined : loadPreviewIcons(environment, dependencies, panel.iconVersion),
+        loadPreviewAssets(environment, panel.version, refreshId, storagePrefix, controller.signal),
+        customIcons ? undefined : loadPreviewIcons(environment, dependencies, panel.iconVersion, refreshId, controller.signal),
       ]);
 
       controller.signal.throwIfAborted();
@@ -96,7 +96,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     load(artifact.dependencies).then(({ loaded, loadedIcons, resolved }) => {
       if (controller.signal.aborted) return;
 
-      // 未导入的动态依赖没有参与运行，不应写入录制快照。
+      // 未导入的动态依赖没有参与运行，不应写入录制快照
       const extensions = panel.extensions?.filter(source => resolved?.has(source) || !parseExtension(source, environment)?.mutable);
       setLoaded({ ...pinPanel({ ...panel, extensions }, loaded.pkgCommit, resolved), iconVersion: loadedIcons?.version });
       setIcons(loadedIcons?.script);
@@ -104,6 +104,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
 
+      controller.abort();
       const message = error instanceof Error ? error.message : String(error);
       fail('当前面板加载失败，请检查依赖版本或重新运行。\n' + message);
     });
@@ -123,7 +124,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   function runPreview() {
     const target = frame.current?.contentWindow;
     if (!artifact || !assets || !target || phase.current === 'failed') return;
-    // 同一个预览只允许首次加载，文档被替换时撤销通道并卸载 iframe。
+    // 同一个预览只允许首次加载，文档被替换时撤销通道并卸载 iframe
     if (sent.current) return fail('预览页面发生跳转，已停止运行。');
 
     sent.current = true;
@@ -162,11 +163,9 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     compiling,
     error,
     frame,
-    environment,
-    builtin,
-    themeMode,
     hasCompiled: Boolean(artifact),
     label,
+    packageName: environment.packageName,
     status,
     runPreview,
   };

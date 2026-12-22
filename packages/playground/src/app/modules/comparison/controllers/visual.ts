@@ -13,7 +13,7 @@ export interface VisualState {
     limited: boolean;
     selected: number;
   } | null;
-  status: 'idle' | 'waiting' | 'comparing' | 'settling' | 'stale' | 'timeout';
+  status: 'idle' | 'waiting' | 'comparing' | 'stale' | 'timeout';
 }
 
 const SAMPLE_DELAY = 160;
@@ -24,10 +24,12 @@ const COMPARE_TIMEOUT = 5000;
  */
 export class VisualController {
   private deadline?: ReturnType<typeof setTimeout>;
+  private displayed?: { frames: Map<number, VisualSnapshot>; id: number };
   private frames = new Map<number, VisualSnapshot>();
   private hovered = -1;
   private ids: number[] = [];
   private previousSignature = '';
+  private sampling = false;
   private serial = 0;
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -40,7 +42,7 @@ export class VisualController {
 
   compare() {
     this.cancel('comparing');
-    this.schedule();
+    this.sample();
   }
 
   dispose() {
@@ -51,7 +53,7 @@ export class VisualController {
     if (this.ids.length < 2 || this.state.status === 'waiting') return;
 
     // 采样期间的同步尾事件不能覆盖手动对比，等待画面重新稳定
-    if (this.state.status === 'comparing') {
+    if (this.sampling) {
       this.previousSignature = '';
       return;
     }
@@ -61,10 +63,9 @@ export class VisualController {
       return;
     }
 
-    // 连续拖动只清除一次旧标记，待最后一次变更结束后再采样
-    if (this.state.status !== 'settling') this.cancel('settling');
+    // 自动刷新在后台采样，保留上次完成的结果和标记
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.compare(), 240);
+    this.timer = setTimeout(this.sample, 240);
   }
 
   hover(index: number) {
@@ -120,18 +121,14 @@ export class VisualController {
 
     const ordered = [primary, ...ids.filter(id => id !== primary)];
 
-    // 连接和基准面板未变时保留当前结果及正在进行的采样。
+    // 连接和基准面板未变时保留当前结果及正在进行的采样
     if (connected && this.state.status !== 'waiting' && ordered.length === this.ids.length
       && ordered.every((id, index) => id === this.ids[index])) return;
 
     // 先清除上一组面板的标记，新一轮采样使用更新后的面板顺序
-    if (connected && this.state.enabled) {
-      this.compare();
-    } else {
-      this.cancel(connected ? 'idle' : 'waiting');
-    }
-
+    this.cancel(connected ? 'idle' : 'waiting');
     this.ids = ordered;
+    if (connected && this.state.enabled) this.sample();
   }
 
   setEnabled(enabled: boolean) {
@@ -140,11 +137,8 @@ export class VisualController {
     this.update({ enabled });
     if (this.state.status === 'waiting') return;
 
-    if (enabled) {
-      this.compare();
-    } else {
-      this.cancel('idle');
-    }
+    this.cancel('idle');
+    if (enabled) this.sample();
   }
 
   private cancel(status: VisualState['status']) {
@@ -153,17 +147,19 @@ export class VisualController {
     this.deadline = undefined;
     this.hovered = -1;
     this.previousSignature = '';
-    this.frames.clear();
+    this.frames = new Map();
     this.serial++;
-    // 自动对比超时后只保留沙盒的变更监听，不继续轮询快照
-    const keepWatching = this.state.enabled && status === 'timeout';
+    // 超时后清理旧标记，自动模式下继续监听实际画面变化
+    if (this.displayed || this.sampling || this.state.status === 'timeout') {
+      const watch = this.state.enabled && status === 'timeout';
 
-    if (!keepWatching && (this.state.result || this.state.status === 'comparing' || this.state.status === 'timeout')) {
       for (const id of this.ids) {
-        this.send(id, { type: 'visual-highlight', side: id === this.ids[0] ? 'before' : 'after', marks: [], id: 0 });
+        this.send(id, { type: 'visual-highlight', side: id === this.ids[0] ? 'before' : 'after', marks: [], id: 0, watch });
       }
     }
 
+    this.sampling = false;
+    this.displayed = undefined;
     this.update({ status, result: null });
   }
 
@@ -174,13 +170,23 @@ export class VisualController {
       .map(change => ({ ...change, peerPanelId: peer })));
     const limited = [...this.frames.values()].some(snapshot => snapshot.limited);
     const layoutSkipped = peers.some(id => !canCompareLayout(base, this.frames.get(id)!));
-    this.update({ status: 'idle', result: { changes, selected: -1, limited, layoutSkipped } });
+    this.sampling = false;
+    this.displayed = { id: this.serial, frames: this.frames };
+    const previous = this.state.result;
+
+    if (!previous || previous.limited !== limited || previous.layoutSkipped !== layoutSkipped
+      || JSON.stringify(previous.changes) !== JSON.stringify(changes)) {
+      this.hovered = -1;
+      this.update({ status: 'idle', result: { changes, selected: -1, limited, layoutSkipped } });
+    }
+
     this.paint();
   }
 
   private paint(scroll = false) {
     const { result } = this.state;
-    if (!result) return;
+    const displayed = this.displayed;
+    if (!result || !displayed) return;
 
     const active = this.hovered >= 0 ? this.hovered : result.selected;
 
@@ -205,7 +211,7 @@ export class VisualController {
 
         if (scroll && i === active) focus = index;
 
-        const node = this.frames.get(id)?.nodes[index];
+        const node = displayed.frames.get(id)?.nodes[index];
         const value = id === this.ids[0] ? beforeText : afterText;
         const other = id === this.ids[0] ? afterText : beforeText;
         const mark: VisualMark = { index, active: i === active };
@@ -222,14 +228,20 @@ export class VisualController {
         }
       });
 
-      this.send(id, { type: 'visual-highlight', side: id === this.ids[0] ? 'before' : 'after', id: this.serial, marks: [...marks.values()], focus });
+      this.send(id, { type: 'visual-highlight', side: id === this.ids[0] ? 'before' : 'after', id: displayed.id, marks: [...marks.values()], focus });
     }
   }
+
+  private readonly sample = () => {
+    this.sampling = true;
+    this.previousSignature = '';
+    this.schedule();
+  };
 
   private schedule() {
     clearTimeout(this.timer);
     this.serial++;
-    this.frames.clear();
+    this.frames = new Map();
     this.timer = setTimeout(() => {
       // 等待操作确认期间不消耗首轮采样的超时预算
       if (this.isBusy() || document.hidden) return this.schedule();

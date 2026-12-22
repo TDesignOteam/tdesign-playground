@@ -1,9 +1,9 @@
-import { assetEntry, createAssetCache } from './assetCache';
-import { fetchPkgAssets } from './esm';
+import { assetEntry, createAssetCache } from './assetCache.ts';
+import { fetchPkgAssets } from './esm.ts';
 
 import type { PreviewAssets } from '@common/protocol';
 import type { PkgSource } from '../utils';
-import type { AssetEntry } from './assetCache';
+import type { AssetEntry } from './assetCache.ts';
 
 const MAX_ENTRIES = 6;
 const cachedPackage = createAssetCache<PreviewAssets>(MAX_ENTRIES);
@@ -55,7 +55,7 @@ async function saveCache(cache: Cache | undefined, url: string, entry: CachedPac
   }
 }
 
-async function loadEntry(pkg: PkgSource, refresh: boolean, cacheName: string) {
+async function loadEntry(pkg: PkgSource, refresh: boolean, cacheName: string, signal: AbortSignal) {
   const cache = await openCache(cacheName);
 
   if (!refresh) {
@@ -63,20 +63,22 @@ async function loadEntry(pkg: PkgSource, refresh: boolean, cacheName: string) {
     if (cached) return cached;
   }
 
-  const assets = await fetchPkgAssets(pkg, refresh);
+  signal.throwIfAborted();
+  const assets = await fetchPkgAssets(pkg, refresh, signal);
+  signal.throwIfAborted();
   const entry = assetEntry(assets, pkg.isPr);
   await saveCache(cache, pkg.url, entry);
   return entry;
 }
 
-export function loadPkg(pkg: PkgSource, refreshId: number, storagePrefix: string) {
+export function loadPkg(pkg: PkgSource, refreshId: number, storagePrefix: string, signal: AbortSignal) {
   const cacheName = storagePrefix + '-pkgs';
   const key = cacheName + ':' + pkg.url;
   const refresh = pkg.isPr ? refreshId : 0;
 
-  return cachedPackage(key, refresh, () => {
-    const load = () => loadEntry(pkg, Boolean(refresh), cacheName);
+  return cachedPackage(key, refresh, (shared) => {
+    const load = () => loadEntry(pkg, Boolean(refresh), cacheName, shared);
     // 同一地址的下载在多个标签页之间互斥，避免并发写入缓存
-    return navigator.locks ? navigator.locks.request(key, load) : load();
-  });
+    return navigator.locks ? navigator.locks.request(key, { signal: shared }, load) : load();
+  }, signal);
 }

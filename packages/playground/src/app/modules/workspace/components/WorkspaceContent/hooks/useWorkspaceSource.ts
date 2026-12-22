@@ -3,14 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useCompiler } from '@app/modules/editor';
 import { checkpoint, previous } from '@app/modules/editor/history';
 import { useProject } from '@app/project';
-import { useWorkspaceCompilation, useWorkspacePanelList } from '@app/store/workspace';
+import { useWorkspaceCompilation } from '@app/store/workspace';
 
 import type { EditorView } from 'codemirror';
 import type { Environment } from '@common/project';
 
 export function useWorkspaceSource(environment: Environment, source: string | undefined, blocked: boolean) {
   const { examples } = useProject();
-  const example = examples[environment.exampleFile];
+  const compiledExample = examples[environment.exampleFile];
+  const example = compiledExample.source;
   const initialSource = source ?? example;
 
   const editor = useRef<EditorView | null>(null);
@@ -35,14 +36,12 @@ export function useWorkspaceSource(environment: Environment, source: string | un
 
   const { artifact, compiling, error, updateCompilation } = useWorkspaceCompilation();
 
-  const compile = useCompiler(environment.framework, updateCompilation);
-  const { panels } = useWorkspacePanelList();
-  const dynamic = panels.length > 1 || panels[0].version !== environment.version || initialSource !== example;
+  const compile = useCompiler(compiledExample, updateCompilation);
 
   useEffect(() => {
-    // 切换版本或添加面板时只运行原示例，未提交的草稿和分享内容需手动运行
-    if (!blocked && dynamic && !artifact && !compiling && !error) compile(initialSource);
-  }, [blocked, dynamic, artifact, compiling, error, compile, initialSource]);
+    // 分享页必须由用户主动运行，即使分享的源码与内置示例相同
+    if (!blocked && !artifact && !compiling && !error) compile(initialSource);
+  }, [blocked, artifact, compiling, error, compile, initialSource]);
 
   function run() {
     if (compiling) return;
@@ -58,6 +57,7 @@ export function useWorkspaceSource(environment: Environment, source: string | un
   }
 
   return {
+    artifactId: artifact?.id,
     rollback,
     undoCount: Math.min(5, history.length - Number(history.at(-1) === draft)),
     canReset: draft !== example,

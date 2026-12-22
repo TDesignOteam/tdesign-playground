@@ -38,7 +38,7 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
 
     const discardsImports = destination === 'home' && hasImports;
 
-    if (discardsImports || blocked || recording || hasWorkspaceChanges(snapshot, environment, examples[exampleFile])) {
+    if (discardsImports || blocked || recording || hasWorkspaceChanges(snapshot, environment, examples[exampleFile].source)) {
       setPending(destination);
     } else {
       navigate(destination);

@@ -26,14 +26,16 @@ export function useWorkspacePanels() {
   }, [controls, hidden, panels, syncPrimary]);
 
   function add() {
-    layout.restore();
+    if (layout.sourceMaximized) layout.toggleMaximizeSource();
     layout.captureLayout();
     const id = addPreview();
     layout.revealAddedPreview(id);
   }
 
   function remove(id: number) {
-    layout.restore();
+    // 删除唯一可见的面板时，只补回一个面板
+    if (hidden.length === panels.length - 1) layout.show(hidden[0]);
+
     layout.dismissPreview(id, () => removePreview(id));
   }
 

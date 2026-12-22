@@ -1,17 +1,11 @@
-import type { Framework } from '@common/framework';
+import type { CompiledExample } from '@common/project';
 
-export interface CompileRequest {
-  framework: Framework;
+export interface CompileRequest extends Pick<CompiledExample, 'framework' | 'source'> {
   id: number;
   refreshId: number;
-  source: string;
 }
 
-export interface CompiledDemo extends CompileRequest {
-  css?: string;
-  dependencies: string[];
-  javascript: string;
-}
+export type CompiledDemo = CompileRequest & CompiledExample;
 
 export type CompileResult = CompiledDemo | { error: string; id: number };
 

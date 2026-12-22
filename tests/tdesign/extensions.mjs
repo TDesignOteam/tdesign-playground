@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { assetEntry, createAssetCache } from '../packages/playground/src/app/modules/preview/services/assetCache.ts';
-import { matchesBundle, matchesRepository } from '../packages/playground/src/app/modules/preview/services/extensionImports.ts';
-import { resolvePreviewPackage } from '../packages/playground/src/app/modules/preview/services/esm.ts';
-import { extensionSource, parseExtension, resolveExtensions, toggleExtension, validExtensions } from '../packages/playground/src/common/extensions.ts';
-import { project } from '../apps/tdesign/src/config.ts';
+import { extensionSource, parseExtension, resolveExtensions, toggleExtension, validExtensions } from '../../packages/playground/src/common/extensions.ts';
+import { project } from '../../apps/tdesign/src/config.ts';
 
 const environments = Object.fromEntries(project.environments.map(env => [env.framework, env]));
 
@@ -55,22 +52,6 @@ test('不同框架独立选择官方包的正式版和 PR，每个包只选一�
   }
 });
 
-test('多个面板共享请求，PR 与 latest 五分钟后重取，固定提交和正式版缓存七天', async (t) => {
-  let now = 0;
-  t.mock.method(Date, 'now', () => now);
-  const cached = createAssetCache(4);
-  const sources = [preview, CHAT_PACKAGE, preview.replace('7179', '9ead37f'), CHAT_PACKAGE + '@0.7.0'];
-  let loads = 0;
-  const read = source => cached(source, 0, async () => assetEntry(++loads, parseExtension(source, environments['vue-next']).mutable));
-  await Promise.all([...sources, ...sources].map(read));
-  assert.equal(loads, 4);
-  now = 300_000;
-  assert.deepEqual(await Promise.all(sources.map(read)), [5, 6, 3, 4]);
-  now = 7 * 86_400_000;
-  await Promise.all(sources.map(read));
-  assert.equal(loads, 10);
-});
-
 test('不同面板同组单选，取消或移除后不再隐式请求 Chat，图标仍可内置加载', () => {
   const stable = CHAT_PACKAGE + '@0.7.0';
   const first = ['tdesign-icons-vue-next@0.4.11', stable];
@@ -90,33 +71,4 @@ test('不同面板同组单选，取消或移除后不再隐式请求 Chat，图
 test('简写、完整链接与显式 latest 使用同一候选值', () => {
   assert.equal(extensionSource(CHAT_PACKAGE, environments['vue-next']), CHAT_PACKAGE + '@latest');
   assert.equal(extensionSource(preview.replace('Tencent/tdesign-vue-next/', ''), environments['vue-next']), preview);
-});
-
-test('包仓库、版本、提交及 Hooks 子路径必须与请求匹配', () => {
-  const repo = 'Tencent/tdesign-vue-next';
-  const metadata = { name: CHAT_PACKAGE, repository: { url: 'git+https://github.com/' + repo + '.git' } };
-  assert.ok(matchesRepository(metadata, CHAT_PACKAGE, repo));
-  assert.ok(!matchesRepository(metadata, CHAT_PACKAGE, 'Tencent/tdesign-react'));
-  assert.ok(!matchesRepository(metadata, '@tdesign/shared', repo));
-  const path = 'pr/' + repo + '/' + CHAT_PACKAGE + '@9ead37f';
-  assert.ok(matchesBundle(path, '/' + path + '/es2022/chat.bundle.mjs'));
-  assert.ok(!matchesBundle(path, '/' + path + '1/es2022/chat.bundle.mjs'));
-  assert.ok(!matchesBundle('pkg@1.0.0', '/pkg@1.0.1/es2022/pkg.bundle.mjs'));
-  assert.ok(matchesBundle('pkg@latest', '/pkg@1.0.1/es2022/pkg.bundle.mjs'));
-  assert.ok(!matchesBundle('pkg@1.0.0/es/hooks', '/pkg@1.0.0/es2022/pkg.bundle.mjs'));
-});
-
-test('pkg 清单必须来自对应包和提交，PR 解析后使用固定提交', async (t) => {
-  const path = parseExtension(preview, environments['vue-next']).path;
-  const pinned = path.replace('7179', '9ead37f');
-  let name = CHAT_PACKAGE;
-  t.mock.method(globalThis, 'fetch', async () => {
-    const response = Response.json({ name, version: '0.7.0' });
-    return Object.defineProperty(response, 'url', { value: 'https://esm.sh/' + pinned + '/package.json?raw' });
-  });
-  const resolve = source => resolvePreviewPackage(source, CHAT_PACKAGE, false);
-  assert.deepEqual(await resolve(path), { commit: '9ead37f', version: '0.7.0' });
-  await assert.rejects(resolve(path.replace('7179', 'abcdef0')), /提交地址/);
-  name = '@tdesign-react/chat';
-  await assert.rejects(resolve(path), /有效测试包/);
 });

@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { confirmRecording, example, readShare, shareHash, workspace, workspaceUrl, runVue } from './helpers/workspace.mjs';
+
+for (const sync of [true, false]) {
+  test((sync ? '同步' : '单面板') + '录制选择操作，分享保留模式和 Markdown 页签', async (t) => {
+    const page = await example(t, sync, ['@tdesign-vue-next/chat@latest']);
+    await page.getByText('开始录制', { exact: true }).click();
+    await confirmRecording(page);
+    const panel = page.frameLocator('iframe').nth(sync ? 0 : 1);
+    await panel.getByText('Plus').click();
+    await panel.locator('select').press('2');
+    const check = async () => {
+      await page.frameLocator('iframe').last().getByText('1-280').waitFor();
+      await page.frameLocator('iframe').first().getByText(sync ? '1-280' : '0-80').waitFor();
+    };
+    await check();
+    await page.getByText('结束录制', { exact: true }).click();
+    await page.getByText('一键复现', { exact: true }).waitFor();
+    await page.getByText('分享', { exact: true }).click();
+    await page.getByText('Markdown 徽章', { exact: true }).click();
+    const link = page.locator('.share-dialog__badge a');
+    const url = await link.getAttribute('href');
+    const saved = readShare(url);
+    assert.deepEqual(saved.panels.map(panel => panel.extensions), sync ? [[], []] : [['@tdesign-vue-next/chat@latest'], []]);
+    await link.locator('img').evaluate(img => img.decode());
+    const includeRecording = page.getByText('附带录制（含普通输入）');
+    await includeRecording.click();
+    await page.waitForFunction(old => globalThis.document.querySelector('.share-dialog__badge a')?.href !== old, url);
+    assert.match(await page.locator('.t-dialog textarea').inputValue(), /^\[!\[Open in TDesign Playground\]/);
+    await includeRecording.click();
+    await page.waitForFunction(original => globalThis.document.querySelector('.share-dialog__badge a')?.href === original, url);
+    await page.keyboard.press('Escape');
+    await page.locator('.t-dialog').waitFor({ state: 'hidden' });
+    await page.goto(url);
+    await page.getByText('运行并复现', { exact: true }).click();
+    await check();
+    await page.getByText('一键复现', { exact: true }).waitFor();
+  });
+}
+
+test('次面板查询中或失败时仍能独立回放主面板，整体分享和对比保持禁用', async (t) => {
+  const page = await workspace(t, '?pr=123');
+  const request = Promise.withResolvers();
+  await page.route('https://registry.npmjs.org/tdesign-react', async route => {
+    await request.promise;
+    await route.fulfill({ status: 503 });
+  });
+  const anchor = { by: 'text', value: 'Run', tag: 'button', count: 1, index: 0 };
+  const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: { scope: 'demo', path: [], anchor } };
+  const hash = shareHash({
+    framework: 'react', source: 'export default function Demo(){return <button onClick={e=>e.currentTarget.textContent="Done"}>Run</button>}',
+    panels: [{ id: 1, version: '1.19.0' }, { id: 2, version: 'latest' }],
+    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    recording: { enabled: false, primaryId: 1, steps: [{ delay: 0, action }] },
+  });
+  await page.goto(workspaceUrl(hash));
+  await page.getByText('正在解析最新版本').waitFor();
+  await page.getByText('运行并复现', { exact: true }).click();
+  const done = page.frameLocator('[data-preview-id="1"] iframe').getByText('Done');
+  await done.waitFor();
+  const replay = page.getByText('一键复现', { exact: true });
+  await replay.waitFor();
+  assert.equal(await page.getByText('面板不可用').count(), 0);
+  request.resolve();
+  await page.getByText(/无法解析 latest/).waitFor();
+  await page.getByText('面板不可用').waitFor();
+  await replay.click();
+  await done.waitFor();
+  await replay.waitFor();
+  assert.ok(await page.getByRole('button', { name: '分享', exact: true }).isDisabled());
+  assert.ok(await page.getByRole('button', { name: '对比画面', exact: true }).isDisabled());
+  await page.getByText('重新录制', { exact: true }).click();
+  await page.getByText(/重置面板 01/).waitFor();
+  await confirmRecording(page);
+  await page.frameLocator('iframe').first().getByText('Run').click();
+  await done.waitFor();
+  await page.getByText('结束录制', { exact: true }).click();
+  await page.getByText(/已保存 \d+ 步操作/).waitFor();
+  await page.getByText(/无法解析 latest/).waitFor();
+});
+
+test('独立录制跨面板操作，用修改后的源码和版本复现并分享', async (t) => {
+  const page = await example(t);
+  await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({ json: { versions: { '1.21.1': {} } } }));
+  await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/tdesign-vue-next@1\.21\.0\//, route => {
+    const file = new URL(route.request().url()).pathname.split('/').pop();
+    return route.fulfill({ path: 'dist/vendor/tdesign-vue-next@1.21.1/dist/' + file });
+  });
+  const text = label => page.getByText(label, { exact: true });
+  const left = page.frameLocator('iframe').first();
+  const right = page.frameLocator('iframe').last();
+  const select = page.locator('.version-select .t-select').last();
+  await text('开始录制').click();
+  await confirmRecording(page);
+  await right.getByText('Plus').click();
+  await left.getByText('Plus').click();
+  await right.getByText('Plus').click();
+  await right.getByText('2-80').waitFor();
+  await select.click();
+  await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@1.21.0');
+  await page.getByRole('button', { name: '导入', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('<template><button @click="n+=3">Plus</button><output>{{n}}-new</output></template><script setup>import {ref} from "vue";const n=ref(0)</script>');
+  await right.getByText('2-80').waitFor();
+  await text('结束录制').click();
+  await select.click();
+  await page.locator('.t-select-option:visible').filter({ hasText: '1.21.0' }).first().click();
+  await right.getByText('0-80').waitFor();
+  const check = async () => {
+    await text('运行并复现').click();
+    await left.getByText('3-new').waitFor();
+    await right.getByText('6-new').waitFor();
+    await text('一键复现').waitFor();
+  };
+  await check();
+  await text('分享').click();
+  const url = await page.locator('.t-dialog textarea').inputValue();
+  const saved = readShare(url);
+  assert.deepEqual(saved.panels.map(panel => panel.version), ['1.21.1', '1.21.0']);
+  assert.deepEqual(saved.recording.steps.filter(step => step.action.type === 'click').map(step => step.panelId), [2, 1, 2]);
+  await page.goto('about:blank');
+  await page.goto(url);
+  await text('分享').click();
+  await text('附带录制（含普通输入）').waitFor();
+  assert.equal(await page.locator('iframe').count(), 0);
+  await page.keyboard.press('Escape');
+  await page.locator('.t-dialog').waitFor({ state: 'hidden' });
+  await check();
+});
+
+test('未运行草稿只分享当前配置，保留本地操作并可直接删除', async (t) => {
+  const chat = '@tdesign-vue-next/chat@latest';
+  const page = await example(t, false, [chat]);
+  const text = label => page.getByText(label, { exact: true });
+  await text('开始录制').click();
+  await confirmRecording(page);
+  await page.frameLocator('iframe').first().getByText('Plus').click();
+  await page.frameLocator('iframe').first().getByText('1-80').waitFor();
+  await text('结束录制').click();
+  await text('一键复现').waitFor();
+  const draft = '<script setup>import { Chat } from "@tdesign-vue-next/chat"</script><template><Chat /></template>';
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText(draft);
+  await text('分享').click();
+  await page.getByText(/仅分享源码和配置/).waitFor();
+  const url = await page.locator('.t-dialog textarea').inputValue();
+  const saved = readShare(url);
+  assert.equal(saved.source.trimEnd(), draft);
+  assert.equal(saved.recording, undefined);
+  assert.deepEqual(saved.panels[0].extensions, [chat]);
+  await page.keyboard.press('Escape');
+  await text('运行并复现').waitFor();
+  await page.getByTitle('录制详情').click();
+  await text('独立复现 · 面板 01').waitFor();
+  await text('删除录制').click();
+  await text('运行并复现').waitFor({ state: 'detached' });
+});
+
+test('连续拖动超过三百帧后保留完整录制并可复现', async (t) => {
+  const page = await runVue(t, `<template>
+    <div style="padding:20px;user-select:none" @mousedown="done=false" @mouseup="done=true">Drag</div>
+    <output>{{done?'Done':'Waiting'}}</output>
+    </template><script setup>import {ref} from 'vue';const done=ref(false)</script>`);
+  await page.getByText('暂无差异', { exact: true }).waitFor();
+  await page.getByText('开始录制', { exact: true }).click();
+  await confirmRecording(page);
+  await page.getByText(/剩余 .* 秒 · .* 步/).waitFor();
+  const first = page.frameLocator('iframe').first();
+  const { x, y } = await first.getByText('Drag').boundingBox();
+  await page.mouse.move(x + 5, y + 16);
+  await page.mouse.down();
+  await page.mouse.move(x + 390, y + 16, { steps: 330 });
+  await page.mouse.up();
+  await first.getByText('Done').waitFor();
+  await page.getByText('结束录制', { exact: true }).click();
+  await page.getByText('一键复现', { exact: true }).click();
+  await first.getByText('Waiting').waitFor();
+  await first.getByText('Done').waitFor();
+});

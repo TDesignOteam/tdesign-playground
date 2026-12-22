@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { installPrivateFields, isSensitive, privateValues, sampleFor } from '../src/iframe/modules/privacy.ts';
+import { installPrivateFields, isSensitive, privateValues, sampleFor } from '../../packages/playground/src/iframe/modules/privacy.ts';
 
 test('按类型、自动填充提示和中英文名称选择固定模拟值', () => {
   for (const type of ['password', 'email', 'tel', 'file']) {

@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build } from 'esbuild';
 import { createGenerator } from 'unocss';
+import { normalizePath } from 'vite';
 
-import unoConfig from '../uno.config.ts';
+import unoConfig from '../../uno.config.ts';
 
-const FRAME_SOURCE = new URL('../src/iframe/', import.meta.url);
+const FRAME_SOURCE = new URL('../../src/iframe/', import.meta.url);
 
 async function collectFrameSources(directory: URL): Promise<string> {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -30,11 +32,12 @@ async function buildFrameStyles() {
 
 export async function buildFrame(root: URL, destination: URL, projectName: string) {
   await mkdir(destination, { recursive: true });
-  const [{ outputFiles: [script, stylesheet] }, css] = await Promise.all([
+  const [{ outputFiles: [script, stylesheet], metafile }, css] = await Promise.all([
     build({
       entryPoints: [fileURLToPath(new URL('src/preview.ts', root))],
       outfile: 'preview.js',
       bundle: true,
+      metafile: true,
       write: false,
       minify: true,
       legalComments: 'inline',
@@ -76,4 +79,8 @@ export async function buildFrame(root: URL, destination: URL, projectName: strin
       </body>
     </html>
   `);
+
+  return Object.keys(metafile.inputs)
+    .map(input => normalizePath(resolve(input)))
+    .filter(input => !input.includes('/node_modules/'));
 }

@@ -38,99 +38,235 @@
 
   &__framework-field {
     display: flex;
-    gap: var(--td-size-4);
+    gap: var(--td-size-5);
     align-items: center;
     padding-inline-start: var(--td-size-6);
-    color: var(--td-text-color-placeholder);
     border-inline-start: 1px solid var(--td-component-stroke);
+  }
 
-    a {
-      font-weight: 500;
-      color: var(--td-brand-color);
-      white-space: nowrap;
+  &__framework-field > .t-select__wrap {
+    flex: none;
+    width: 96px;
 
-      &:hover {
-        text-decoration: underline;
+    @media (width < 1160px) {
+      width: 88px;
+    }
+
+    @media (width <= 360px) {
+      --td-comp-margin-s: var(--td-comp-margin-xs);
+
+      width: 72px;
+
+      .t-input {
+        padding-inline: var(--td-size-2);
       }
     }
   }
 
-  &__actions {
-    --action-gap: var(--td-size-7);
+  &__review-link {
+    transition-property: color;
 
+    &:not(:hover, :active) {
+      color: var(--td-text-color-secondary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--td-brand-color-focus);
+      outline-offset: var(--td-size-1);
+    }
+  }
+
+  &__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--td-size-4) var(--action-gap);
+    gap: var(--td-size-4) var(--td-size-6);
     align-items: center;
+    justify-content: flex-end;
     max-width: 100%;
+    margin-inline-start: auto;
   }
 
-  &__utility-actions,
+  &__editor-actions,
+  &__run-actions {
+    display: flex;
+    gap: var(--td-size-2);
+    align-items: center;
+  }
+
   &__theme-action {
     display: flex;
-    gap: var(--td-size-4);
-    align-items: center;
+    padding-inline-start: var(--td-size-4);
+    border-inline-start: 1px solid var(--td-component-stroke);
   }
 
-  &__theme-action::after,
-  &__divided-action::before {
-    width: 1px;
-    height: var(--td-size-7);
-    content: '';
-    background: var(--td-component-stroke);
-  }
-
-  &__divided-action {
-    position: relative;
-    display: inline-flex;
-
-    &::before {
-      position: absolute;
-      inset-inline-start: calc(var(--action-gap) / -2);
-      align-self: center;
+  @media (660px < width < 1024px) {
+    &__context {
+      flex-basis: 100%;
     }
+  }
 
-    &--editor {
+  @media (1024px <= width < 1160px) {
+    column-gap: var(--td-size-4);
+
+    &__actions,
+    &__editor-actions,
+    &__run-actions {
       gap: var(--td-size-4);
     }
+
+    &__editor-actions,
+    &__theme-action {
+      padding-inline-start: var(--td-size-4);
+    }
+
+    &__guide {
+      padding-inline: var(--td-size-2);
+    }
+
+    &__guide > .t-button__text {
+      display: none;
+    }
   }
 
-  @media (width <= 620px) {
+  @media (width <= 660px) {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--td-size-4);
-    align-items: stretch;
-    min-height: var(--td-comp-size-xxxxl);
+    grid-template:
+      'context context context context context context guide guide guide guide theme'
+      'source source source add add add run run run run run';
+    grid-template-columns: repeat(10, minmax(0, 1fr)) 44px;
+    gap: var(--td-size-2);
+    align-items: start;
+    padding-block: var(--td-size-3) var(--td-size-4);
 
-    &__context,
+    &:has(.workspace-header__review-link) {
+      grid-template-areas:
+        'context context context context context context context context guide guide theme'
+        'source source source add add add run run run run run';
+
+      @media (width <= 384px) {
+        .workspace-header__guide > .t-button__text {
+          display: none;
+        }
+      }
+    }
+
+    &__context {
+      flex-wrap: nowrap;
+      grid-area: context;
+      gap: var(--td-size-4);
+      min-height: 44px;
+    }
+
     &__actions,
-    &__utility-actions,
-    &__divided-action--editor {
+    &__editor-actions {
       display: contents;
     }
 
-    &__brand h1 { display: none; }
+    &__brand {
+      min-height: 44px;
 
-    &__guide {
-      grid-area: 1 / 2;
-      justify-self: end;
+      img {
+        width: 24px;
+        height: 24px;
+      }
+
+      h1 {
+        display: none;
+      }
     }
 
     &__framework-field {
-      grid-area: 2 / 1 / 3 / -1;
-      justify-self: start;
+      gap: var(--td-size-4);
+      min-width: 0;
       padding-inline-start: 0;
       border-inline-start: 0;
     }
 
-    &__theme-action {
-      grid-area: 2 / 2;
-      place-self: center end;
+    &__review-link {
+      min-width: 44px;
+      min-height: 44px;
+      font: var(--td-font-link-small);
+      touch-action: manipulation;
+
+      .t-link__suffix-icon {
+        margin-inline-start: var(--td-comp-margin-xs);
+      }
     }
 
-    &__theme-action::after,
-    &__divided-action::before {
-      content: none;
+    &__theme-action {
+      grid-area: theme;
+      justify-self: end;
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+
+    &__guide,
+    &__editor-actions > .t-button,
+    &__run-actions > .t-button,
+    &__theme-action > .t-button {
+      min-width: 0;
+      min-height: 44px;
+      padding-inline: 0;
+    }
+
+    &__theme-action > .t-button {
+      min-width: 44px;
+    }
+
+    &__run-actions {
+      grid-area: run;
+      gap: var(--td-size-4);
+
+      > .t-button {
+        flex: 1 0 auto;
+        font-weight: 500;
+      }
+    }
+
+    &__editor-actions > .t-button,
+    &__run-actions > .t-button {
+      flex-direction: column;
+      gap: var(--td-size-1);
+      justify-content: center;
+      padding: var(--td-size-2);
+      font-size: 11px;
+      line-height: var(--td-size-6);
+
+      > .t-icon,
+      > .t-loading {
+        font-size: var(--td-font-size-body-medium);
+      }
+
+      > .t-button__text:not(:empty) {
+        margin-inline: 0;
+      }
+    }
+
+    &__editor-actions > .t-button {
+      border-color: transparent;
+
+      @media (hover: none) {
+        &:hover:where(:not(:active, :focus-visible, :disabled)) {
+          color: var(--td-text-color-primary);
+          background-color: var(--td-bg-color-specialcomponent);
+        }
+      }
+    }
+
+    &__guide {
+      grid-area: guide;
+      justify-self: end;
+      min-width: 44px;
+      padding-inline: var(--td-size-2);
+      font-size: var(--td-font-size-body-small);
+    }
+
+    &__editor-actions > .t-button:first-child {
+      grid-area: source;
+    }
+
+    &__editor-actions > .t-button:last-child {
+      grid-area: add;
     }
   }
 }

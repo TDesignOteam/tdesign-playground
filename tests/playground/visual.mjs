@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 
-import { changedRanges } from '../src/app/modules/comparison/utils/inline.ts';
-import { compareVisuals } from '../src/app/modules/comparison/utils/snapshots.ts';
+import { changedRanges } from '../../packages/playground/src/app/modules/comparison/utils/inline.ts';
+import { compareVisuals } from '../../packages/playground/src/app/modules/comparison/utils/snapshots.ts';
 import { mockGlobals } from './helpers/globals.mjs';
 
 const node = (key, y, height = 20) => ({ appearance: 1, box: [0, y, 100, height], content: 1, interacting: false, key });
@@ -96,7 +96,7 @@ test('父容器跟随提示下移时保留内部按钮额外的偏移', () => {
   assert.equal(changes[1].primaryIndex, 1);
 });
 
-const { VisualController } = await createJiti(import.meta.url).import('../src/app/modules/comparison/controllers/visual.ts');
+const { VisualController } = await createJiti(import.meta.url).import('../../packages/playground/src/app/modules/comparison/controllers/visual.ts');
 
 function comparison(t, enabled = false) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -141,6 +141,28 @@ test('手动对比仅在点击后采样，变更清空结论，取消定位恢�
   assert.deepEqual([...marks.values()], [[], []]);
 });
 
+test('后台采样保留当前结论和标记定位，相同结果保留选中的差异', (t) => {
+  const { controller, state, frames, send, sample } = comparison(t, true);
+  frames[1].nodes[0].appearance++;
+  sample();
+  sample();
+  const original = state.result;
+  const displayed = send.mock.calls.at(-1).arguments[1].id;
+
+  controller.edited();
+  t.mock.timers.tick(240);
+  sample();
+  assert.equal(state.status, 'idle');
+  assert.equal(state.result, original);
+
+  controller.select(0);
+  assert.equal(send.mock.calls.at(-1).arguments[1].id, displayed);
+  const selected = state.result;
+  sample();
+  assert.equal(state.result, selected);
+  assert.notEqual(send.mock.calls.at(-1).arguments[1].id, displayed);
+});
+
 test('自动对比等待同步完成，持续变化超时后停止采样，收到稳定通知再恢复', (t) => {
   const { controller, busy, send, frames, state, sample, settle } = comparison(t, true);
   busy.mock.mockImplementation(() => true);
@@ -168,7 +190,7 @@ test('自动对比等待同步完成，持续变化超时后停止采样，收�
 test('第二轮快照返回时有操作尚未确认，丢弃该轮并重新等待稳定', (t) => {
   const { busy, frames, state, sample, settle } = comparison(t, true);
   sample();
-  // 发出采样时空闲，第一份快照返回前开始同步。
+  // 发出采样时空闲，第一份快照返回前开始同步
   busy.mock.mockImplementationOnce(() => false);
   busy.mock.mockImplementation(() => true);
   sample();

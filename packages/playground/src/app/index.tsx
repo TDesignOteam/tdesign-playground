@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
-import { Alert, Button } from 'tdesign-react';
+import { ErrorCircleIcon } from 'tdesign-icons-react';
+import { Button } from 'tdesign-react';
 
 import { parseShare } from '@app/modules/share';
 
@@ -9,6 +10,8 @@ import { ProjectContext } from './project';
 
 import type { Framework } from '@common/framework';
 import type { PlaygroundConfig } from '@common/project';
+
+import './index.less';
 
 /**
  * 按项目配置挂载工作区，返回卸载函数
@@ -29,12 +32,13 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
   try {
     preference = localStorage.getItem(preferenceKey);
   } catch {
-    // 禁用存储时使用项目默认环境。
+    // 禁用存储时使用项目默认环境
   }
 
   async function openWorkspace() {
     const url = new URL(location.href);
     const hash = url.hash.startsWith('#share') ? url.hash : '';
+    const requestedFramework = url.searchParams.get('framework');
     const key = hash || url.search;
     if (key === activeKey) return;
 
@@ -42,11 +46,23 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
 
     function showError(message: string) {
       root.render(
-        <main className="mx-auto p-td-5 max-w-xl">
-          <Alert message={message} theme="error" />
-          <Button className="mt-td-4" href={url.pathname}>打开默认工作区</Button>
+        <main className="workspace-error">
+          <section className="workspace-error__card">
+            <span className="workspace-error__icon"><ErrorCircleIcon /></span>
+            <div className="gap-td-2 grid">
+              <h1 className="text-td-title-xl font-semibold text-td-primary">无法打开工作区</h1>
+              <p className="text-td-body-lg text-td-secondary">{message}</p>
+            </div>
+            <Button href={url.pathname} size="large">打开默认工作区</Button>
+          </section>
         </main>,
       );
+    }
+
+    if (!hash && requestedFramework?.includes('?')) {
+      const message = '链接的参数分隔符有误。多个参数请用「&」分隔';
+      const hasPr = requestedFramework.includes('?pr=') || url.searchParams.has('pr');
+      return showError(hasPr ? message + '。打开 PR 示例需要完整的分享链接' : message);
     }
 
     if (!hash && url.searchParams.has('pr')) return showError('仅凭 PR 编号无法加载示例，请使用完整分享链接。');
@@ -55,7 +71,7 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
     if (key !== activeKey) return;
     if (result && 'error' in result) return showError(result.error);
 
-    const environment = result?.environment ?? resolveEnvironment(environments, url.searchParams.get('framework'), preference);
+    const environment = result?.environment ?? resolveEnvironment(environments, requestedFramework, preference);
     if (!environment) return showError('当前项目不支持所选框架。');
 
     const switchFramework = (framework: Framework, packages: string[]) => {
@@ -64,7 +80,7 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
       try {
         localStorage.setItem(preferenceKey, framework);
       } catch {
-        // 仅保留本次会话的选择。
+        // 仅保留本次会话的选择
       }
 
       const next = new URL(location.href);

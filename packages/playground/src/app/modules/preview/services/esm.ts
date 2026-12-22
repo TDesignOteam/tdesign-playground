@@ -3,7 +3,7 @@ import { getFileText } from './resource.ts';
 import type { PreviewAssets } from '@common/protocol';
 import type { PkgSource } from '../utils';
 
-async function fetchFile(base: string, file: string, kind: 'library.js' | 'library.css' | 'package.json', query = '?raw', isPr = false, abort?: AbortSignal) {
+async function fetchFile(base: string, file: string, kind: 'library.js' | 'library.css' | 'package.json', abort?: AbortSignal, query = '?raw', isPr = false) {
   const timeout = AbortSignal.timeout(25_000);
   const signal = abort ? AbortSignal.any([timeout, abort]) : timeout;
 
@@ -28,7 +28,7 @@ export async function resolvePreviewPackage(path: string, name: string, refresh:
   const isPr = ref.length < 7;
   // 手动刷新时重新查询 PR 对应的提交，避免复用已缓存的重定向
   const query = isPr && refresh ? `?raw&t=${Date.now()}` : '?raw';
-  const manifest = await fetchFile(base + ref, 'package.json', 'package.json', query, isPr, signal);
+  const manifest = await fetchFile(base + ref, 'package.json', 'package.json', signal, query, isPr);
   const commit = /@([a-f0-9]{7,40})\/package\.json\?/.exec(manifest.url)?.[1];
 
   if (!commit || (!isPr && !commit.startsWith(ref)) || manifest.url !== `${base}${commit}/package.json${query}`) {
@@ -44,13 +44,13 @@ export async function resolvePreviewPackage(path: string, name: string, refresh:
   return { commit, version: metadata.version };
 }
 
-export async function fetchPkgAssets({ name, ref, repo, entry }: PkgSource, refresh: boolean): Promise<PreviewAssets> {
+export async function fetchPkgAssets({ name, ref, repo, entry }: PkgSource, refresh: boolean, signal?: AbortSignal): Promise<PreviewAssets> {
   const base = `https://esm.sh/pr/${repo}/${name}@`;
-  const { commit, version } = await resolvePreviewPackage('pr/' + repo + '/' + name + '@' + ref, name, refresh);
+  const { commit, version } = await resolvePreviewPackage('pr/' + repo + '/' + name + '@' + ref, name, refresh, signal);
   // 使用同一提交的原始构建产物，避免 PR 更新导致脚本与样式版本不一致
   const [library, libraryCss] = await Promise.all([
-    fetchFile(base + commit, entry.script, 'library.js'),
-    fetchFile(base + commit, entry.style, 'library.css'),
+    fetchFile(base + commit, entry.script, 'library.js', signal),
+    fetchFile(base + commit, entry.style, 'library.css', signal),
   ]);
   return { pkgCommit: commit, version, library: library.text, libraryCss: libraryCss.text };
 }

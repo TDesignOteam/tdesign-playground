@@ -2,7 +2,7 @@ import manifest from '../package.json' with { type: 'json' };
 
 import type { Environment } from '@playground/web';
 
-const entry = { script: 'dist/tdesign.min.js', style: 'dist/tdesign.min.css', global: 'TDesign' };
+const entry = { script: 'dist/tdesign.min.js', style: 'dist/tdesign.min.css' };
 
 function environment(framework: Environment['framework'], version: string, example: string): Environment {
   const packageName = 'tdesign-' + framework;

@@ -268,11 +268,11 @@ export class InteractionCapture {
 
     if (!event.buttons) {
       const { clientX: x, clientY: y } = event;
-      // 未匹配到可同步元素时仅采集背景，敏感目标不产生轨迹。
+      // 未匹配到可同步元素时仅采集背景，敏感目标不产生轨迹
       if (event.target !== this.pointerTarget && !this.targets.isBackground(event.target)) return;
 
       this.pendingPointer = { x, y };
-      // 跟随面板每帧取最新位置，分享数据由录制器单独降采样。
+      // 跟随面板每帧取最新位置，分享数据由录制器单独降采样
       this.pointerFrame ||= requestAnimationFrame(this.flushPointer);
       return;
     }
@@ -378,7 +378,7 @@ export class InteractionCapture {
     if (last && Math.hypot(x - last.x, y - last.y) < 2) return;
     if (this.pointerTarget && isSensitive(this.pointerTarget)) return;
 
-    // 复用悬停位置，按目标元素的尺寸映射不同宽度的面板。背景按视口映射。
+    // 复用悬停位置，按目标元素的尺寸映射不同宽度的面板。背景按视口映射
     const rect = this.pointerTarget?.getBoundingClientRect();
     this.lastPointer = point;
     this.send({

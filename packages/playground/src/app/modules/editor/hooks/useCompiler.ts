@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import type { Framework } from '@common/framework';
+import type { CompiledExample } from '@common/project';
 import type { CompilationState, CompileRequest, CompileResult } from '../types';
 
 export function useCompiler(
-  framework: Framework,
+  example: CompiledExample,
   update: (patch: Partial<CompilationState>) => void,
 ) {
   const compiler = useRef<Worker | null>(null);
@@ -12,6 +12,14 @@ export function useCompiler(
   const requestId = useRef(0);
 
   const compile = useCallback((source: string, refreshId = 0) => {
+    const id = ++requestId.current;
+    clearTimeout(deadline.current);
+
+    if (source === example.source) {
+      update({ compiling: false, artifact: { ...example, id, refreshId }, error: '' });
+      return;
+    }
+
     update({ compiling: true, error: '' });
     if (!compiler.current) {
       const worker = new Worker(new URL('../workers/compiler.worker.ts', import.meta.url), { type: 'module' });
@@ -31,7 +39,7 @@ export function useCompiler(
 
     const worker = compiler.current;
     const fail = (error: string) => {
-      if (compiler.current !== worker) return;
+      if (compiler.current !== worker || id !== requestId.current) return;
 
       clearTimeout(deadline.current);
       worker.terminate();
@@ -40,11 +48,10 @@ export function useCompiler(
     };
 
     worker.onerror = event => fail(event.message || '无法加载示例编译器，请重试。');
-    clearTimeout(deadline.current);
     deadline.current = setTimeout(() => fail('编译超时，请精简源码后重试。'), 30_000);
-    const request: CompileRequest = { id: ++requestId.current, framework, source, refreshId };
+    const request: CompileRequest = { id, framework: example.framework, source, refreshId };
     worker.postMessage(request);
-  }, [framework, update]);
+  }, [example, update]);
 
   useEffect(() => () => {
     clearTimeout(deadline.current);

@@ -1,3 +1,5 @@
+import './panel-divider.less';
+
 export * from './TooltipIcon';
 
 export function openGuide(section: string) {

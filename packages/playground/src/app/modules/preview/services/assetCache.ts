@@ -4,7 +4,7 @@ export interface AssetEntry<T> {
 }
 
 export function assetEntry<T>(assets: T, mutable: boolean): AssetEntry<T> {
-  // PR 和 latest 可能随时更新，固定版本和提交保留七天。
+  // PR 和 latest 可能随时更新，固定版本和提交保留七天
   const ttl = mutable ? 5 * 60_000 : 7 * 86_400_000;
   return { assets, expiresAt: Date.now() + ttl };
 }
@@ -33,7 +33,11 @@ export function createAssetCache<T>(limit: number) {
         const oldest = entries.keys().next().value;
         if (entries.size > limit && oldest !== undefined) entries.delete(oldest);
         return entry.assets;
-      })().finally(() => {
+      })().catch((error: unknown) => {
+        // 一个文件加载失败时，停止本次任务中尚未完成的并行下载
+        controller.abort();
+        throw error;
+      }).finally(() => {
         if (pending.get(key)?.controller === controller) pending.delete(key);
       });
 
@@ -41,7 +45,7 @@ export function createAssetCache<T>(limit: number) {
       pending.set(key, task);
     }
 
-    // 同一个下载可能被多个面板使用，最后一个面板退出时才取消。
+    // 同一个下载可能被多个面板使用，最后一个面板退出时才取消
     const current = task;
     current.users++;
     const leave = () => {

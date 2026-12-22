@@ -10,31 +10,36 @@ import { formatPkgLabel, isPkg, isRelease, versionLink } from '../../../utils';
 import { PkgInput } from './PkgInput';
 
 import type { FC } from 'react';
-import type { VersionChange } from '@app/store/workspace';
+import type { VersionChange } from '@app/modules/workspace/types';
 
 import './index.less';
 
 interface Props {
   extensions?: string[];
   frozen: boolean;
+  prNumber?: number;
   recording: boolean;
   version: string;
   onSelect: (change: VersionChange) => void;
 }
 
-export const VersionSelect: FC<Props> = ({ frozen, recording, extensions, version, onSelect }) => {
+export const VersionSelect: FC<Props> = ({ frozen, prNumber, recording, extensions, version, onSelect }) => {
   const { catalog, environment, packages, panels, review, requestCatalog, addPkg, removePkg } = useWorkspaceVersions();
 
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
 
-  const mainLink = versionLink(version, environment, review);
+  const mainLink = versionLink(version, environment, review, prNumber);
 
   const selectPackage = useCallback((value: unknown) => {
     if (typeof value !== 'string' || value === version) return;
 
     const item = parseExtension(value, environment);
-    if (!item) return onSelect({ version: value });
+
+    if (!item) {
+      onSelect({ version: value });
+      return;
+    }
 
     const next = toggleExtension(extensions ?? [], value, environment);
 
@@ -85,7 +90,7 @@ export const VersionSelect: FC<Props> = ({ frozen, recording, extensions, versio
     function option(value: string, extension?: ReturnType<typeof parseExtension>) {
       if (review && value === catalog?.latest) return { value, label: '最新稳定版 · ' + value };
 
-      const label = extension ? extension.name + ' · ' + extension.label : formatPkgLabel(value, environment, review);
+      const label = extension ? extension.name + ' · ' + extension.label : formatPkgLabel(value, environment, review, value === version ? prNumber : undefined);
       if (pinned.has(value) || !availablePackages.has(value)) return { value, label };
 
       const active = extensions?.includes(value);
@@ -122,12 +127,16 @@ export const VersionSelect: FC<Props> = ({ frozen, recording, extensions, versio
       ...Array.from(groups, ([group, children]) => ({ group, children })),
       { group: environment.packageName, children: versions },
     ];
-  }, [catalog, extensions, environment, packages, panels, review, version, removePkg, onSelect, selectPackage]);
+  }, [catalog, extensions, environment, packages, panels, review, version, prNumber, removePkg, onSelect, selectPackage]);
 
   function updateVisibility(next: boolean) {
-    if (next) requestCatalog();
+    if (next) {
+      requestCatalog();
+    } else {
+      setSearch('');
+    }
+
     setVisible(next);
-    if (!next) setSearch('');
   }
 
   return (
@@ -149,6 +158,7 @@ export const VersionSelect: FC<Props> = ({ frozen, recording, extensions, versio
               onImport={(source) => {
                 addPkg(source);
                 setSearch('');
+                if (recording) MessagePlugin.success('已导入，录制结束后可选用');
               }}
             />
           )}
@@ -162,7 +172,7 @@ export const VersionSelect: FC<Props> = ({ frozen, recording, extensions, versio
         />
       </label>
       <div className="version-select__links">
-        <div className="version-select__dependencies">
+        <div className="version-select__dependencies" data-preview-dependencies>
           <span>依赖</span>
           <div className="version-select__items">
             {mainLink && (

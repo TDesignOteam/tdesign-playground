@@ -1,14 +1,14 @@
-import { isPkg, isRelease, parsePkg } from '@app/modules/preview/utils';
+import { isRelease, parsePkg } from '@app/modules/preview/utils';
 import { parseExtension, validExtensions } from '@common/extensions';
 import { isRecording, replayTargets } from '@common/recording';
 import { isThemeMode } from '@common/theme';
 
-import type { ReviewContext } from '@app/store/workspace';
+import type { PanelConfig, ReviewContext } from '@app/modules/workspace/types';
 import type { Environment } from '@common/project';
 import type { Recording } from '@common/recording';
-import type { ShareContent, SharePanel, ShareResult, ShareSnapshot } from './types';
+import type { ShareContent, ShareResult, ShareSnapshot } from './types';
 
-export type { ShareContent, SharePanel, ShareResult, ShareSnapshot } from './types';
+export type { ShareContent, ShareResult, ShareSnapshot } from './types';
 
 export class ShareSizeError extends Error {}
 
@@ -25,16 +25,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isPanel(value: unknown, environment: Environment): value is SharePanel {
+function isPanel(value: unknown, environment: Environment): value is PanelConfig {
   if (!isRecord(value)) return false;
 
-  const { id, version, extensions } = value;
+  const { id, version, extensions, prNumber } = value;
   if (value.iconVersion !== undefined && (!environment.icons || !isRelease(value.iconVersion))) return false;
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
-  if (version === 'latest' || isRelease(version)) return true;
-  return isPkg(version, environment);
+
+  const pkg = parsePkg(version, environment);
+
+  if (prNumber !== undefined) {
+    return Boolean(pkg && !pkg.isPr) && typeof prNumber === 'number' && Number.isInteger(prNumber)
+      && prNumber > 0 && prNumber <= 999999;
+  }
+  return version === 'latest' || isRelease(version) || Boolean(pkg);
 }
 
 function isReview(value: unknown, environment: Environment): value is ReviewContext {
@@ -68,7 +74,7 @@ function isSnapshot(value: unknown, environment: Environment): value is Omit<Sha
     && typeof syncEnabled === 'boolean' && typeof visualDiff === 'boolean' && isThemeMode(theme);
 }
 
-function canReplay(recording: unknown, panels: SharePanel[], environment: Environment): recording is Recording {
+function canReplay(recording: unknown, panels: PanelConfig[], environment: Environment): recording is Recording {
   if (!isRecording(recording, new Set(panels.map(panel => panel.id)))) return false;
 
   const targets = replayTargets(recording, panels.map(panel => panel.id));
@@ -94,12 +100,12 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   }
 
   if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(JSON_TOO_LARGE);
-  const panels = snapshot.panels.map(({ id, version, extensions, iconVersion }) => ({ id, version, extensions, iconVersion }));
+  const panels = snapshot.panels.map(({ id, version, extensions, iconVersion, prNumber }) => ({ id, version, extensions, iconVersion, prNumber }));
 
   try {
     return await encodeShareUrl({ ...snapshot, panels }, pageUrl);
   } catch (error) {
-    // 链接接近上限时优先保留操作，省略可选的指针轨迹。
+    // 链接接近上限时优先保留操作，省略可选的指针轨迹
     if (!(error instanceof ShareSizeError) || !snapshot.recording?.trail?.length) throw error;
     return encodeShareUrl({ ...snapshot, panels, recording: { ...snapshot.recording, trail: undefined } }, pageUrl);
   }
@@ -173,7 +179,7 @@ export async function parseShare(hash: string, environments: Environment[]): Pro
   const environment = environments.find(item => item.framework === data.framework);
   if (!environment) return { error: '当前项目不支持分享链接中的框架。' };
 
-  // 录制是可选附件，失效时仍允许查看源码并手动运行。
+  // 录制是可选附件，失效时仍允许查看源码并手动运行
   const { recording, ...snapshot } = data;
   if (!isSnapshot(snapshot, environment)) return { error: '分享配置无效，请检查面板版本和关联信息。' };
 

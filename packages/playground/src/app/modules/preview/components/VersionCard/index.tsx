@@ -67,13 +67,13 @@ export const VersionCard: FC<Props> = ({ onRetry, previewId, position, solo, onH
                 placement="bottom-right"
                 trigger="click"
               >
-                <Button aria-label="更多面板操作" icon={<EllipsisIcon />} shape="circle" size="small" title="更多面板操作" variant="text" />
+                <Button icon={<EllipsisIcon />} shape="circle" size="small" title="更多面板操作" variant="text" />
               </Dropdown>
             </>
           )}
         </div>
       </header>
-      <VersionSelect extensions={panel.extensions} frozen={panel.frozen} recording={panel.recording} version={panel.version} onSelect={panel.selectVersion} />
+      <VersionSelect extensions={panel.extensions} frozen={panel.frozen} prNumber={panel.prNumber} recording={panel.recording} version={panel.version} onSelect={panel.selectVersion} />
       <VersionPreview
         key={panel.previewKey}
         locked={panel.locked}

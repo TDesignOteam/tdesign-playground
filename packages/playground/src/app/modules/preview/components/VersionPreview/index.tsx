@@ -17,7 +17,7 @@ interface Props extends Pick<PreviewOptions, 'previewId' | 'version'> {
 }
 
 export const VersionPreview: FC<Props> = ({ onRetry, locked, panelNumber, waiting, ...preview }) => {
-  const { catalogError, builtin, themeMode, assets, compiling, error, frame, environment, hasCompiled, label, status, runPreview } = usePreview({
+  const { catalogError, assets, compiling, error, frame, hasCompiled, label, packageName, status, runPreview } = usePreview({
     ...preview,
     blocked: waiting || locked,
   });
@@ -45,20 +45,6 @@ export const VersionPreview: FC<Props> = ({ onRetry, locked, panelNumber, waitin
     );
   }
 
-  if (builtin && !compiling && !error) {
-    return (
-      <div className="version-preview">
-        <iframe
-          className="border-none flex-1 h-0 w-full block"
-          referrerPolicy="no-referrer"
-          sandbox="allow-scripts"
-          src={`${import.meta.env.BASE_URL}example-${environment.framework}.html#${themeMode}`}
-          title={`${title} · ${environment.packageName} ${label}`}
-        />
-      </div>
-    );
-  }
-
   let loadingText: string | undefined;
 
   if (!hasCompiled) {
@@ -82,7 +68,7 @@ export const VersionPreview: FC<Props> = ({ onRetry, locked, panelNumber, waitin
           referrerPolicy="no-referrer"
           sandbox="allow-scripts"
           src={`${import.meta.env.BASE_URL}preview.html`}
-          title={`${title} · ${environment.packageName} ${label}`}
+          title={`${title} · ${packageName} ${label}`}
           onLoad={runPreview}
         />
       )}

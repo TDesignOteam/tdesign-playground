@@ -15,46 +15,54 @@ interface Props {
   current?: ShareSnapshot;
   environment: Environment;
   recordingIssue?: string;
+  selected?: ShareSnapshot;
   snapshot?: ShareSnapshot;
 }
 
-export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, environment }) => {
+interface ShareDialog {
+  content: ShareContent;
+  includeSteps: boolean;
+  options: Props;
+  pinVersions: boolean;
+}
+
+export const ShareButton: FC<Props> = (props) => {
   const { name } = useProject();
-  const [content, setContent] = useState<ShareContent | null>(null);
-  const [notice, setNotice] = useState<string>();
+  const [dialog, setDialog] = useState<ShareDialog>();
   const [visible, setVisible] = useState(false);
-  const [includeSteps, setIncludeSteps] = useState(true);
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
 
   const [preparing, setPreparing] = useState(false);
   const [badgeMissing, setBadgeMissing] = useState(false);
   const copying = useRef(false);
 
-  const limit = panelLimitMessage(snapshot?.panels.length ?? 0);
+  const limit = panelLimitMessage(props.snapshot?.panels.length ?? 0);
+  const content = dialog?.content;
   const markdown = badgeMissing && content ? '[Open in Playground](' + content.url + ')' : content?.markdown;
   const text = format === 'markdown' ? markdown : content?.url;
 
-  async function share(include = true) {
+  async function share(options: Props, include = Boolean(options.snapshot?.recording), pin = true) {
+    const { snapshot, current, selected, environment } = options;
     if (!snapshot || !current) return;
     if (preparing) return;
 
     setPreparing(true);
     try {
       let nextContent: ShareContent;
+      const plain = !pin && selected ? selected : current;
 
       try {
-        nextContent = await createShareContent(include ? snapshot : current, environment, location.href, name);
+        nextContent = await createShareContent(include ? snapshot : plain, environment, location.href, name);
       } catch (error) {
         if (!(error instanceof ShareSizeError && include && snapshot.recording && !visible)) throw error;
 
         nextContent = await createShareContent(current, environment, location.href, name);
         include = false;
-        MessagePlugin.warning('带录制的链接过长，已排除操作记录。');
+        MessagePlugin.warning('链接过长，已省略录制');
       }
 
-      setNotice(recordingIssue);
-      setIncludeSteps(include);
-      setContent(nextContent);
+      // 弹窗内切换选项沿用打开时的快照，防止加载中的依赖改变链接含义
+      setDialog({ content: nextContent, options, includeSteps: include, pinVersions: pin });
       if (!visible) {
         setFormat('link');
         setVisible(true);
@@ -75,7 +83,7 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
       await navigator.clipboard.writeText(text);
       MessagePlugin.success({ content: format === 'markdown' ? 'Markdown 已复制' : '链接已复制', closeBtn: true });
     } catch {
-      MessagePlugin.warning({ content: '无法写入剪贴板，请选中文本框内容手动复制。', closeBtn: true });
+      MessagePlugin.warning({ content: '复制失败，请手动复制', closeBtn: true });
     } finally {
       copying.current = false;
     }
@@ -83,8 +91,8 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
 
   return (
     <>
-      <Tooltip content={limit ?? (snapshot?.recording && '分享当前源码、配置和录制操作')}>
-        <Button disabled={!snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" theme="primary" onClick={() => share()}>分享</Button>
+      <Tooltip content={limit}>
+        <Button disabled={!props.snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" theme="primary" onClick={() => share(props)}>分享</Button>
       </Tooltip>
       <Dialog
         destroyOnClose
@@ -95,26 +103,31 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
         width="min(640px, calc(100vw - 32px))"
         onClose={() => setVisible(false)}
         // 退场动画结束后再释放分享内容
-        onClosed={() => setContent(null)}
+        onClosed={() => setDialog(undefined)}
       >
-        {content && (
+        {dialog && (
           <div className="flex flex-col gap-td-4">
             {!badgeMissing && (
               <div className="share-dialog__badge">
-                <a href={content.url} rel="noreferrer" target="_blank">
-                  <img className="max-w-full block" alt={content.label} src={content.badgeUrl} onError={() => setBadgeMissing(true)} />
+                <a href={dialog.content.url} rel="noreferrer" target="_blank">
+                  <img className="max-w-full block" alt={dialog.content.label} src={dialog.content.badgeUrl} onError={() => setBadgeMissing(true)} />
                 </a>
               </div>
             )}
-            {notice && (
+            {dialog.options.recordingIssue && (
               <p className="text-td-warning">
-                本次仅分享源码和配置。
-                {notice}
+                仅分享源码和配置，
+                {dialog.options.recordingIssue}
               </p>
             )}
-            {!notice && snapshot?.recording && (
-              <Checkbox checked={includeSteps} onChange={checked => share(Boolean(checked))}>
-                包含录制操作及普通输入内容
+            {dialog.options.snapshot?.recording && (
+              <Checkbox checked={dialog.includeSteps} onChange={checked => share(dialog.options, Boolean(checked))}>
+                附带录制（含普通输入）
+              </Checkbox>
+            )}
+            {dialog.options.selected && !dialog.includeSteps && (
+              <Checkbox checked={dialog.pinVersions} onChange={checked => share(dialog.options, false, Boolean(checked))}>
+                固定实际运行版本
               </Checkbox>
             )}
             <Tabs
@@ -130,14 +143,9 @@ export const ShareButton: FC<Props> = ({ snapshot, current, recordingIssue, envi
               value={text}
               onFocus={(_, { e }) => e.currentTarget.select()}
             />
-            <div className="mt-td-6 flex flex-wrap gap-td-4 items-center justify-end">
-              <p className="flex-[1_1_240px] text-td-secondary">
-                {format === 'markdown' ? '粘贴到支持 Markdown 的地方，点击即可打开本次分享' : '链接包含本次分享的源码、版本和配置'}
-              </p>
-              <Button disabled={preparing} onClick={copy}>
-                {format === 'markdown' ? '复制 Markdown' : '复制链接'}
-              </Button>
-            </div>
+            <Button className="self-end" disabled={preparing} onClick={copy}>
+              {format === 'markdown' ? '复制 Markdown' : '复制链接'}
+            </Button>
           </div>
         )}
       </Dialog>

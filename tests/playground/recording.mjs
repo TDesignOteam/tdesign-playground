@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 
-import { pinPanel, sharePanels } from '../src/app/store/recording.ts';
-import { isSyncCommand, isSyncEvent } from '../src/common/protocol/interaction.ts';
-import { isRecording, MAX_DURATION, MAX_STEPS, Recorder } from '../src/common/recording.ts';
+import { pinPanel, sharePanels } from '../../packages/playground/src/app/store/recording.ts';
+import { isSyncCommand, isSyncEvent } from '../../packages/playground/src/common/protocol/interaction.ts';
+import { isRecording, MAX_DURATION, MAX_STEPS, Recorder } from '../../packages/playground/src/common/recording.ts';
 import { mockGlobals } from './helpers/globals.mjs';
 
 const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
@@ -68,8 +68,8 @@ test('分享拒绝未知动作、无效定位、异常延时及超限录制', ()
   assert.equal(timed.append(action, 60101), false);
 });
 
-const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../src/app', '@common': import.meta.dirname + '/../src/common' } });
-const { InteractionController } = await jiti.import('../src/app/modules/comparison/controllers/interaction.ts');
+const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../../packages/playground/src/app', '@common': import.meta.dirname + '/../../packages/playground/src/common' } });
+const { InteractionController } = await jiti.import('../../packages/playground/src/app/modules/comparison/controllers/interaction.ts');
 
 function previewConnection(controller, receive, onApply, onPointer) {
   return (id) => {
@@ -250,12 +250,12 @@ test('独立录制按操作顺序回放，只重置涉及的面板，删除目�
 });
 
 test('分享操作随当前面板更新依赖，切换时不沿用旧包', async (t) => {
-  const { createWorkspaceStore } = await jiti.import('../src/app/store/workspace.ts');
+  const { createWorkspaceStore } = await jiti.import('../../packages/playground/src/app/store/workspace.ts');
   const chat = 'https://pkg.pr.new/tdesign-vue-next@7179';
   const panel = { id: 1, version: chat };
   const recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 0, panelId: 1 }] };
   const snapshot = { panels: [panel], primaryId: 1, recording };
-  const store = createWorkspaceStore({ environment: { repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' }, snapshot, themeMode: 'light', blocked: true });
+  const store = createWorkspaceStore({ environment: { repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' }, snapshot, themeMode: 'light' });
   const { controls, setLoaded, updateVersion, updateCompilation } = store.getState();
   t.after(() => controls.dispose());
   const share = () => {
@@ -349,10 +349,10 @@ test('回放从预览就绪开始计时，面板确认耗时不叠加到下一�
 });
 
 test('分享编译失败立即退出准备状态，保留编译错误和原录制', async (t) => {
-  const { createWorkspaceStore } = await jiti.import('../src/app/store/workspace.ts');
+  const { createWorkspaceStore } = await jiti.import('../../packages/playground/src/app/store/workspace.ts');
   const recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 100 }] };
   const snapshot = { recording, source: 'invalid', primaryId: 1, panels: [{ id: 1, version: '1.0.0' }] };
-  const store = createWorkspaceStore({ environment: {}, snapshot, themeMode: 'light', blocked: true });
+  const store = createWorkspaceStore({ environment: {}, snapshot, themeMode: 'light' });
   const { controls, updateCompilation } = store.getState();
   t.after(() => controls.dispose());
   controls.playRecording();
@@ -365,7 +365,7 @@ test('分享编译失败立即退出准备状态，保留编译错误和原录�
 });
 
 test('录制固定的默认图标走原始脚本入口且不再请求 latest', async (t) => {
-  const { loadPreviewIcons } = await jiti.import('../src/app/modules/preview/services/icons.ts');
+  const { loadPreviewIcons } = await jiti.import('../../packages/playground/src/app/modules/preview/services/icons.ts');
   const icons = { name: 'tdesign-icons-vue-next', file: 'dist/index.min.js' };
   const urls = [];
   t.mock.method(globalThis, 'fetch', async (url) => {
@@ -378,7 +378,7 @@ test('录制固定的默认图标走原始脚本入口且不再请求 latest', a
 });
 
 test('回放选择提示去重，正常结束后自行消失，中止时立即移除', async (t) => {
-  const { ReplayIndicators } = await jiti.import('../src/iframe/modules/interaction/pointer.ts');
+  const { ReplayIndicators } = await jiti.import('../../packages/playground/src/iframe/modules/interaction/pointer.ts');
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const boxes = new Set();
   mockGlobals(t, {
@@ -439,4 +439,160 @@ test('同步录制删至单面板后仍可分享，再加面板时恢复同步�
   controller.startRecording(true);
   assert.equal(state.enabled, true);
   assert.deepEqual(state.revisions, { 2: 1, 3: 1 });
+});
+
+for (const confirmed of [2, 3]) {
+  test(`面板 ${confirmed} 已确认时删除面板 3，保留剩余面板的操作顺序和未完成任务`, (t) => {
+    const receive = {};
+    const sent = { 1: [], 2: [], 3: [] };
+    let state = { enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    const controller = new InteractionController([1, 2, 3], state, () => {}, () => {}, next => { state = next; });
+    t.after(() => controller.dispose());
+    for (const id of [1, 2, 3]) {
+      controller.attach(id, {
+        close() {},
+        subscribe(callback) { receive[id] = callback; },
+        send(message) { sent[id].push(message); },
+      });
+      receive[id]({ type: 'ready' });
+    }
+
+    sent[2].length = 0;
+    sent[3].length = 0;
+    const actions = [
+      { ...action, type: 'mouse', event: 'mousedown', buttons: 1 },
+      { ...action, type: 'mouse', event: 'mouseup' },
+      action,
+    ];
+    for (const event of actions) receive[1]({ type: 'action', action: event });
+    receive[confirmed]({ type: 'result', id: sent[confirmed][0].id });
+    controller.removePreview(3);
+    assert.deepEqual(state.recordableIds, [1, 2]);
+    assert.equal(controller.busy, true);
+    assert.equal(sent[2].length, confirmed === 2 ? 2 : 1);
+    receive[3]({ type: 'result', id: sent[3][0].id });
+    for (const message of sent[2]) {
+      assert.equal(message.type, 'apply');
+      receive[2]({ type: 'result', id: message.id });
+    }
+    assert.deepEqual(sent[2].map(message => message.action), actions);
+    assert.equal(sent[3].length, 1);
+    assert.equal(controller.busy, false);
+    assert.equal(state.enabled, true);
+    assert.deepEqual(state.pausedIds, []);
+  });
+}
+
+test('连续拖动按时间降采样，保留首尾、方向变化和总时长', () => {
+  const recorder = new Recorder(0);
+  const drag = (x, y) => ({ type: 'drag', x, y });
+  const points = [[1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [3, 1]];
+  points.forEach(([x, y], index) => recorder.append(drag(x, y), index * 5, 1));
+  recorder.append(drag(3, 0), 30, 2);
+  for (let i = 1; i <= 600; i++) assert.ok(recorder.append(drag(i, 0), 30 + i * 10, 2));
+  assert.ok(recorder.append(action, 6300, 2));
+
+  const steps = recorder.finish();
+  assert.deepEqual(steps.slice(0, 5).map(step => step.action), [drag(1, 0), drag(3, 0), drag(3, 2), drag(3, 1), drag(3, 0)]);
+  assert.equal(steps[4].panelId, 2);
+  assert.deepEqual(steps.at(-2).action, drag(600, 0));
+  assert.equal(steps.at(-1).delay, 270);
+  assert.equal(steps.reduce((sum, step) => sum + step.delay, 0), 6300);
+  assert.equal(recorder.remainingSteps, MAX_STEPS - steps.length);
+});
+
+test('步数超限时自动保留可复现的前序操作，去掉未结束的拖动及尾部轨迹', (t) => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const receive = {};
+  let state = { enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  const controller = new InteractionController([1], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  const connect = previewConnection(controller, receive);
+  connect(1);
+  controller.startRecording();
+  connect(1);
+  assert.equal(state.remainingSteps, MAX_STEPS);
+  for (let i = 0; i < MAX_STEPS - 2; i++) receive[1]({ type: 'action', action });
+  assert.equal(state.remainingSteps, 2);
+  now = 100;
+  receive[1]({ type: 'pointer', x: 2, y: 4 });
+  receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mousedown', buttons: 1 } });
+  receive[1]({ type: 'action', action: { type: 'drag', x: 10, y: 10 } });
+
+  assert.equal(state.phase, undefined);
+  assert.equal(state.remainingSteps, undefined);
+  assert.match(state.recordingError, /上限/);
+  assert.equal(state.recording.steps.length, MAX_STEPS - 2);
+  assert.equal(state.recording.trail, undefined);
+  assert.ok(isRecording(state.recording, new Set([1])));
+});
+
+test('输入体积超限时仍同步最后一次输入，收到确认后保存此前的完整步骤', (t) => {
+  const receive = {};
+  let state = { enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  const controller = new InteractionController([1, 2], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  let sent = 0;
+  const connect = previewConnection(controller, receive, () => sent++);
+  [1, 2].forEach(connect);
+  controller.startRecording();
+  [1, 2].forEach(connect);
+
+  const target = { scope: 'demo', path: [{ tag: 'input', count: 1, index: 0 }] };
+  for (let i = 0; i < 8; i++) {
+    receive[1]({ type: 'action', action: { type: 'input', target, value: String(i).repeat(20_000) } });
+    if (i < 7) receive[2]({ type: 'result', id: sent });
+  }
+  assert.equal(sent, 8);
+  assert.equal(state.phase, 'finishing');
+  assert.equal(state.recording, undefined);
+  receive[2]({ type: 'result', id: sent });
+  assert.equal(state.phase, undefined);
+  assert.equal(state.recording.steps.length, 7);
+  assert.ok(isRecording(state.recording, new Set([1, 2])));
+});
+
+test('慢面板等待确认时合并拖动积压，确认后按录制轨迹同步', (t) => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const receive = {};
+  const applied = [];
+  let state = { enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  const controller = new InteractionController([1, 2], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  const connect = previewConnection(controller, receive, (_, action) => applied.push(action));
+  [1, 2].forEach(connect);
+  controller.startRecording();
+  [1, 2].forEach(connect);
+  receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mousedown', buttons: 1 } });
+  for (let i = 1; i <= 400; i++) {
+    now += 10;
+    receive[1]({ type: 'action', action: { type: 'drag', x: Math.abs(i - 201), y: 0 } });
+  }
+  receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mouseup' } });
+  controller.stopRecording();
+  assert.equal(state.phase, 'finishing');
+  for (let id = 1; id <= applied.length; id++) receive[2]({ type: 'result', id });
+  assert.equal(state.phase, undefined);
+  assert.equal(state.recordingError, undefined);
+  assert.ok(applied.some(action => action.type === 'drag' && action.x === 0));
+  assert.deepEqual(applied, state.recording.steps.map(step => step.action));
+});
+
+test('重新录制在首次拖动中达到上限时保留上一次可复现的录制', (t) => {
+  const recording = { enabled: false, primaryId: 1, steps: [{ delay: 0, action }] };
+  const receive = {};
+  let state = { recording, enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  const controller = new InteractionController([1], state, () => {}, () => {}, next => { state = next; });
+  t.after(() => controller.dispose());
+  const connect = previewConnection(controller, receive);
+  connect(1);
+  controller.startRecording();
+  connect(1);
+  receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mousedown', buttons: 1 } });
+  for (let i = 1; i < MAX_STEPS; i++) receive[1]({ type: 'action', action: { type: 'drag', x: i % 2, y: 0.5 } });
+  assert.equal(state.phase, undefined);
+  assert.match(state.recordingError, /未录到完整操作/);
+  assert.deepEqual(state.recording, recording);
 });

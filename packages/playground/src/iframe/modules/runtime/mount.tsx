@@ -43,7 +43,9 @@ interface Vue3App {
 }
 
 interface Vue3Runtime {
+  Suspense: unknown;
   createApp: (component: unknown) => Vue3App;
+  h: (type: unknown, props?: object, slots?: object) => unknown;
   nextTick: (callback: () => void) => Promise<void>;
 }
 
@@ -92,11 +94,15 @@ function mountVue3(container: HTMLElement, message: Program, { context, onError,
   const { Demo, plugin } = evaluateDemo(message, modules, context);
   if (!Demo) throw new Error('请从 Demo.vue 默认导出一个 Vue 组件。');
 
-  const app = runtime.createApp(Demo);
+  // 异步 setup 完成且视图更新后再通知工作区，避免对比或录制空白画面
+  const { h, Suspense } = runtime;
+  const app = runtime.createApp({
+    render: () => h(Suspense, { onResolve: () => runtime.nextTick(onReady) }, { default: () => h(Demo) }),
+  });
+
   app.config.errorHandler = onError;
   if (plugin) app.use(plugin);
   app.mount(container);
-  runtime.nextTick(onReady);
   return () => app.unmount();
 }
 

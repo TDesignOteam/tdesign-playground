@@ -33,6 +33,9 @@ export class ComparisonController {
       previewIds,
       interaction,
       (action) => {
+        // 空白鼠标事件仍会同步，示例实际变更时由预览发出采样通知
+        if ((action.type === 'mouse' || action.type === 'click') && action.target === 'background') return;
+
         if (!['hover', 'focus', 'selection', 'scroll'].includes(action.type)) this.visual.edited();
       },
       (...args) => this.visual.setConnections(...args),

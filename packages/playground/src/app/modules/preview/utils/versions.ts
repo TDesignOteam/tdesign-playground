@@ -1,4 +1,4 @@
-import type { ReviewContext } from '@app/store/workspace';
+import type { ReviewContext } from '@app/modules/workspace/types';
 import type { Environment } from '@common/project';
 
 export interface PkgSource {
@@ -45,7 +45,7 @@ function reviewLabel(sha: string | undefined, review?: ReviewContext) {
   if (sha === review.baseSha) return review.base;
 }
 
-export function versionLink(version: string, environment: Environment, review?: ReviewContext) {
+export function versionLink(version: string, environment: Environment, review?: ReviewContext, prNumber?: number) {
   if (isRelease(version)) {
     return {
       label: `正式版 ${version}`,
@@ -58,17 +58,18 @@ export function versionLink(version: string, environment: Environment, review?: 
 
   const repo = `https://github.com/${pkg.repo}`;
   if (pkg.isPr) return { label: `PR #${pkg.ref}`, href: `${repo}/pull/${pkg.ref}` };
+  if (prNumber) return { label: `PR #${prNumber} · ${pkg.ref.slice(0, 7)}`, href: `${repo}/pull/${prNumber}` };
   return {
     label: (reviewLabel(pkg.ref, review) ?? '提交') + ' · ' + pkg.ref.slice(0, 7),
     href: `${repo}/commit/${pkg.ref}`,
   };
 }
 
-export function formatPkgLabel(source: string, environment: Environment, review?: ReviewContext) {
+export function formatPkgLabel(source: string, environment: Environment, review?: ReviewContext, prNumber?: number) {
   const pkg = parsePkg(source, environment);
   if (!pkg) return source;
 
-  const label = reviewLabel(pkg.ref, review);
+  const label = prNumber ? `PR #${prNumber}` : reviewLabel(pkg.ref, review);
   if (label) return `${label} · ${pkg.ref.slice(0, 7)}`;
   return pkg.isPr ? `PR ${pkg.ref}` : `Commit ${pkg.ref.slice(0, 7)}`;
 }

@@ -1,0 +1,53 @@
+.panel-divider {
+  position: relative;
+  cursor: col-resize;
+
+  &::before,
+  &::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    content: '';
+    transform: translate(-50%, -50%);
+  }
+
+  &::before {
+    width: 12px;
+    height: 42px;
+    background: var(--td-bg-color-container);
+    border: 1px solid var(--td-component-stroke);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+  }
+
+  &::after {
+    width: 2px;
+    height: 2px;
+    background: var(--td-text-color-placeholder);
+    border-radius: 50%;
+    box-shadow: 0 -6px var(--td-text-color-placeholder), 0 6px var(--td-text-color-placeholder);
+  }
+
+  &:hover,
+  &:focus-visible,
+  &[data-separator='active'] {
+    &::before {
+      background: var(--td-brand-color-light);
+      border-color: var(--td-brand-color);
+    }
+
+    &::after {
+      background: var(--td-brand-color);
+      box-shadow: 0 -6px var(--td-brand-color), 0 6px var(--td-brand-color);
+    }
+  }
+
+  @media (width <= 1020px) {
+    cursor: default;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}

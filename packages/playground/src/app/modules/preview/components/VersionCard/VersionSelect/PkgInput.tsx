@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { InfoCircleIcon } from 'tdesign-icons-react';
 import { Button, Input, MessagePlugin } from 'tdesign-react';
 
-import { TooltipIcon } from '@app/components';
 import { extensionSource, parseExtension } from '@common/extensions';
 
 import { isPkg, isRelease, parsePkg } from '../../../utils';
@@ -35,8 +33,6 @@ function extractPkgLink(value: string, environment: Environment) {
 }
 
 export const PkgInput: FC<Props> = ({ environment, onImport, onEscape }) => {
-  const library = environment.packageName;
-  const packages = [library, ...(environment.icons ? [environment.icons.name] : []), ...(environment.optional ?? [])].join('、');
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
 
@@ -46,7 +42,8 @@ export const PkgInput: FC<Props> = ({ environment, onImport, onEscape }) => {
 
     if (!url) {
       setInvalid(true);
-      MessagePlugin.error({ content: '请输入包名@版本号或 pkg.pr.new 链接，支持 ' + packages, closeBtn: true });
+      const packages = [environment.packageName, ...(environment.icons ? [environment.icons.name] : []), ...(environment.optional ?? [])];
+      MessagePlugin.error({ content: '无法导入，请检查包名或链接。支持的依赖包括 ' + packages.join('、'), closeBtn: true });
       return;
     }
 
@@ -65,18 +62,6 @@ export const PkgInput: FC<Props> = ({ environment, onImport, onEscape }) => {
           borderless
           inputClass="version-select__package-input"
           placeholder="包名@版本号、pkg 链接或安装命令"
-          prefixIcon={(
-            <TooltipIcon
-              icon={<InfoCircleIcon />}
-              tooltip={(
-                <div>
-                  <p>{packages}</p>
-                  <p>输入包名@版本号或 pkg.pr.new 链接，再在列表中选中。</p>
-                  <p>也可以粘贴 npm i 或 pnpm add 命令，每次导入一个包。</p>
-                </div>
-              )}
-            />
-          )}
           size="small"
           status={invalid ? 'error' : 'default'}
           value={input}

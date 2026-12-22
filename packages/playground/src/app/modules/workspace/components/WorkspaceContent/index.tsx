@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Alert, Button } from 'tdesign-react';
 
 import { ComparisonToolbar } from '@app/modules/comparison';
 import { EditorPanel } from '@app/modules/editor';
 import { PreviewGrid, VersionCard } from '@app/modules/preview';
+import { unchangedTargets } from '@app/store/recording';
 import { useWorkspaceHeader } from '@app/store/workspace';
 import { replayTargets } from '@common/recording';
 
@@ -29,6 +30,9 @@ interface Props {
 export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSource, shareWarning, themeMode, onToggleTheme }) => {
   const source = useWorkspaceSource(environment, initialSource, blocked);
   const previews = useWorkspacePanels();
+  const pendingRun = useRef(false);
+  const compileError = useRef<HTMLDivElement>(null);
+  const previewSection = useRef<HTMLElement>(null);
   const [initialPanels] = useState(previews.panels);
 
   const { phase, recording, loaded, recordableIds } = useWorkspaceHeader();
@@ -40,22 +44,35 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
   const { layout } = previews;
   const pendingShare = blocked && !source.started;
 
-  // 草稿与预览使用的依赖可能不同，只有当前运行就绪后才附带录制。
+  // 草稿与预览使用的依赖可能不同，只有当前运行就绪后才附带录制
   function shareIssue() {
     if (!recording) return;
-    if (issue) return issue + '，请重新录制。';
-    if (source.error) return '请修复编译错误并重新运行，再分享操作。';
+    if (issue) return issue + '，请重新录制';
+    if (source.error) return '请修复编译错误后重新运行';
     // 未改动的分享链接可以直接转发，无需执行其中的代码
-    if (pendingShare && !source.edited && previews.panels === initialPanels) return;
-    if (source.edited || pendingShare) return '当前源码尚未运行，请先点击「运行并复现」再分享操作。';
+    if (pendingShare && !source.edited && unchangedTargets(initialPanels, previews.panels, targets)) return;
+    if (source.edited || pendingShare) return '请先运行当前源码';
 
     if (source.compiling || targets.some(id => !loaded[id] || !recordableIds.includes(id))) {
-      return '录制涉及的面板尚未就绪，请确认运行成功后再分享操作。';
+      return '录制面板尚未就绪';
     }
   }
 
+  // 窄屏仅在手动运行后定位到结果，首次加载和自动编译保留阅读位置
+  useLayoutEffect(() => {
+    if (!pendingRun.current || source.compiling) return;
+
+    pendingRun.current = false;
+    if (!layout.narrowLayout) return;
+
+    const target = source.error ? compileError.current : previewSection.current;
+    target?.scrollIntoView({ block: 'start' });
+  }, [layout.narrowLayout, source.artifactId, source.compiling, source.error]);
+
   function run() {
-    if (frozen) return;
+    if (frozen || source.compiling) return;
+
+    pendingRun.current = layout.narrowLayout;
 
     if (layout.sourceMaximized) layout.toggleMaximizeSource();
     source.run();
@@ -72,6 +89,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         sourceMaximized={layout.sourceMaximized}
         sourceVisible={layout.sourceVisible}
         themeMode={themeMode}
+        useLoadedVersions={!source.edited && !source.error && !source.compiling && !pendingShare}
         versions={previews.versions}
         onAddPreview={previews.add}
         onRun={run}
@@ -81,6 +99,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
       {shareWarning && <Alert className="mx-td-5 mt-td-4 flex-none" closeBtn message={shareWarning} theme="warning" />}
       {source.error && (
         <Alert
+          ref={compileError}
           className="mx-td-5 mt-td-4 max-h-[min(12rem,30dvh)] overflow-auto"
           closeBtn
           message={<pre className="text-td-body-sm whitespace-pre-wrap wrap-anywhere">{source.error}</pre>}
@@ -137,7 +156,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
           />
         </section>
         <button
-          className="workspace__divider preview-grid__separator"
+          className="workspace__divider panel-divider"
           disabled={layoutLocked || !layout.sourceVisible || layout.sourceMaximized}
           title="拖动调整源码宽度，双击恢复默认宽度"
           type="button"
@@ -161,7 +180,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             layout.setSourceWidth(Math.max(240, event.clientX - left - divider.clientWidth / 2));
           }}
         />
-        <PreviewGrid frozen={layoutLocked} layout={layout} previews={previews.panels}>
+        <PreviewGrid frozen={layoutLocked} layout={layout} previews={previews.panels} sectionRef={previewSection}>
           {({ id, position }) => (
             <VersionCard
               position={previews.multiple ? position : undefined}

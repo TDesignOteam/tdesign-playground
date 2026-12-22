@@ -4,6 +4,7 @@ import { indentWithTab } from '@codemirror/commands';
 import { javascript } from '@codemirror/lang-javascript';
 import { vue } from '@codemirror/lang-vue';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
+import { Compartment } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
@@ -14,9 +15,12 @@ interface Props {
   editor: MutableRefObject<EditorView | null>;
   framework: Framework;
   initialSource: string;
+  wrap: boolean;
   onChange: (source: string) => void;
   onRun: () => void;
 }
+
+const WRAPPING = new Compartment();
 
 const SOURCE_HIGHLIGHTING = syntaxHighlighting(HighlightStyle.define([
   { tag: [tags.keyword, tags.operatorKeyword], color: 'light-dark(#708, #c9a3ff)' },
@@ -69,7 +73,7 @@ const SOURCE_THEME = EditorView.theme({
   '.cm-line': { paddingLeft: 'var(--td-size-5)' },
 });
 
-export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, onChange, onRun }) => {
+export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, onChange, onRun, wrap }) => {
   const container = useRef<HTMLDivElement>(null);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -88,6 +92,7 @@ export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, onCh
       parent: container.current,
       extensions: [
         basicSetup,
+        WRAPPING.of(EditorView.lineWrapping),
         keymap.of([indentWithTab]),
         indentUnit.of('  '),
         framework === 'react' ? javascript({ jsx: true, typescript: true }) : vue(),
@@ -108,6 +113,16 @@ export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, onCh
       view.destroy();
     };
   }, [editor, framework, initialSource, onChange]);
+
+  useEffect(() => {
+    const view = editor.current;
+    if (!view) return;
+
+    const enabled = WRAPPING.get(view.state) === EditorView.lineWrapping;
+    if (enabled === wrap) return;
+
+    view.dispatch({ effects: WRAPPING.reconfigure(wrap ? EditorView.lineWrapping : []) });
+  }, [editor, wrap]);
 
   return (
     <div

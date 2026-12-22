@@ -2,6 +2,7 @@ import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
 import { MAX_VISUAL_NODES } from '@common/protocol';
 
 import { canvasOffset, followsCanvas } from '../canvas';
+import { exampleClassNames, mirroredClasses } from '../interaction/styles';
 import { isSensitive, privateValues } from '../privacy';
 
 import type { VisualSnapshot } from '@common/protocol';
@@ -73,13 +74,14 @@ function describe(element: Element, text: string) {
 }
 
 // 仅展示允许的属性，计算样式单独列出，避免将样式表规则误写为内联样式
-function markup(element: Element, text: string) {
+function markup(element: Element, text: string, classes: string[]) {
   const tag = element.localName;
   const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   const shorten = (value: string) => value.length > 140 ? `${value.slice(0, 139)}…` : value;
   let html = `<${tag}`;
+  if (classes.length) html += ` class="${escape(shorten(classes.join(' ')))}"`;
 
-  for (const name of ['class', 'type', 'role', 'disabled', 'aria-invalid']) {
+  for (const name of ['type', 'role', 'disabled', 'aria-invalid']) {
     const value = element.getAttribute(name);
     if (value !== null) html += ` ${name}="${escape(shorten(value))}"`;
   }
@@ -103,7 +105,7 @@ function markup(element: Element, text: string) {
   return html.length > 1200 ? `${html.slice(0, 1199)}…` : html;
 }
 
-function selector(element: Element) {
+function selector(element: Element, token?: string) {
   const row = element.closest('tr');
   const cell = element.closest('td,th');
   const path = [];
@@ -111,7 +113,6 @@ function selector(element: Element) {
 
   if (row) path.push(`tr:nth-child(${row.sectionRowIndex + 1})`);
   if (cell instanceof HTMLTableCellElement && element !== cell) path.push(`${cell.localName}:nth-child(${cell.cellIndex + 1})`);
-  const token = element.classList.item(0);
   path.push(element.localName + (token ? `.${CSS.escape(token)}` : ''));
   return path.join(' ');
 }
@@ -144,23 +145,26 @@ function generatedContent(element: Element, pseudo: string) {
 function interactionRegions(root: Element) {
   const regions = new Set<Element>();
   const ancestors = new Set<Element>();
+  const transitions: CSSTransition[] = [];
   const hovered = Array.from(document.querySelectorAll(':hover')).at(-1);
-  const focused = document.querySelector(':focus,[data-playground-focus]');
+  const focused = document.querySelector(`:focus,.${mirroredClasses.focus}`);
   const hoverRegion = hovered?.closest(INTERACTIVE_CONTROL_SELECTOR) ?? hovered;
   if (hoverRegion) regions.add(hoverRegion);
   if (focused) regions.add(focused.closest(INTERACTIVE_CONTROL_SELECTOR) ?? focused);
   if (typeof CSSTransition !== 'undefined') {
     for (const animation of document.getAnimations()) {
       if (animation instanceof CSSTransition && animation.playState === 'running'
-        && animation.effect instanceof KeyframeEffect && animation.effect.target) {
+        && animation.effect instanceof KeyframeEffect && animation.effect.target
+        && (document.body.contains(animation.effect.target) || animation.effect.target === document.documentElement)) {
         regions.add(animation.effect.target);
+        transitions.push(animation);
       }
     }
   }
 
   for (const element of regions) {
     // 预览空白区域的悬停不应暂停整个示例的差异比较
-    if (element === root || element === document.body || element === document.documentElement) {
+    if (element.contains(root)) {
       regions.delete(element);
       continue;
     }
@@ -169,7 +173,7 @@ function interactionRegions(root: Element) {
       ancestors.add(parent);
     }
   }
-  return { regions, ancestors };
+  return { regions, ancestors, hoverRegion: hoverRegion && regions.has(hoverRegion) ? hoverRegion : undefined, transitions };
 }
 
 /**
@@ -178,7 +182,7 @@ function interactionRegions(root: Element) {
 export function capture(root: Element, canvas: HTMLElement) {
   const snapshot: VisualSnapshot = { width: document.documentElement.clientWidth, nodes: [], limited: false };
   const elements: Element[] = [];
-  const { regions, ancestors } = interactionRegions(root);
+  const { regions, ancestors, hoverRegion, transitions } = interactionRegions(root);
   const offset = canvasOffset(canvas);
   const scopes = [
     { name: 'demo', children: Array.from(root.children), offset },
@@ -236,9 +240,10 @@ export function capture(root: Element, canvas: HTMLElement) {
           ];
           const styles = properties.map((name): [string, string] => [name, style[name]]);
           const appearance = fingerprint([before, after, ...styles.map(pair => pair[1])]);
+          const classes = exampleClassNames(element.getAttribute('class') ?? '');
           const detail = {
-            markup: markup(element, text),
-            selector: selector(element).slice(0, 180),
+            markup: markup(element, text, classes),
+            selector: selector(element, classes[0]).slice(0, 180),
             text: describe(element, text).slice(0, 180),
             styles: styles.map(([name, value]): [string, string] => [name, /url\(/i.test(value) ? '资源地址已隐藏' : value.slice(0, 120)]),
           };
@@ -278,5 +283,5 @@ export function capture(root: Element, canvas: HTMLElement) {
 
     visitChildren(children, name, name, counts, 0, offset);
   }
-  return { snapshot, elements };
+  return { snapshot, elements, hoverRegion, transitions };
 }

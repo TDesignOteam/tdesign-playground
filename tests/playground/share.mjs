@@ -3,8 +3,10 @@ import test from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { createJiti } from 'jiti';
 
-const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../src/app', '@common': import.meta.dirname + '/../src/common' } });
-const { createShareContent, createShareUrl, parseShare, ShareSizeError } = await jiti.import('../src/app/modules/share/index.ts');
+import { pinPanel, resolvedPanels } from '../../packages/playground/src/app/store/recording.ts';
+
+const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../../packages/playground/src/app', '@common': import.meta.dirname + '/../../packages/playground/src/common' } });
+const { createShareContent, createShareUrl, parseShare, ShareSizeError } = await jiti.import('../../packages/playground/src/app/modules/share/index.ts');
 
 // 固定输入独立于生产编码器，避免读写逻辑同步变化掩盖协议回归
 const fixtures = {
@@ -105,6 +107,31 @@ test('双提交链接保留关联信息与同步回放，未固定的 PR 版本�
   await assert.rejects(createShareUrl(snapshot, env, url.href), /固定/);
 });
 
+test('固定 PR 构建时保留编号，重新分享和附带录制仍可溯源', async () => {
+  const env = { framework: 'react', repository: 'Tencent/tdesign-react', packageName: 'tdesign-react' };
+  const { snapshot } = await parseShare(fixtures.react, [env]);
+  const source = 'https://pkg.pr.new/tdesign-react@';
+  const panel = { id: snapshot.primaryId, version: source + '123456' };
+  const loaded = pinPanel(panel, 'abcdef1');
+  assert.deepEqual(loaded, { id: panel.id, version: source + 'abcdef1', prNumber: 123456, extensions: undefined });
+
+  const panels = resolvedPanels([panel], { [panel.id]: loaded }, [panel.id], env);
+  const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: 'background' };
+  const recording = { enabled: false, primaryId: panel.id, steps: [{ delay: 0, action }] };
+  const url = 'https://example.org/';
+  for (const data of [{ ...snapshot, panels }, { ...snapshot, panels: [loaded], recording }]) {
+    const share = await createShareUrl(data, env, url);
+    const reopened = (await parseShare(new URL(share).hash, [env])).snapshot;
+    assert.equal(reopened.panels[0].prNumber, 123456);
+    assert.equal(reopened.panels[0].version, source + 'abcdef1');
+    assert.deepEqual(reopened.recording, data.recording);
+    assert.equal(await createShareUrl(reopened, env, url), share);
+  }
+
+  const invalid = { ...snapshot, panels: [{ ...panel, prNumber: 123456 }] };
+  await assert.rejects(createShareUrl(invalid, env, url), /面板配置无效/);
+});
+
 test('只校验录制目标依赖，动态扩展不能进入回放，固定版本与提交可读写', async () => {
   const env = { framework: 'vue-next', extension: name => name === '@tdesign-vue-next/chat' ? { repo: 'Tencent/tdesign-vue-next' } : undefined };
   const name = '@tdesign-vue-next/chat';
@@ -151,13 +178,32 @@ test('轨迹随分享链接往返，超限时只省略轨迹，保留操作', as
 });
 
 test('版本列表返回时只解析仍选择 latest 的面板', async (t) => {
-  const { createWorkspaceStore } = await jiti.import('../src/app/store/workspace.ts');
+  const { createWorkspaceStore } = await jiti.import('../../packages/playground/src/app/store/workspace.ts');
   const { snapshot, environment } = await parseShare(fixtures.react, environments);
   snapshot.panels = [1, 2].map(id => ({ id, version: 'latest' }));
-  const store = createWorkspaceStore({ environment, snapshot, blocked: true, themeMode: 'light' });
+  const store = createWorkspaceStore({ environment, snapshot, themeMode: 'light' });
   const { controls, updateVersion, setCatalog } = store.getState();
   t.after(() => controls.dispose());
   updateVersion(1, { version: '1.18.0' });
   setCatalog({ catalog: { latest: '1.19.0', releases: ['1.19.0'] }, error: null });
   assert.deepEqual(store.getState().panels.map(panel => panel.version), ['1.18.0', '1.19.0']);
+});
+
+test('普通分享固定已运行依赖，保留未引用的候选和未就绪面板', async () => {
+  const { resolvedPanels, unchangedTargets } = await jiti.import('../../packages/playground/src/app/store/recording.ts');
+  const env = { extension: () => ({}) };
+  const panel = {
+    id: 1, version: 'https://pkg.pr.new/tdesign-react@12', iconVersion: '0.4.12',
+    extensions: ['@tdesign-react/chat@latest', '@tdesign/other@latest'],
+  };
+  const pinned = { id: 1, version: 'https://pkg.pr.new/tdesign-react@abcdef1', extensions: ['@tdesign-react/chat@1.0.1'] };
+  const panels = [panel, { ...panel, id: 2 }];
+  const actual = resolvedPanels(panels, { 1: pinned, 2: { ...pinned, id: 2 } }, [1], env);
+  assert.deepEqual(actual, [
+    { ...pinned, iconVersion: '0.4.12', extensions: ['@tdesign-react/chat@1.0.1', '@tdesign/other@latest'] },
+    panels[1],
+  ]);
+  assert.ok(unchangedTargets(panels, actual, [2]));
+  assert.ok(!unchangedTargets(panels, actual, [1]));
+  assert.ok(!unchangedTargets(panels, [{ ...panel, extensions: [] }], [1]));
 });

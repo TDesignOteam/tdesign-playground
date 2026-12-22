@@ -13,7 +13,7 @@ export type Program = Pick<RunMessage, 'framework' | 'version'> & {
   runtime?: Factory;
 };
 
-// 每个沙盒仅加载一个普通脚本，Vue 2 的渲染函数需要非严格模式。
+// 每个沙盒仅加载一个普通脚本，Vue 2 的渲染函数需要非严格模式
 export async function loadProgram(message: RunMessage): Promise<Program> {
   const { framework, version } = message;
   const factories = keys.filter(key => message[key] !== undefined).map((key) => {
@@ -22,7 +22,7 @@ export async function loadProgram(message: RunMessage): Promise<Program> {
   });
 
   if (message.extensions) {
-    // 仅在 扩展模块内屏蔽沙盒不可用的存储，不改动示例的 window。
+    // 仅在 扩展模块内屏蔽沙盒不可用的存储，不改动示例的 window
     const modules = Object.entries(message.extensions).map(([name, script]) => (
       JSON.stringify(name) + ': function(require,module,exports,localStorage){\n' + script + '\n}'
     ));
@@ -31,7 +31,7 @@ export async function loadProgram(message: RunMessage): Promise<Program> {
   }
 
   const script = document.createElement('script') as HTMLScriptElement & { program?: Omit<Program, 'framework' | 'version'> };
-  // 在任何模块执行前叠加更严格的 CSP，关闭后续脚本加载。
+  // 在任何模块执行前叠加更严格的 CSP，关闭后续脚本加载
   const source = `document.currentScript.lock();\ndocument.currentScript.program = {${factories.join(',')}};`;
   const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
 

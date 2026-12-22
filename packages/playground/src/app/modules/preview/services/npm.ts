@@ -1,12 +1,13 @@
 import { getFileText } from './resource.ts';
 
-export async function fetchNpmFile(packageName: string, version: string, file: string, local = false) {
+export async function fetchNpmFile(packageName: string, version: string, file: string, signal?: AbortSignal, local = false) {
   const source = `${packageName}@${version}/${file}`;
   const base = local ? `${import.meta.env.BASE_URL}vendor/` : 'https://cdn.jsdelivr.net/npm/';
+  const timeout = AbortSignal.timeout(12_000);
   const response = await fetch(`${base}${source}`, {
     credentials: 'omit',
     redirect: 'error',
-    signal: AbortSignal.timeout(12_000),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) throw new Error(`${source}（HTTP ${response.status}）`);
 

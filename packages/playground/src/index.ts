@@ -4,4 +4,4 @@ import './index.css';
 
 export { createPlayground } from './app';
 
-export type { Environment, PlaygroundConfig } from './common/project';
+export type { CompiledExample, Environment, PlaygroundConfig } from './common/project';

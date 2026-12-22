@@ -21,7 +21,7 @@ function stripSourceMap(source: string) {
   return source.replace(SOURCE_MAP_DIRECTIVE, '');
 }
 
-// 禁止示例将预览区域用作链接跳转入口，保留组件内的点击处理。
+// 禁止示例将预览区域用作链接跳转入口，保留组件内的点击处理
 function preventLink(event: MouseEvent) {
   if (event.composedPath().some(node => node instanceof Element && node.matches('a[href], area[href]'))) {
     event.preventDefault();

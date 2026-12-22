@@ -80,12 +80,12 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
 
   function reset() {
     canvas.style.removeProperty('padding-inline');
-    canvas.removeAttribute('data-overflow');
+    canvas.classList.remove('preview-canvas--overflow');
   }
 
   function update() {
     frame = 0;
-    const expanded = canvas.hasAttribute('data-overflow');
+    const expanded = canvas.classList.contains('preview-canvas--overflow');
     let overflow = measureOverflow(canvas, root);
 
     if (previous && previous.start === overflow.start && previous.end === overflow.end) {
@@ -119,13 +119,13 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
 
     // 仅试排一次，固定宽度的内容在收窄后仍可能超出视口
     if (start + end < overflow.width) {
-      canvas.removeAttribute('data-overflow');
+      canvas.classList.remove('preview-canvas--overflow');
       canvas.style.paddingInline = `${start}px ${end}px`;
       const fitted = measureOverflow(canvas, root);
       if (fitted.start <= start + startGutter && fitted.end <= end + endGutter) return fitted;
     }
 
-    canvas.setAttribute('data-overflow', '');
+    canvas.classList.add('preview-canvas--overflow');
     canvas.style.paddingInline = `${start}px ${overflow.end + endGutter}px`;
     // 试排会临时缩短滚动范围，恢复被浏览器截断的滚动位置
     if (scrollLeft && scrollLeft !== scrollX) scrollTo({ left: scrollLeft, behavior: 'instant' });

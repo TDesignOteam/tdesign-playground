@@ -12,7 +12,7 @@ interface ExtensionPolicy {
  * 由应用声明单个框架的资源入口、可选依赖和导入策略
  */
 export interface Environment {
-  entry: { global: string; script: string; style: string };
+  entry: { script: string; style: string };
   exampleFile: string;
   framework: Framework;
   icons?: { file: string; name: string };
@@ -25,9 +25,17 @@ export interface Environment {
   extension?: (name: string, repo?: string) => ExtensionPolicy | undefined;
 }
 
+export interface CompiledExample {
+  css?: string;
+  dependencies: string[];
+  framework: Framework;
+  javascript: string;
+  source: string;
+}
+
 export interface PlaygroundConfig {
   environments: Environment[];
-  examples: Record<string, string>;
+  examples: Record<string, CompiledExample>;
   logo: string;
   name: string;
   storagePrefix: string;

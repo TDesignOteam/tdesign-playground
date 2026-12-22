@@ -25,7 +25,7 @@ export const SyncErrorDialog: FC<Props> = ({ labels, onContinue, onRestart }) =>
     >
       <div className="flex flex-col gap-td-3 max-h-[40dvh] wrap-anywhere overflow-auto">
         <p className="font-medium text-td-primary">{`面板 ${labels} 已暂停同步`}</p>
-        <p className="text-td-secondary">重新同步会将所有预览重置为初始状态</p>
+        <p className="text-td-secondary">重新同步会重置全部预览</p>
       </div>
     </Dialog>
   );
