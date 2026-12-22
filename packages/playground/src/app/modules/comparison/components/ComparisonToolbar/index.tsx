@@ -19,19 +19,20 @@ interface Props {
 }
 
 export const ComparisonToolbar: FC<Props> = ({ onEqualize, onRevealPanel, onRevealAll, recordingIssue, ...recording }) => {
-  const { phase } = useWorkspaceSync();
+  const { panels, phase } = useWorkspaceSync();
+  const hasMultiplePanels = panels.length > 1;
 
   return (
     <div className="comparison-toolbar">
       <div className="comparison-toolbar__bar">
-        <SyncControls onRevealPanel={onRevealPanel} />
+        {hasMultiplePanels && <SyncControls onRevealPanel={onRevealPanel} />}
         <RecordingControls
           {...recording}
           recordingIssue={recordingIssue}
           onRevealAll={onRevealAll}
           onRevealPanel={onRevealPanel}
         />
-        <DifferenceControls onEqualize={onEqualize} onRevealAll={onRevealAll} />
+        {hasMultiplePanels && <DifferenceControls onEqualize={onEqualize} onRevealAll={onRevealAll} />}
       </div>
       {!phase && recordingIssue && (
         <div className="text-td-warning mt-td-3" role="status">

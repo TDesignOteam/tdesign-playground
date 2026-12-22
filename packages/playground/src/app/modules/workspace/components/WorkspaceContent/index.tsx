@@ -141,13 +141,13 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         <section ref={(node) => { if (node) node.inert = layoutLocked || !layout.sourceVisible; }} className="workspace__source-panel">
           <EditorPanel
             canReset={source.canReset}
+            canRollback={source.canRollback}
             compiling={source.compiling}
             edited={source.edited}
             editor={source.editor}
             environment={environment}
             initialSource={source.initialSource}
             maximized={layout.sourceMaximized}
-            undoCount={source.undoCount}
             onChange={source.setDraft}
             onReset={() => source.reset(frozen)}
             onRollback={source.rollback}

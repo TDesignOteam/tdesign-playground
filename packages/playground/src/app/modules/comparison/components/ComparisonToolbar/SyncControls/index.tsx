@@ -23,7 +23,7 @@ export const SyncControls: FC<Props> = ({ onRevealPanel }) => {
         <label className="comparison-toolbar__setting" title={enabled ? undefined : '开启同步会重置预览'}>
           同步操作
           <Switch
-            disabled={panels.length === 1 || Boolean(phase)}
+            disabled={Boolean(phase)}
             value={enabled}
             onChange={(value) => {
               if (value) onRevealPanel(primaryId);
@@ -31,7 +31,7 @@ export const SyncControls: FC<Props> = ({ onRevealPanel }) => {
             }}
           />
         </label>
-        <TooltipIcon className="comparison-toolbar__help" icon={<HelpCircleIcon />} tooltip="其他面板跟随主面板操作" />
+        <TooltipIcon className="comparison-toolbar__help" icon={<HelpCircleIcon />} tooltip="其它面板跟随主面板操作" />
       </div>
       {pausedIds.length > 0 && (
         <SyncErrorDialog labels={pausedIds.map(name).join('、')} onContinue={() => controls.setEnabled(false)} onRestart={() => controls.restart()} />

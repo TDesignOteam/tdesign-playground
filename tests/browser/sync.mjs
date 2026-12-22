@@ -20,6 +20,8 @@ test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 m
   await resizePreviews(page);
   await text('开始录制').click();
   await confirmRecording(page);
+  const brand = page.locator('.workspace-header__brand');
+  assert.equal(await brand.getAttribute('href'), null);
   const { x, y } = await page.frameLocator('iframe').first().locator('button').boundingBox();
   await page.mouse.move(x + 15, y + 40);
   await page.mouse.move(x + 270, y + 40, { steps: 45 });
@@ -48,6 +50,8 @@ test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 m
   });
   await text('结束录制').click();
   await text('一键复现').waitFor();
+  assert.equal(await brand.getAttribute('href'), '/');
+  assert.equal(await text('此示例包含操作录制').count(), 0);
   await text('分享').click();
   await text('Markdown 徽章').click();
   const link = await page.locator('.share-dialog__badge a').getAttribute('href');
@@ -71,10 +75,11 @@ test('控件顺序变化时跟随同名按钮，目标缺失时不把相对坐�
   const button = right.getByText('Plus');
   const pointer = right.locator('.playground-replay-pointer');
   await page.locator('.version-preview--locked').waitFor();
+  await page.getByRole('button', { name: '开始录制', disabled: false }).waitFor();
   // 模拟另一版本新增一个同类按钮
   await button.evaluate(el => {
     const extra = el.ownerDocument.createElement('button');
-    extra.textContent = '其他操作';
+    extra.textContent = '其它操作';
     el.before(extra);
   });
   await left.getByText('Plus').hover();

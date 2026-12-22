@@ -59,8 +59,8 @@ export function useWorkspaceSource(environment: Environment, source: string | un
   return {
     artifactId: artifact?.id,
     rollback,
-    undoCount: Math.min(5, history.length - Number(history.at(-1) === draft)),
     canReset: draft !== example,
+    canRollback: history.length > 1 || draft !== history.at(-1),
     compiling,
     draft,
     // 草稿与最近一次编译产物不一致时视为已编辑

@@ -58,7 +58,7 @@ function loadShim(name: string, signal: AbortSignal, specifier?: string) {
 async function packagePath(item: Extension, refresh: boolean, signal: AbortSignal) {
   if (!item.path.startsWith('pr/')) return item.path;
 
-  // 通用作用域的仓库由已发布的 npm 元数据确认，不能只信任输入的 PR 路径。
+  // 通用作用域的仓库由已发布的 npm 元数据确认，不能只信任输入的 PR 路径
   if (item.verifyRepository) {
     const repo = item.path.split('/').slice(1, 3).join('/');
     const response = await fetch('https://registry.npmjs.org/' + item.name + '/latest', {

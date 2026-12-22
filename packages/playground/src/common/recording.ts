@@ -141,7 +141,7 @@ export class Recorder {
   }
 
   get trail() {
-    // 路过其他面板不应使它成为复现目标
+    // 路过其它面板不应使它成为复现目标
     const panels = new Set(this.steps.map(step => step.panelId));
     const trail: PointerSample[] = [];
     let previous = 0;

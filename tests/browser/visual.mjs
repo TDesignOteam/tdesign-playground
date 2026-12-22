@@ -181,7 +181,15 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
     <div style="display:grid;grid-template-columns:repeat(4,1fr)">
       <b v-for="n in 12" :key="n" :data-diff="'entry-'+n">{{n}}-{{n<=count?'B':'A'}}</b>
     </div>
-    </template><script setup>import {ref} from 'vue';const count=ref(0)</script>`);
+    </template><script setup>import {ref} from 'vue';const count=ref(0)</script>`, {}, async (page) => {
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const waiting = page.getByText('等待面板运行就绪', { exact: true });
+    await waiting.waitFor();
+    const label = page.getByText('自动标记差异', { exact: true });
+    assert.equal((await waiting.boundingBox()).x, (await label.boundingBox()).x);
+    await page.setViewportSize(desktop);
+  });
   await page.getByText('暂无差异', { exact: true }).waitFor();
   const change = page.frameLocator('iframe').first().getByRole('button', { name: '修改内容' });
   const previous = page.getByTitle('上一处', { exact: true });
@@ -189,8 +197,9 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
   const compare = page.getByRole('button', { name: '对比画面', exact: true });
   const counter = page.locator('.comparison-toolbar__count');
   const position = page.locator('.comparison-toolbar__position');
+  const arrow = counter.locator('svg');
   const summary = page.locator('.comparison-toolbar__summary');
-  const bounds = () => Promise.all([counter, summary, previous, position, next, compare].map(item => item.boundingBox()));
+  const bounds = () => Promise.all([counter, arrow, summary, previous, position, next, compare].map(item => item.boundingBox()));
 
   await change.click();
   await page.getByText('画面差异 9', { exact: true }).waitFor();
@@ -222,6 +231,8 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
   await assertPosition('全部');
   await next.click();
   await assertPosition('1');
+  const totalValue = await counter.getByText('12', { exact: true }).boundingBox();
+  assert.ok((await arrow.boundingBox()).x - totalValue.x - totalValue.width <= 16);
   await next.click();
   await assertPosition('2');
   await previous.click();
@@ -232,7 +243,10 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
   await assertPosition('12');
 
   await counter.click();
-  await page.locator('.comparison-toolbar__item--selected').waitFor();
+  const selected = page.locator('.comparison-toolbar__item--selected');
+  await selected.waitFor();
+  const title = await selected.locator('strong').boundingBox();
+  assert.ok(title.x - (await selected.boundingBox()).x >= 16);
   await counter.click();
 
   await next.click();

@@ -22,7 +22,7 @@ test('超过四个面板时提示分享上限，删除多余面板后可再次�
 
 test('无效链接提供恢复入口，不运行默认示例', async (t) => {
   const page = await workspace(t, '?framework=vue-next?pr=1234');
-  await page.getByText(/多个参数请用「&」分隔。打开 PR 示例需要完整的分享链接/).waitFor();
+  await page.getByText(/链接的参数分隔符有误/).waitFor();
   await page.goto(workspaceUrl('?framework=vue-next&pr=1234'));
   await page.getByText(/仅凭 PR 编号/).waitFor();
   await page.goto(workspaceUrl('?framework=react#share=2.abc'));

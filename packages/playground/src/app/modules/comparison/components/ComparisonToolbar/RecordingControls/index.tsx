@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
-import { EllipsisIcon, HelpCircleIcon } from 'tdesign-icons-react';
-import { Button, Dialog, MessagePlugin, Popup } from 'tdesign-react';
+import { HelpCircleIcon } from 'tdesign-icons-react';
+import { Button, Dialog, Loading, MessagePlugin, Popup } from 'tdesign-react';
 
 import { TooltipIcon } from '@app/components';
 import { previewNumber } from '@app/modules/preview';
@@ -23,7 +23,7 @@ const phaseLabels = {
   arming: ['取消准备', '准备录制'],
   finishing: ['等待同步', '正在完成同步'],
   recording: ['结束录制', '录制中'],
-  loading: ['取消准备', '准备复现'],
+  loading: ['取消复现', '准备复现'],
   playing: ['停止复现', '复现中'],
 };
 
@@ -62,6 +62,8 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
   } = useWorkspaceRecording();
 
   const [confirming, setConfirming] = useState(false);
+  // 切换分享链接会重新挂载工作区，只提示进入时已有的录制
+  const [guideRecording, setGuideRecording] = useState(recording);
 
   useEffect(() => {
     if (recordingError) MessagePlugin.warning(recordingError);
@@ -75,6 +77,9 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
   const canRecord = !running && !edited && compiled && (enabled ? recordableIds.length === panels.length : recordableIds.length > 0);
   const canReplay = recording && !running && !compiling && !recordingIssue && (Boolean(compileForReplay) || compiled)
     && !unavailable.some(panel => targets.includes(panel.id) && (!compileForReplay || panel.version === 'latest'));
+  const replaying = phase === 'loading' || phase === 'playing';
+  const replayLabel = compileForReplay ? '运行并复现' : '一键复现';
+  const showGuide = Boolean(canReplay && recording === guideRecording);
 
   const previousPhase = useRef(phase);
 
@@ -89,6 +94,8 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
   function replayRecording() {
     if (!canReplay) return;
 
+    setGuideRecording(undefined);
+
     if (targets.length === 1) {
       onRevealPanel(targets[0]);
     } else {
@@ -101,12 +108,43 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
 
   return (
     <div className={classNames('comparison-toolbar__replay', { 'comparison-toolbar__replay--extended': phase || recording })}>
-      {phase && <span className="text-td-brand" role="status">{phaseLabels[phase][1]}</span>}
+      {phase && (
+        <span className="comparison-toolbar__phase" role="status">
+          {replaying && <Loading size="1em" />}
+          {phaseLabels[phase][1]}
+        </span>
+      )}
       {phase === 'recording' && <RecordingCountdown />}
       {phase && (
         <Button disabled={phase === 'finishing'} size="small" theme="danger" variant="outline" onClick={() => controls.stopRecording()}>
           {phaseLabels[phase][0]}
         </Button>
+      )}
+      {!phase && recording && (
+        <Popup
+          content={(
+            <div className="p-td-4 max-w-60">
+              <strong>此示例包含操作录制。</strong>
+              <p className="my-td-3">
+                确认源码可信后，点击按钮即可回放操作。
+              </p>
+              <div className="text-right">
+                <Button size="small" onClick={() => setGuideRecording(undefined)}>知道了</Button>
+              </div>
+            </div>
+          )}
+          placement="bottom-left"
+          showArrow
+          trigger="click"
+          visible={showGuide}
+          onVisibleChange={(visible) => {
+            if (!visible) setGuideRecording(undefined);
+          }}
+        >
+          <Button disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
+            {replayLabel}
+          </Button>
+        </Popup>
       )}
       {!phase && !(compileForReplay && recording && !edited) && (
         <Button disabled={!canRecord} size="small" tag="button" variant="outline" onClick={() => setConfirming(true)}>
@@ -121,23 +159,7 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
         />
       )}
       {!phase && recording && (
-        <Button disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
-          {compileForReplay ? '运行并复现' : '一键复现'}
-        </Button>
-      )}
-      {!phase && recording && (
-        <Popup
-          content={(
-            <div>
-              <p>{recording.enabled ? '同步复现 · 当前全部面板' : '独立复现 · 面板 ' + targets.map(id => name(id) ?? '已删除').join('、')}</p>
-              <p>{`${recording.steps.length} 步操作`}</p>
-              <Button size="small" theme="danger" variant="text" onClick={() => controls.clearRecording()}>删除录制</Button>
-            </div>
-          )}
-          trigger="click"
-        >
-          <Button icon={<EllipsisIcon />} shape="circle" size="small" title="录制详情" variant="text" />
-        </Popup>
+        <Button size="small" theme="danger" variant="text" onClick={() => controls.clearRecording()}>删除录制</Button>
       )}
       {confirming && (
         <Dialog

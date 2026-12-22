@@ -39,7 +39,7 @@ CHROME_PATH="/path/to/chrome" pnpm test:browser
 | `optional`                           | 在编辑器中提示可选依赖，实际允许的扩展由 `extension` 判断。                              |
 | `bundleImport(path)`                 | 允许扩展构建产物额外加载指定的静态依赖。                                                 |
 
-当前支持各框架的 TDesign 主库和图标包，以及 Vue 3、React 的 Chat 包和符合配置规则的 `@tdesign/*` 扩展。源码引用图标时自动加载对应图标包。其他扩展需在源码中导入，并在对应面板的版本列表中导入和选中。
+当前支持各框架的 TDesign 主库和图标包，以及 Vue 3、React 的 Chat 包和符合配置规则的 `@tdesign/*` 扩展。源码引用图标时自动加载对应图标包。其它扩展需在源码中导入，并在对应面板的版本列表中导入和选中。
 
 ### 下载来源
 
@@ -49,6 +49,8 @@ CHROME_PATH="/path/to/chrome" pnpm test:browser
 | `registry.npmjs.org` | 主库版本列表、图标版本及扩展仓库元数据。      | [`catalog.ts`](packages/playground/src/app/modules/preview/services/catalog.ts)、[`icons.ts`](packages/playground/src/app/modules/preview/services/icons.ts)、[`extensions.ts`](packages/playground/src/app/modules/preview/services/extensions.ts) |
 | `cdn.jsdelivr.net`   | 正式版主库、Vue 运行时和默认图标等 npm 资源。 | [`npm.ts`](packages/playground/src/app/modules/preview/services/npm.ts)                                                                                                                                                                             |
 | `esm.sh`             | PR 测试包、扩展包及允许加载的兼容模块。       | [`esm.ts`](packages/playground/src/app/modules/preview/services/esm.ts)、[`extensions.ts`](packages/playground/src/app/modules/preview/services/extensions.ts)                                                                                      |
+
+点击项目名称返回无参数首页，会先确认未保存的修改和各框架的导入列表。分享链接仅保留已选依赖。每次进入带可用录制的分享页会提示一次，关闭后本次不再提示，本地录制不触发引导。
 
 ## 项目结构
 

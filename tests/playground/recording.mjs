@@ -218,7 +218,7 @@ test('录制到时自动保留已录操作并恢复工作区', (t) => {
   assert.equal(state.recording.steps.length, 1);
 });
 
-test('独立录制按操作顺序回放，只重置涉及的面板，删除目标后不改投其他面板', (t) => {
+test('独立录制按操作顺序回放，只重置涉及的面板，删除目标后不改投其它面板', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   t.mock.method(performance, 'now', () => 0);
   const applied = [];

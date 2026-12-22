@@ -56,7 +56,7 @@ export const VersionCard: FC<Props> = ({ onRetry, previewId, position, solo, onH
             <>
               <TooltipIcon
                 icon={solo ? <FullscreenExitIcon /> : <FullscreenIcon />}
-                tooltip={solo ? '恢复全部面板' : '放大此面板'}
+                tooltip={solo ? '恢复全部面板' : '放大面板'}
                 onClick={solo ? onRestore : onMaximize}
               />
               <Dropdown

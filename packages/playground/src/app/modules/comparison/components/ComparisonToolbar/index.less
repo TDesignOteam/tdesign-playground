@@ -13,6 +13,10 @@
     align-items: center;
     min-height: 36px;
     white-space: nowrap;
+
+    &:has(> .comparison-toolbar__replay:only-child) {
+      display: flex;
+    }
   }
 
   &__sync,
@@ -59,6 +63,22 @@
     align-items: center;
     justify-self: start;
     border-inline-start: 1px solid var(--td-component-stroke);
+
+    &:has(> .comparison-toolbar__phase) {
+      column-gap: var(--td-size-5);
+    }
+
+    &:only-child {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+  }
+
+  &__phase {
+    display: inline-flex;
+    gap: var(--td-size-3);
+    align-items: center;
+    color: var(--td-text-color-secondary);
   }
 
   &__time {
@@ -129,6 +149,7 @@
   }
 
   &__count-value {
+    box-sizing: content-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -181,7 +202,7 @@
   }
 
   @container (width < 1200px) {
-    &__bar {
+    &__bar:has(.comparison-toolbar__markers) {
       grid-template:
         'sync markers' 32px
         'replay diff' 32px / auto 1fr;
@@ -208,7 +229,7 @@
   }
 
   @container (width < 800px) {
-    &__bar {
+    &__bar:has(.comparison-toolbar__markers) {
       grid-template:
         'sync sync' 32px
         'replay markers' 24px
@@ -252,15 +273,18 @@
       --sync-rows: 'sync replay' var(--control-row);
       --comparison-rows: 'markers compare' var(--control-row) 'summary summary' auto;
 
-      grid-template: var(--sync-rows) 'divider divider' 1px var(--comparison-rows);
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template: var(--sync-rows) / minmax(0, 1fr) auto;
       gap: var(--td-size-2) var(--td-size-4);
 
-      &::before {
-        grid-area: divider;
-        align-self: stretch;
-        content: '';
-        background: var(--td-component-stroke);
+      &:has(.comparison-toolbar__markers) {
+        grid-template: var(--sync-rows) 'divider divider' 1px var(--comparison-rows) / minmax(0, 1fr) auto;
+
+        &::before {
+          grid-area: divider;
+          align-self: stretch;
+          content: '';
+          background: var(--td-component-stroke);
+        }
       }
 
       &:has(.comparison-toolbar__replay--extended) {
@@ -308,6 +332,18 @@
       white-space: normal;
     }
 
+    &__status {
+      display: flex;
+    }
+
+    &__status-icon {
+      flex: 0 0 16px;
+
+      &:empty {
+        display: none;
+      }
+    }
+
     &__count {
       margin-inline-end: 0;
 
@@ -353,6 +389,7 @@
     gap: var(--td-size-2);
     width: 100%;
     padding: var(--td-size-4);
+    padding-inline-start: var(--td-size-6);
     font: inherit;
     color: var(--td-text-color-primary);
     text-align: left;
@@ -363,6 +400,12 @@
     border-bottom: 1px solid var(--td-component-stroke);
     transition: background-color 0.2s cubic-bezier(0.38, 0, 0.24, 1);
 
+    > strong {
+      display: flex;
+      gap: var(--td-size-3);
+      align-items: center;
+    }
+
     > code {
       font-size: 12px;
       color: var(--td-text-color-secondary);
@@ -370,6 +413,11 @@
 
     &--selected {
       box-shadow: inset 3px 0 var(--td-warning-color);
+
+      .comparison-toolbar__index {
+        color: var(--td-warning-color);
+        background: var(--td-warning-color-light);
+      }
     }
 
     &:hover {
@@ -404,6 +452,21 @@
     }
   }
 
+  &__index {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: var(--td-size-9);
+    height: var(--td-comp-size-xs);
+    padding-inline: var(--td-size-2);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--td-text-color-secondary);
+    background: var(--td-bg-color-secondarycontainer);
+    border-radius: var(--td-radius-medium);
+  }
+
   &__line {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -418,6 +481,10 @@
     }
 
     b {
+      display: inline-flex;
+      gap: 0.4em;
+      align-items: baseline;
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
@@ -433,7 +500,7 @@
       color: var(--td-text-color-secondary);
       border: 1px dashed var(--diff-accent);
 
-      span {
+      > span {
         display: flex;
         gap: var(--td-size-3);
         align-items: center;
@@ -465,6 +532,12 @@
         color: var(--td-success-color);
       }
     }
+  }
+
+  &__mark {
+    display: inline-block;
+    inline-size: 1ch;
+    text-align: center;
   }
 
 }

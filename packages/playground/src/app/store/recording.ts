@@ -51,7 +51,7 @@ export function sharePanels(panels: PanelConfig[], loaded: Record<number, PanelC
 }
 
 /**
- * 转发时只校验录制目标，避免其他面板自动解析版本后丢失录制
+ * 转发时只校验录制目标，避免其它面板自动解析版本后丢失录制
  */
 export function unchangedTargets(initial: PanelConfig[], current: PanelConfig[], targets: number[]) {
   return targets.every((id) => {

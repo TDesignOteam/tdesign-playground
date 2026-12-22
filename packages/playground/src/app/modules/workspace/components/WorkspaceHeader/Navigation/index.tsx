@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Dialog, MessagePlugin, Select, Tag, Tooltip } from 'tdesign-react';
+import { JumpIcon } from 'tdesign-icons-react';
+import { Button, Dialog, Link, MessagePlugin, Select, Tag, Tooltip } from 'tdesign-react';
 
 import { createShareUrl, panelLimitMessage } from '@app/modules/share';
 import { hasWorkspaceChanges } from '@app/navigation';
@@ -10,6 +11,8 @@ import { RUNTIMES } from '@common/framework';
 import type { FC } from 'react';
 import type { ShareSnapshot } from '@app/modules/share';
 import type { Framework } from '@common/framework';
+
+import './index.less';
 
 type Destination = Framework | 'home';
 
@@ -71,7 +74,7 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
           }}
         >
           <img className="flex-none block" alt={name} height={28} src={logo} width={28} />
-          <h1 className="text-td-title-xl font-semibold text-td-primary max-[620px]:text-td-title-lg">
+          <h1 className="text-td-title-xl font-semibold text-td-primary">
             {name}
             {' '}
             Playground
@@ -82,10 +85,14 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
             ? <Tag variant="light">{RUNTIMES[framework].label}</Tag>
             : (
                 <Select
-                  aria-label="切换框架"
+                  className="framework-select"
                   disabled={Boolean(phase)}
+                  inputProps={{ borderless: true, inputClass: 'framework-select__input' }}
                   options={environments.map(env => ({ value: env.framework, label: RUNTIMES[env.framework].label }))}
-                  style={{ width: 106 }}
+                  popupProps={{
+                    overlayInnerClassName: 'framework-select__options',
+                    overlayInnerStyle: trigger => ({ width: trigger.getBoundingClientRect().width }),
+                  }}
                   value={framework}
                   onChange={(value) => {
                     const next = environments.find(env => env.framework === value);
@@ -94,24 +101,26 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
                 />
               )}
           {review && (
-            <>
-              <span aria-hidden="true">/</span>
-              <Tooltip content={(
+            <Tooltip
+              content={(
                 <div>
                   <div>{review.repo}</div>
                   <div>{review.title}</div>
-                  <div>{`${review.base} · ${review.baseSha.slice(0, 7)} → PR · ${review.headSha.slice(0, 7)}`}</div>
+                  <div>{`${review.base} · ${review.baseSha.slice(0, 7)} ← PR · ${review.headSha.slice(0, 7)}`}</div>
                 </div>
               )}
+              placement="bottom"
+            >
+              <Link
+                className="workspace-header__review-link"
+                hover="color"
+                href={`https://github.com/${review.repo}/pull/${review.number}`}
+                suffixIcon={<JumpIcon />}
+                target="_blank"
               >
-                <a href={`https://github.com/${review.repo}/pull/${review.number}`} rel="noreferrer" target="_blank">
-                  PR #
-                  {review.number}
-                  {' '}
-                  ↗
-                </a>
-              </Tooltip>
-            </>
+                <span className="truncate">{`PR #${review.number}`}</span>
+              </Link>
+            </Tooltip>
           )}
         </div>
       </div>

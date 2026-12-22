@@ -122,7 +122,7 @@ export const ShareButton: FC<Props> = (props) => {
             )}
             {dialog.options.snapshot?.recording && (
               <Checkbox checked={dialog.includeSteps} onChange={checked => share(dialog.options, Boolean(checked))}>
-                附带录制（含普通输入）
+                附带录制
               </Checkbox>
             )}
             {dialog.options.selected && !dialog.includeSteps && (

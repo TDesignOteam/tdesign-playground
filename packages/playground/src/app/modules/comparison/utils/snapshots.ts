@@ -270,7 +270,7 @@ export function compareVisuals(primary: VisualSnapshot, comparison: VisualSnapsh
           continue;
         }
 
-        // 仅合并两侧均处于同列文档流的连续位移，浮层和其他列独立定位
+        // 仅合并两侧均处于同列文档流的连续位移，浮层和其它列独立定位
         if (last && Math.abs(offset - last.offset) < 1
           && source.box[1] > primary.nodes[last.primaryIndex].box[1]
           && sameColumn(source, primary.nodes[last.primaryIndex])

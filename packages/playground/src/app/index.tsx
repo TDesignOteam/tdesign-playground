@@ -18,7 +18,7 @@ import './index.less';
  */
 export function createPlayground(container: HTMLElement, project: PlaygroundConfig) {
   const { environments } = project;
-  if (!environments.length) throw new Error('请至少配置一个运行环境。');
+  if (!environments.length) throw new Error('请至少配置一个运行环境');
   for (const env of environments) {
     if (!Object.hasOwn(project.examples, env.exampleFile)) throw new Error('缺少示例文件 ' + env.exampleFile);
   }
@@ -60,19 +60,18 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
     }
 
     if (!hash && requestedFramework?.includes('?')) {
-      const message = '链接的参数分隔符有误。多个参数请用「&」分隔';
-      const hasPr = requestedFramework.includes('?pr=') || url.searchParams.has('pr');
-      return showError(hasPr ? message + '。打开 PR 示例需要完整的分享链接' : message);
+      const message = '链接的参数分隔符有误';
+      return showError(message);
     }
 
-    if (!hash && url.searchParams.has('pr')) return showError('仅凭 PR 编号无法加载示例，请使用完整分享链接。');
+    if (!hash && url.searchParams.has('pr')) return showError('仅凭 PR 编号无法加载示例，请使用完整分享链接');
 
     const result = hash ? await parseShare(hash, environments) : undefined;
     if (key !== activeKey) return;
     if (result && 'error' in result) return showError(result.error);
 
     const environment = result?.environment ?? resolveEnvironment(environments, requestedFramework, preference);
-    if (!environment) return showError('当前项目不支持所选框架。');
+    if (!environment) return showError('当前项目不支持所选框架');
 
     const switchFramework = (framework: Framework, packages: string[]) => {
       if (!hash) imports.set(environment.framework, packages);

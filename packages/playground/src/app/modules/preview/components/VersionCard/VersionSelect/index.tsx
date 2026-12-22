@@ -88,8 +88,6 @@ export const VersionSelect: FC<Props> = ({ frozen, prNumber, recording, extensio
     releases.forEach(value => main.add(value));
 
     function option(value: string, extension?: ReturnType<typeof parseExtension>) {
-      if (review && value === catalog?.latest) return { value, label: '最新稳定版 · ' + value };
-
       const label = extension ? extension.name + ' · ' + extension.label : formatPkgLabel(value, environment, review, value === version ? prNumber : undefined);
       if (pinned.has(value) || !availablePackages.has(value)) return { value, label };
 

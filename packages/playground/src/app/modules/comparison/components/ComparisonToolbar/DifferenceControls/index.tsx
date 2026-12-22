@@ -55,10 +55,20 @@ function highlight(text: string, peer?: string) {
 }
 
 const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, value }) => {
-  if (!dom && value === undefined) {
+  const missing = !dom && value === undefined;
+  let mark = '';
+  if (!missing) mark = side === 'before' ? '−' : '+';
+  const label = (
+    <b>
+      <span className="comparison-toolbar__mark">{mark}</span>
+      {panel}
+    </b>
+  );
+
+  if (missing) {
     return (
       <span className={`comparison-toolbar__line comparison-toolbar__line--${side} comparison-toolbar__line--missing`}>
-        <b>{panel}</b>
+        {label}
         <span>未显示</span>
       </span>
     );
@@ -68,7 +78,7 @@ const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, val
 
   return (
     <span className={`comparison-toolbar__line comparison-toolbar__line--${side}`}>
-      <b>{`${side === 'before' ? '−' : '+'} ${panel}`}</b>
+      {label}
       <span>
         {dom && <code>{highlight(dom, peerDOM)}</code>}
         {showValue && <span>{value ? highlight(value, peerValue) : (value ?? '未显示') || '（空）'}</span>}
@@ -96,10 +106,9 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
   const changes = result?.changes ?? [];
   const count = changes.length;
   const selected = result?.selected ?? -1;
-  const single = panels.length === 1;
   const unavailable = panels.filter(panel => panel.version === 'latest' || failedIds.includes(panel.id));
   const comparing = visualStatus === 'comparing';
-  const pending = single || waiting || comparing || Boolean(unavailable.length) || visualStatus === 'waiting';
+  const pending = waiting || comparing || Boolean(unavailable.length) || visualStatus === 'waiting';
   const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
   const summary = result ? '暂无差异' : status;
   const limitedHint = result?.limited ? '仅部分节点参与对比' : undefined;
@@ -127,14 +136,14 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
       <div className="comparison-toolbar__markers comparison-toolbar__setting-group">
         <label className="comparison-toolbar__setting">
           自动标记差异
-          <Switch disabled={single} value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
+          <Switch value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
         </label>
         <TooltipIcon className="comparison-toolbar__help" icon={<HelpCircleIcon />} tooltip={`以面板 ${name(primaryId)} 为基准进行对比`} />
       </div>
       <div className="comparison-toolbar__diff">
         <div className="comparison-toolbar__summary" role="status">
           {previousResult && <span className="comparison-toolbar__previous text-td-warning">上次运行结果</span>}
-          {!single && result && count > 0 && (
+          {result && count > 0 && (
             <>
               <Popup
                 content={(
@@ -149,9 +158,7 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
                           onMouseLeave={() => controls.hoverDifference(-1)}
                         >
                           <strong>
-                            {i + 1}
-                            .
-                            {' '}
+                            <span className="comparison-toolbar__index">{previewNumber(i + 1)}</span>
                             {differenceLabel(change)}
                           </strong>
                           {change.selector && <code>{change.selector}</code>}
@@ -191,7 +198,7 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
               </div>
             </>
           )}
-          {!single && !count && (
+          {!count && (
             <div className="comparison-toolbar__status">
               <div className="comparison-toolbar__status-icon">
                 {comparing

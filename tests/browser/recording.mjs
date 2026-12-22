@@ -18,6 +18,7 @@ for (const sync of [true, false]) {
     await check();
     await page.getByText('结束录制', { exact: true }).click();
     await page.getByText('一键复现', { exact: true }).waitFor();
+    assert.equal(await page.getByText(/^(同步复现 · 当前全部面板|独立复现 · 面板 \d+|\d+ 步操作)$/).count(), 0);
     await page.getByText('分享', { exact: true }).click();
     await page.getByText('Markdown 徽章', { exact: true }).click();
     const link = page.locator('.share-dialog__badge a');
@@ -25,7 +26,7 @@ for (const sync of [true, false]) {
     const saved = readShare(url);
     assert.deepEqual(saved.panels.map(panel => panel.extensions), sync ? [[], []] : [['@tdesign-vue-next/chat@latest'], []]);
     await link.locator('img').evaluate(img => img.decode());
-    const includeRecording = page.getByText('附带录制（含普通输入）');
+    const includeRecording = page.getByText('附带录制');
     await includeRecording.click();
     await page.waitForFunction(old => globalThis.document.querySelector('.share-dialog__badge a')?.href !== old, url);
     assert.match(await page.locator('.t-dialog textarea').inputValue(), /^\[!\[Open in TDesign Playground\]/);
@@ -125,7 +126,7 @@ test('独立录制跨面板操作，用修改后的源码和版本复现并分�
   await page.goto('about:blank');
   await page.goto(url);
   await text('分享').click();
-  await text('附带录制（含普通输入）').waitFor();
+  await text('附带录制').waitFor();
   assert.equal(await page.locator('iframe').count(), 0);
   await page.keyboard.press('Escape');
   await page.locator('.t-dialog').waitFor({ state: 'hidden' });
@@ -142,6 +143,22 @@ test('未运行草稿只分享当前配置，保留本地操作并可直接删�
   await page.frameLocator('iframe').first().getByText('1-80').waitFor();
   await text('结束录制').click();
   await text('一键复现').waitFor();
+  const details = [text('一键复现'), text('重新录制'), text('删除录制')];
+  const boxes = await Promise.all(details.map(control => control.boundingBox()));
+  for (const [index, box] of boxes.entries()) {
+    assert.ok(box);
+    assert.ok(Math.abs(box.y + box.height / 2 - boxes[0].y - boxes[0].height / 2) <= 1);
+    if (index > 0) assert.ok(box.x >= boxes[index - 1].x + boxes[index - 1].width);
+  }
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  const toolbar = await page.locator('.comparison-toolbar').boundingBox();
+  for (const control of details) {
+    const box = await control.boundingBox();
+    assert.ok(box && box.x >= toolbar.x && box.x + box.width <= toolbar.x + toolbar.width);
+  }
+  await page.setViewportSize({ width: 1600, height: 940 });
+
   const draft = '<script setup>import { Chat } from "@tdesign-vue-next/chat"</script><template><Chat /></template>';
   await page.locator('.cm-content').click();
   await page.keyboard.press('ControlOrMeta+a');
@@ -155,10 +172,10 @@ test('未运行草稿只分享当前配置，保留本地操作并可直接删�
   assert.deepEqual(saved.panels[0].extensions, [chat]);
   await page.keyboard.press('Escape');
   await text('运行并复现').waitFor();
-  await page.getByTitle('录制详情').click();
-  await text('独立复现 · 面板 01').waitFor();
+  await text('删除录制').waitFor();
   await text('删除录制').click();
   await text('运行并复现').waitFor({ state: 'detached' });
+  assert.equal(await text('删除录制').count(), 0);
 });
 
 test('连续拖动超过三百帧后保留完整录制并可复现', async (t) => {

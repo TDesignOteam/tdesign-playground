@@ -15,13 +15,13 @@ import './index.less';
 
 interface Props {
   canReset: boolean;
+  canRollback: boolean;
   compiling: boolean;
   edited: boolean;
   editor: MutableRefObject<EditorView | null>;
   environment: Environment;
   initialSource: string;
   maximized: boolean;
-  undoCount: number;
   onChange: (source: string) => void;
   onReset: () => void;
   onRollback: () => void;
@@ -32,7 +32,7 @@ interface Props {
 export const EditorPanel: FC<Props> = ({
   maximized,
   onToggleMaximize,
-  undoCount,
+  canRollback,
   onRollback,
   editor,
   environment,
@@ -57,9 +57,9 @@ export const EditorPanel: FC<Props> = ({
         {edited && <Tag size="small" theme="warning" variant="light">未运行</Tag>}
         <TooltipIcon
           className="editor-panel__rollback"
-          disabled={compiling || !undoCount}
+          disabled={compiling || !canRollback}
           icon={<RollbackIcon />}
-          tooltip={`回退上一版（剩余 ${undoCount} 次）`}
+          tooltip="回退上一版"
           onClick={onRollback}
         />
         <TooltipIcon
@@ -70,7 +70,7 @@ export const EditorPanel: FC<Props> = ({
         />
         <TooltipIcon
           icon={maximized ? <FullscreenExitIcon /> : <FullscreenIcon />}
-          tooltip={maximized ? '还原源码布局 (Esc)' : '最大化源码'}
+          tooltip={maximized ? '还原布局 (ESC)' : '最大化源码'}
           onClick={onToggleMaximize}
         />
       </div>
