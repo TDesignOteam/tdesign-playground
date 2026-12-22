@@ -301,6 +301,7 @@ export function useWorkspacePanel(previewId: number) {
       syncPaused: comparison.pausedIds.includes(previewId),
       version: panel?.version ?? '',
       waiting: syncEnabled && comparison.waiting,
+      controls: state.controls,
       updateVersion,
     };
   });

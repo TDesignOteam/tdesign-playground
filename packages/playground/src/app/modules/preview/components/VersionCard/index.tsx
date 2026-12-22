@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import { BrowseOffIcon, DeleteIcon, EllipsisIcon, ErrorCircleIcon, FullscreenExitIcon, FullscreenIcon, LockOnIcon } from 'tdesign-icons-react';
+import { BrowseOffIcon, DeleteIcon, EllipsisIcon, ErrorCircleIcon, FlagIcon, FullscreenExitIcon, FullscreenIcon, LockOnIcon } from 'tdesign-icons-react';
 import { Button, Dropdown } from 'tdesign-react';
 
 import { TooltipIcon } from '@app/components';
@@ -60,7 +60,9 @@ export const VersionCard: FC<Props> = ({ onRetry, previewId, position, solo, onH
                 onClick={solo ? onRestore : onMaximize}
               />
               <Dropdown
+                maxColumnWidth={160}
                 options={[
+                  { content: `设为${primaryLabel}`, disabled: panel.isPrimary || panel.frozen, prefixIcon: <FlagIcon />, onClick: panel.setPrimary },
                   { content: '隐藏面板', disabled: solo, prefixIcon: <BrowseOffIcon />, onClick: onHide },
                   { content: '删除面板', theme: 'error', prefixIcon: <DeleteIcon />, onClick: onRemove },
                 ]}
