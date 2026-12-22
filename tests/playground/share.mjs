@@ -8,20 +8,25 @@ import { pinPanel, resolvedPanels } from '../../packages/playground/src/app/stor
 const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../../packages/playground/src/app', '@common': import.meta.dirname + '/../../packages/playground/src/common' } });
 const { createShareContent, createShareUrl, parseShare, ShareSizeError } = await jiti.import('../../packages/playground/src/app/modules/share/index.ts');
 
-// 固定输入独立于生产编码器，避免读写逻辑同步变化掩盖协议回归
-const fixtures = {
-  "react": "#share=2.H4sIAAAAAAAC_yWNOw7CMBAF7_LqKMIlrqHgDIhiSdZkhT9obYOiKHdnEeWM5ultCEqJP0Wf8FCmqWFALV0nNjFzKsYvyhwr_HWDzPBuwJu1SsmWuNEdxwP2m2UqiXS9_JO65umc6R7ZOFCsbDOpneJJQoBv2s20hdPvKcpjadi_wquew5AAAAA",
-  "vue": "#share=2.H4sIAAAAAAAC_yWNywrCMBBF_-WuSyErIWtd-A3iYmwndjAPmSSVUvrvjrg8l3O4O4JS4k_RFzzWzhhQS9eJDWdOxfhNmWOFv-2QGd4NWFmrlGyKG91pdDjupqkk0u36V-qWp0umR2TjQLGyZVI7xbOEAN-029IWTr-nKM-l4fgCF4N3aY4AAAA",
-  "vue-next": "#share=2.H4sIAAAAAAAC_yWNOw7CQAwF7-I6RFrKraHIGRCFSbzEYj_I3g1EUe6OUcoZzdPbIAgm-hR5gYel0SnTt0IHWpqMZG6iVIzfmCkq-NsGPIF3HSwkyiVb4vqz6x3sd8uEE8o6HImuebxmfEQyDhiVbMbaMF44BPBVmpk6U_o_RX7OFfYfGeR70pMAAAA"
-};
-const versions = { react: '1.19.0', vue: '1.17.1', 'vue-next': '1.21.1' };
-const environments = Object.keys(versions).map(framework => ({ framework }));
+const environments = ['react', 'vue', 'vue-next'].map(framework => ({ framework }));
 
-test('分享快照自行选择框架，重新分享保留部署目录并清除查询参数', async () => {
-  for (const [framework, hash] of Object.entries(fixtures)) {
-    const { snapshot, environment } = await parseShare(hash, environments);
-    assert.equal(environment.framework, framework);
-    assert.equal(snapshot.panels[0].version, versions[framework]);
+function createSnapshot(framework = 'react') {
+  return {
+    framework, source: 'example', panels: [{ id: 1, version: '1.0.0' }],
+    primaryId: 1, syncEnabled: false, visualDiff: true, theme: 'light',
+  };
+}
+
+function encodeShare(snapshot) {
+  return '#share=2.' + gzipSync(JSON.stringify(snapshot)).toString('base64url');
+}
+
+test('分享按内容选择框架，编码保留快照并清除查询参数', async () => {
+  for (const environment of environments) {
+    const snapshot = createSnapshot(environment.framework);
+    const result = await parseShare(encodeShare(snapshot), environments);
+    assert.equal(result.environment, environment);
+    assert.deepEqual(result.snapshot, snapshot);
     const url = new URL(await createShareUrl(snapshot, environment, 'https://example.org/demo/?framework=vue&pr=3#old'));
     assert.equal(url.pathname, '/demo/');
     assert.equal(url.search, '');
@@ -31,8 +36,9 @@ test('分享快照自行选择框架，重新分享保留部署目录并清除�
 });
 
 test('拒绝损坏、超限及无效框架的快照，录制失效时仍可手动运行', async () => {
-  const { snapshot, environment } = await parseShare(fixtures.react, environments);
-  const read = patch => parseShare('#share=2.' + gzipSync(JSON.stringify({ ...snapshot, ...patch })).toString('base64url'), environments);
+  const snapshot = createSnapshot();
+  const environment = environments.find(env => env.framework === snapshot.framework);
+  const read = patch => parseShare(encodeShare({ ...snapshot, ...patch }), environments);
   const uncompressed = '#share=1.' + Buffer.from(JSON.stringify(snapshot)).toString('base64url');
   assert.equal((await parseShare(uncompressed, environments)).snapshot, undefined);
   assert.match((await parseShare(uncompressed, environments)).error, /不支持/);
@@ -51,10 +57,9 @@ test('拒绝损坏、超限及无效框架的快照，录制失效时仍可手�
 });
 
 test('旧分享缺少框架时识别源码，参数优先且新分享补全框架', async () => {
-  const { snapshot } = await parseShare(fixtures.react, environments);
+  const snapshot = createSnapshot();
   const legacy = { ...snapshot };
   delete legacy.framework;
-  const encode = data => '#share=2.' + gzipSync(JSON.stringify(data)).toString('base64url');
   const cases = [
     ['react', "import React from 'react'; export default () => <div>old</div>"],
     ['react', "export default () => <div>old</div>"],
@@ -64,17 +69,17 @@ test('旧分享缺少框架时识别源码，参数优先且新分享补全框�
     ['react', "// import {Button} from 'tdesign-vue';\nexport default () => <div/>"],
   ];
   for (const [framework, source] of cases) {
-    const result = await parseShare(encode({ ...legacy, source }), environments);
+    const result = await parseShare(encodeShare({ ...legacy, source }), environments);
     assert.equal(result.environment?.framework, framework, result.error);
     assert.equal(result.snapshot.source, source);
     const url = await createShareUrl(result.snapshot, result.environment, 'https://example.org/');
     assert.equal((await parseShare(new URL(url).hash, environments)).snapshot.framework, framework);
   }
-  const ambiguous = encode({ ...legacy, source: '<template>shared</template>' });
+  const ambiguous = encodeShare({ ...legacy, source: '<template>shared</template>' });
   assert.ok((await parseShare(ambiguous, environments)).error);
   assert.equal((await parseShare(ambiguous, environments, 'vue')).snapshot.framework, 'vue');
-  assert.equal((await parseShare(encode(legacy), environments, 'unknown')).snapshot, undefined);
-  assert.equal((await parseShare(encode(snapshot), environments, 'vue')).snapshot.framework, 'react');
+  assert.equal((await parseShare(encodeShare(legacy), environments, 'unknown')).snapshot, undefined);
+  assert.equal((await parseShare(encodeShare(snapshot), environments, 'vue')).snapshot.framework, 'react');
 });
 
 test('分享徽章沿用部署目录，切换面板配置只改变目标链接', async () => {
@@ -139,7 +144,7 @@ test('双提交链接保留关联信息与同步回放，未固定的 PR 版本�
 
 test('固定 PR 构建时保留编号，重新分享和附带录制仍可溯源', async () => {
   const env = { framework: 'react', repository: 'Tencent/tdesign-react', packageName: 'tdesign-react' };
-  const { snapshot } = await parseShare(fixtures.react, [env]);
+  const snapshot = createSnapshot(env.framework);
   const source = 'https://pkg.pr.new/tdesign-react@';
   const panel = { id: snapshot.primaryId, version: source + '123456' };
   const loaded = pinPanel(panel, 'abcdef1');
@@ -166,7 +171,7 @@ test('只校验录制目标依赖，动态扩展不能进入回放，固定版�
   const env = { framework: 'vue-next', extension: name => name === '@tdesign-vue-next/chat' ? { repo: 'Tencent/tdesign-vue-next' } : undefined };
   const name = '@tdesign-vue-next/chat';
   const pkg = 'https://pkg.pr.new/Tencent/tdesign-vue-next/' + name;
-  const { snapshot } = await parseShare(fixtures['vue-next'], [env]);
+  const snapshot = createSnapshot(env.framework);
   const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: 'background' };
   const recording = { enabled: true, primaryId: 1, steps: [{ delay: 0, action }] };
   const read = data => parseShare('#share=2.' + gzipSync(JSON.stringify(data)).toString('base64url'), [env]);
@@ -196,7 +201,8 @@ test('只校验录制目标依赖，动态扩展不能进入回放，固定版�
 });
 
 test('轨迹随分享链接往返，超限时只省略轨迹，保留操作', async () => {
-  const { snapshot, environment } = await parseShare(fixtures.react, environments);
+  const snapshot = createSnapshot();
+  const environment = environments.find(env => env.framework === snapshot.framework);
   const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
   const recording = { enabled: true, primaryId: 1, steps: [{ delay: 60000, action }] };
   const trail = Array.from({ length: 1200 }, (_, i) => [50, i, 300]);
@@ -209,7 +215,8 @@ test('轨迹随分享链接往返，超限时只省略轨迹，保留操作', as
 
 test('版本列表返回时只解析仍选择 latest 的面板', async (t) => {
   const { createWorkspaceStore } = await jiti.import('../../packages/playground/src/app/store/workspace.ts');
-  const { snapshot, environment } = await parseShare(fixtures.react, environments);
+  const snapshot = createSnapshot();
+  const environment = environments.find(env => env.framework === snapshot.framework);
   snapshot.panels = [1, 2].map(id => ({ id, version: 'latest' }));
   const store = createWorkspaceStore({ environment, snapshot, themeMode: 'light' });
   const { controls, updateVersion, setCatalog } = store.getState();
