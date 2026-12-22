@@ -44,7 +44,7 @@ export async function resolvePreviewPackage(path: string, name: string, refresh:
   return { commit, version: metadata.version };
 }
 
-export async function fetchPkgAssets({ name, ref, repo, entry }: PkgSource, refresh: boolean, signal?: AbortSignal): Promise<PreviewAssets> {
+export async function fetchPkgAssets({ entry, name, ref, repo }: PkgSource, refresh: boolean, signal?: AbortSignal): Promise<PreviewAssets> {
   const base = `https://esm.sh/pr/${repo}/${name}@`;
   const { commit, version } = await resolvePreviewPackage('pr/' + repo + '/' + name + '@' + ref, name, refresh, signal);
   // 使用同一提交的原始构建产物，避免 PR 更新导致脚本与样式版本不一致
@@ -52,5 +52,5 @@ export async function fetchPkgAssets({ name, ref, repo, entry }: PkgSource, refr
     fetchFile(base + commit, entry.script, 'library.js', signal),
     fetchFile(base + commit, entry.style, 'library.css', signal),
   ]);
-  return { pkgCommit: commit, version, library: library.text, libraryCss: libraryCss.text };
+  return { library: library.text, libraryCss: libraryCss.text, pkgCommit: commit, version };
 }

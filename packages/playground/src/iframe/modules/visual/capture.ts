@@ -173,20 +173,20 @@ function interactionRegions(root: Element) {
       ancestors.add(parent);
     }
   }
-  return { regions, ancestors, hoverRegion: hoverRegion && regions.has(hoverRegion) ? hoverRegion : undefined, transitions };
+  return { ancestors, hoverRegion: hoverRegion && regions.has(hoverRegion) ? hoverRegion : undefined, regions, transitions };
 }
 
 /**
  * 采集示例与独立弹层的可见节点，按快照顺序保留沙盒内的元素引用
  */
 export function capture(root: Element, canvas: HTMLElement) {
-  const snapshot: VisualSnapshot = { width: document.documentElement.clientWidth, nodes: [], limited: false };
+  const snapshot: VisualSnapshot = { limited: false, nodes: [], width: document.documentElement.clientWidth };
   const elements: Element[] = [];
-  const { regions, ancestors, hoverRegion, transitions } = interactionRegions(root);
+  const { ancestors, hoverRegion, regions, transitions } = interactionRegions(root);
   const offset = canvasOffset(canvas);
   const scopes = [
-    { name: 'demo', children: root.children, offset },
-    { name: 'portal', children: document.body.children, offset: 0 },
+    { children: root.children, name: 'demo', offset },
+    { children: document.body.children, name: 'portal', offset: 0 },
   ];
   const containsPrivate = privateValues();
   const visit = createScanBudget(150);
@@ -254,18 +254,18 @@ export function capture(root: Element, canvas: HTMLElement) {
           const detail = {
             markup: markup(element, text, classes),
             selector: selector(element, classes[0]).slice(0, 180),
-            text: describe(element, text).slice(0, 180),
             styles: styles.map(([name, value]): [string, string] => [name, /url\(/i.test(value) ? '资源地址已隐藏' : value.slice(0, 120)]),
+            text: describe(element, text).slice(0, 180),
           };
 
           snapshot.nodes.push({
-            key,
-            detached: ['absolute', 'fixed', 'sticky'].includes(style.position),
-            detail,
-            content: text || visual ? fingerprint([text, ...fieldAppearance(element)]) : null,
             appearance,
             box: [rect.left + scrollX - nodeOffset, rect.top + scrollY, rect.width, rect.height],
+            content: text || visual ? fingerprint([text, ...fieldAppearance(element)]) : null,
+            detached: ['absolute', 'fixed', 'sticky'].includes(style.position),
+            detail,
             interacting: insideRegion || ancestors.has(element),
+            key,
           });
           elements.push(element);
         }
@@ -276,7 +276,7 @@ export function capture(root: Element, canvas: HTMLElement) {
     }
   }
 
-  for (const { name, children, offset } of scopes) {
+  for (const { children, name, offset } of scopes) {
     const counts = new Map<string, number>();
     let candidates = 0;
 
@@ -296,5 +296,5 @@ export function capture(root: Element, canvas: HTMLElement) {
     visitChildren(children, name, name, counts, 0, offset);
     if (snapshot.limited) break;
   }
-  return { snapshot, elements, hoverRegion, transitions };
+  return { elements, hoverRegion, snapshot, transitions };
 }

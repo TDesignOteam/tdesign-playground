@@ -16,9 +16,9 @@ interface NpmMetadata {
 export async function loadCatalog(environment: Environment): Promise<VersionCatalog> {
   const { minRelease = '0.0.0' } = environment;
   const response = await fetch(`https://registry.npmjs.org/${environment.packageName}`, {
+    credentials: 'omit',
     // 使用精简元数据，只读取版本列表和 latest 标签
     headers: { Accept: 'application/vnd.npm.install-v1+json' },
-    credentials: 'omit',
     redirect: 'error',
     signal: AbortSignal.timeout(8_000),
   });

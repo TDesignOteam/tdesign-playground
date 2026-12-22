@@ -146,7 +146,7 @@ export class Recorder {
     const trail: PointerSample[] = [];
     let previous = 0;
 
-    for (const { time, x, y, panelId: id } of this.points) {
+    for (const { panelId: id, time, x, y } of this.points) {
       if (this.limited && time > this.duration) break;
       if (!panels.has(id)) continue;
       const delay = time - previous;
@@ -210,6 +210,6 @@ export class Recorder {
       return;
     }
 
-    if (this.points.length < MAX_POINTS) this.points.push({ time: elapsed, x, y, panelId });
+    if (this.points.length < MAX_POINTS) this.points.push({ panelId, time: elapsed, x, y });
   }
 }

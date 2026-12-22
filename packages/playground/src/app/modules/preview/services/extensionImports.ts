@@ -122,6 +122,6 @@ export function prepareExtension(sources: Scripts, css: string, transform: (scri
       sources = await pending('modules', 0, async shared => assetEntry(await transform(sources, shared), false), signal);
       compiled = true;
     }
-    return { modules: sources, css, total };
+    return { css, modules: sources, total };
   };
 }

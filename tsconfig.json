@@ -7,6 +7,7 @@
     "apps/tdesign/src",
     "apps/tdesign/vite.config.ts",
     "eslint.config.ts",
+    "scripts/eslint/**/*.ts",
     "stylelint.config.ts"
   ]
 }

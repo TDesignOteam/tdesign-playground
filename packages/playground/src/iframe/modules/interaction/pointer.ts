@@ -32,10 +32,6 @@ function createPointer(playing: boolean) {
     window.addEventListener(type, move, true);
   }
   return {
-    hide: () => marker.remove(),
-    move(x: number, y: number) {
-      place(x, y, playing);
-    },
     dispose() {
       clearTimeout(timer);
       for (const type of events) {
@@ -43,6 +39,10 @@ function createPointer(playing: boolean) {
       }
 
       marker.remove();
+    },
+    hide: () => marker.remove(),
+    move(x: number, y: number) {
+      place(x, y, playing);
     },
   };
 }

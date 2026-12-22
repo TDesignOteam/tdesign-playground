@@ -37,8 +37,8 @@ function compileStyles(styles: Block[]) {
     const { code, errors } = compileStyle({
       filename: FILENAME,
       id: SCOPE_ID,
-      source: style.content,
       scoped: style.scoped,
+      source: style.content,
     });
 
     checkErrors(errors);
@@ -49,7 +49,7 @@ function compileStyles(styles: Block[]) {
 function compileVue2(source: string) {
   const descriptor = parseComponent(source, { pad: 'line' });
   if ('errors' in descriptor && Array.isArray(descriptor.errors)) checkErrors(descriptor.errors);
-  const { template, script, styles } = descriptor;
+  const { script, styles, template } = descriptor;
   checkBlock(template, ['html']);
   checkBlock(script, ['js', 'ts']);
   if (!template?.content.trim() && !script?.content.trim()) throw new Error('Demo.vue 需要 template 或 script。');
@@ -74,13 +74,13 @@ function compileVue2(source: string) {
       ${renderOptions.join('\n  ')}
     }
   `;
-  return { script: script?.content ?? '', render: compiled, css: compileStyles(styles) };
+  return { css: compileStyles(styles), render: compiled, script: script?.content ?? '' };
 }
 
 function compileVue3(source: string) {
   const { descriptor, errors } = parse(source, { filename: FILENAME });
   checkErrors(errors);
-  const { template, script, scriptSetup, styles } = descriptor;
+  const { script, scriptSetup, styles, template } = descriptor;
   checkBlock(template ?? undefined, ['html']);
   checkBlock(script ?? undefined, ['js', 'ts']);
   checkBlock(scriptSetup ?? undefined, ['js', 'ts']);
@@ -88,8 +88,8 @@ function compileVue3(source: string) {
 
   const parts = [script || scriptSetup
     ? compileScript(descriptor, {
-      id: SCOPE_ID,
       genDefaultAs: COMPONENT,
+      id: SCOPE_ID,
       inlineTemplate: Boolean(scriptSetup),
       templateOptions: { transformAssetUrls: false },
     }).content
@@ -112,7 +112,7 @@ function compileVue3(source: string) {
 
   if (scoped) parts.push(`${COMPONENT}.__scopeId = ${JSON.stringify(SCOPE_ID)};`);
   parts.push(`export default ${COMPONENT};`);
-  return { script: parts.join('\n'), render: '', css: compileStyles(styles) };
+  return { css: compileStyles(styles), render: '', script: parts.join('\n') };
 }
 
 export function compileVue(source: string, framework: Exclude<Framework, 'react'>) {

@@ -33,7 +33,7 @@ interface Props {
   children: (preview: { id: number; position: number }) => ReactNode;
 }
 
-export const PreviewGrid: FC<Props> = ({ children, frozen, layout, previews, sectionRef }) => {
+export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, children }) => {
   const { minPreviewWidth, narrowLayout, previewGrid, previewTrackWidth } = layout;
 
   const [page, setPage] = useState(0);

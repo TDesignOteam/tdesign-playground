@@ -32,7 +32,7 @@ function extractPkgLink(value: string, environment: Environment) {
   return extensionSource(links[0], environment);
 }
 
-export const PkgInput: FC<Props> = ({ environment, onImport, onEscape }) => {
+export const PkgInput: FC<Props> = ({ environment, onEscape, onImport }) => {
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
 
@@ -43,7 +43,7 @@ export const PkgInput: FC<Props> = ({ environment, onImport, onEscape }) => {
     if (!url) {
       setInvalid(true);
       const packages = [environment.packageName, ...(environment.icons ? [environment.icons.name] : []), ...(environment.optional ?? [])];
-      MessagePlugin.error({ content: '无法导入，请检查包名或链接。支持的依赖包括 ' + packages.join('、'), closeBtn: true });
+      MessagePlugin.error({ closeBtn: true, content: '无法导入，请检查包名或链接。支持的依赖包括 ' + packages.join('、') });
       return;
     }
 

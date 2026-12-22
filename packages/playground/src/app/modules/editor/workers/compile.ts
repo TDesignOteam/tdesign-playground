@@ -7,22 +7,22 @@ import type { Framework } from '@common/framework';
 import type { CompiledExample } from '@common/project';
 
 function transpile(source: string, filename: string) {
-  const { outputText, diagnostics = [] } = transpileModule(source, {
+  const { diagnostics = [], outputText } = transpileModule(source, {
+    compilerOptions: {
+      esModuleInterop: true,
+      jsx: JsxEmit.ReactJSX,
+      module: ModuleKind.CommonJS,
+      target: ScriptTarget.ES2022,
+    },
     // Vue 单文件脚本以 TypeScript 文件名交给编译器，以解析类型语法
     fileName: filename === 'Demo.vue' ? 'Demo.vue.ts' : filename,
     reportDiagnostics: true,
     transformers: { before: [guardLoops] },
-    compilerOptions: {
-      jsx: JsxEmit.ReactJSX,
-      module: ModuleKind.CommonJS,
-      target: ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
   });
   const errors = diagnostics.filter(diagnostic => diagnostic.category === DiagnosticCategory.Error);
 
   if (errors.length) {
-    throw new Error(errors.map(({ file, start, messageText }) => {
+    throw new Error(errors.map(({ file, messageText, start }) => {
       const position = file?.getLineAndCharacterOfPosition(start ?? 0);
       const prefix = position ? `${filename}:${position.line + 1}:${position.character + 1}  ` : '';
       return prefix + flattenDiagnosticMessageText(messageText, '\n');
@@ -55,13 +55,13 @@ function findDependencies(script: string) {
 export async function compileExample(source: string, framework: Framework): Promise<CompiledExample> {
   if (framework === 'react') {
     const javascript = transpile(source, 'Demo.tsx');
-    return { source, framework, javascript, dependencies: findDependencies(javascript) };
+    return { dependencies: findDependencies(javascript), framework, javascript, source };
   }
 
   const { compileVue } = await import('./compileVue.ts');
-  const { css, script, render } = compileVue(source, framework);
+  const { css, render, script } = compileVue(source, framework);
   const code = transpile(script, 'Demo.vue');
   // Vue 2 的 with 渲染函数必须在 TypeScript 生成的严格模式之外
   const javascript = render ? `(function(){\n${code}\n})();\n${render}` : code;
-  return { source, framework, css, javascript, dependencies: findDependencies(javascript) };
+  return { css, dependencies: findDependencies(javascript), framework, javascript, source };
 }

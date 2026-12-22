@@ -24,11 +24,26 @@ function measureLayout(grid: HTMLElement) {
 type Layout = ReturnType<typeof measureLayout>;
 
 export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount: number) {
-  const previousLayout = useRef<Layout>();
   const addedPreviews = useRef(new Set<number>());
-  const moving = useRef<Animation[]>([]);
-  const leaving = useRef(new Map<HTMLElement, Animation>());
   const frame = useRef(0);
+  const leaving = useRef(new Map<HTMLElement, Animation>());
+  const moving = useRef<Animation[]>([]);
+  const previousLayout = useRef<Layout>();
+
+  useEffect(() => {
+    const departures = leaving.current;
+
+    return () => {
+      cancelAnimationFrame(frame.current);
+      for (const animation of moving.current) {
+        animation.cancel();
+      }
+
+      for (const animation of departures.values()) {
+        animation.cancel();
+      }
+    };
+  }, []);
 
   function animateLayout() {
     frame.current = 0;
@@ -74,12 +89,12 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
         if (!widthChanged && !heightChanged && Math.abs(x) <= 0.5 && Math.abs(y) <= 0.5 && fromOpacity === toOpacity) continue;
 
         // 动画内层宽高，保留外层面板组已分配的尺寸
-        const sizing = { flexGrow: 0, flexShrink: 0, maxWidth: 'none', maxHeight: 'none' };
-        const start = { ...sizing, transform: `translate(${x}px, ${y}px)`, opacity: fromOpacity };
-        const end = { ...sizing, transform: 'none', opacity: toOpacity };
+        const sizing = { flexGrow: 0, flexShrink: 0, maxHeight: 'none', maxWidth: 'none' };
+        const start = { ...sizing, opacity: fromOpacity, transform: `translate(${x}px, ${y}px)` };
+        const end = { ...sizing, opacity: toOpacity, transform: 'none' };
         const keyframes = [
-          { ...start, width: `${first.box.width}px`, height: `${first.box.height}px` },
-          { ...end, width: `${last.box.width}px`, height: `${last.box.height}px` },
+          { ...start, height: `${first.box.height}px`, width: `${first.box.width}px` },
+          { ...end, height: `${last.box.height}px`, width: `${last.box.width}px` },
         ];
 
         moving.current.push(item.animate(keyframes, timing));
@@ -103,7 +118,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
     }
 
     if (added.size && grid.scrollWidth - grid.clientWidth > grid.scrollLeft) {
-      grid.scrollTo({ left: grid.scrollWidth - grid.clientWidth, behavior: reduced ? 'instant' : 'smooth' });
+      grid.scrollTo({ behavior: reduced ? 'instant' : 'smooth', left: grid.scrollWidth - grid.clientWidth });
     }
   }
 
@@ -119,27 +134,8 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
     scheduleLayout();
   }
 
-  useEffect(() => {
-    const departures = leaving.current;
-
-    return () => {
-      cancelAnimationFrame(frame.current);
-      for (const animation of moving.current) {
-        animation.cancel();
-      }
-
-      for (const animation of departures.values()) {
-        animation.cancel();
-      }
-    };
-  }, []);
-
   return {
     captureLayout,
-    revealAddedPreview(id: number) {
-      addedPreviews.current.add(id);
-      scheduleLayout();
-    },
     dismissPreview(id: number, remove: () => void) {
       if (panelCount - leaving.current.size <= 1) return;
 
@@ -169,6 +165,10 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
         animation.cancel();
         card.inert = false;
       };
+    },
+    revealAddedPreview(id: number) {
+      addedPreviews.current.add(id);
+      scheduleLayout();
     },
   };
 }

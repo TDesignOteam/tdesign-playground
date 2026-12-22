@@ -35,14 +35,14 @@ function describeChange(item: NodeChange, primary: VisualSnapshot, comparison: V
   const source = item.primaryIndex === undefined ? undefined : primary.nodes[item.primaryIndex];
   const target = item.peerIndex === undefined ? undefined : comparison.nodes[item.peerIndex];
   const selector = source?.detail?.selector ?? target?.detail?.selector;
-  const detail = { ...item, selector, beforeDOM: source?.detail?.markup, afterDOM: target?.detail?.markup };
+  const detail = { ...item, afterDOM: target?.detail?.markup, beforeDOM: source?.detail?.markup, selector };
 
   if (source && target && item.kind === 'layout') {
     const fields = ['x', 'y', '宽', '高'];
     const dimensions = (node: VisualNode) => node.box.flatMap((value, i) => (
       Math.abs(source.box[i] - target.box[i]) > LAYOUT_TOLERANCE ? [`${fields[i]} ${Number(value.toFixed(1))}px`] : []
     )).join(' · ');
-    return { ...detail, beforeText: dimensions(source), afterText: dimensions(target) };
+    return { ...detail, afterText: dimensions(target), beforeText: dimensions(source) };
   }
 
   if (source?.detail && target?.detail && item.kind === 'style') {
@@ -55,15 +55,15 @@ function describeChange(item: NodeChange, primary: VisualSnapshot, comparison: V
       if (uniform && borders.includes(key)) return key === 'borderTop' ? [`border: ${styles.get(key)}`] : [];
       return [`${key}: ${styles.get(key)}`];
     }).join(' · ');
-    if (keys.length) return { ...detail, beforeText: describe(from), afterText: describe(to) };
-    return { ...detail, unexpanded: true, beforeText: source.detail.selector, afterText: target.detail.selector };
+    if (keys.length) return { ...detail, afterText: describe(to), beforeText: describe(from) };
+    return { ...detail, afterText: target.detail.selector, beforeText: source.detail.selector, unexpanded: true };
   }
 
   const summary = (node?: VisualNode) => node && (node.detail?.text || node.detail?.selector || '可见');
   const beforeText = summary(source);
   const afterText = summary(target);
-  if (item.kind === 'content' && beforeText === afterText) return { ...detail, unexpanded: true, beforeText, afterText };
-  return { ...detail, beforeText, afterText };
+  if (item.kind === 'content' && beforeText === afterText) return { ...detail, afterText, beforeText, unexpanded: true };
+  return { ...detail, afterText, beforeText };
 }
 
 function contains(parent: VisualNode, child: VisualNode) {
@@ -137,7 +137,7 @@ function flowCause(item: NodePair, details: VisualDifference[], primary: VisualS
     const heightDelta = (target?.box[3] ?? 0) - (source?.box[3] ?? 0);
     if (Math.abs(heightDelta) <= LAYOUT_TOLERANCE) continue;
     const bottomShift = source && target ? target.box[1] - source.box[1] + heightDelta : undefined;
-    candidates.push({ change, top, height, heightDelta, bottomShift });
+    candidates.push({ bottomShift, change, height, heightDelta, top });
   }
 
   for (const entry of candidates.sort((source, target) => source.top - target.top)) {
@@ -156,7 +156,7 @@ export function canCompareLayout(primary: VisualSnapshot, comparison: VisualSnap
 }
 
 function collectDifferences(primary: VisualSnapshot, comparison: VisualSnapshot) {
-  const unmatchedNodes = new Map(comparison.nodes.map((node, index) => [node.key, { node, index }]));
+  const unmatchedNodes = new Map(comparison.nodes.map((node, index) => [node.key, { index, node }]));
   const changes: NodeChange[] = [];
   const limited = primary.limited || comparison.limited;
   const compareLayout = canCompareLayout(primary, comparison);
@@ -167,13 +167,13 @@ function collectDifferences(primary: VisualSnapshot, comparison: VisualSnapshot)
 
     if (!match) {
       // 截断的快照无法区分节点缺失与未采集
-      if (!limited) changes.push({ primaryIndex: index, kind: 'removed' });
+      if (!limited) changes.push({ kind: 'removed', primaryIndex: index });
       return;
     }
 
     unmatchedNodes.delete(node.key);
     const peer = match.node;
-    const pair = { primaryIndex: index, peerIndex: match.index };
+    const pair = { peerIndex: match.index, primaryIndex: index };
 
     if (node.content !== peer.content) {
       changes.push({ ...pair, kind: 'content' });
@@ -187,7 +187,7 @@ function collectDifferences(primary: VisualSnapshot, comparison: VisualSnapshot)
   });
   if (!limited) {
     for (const { index } of unmatchedNodes.values()) {
-      changes.push({ peerIndex: index, kind: 'added' });
+      changes.push({ kind: 'added', peerIndex: index });
     }
   }
   return { changes, layoutChanges };

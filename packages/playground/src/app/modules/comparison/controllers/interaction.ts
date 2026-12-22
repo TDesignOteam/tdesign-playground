@@ -85,7 +85,7 @@ export class InteractionController {
   }
 
   private get followers() {
-    const { enabled, primaryId, pausedIds, waiting } = this.state;
+    const { enabled, pausedIds, primaryId, waiting } = this.state;
     if (!enabled || waiting || pausedIds.includes(primaryId) || !this.links.get(primaryId)?.ready) return [];
     return [...this.previews].filter(id => id !== primaryId && this.links.get(id)?.ready && !pausedIds.includes(id));
   }
@@ -230,10 +230,10 @@ export class InteractionController {
     const recording = this.state.recording;
 
     this.update({
-      primaryId,
-      pausedIds,
-      failedIds,
       enabled: this.state.enabled && this.previews.size > 1,
+      failedIds,
+      pausedIds,
+      primaryId,
       // 只迁移同步来源，临时只剩一个面板时仍保留广播语义
       recording: recording?.enabled && recording.primaryId === previewId
         ? { ...recording, primaryId }
@@ -262,7 +262,7 @@ export class InteractionController {
       revisions[id] = (revisions[id] ?? 0) + 1;
     }
 
-    this.update({ revisions, failedIds: this.state.failedIds.filter(id => !ids.includes(id)), pausedIds: [] });
+    this.update({ failedIds: this.state.failedIds.filter(id => !ids.includes(id)), pausedIds: [], revisions });
     this.refreshConnections();
   }
 
@@ -285,7 +285,7 @@ export class InteractionController {
     if (this.state.phase || !this.previews.has(previewId) || previewId === this.state.primaryId) return;
 
     const { enabled, pausedIds } = this.state;
-    this.update({ primaryId: previewId, pausedIds: enabled ? pausedIds : [] });
+    this.update({ pausedIds: enabled ? pausedIds : [], primaryId: previewId });
     if (enabled && pausedIds.length) {
       this.restart();
     } else {
@@ -350,7 +350,7 @@ export class InteractionController {
       recordingError = '未录到操作';
     }
 
-    this.update({ recording, phase: undefined, remainingSteps: undefined, recordingError });
+    this.update({ phase: undefined, recording, recordingError, remainingSteps: undefined });
     this.refreshConnections();
   }
 
@@ -364,10 +364,10 @@ export class InteractionController {
       const playing = this.state.phase === 'playing' && targeted;
       const capturing = this.state.phase === 'recording' && targeted && (!this.state.enabled || previewId === this.state.primaryId);
       const command: SyncCommand = {
-        type: 'sync',
         enabled: capturing || playing || (syncEnabled && link.ready && !this.state.pausedIds.includes(previewId)),
-        primary: capturing || (!playing && previewId === this.state.primaryId),
         playback: playing ? 'playing' : 'idle',
+        primary: capturing || (!playing && previewId === this.state.primaryId),
+        type: 'sync',
       };
       if (playbackCompleted && targeted) command.playback = 'completed';
       this.send(previewId, command);
@@ -380,12 +380,12 @@ export class InteractionController {
     const panelOrder = [...this.previews];
 
     console.error(`[Playground] 操作同步失败`, error, {
+      action: action?.type,
+      actionId: active?.id,
+      event: action && 'event' in action ? action.event : event,
+      failedPanel: panelOrder.indexOf(previewId) + 1,
       phase,
       primaryPanel: panelOrder.indexOf(this.state.primaryId) + 1,
-      failedPanel: panelOrder.indexOf(previewId) + 1,
-      actionId: active?.id,
-      action: action?.type,
-      event: action && 'event' in action ? action.event : event,
       target: action && 'target' in action ? action.target : undefined,
     });
 
@@ -397,7 +397,7 @@ export class InteractionController {
       return;
     }
 
-    this.send(previewId, { type: 'sync', enabled: false, primary: false, playback: 'idle' });
+    this.send(previewId, { enabled: false, playback: 'idle', primary: false, type: 'sync' });
     this.update({ pausedIds });
   }
 
@@ -464,6 +464,6 @@ export class InteractionController {
     const phase = this.state.phase;
     const readyIds = [...this.links].filter(([, link]) => link.ready).map(([id]) => id);
     this.notifyConnectionsChange([...this.previews], readyIds, this.state.primaryId);
-    this.update({ failedIds, waiting, recordableIds: phase === 'recording' || phase === 'arming' ? this.targets : readyIds });
+    this.update({ failedIds, recordableIds: phase === 'recording' || phase === 'arming' ? this.targets : readyIds, waiting });
   }
 }

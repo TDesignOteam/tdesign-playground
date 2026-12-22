@@ -11,7 +11,7 @@ type Sample = { elements: Element[]; id: number };
 // 输入时已收到 input，失焦时的 change 会误清刚完成的对比
 const EDIT_EVENTS = ['input', 'click', 'keydown', 'pointerdown', 'focusout'];
 
-const WATCH_OPTIONS = { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true };
+const WATCH_OPTIONS = { attributeOldValue: true, attributes: true, characterData: true, childList: true, subtree: true };
 
 export class VisualSession {
   private readonly changes = new MutationObserver((records) => {
@@ -87,12 +87,12 @@ export class VisualSession {
         const result = capture(this.root, this.canvas);
         this.watchInteractions(result);
         this.watchChanges();
-        this.sampled = { id: message.id, elements: result.elements };
+        this.sampled = { elements: result.elements, id: message.id };
         snapshot = result.snapshot;
       }
 
       this.scrolled = false;
-      this.bridge.send({ type: 'visual-snapshot', id: message.id, snapshot });
+      this.bridge.send({ id: message.id, snapshot, type: 'visual-snapshot' });
       return;
     }
 

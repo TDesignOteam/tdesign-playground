@@ -30,7 +30,7 @@ async function latestVersion(packageName: string, signal: AbortSignal) {
 export function loadPreviewIcons(environment: Environment, dependencies: readonly string[], pinned?: string, refreshId = 0, signal?: AbortSignal): Promise<Icons | undefined> {
   if (!environment.icons) return Promise.resolve(undefined);
 
-  const { name: packageName, file } = environment.icons;
+  const { file, name: packageName } = environment.icons;
   // 示例未引用图标包时不下载
   if (!dependencies.includes(packageName)) return Promise.resolve(undefined);
 
@@ -39,6 +39,6 @@ export function loadPreviewIcons(environment: Environment, dependencies: readonl
   return iconsCache(key, pinned ? 0 : refreshId, async (shared) => {
     const version = pinned ?? await latestVersion(packageName, shared);
     const script = await fetchNpmFile(packageName, version, file, shared);
-    return assetEntry({ version, script }, !pinned);
+    return assetEntry({ script, version }, !pinned);
   }, signal);
 }

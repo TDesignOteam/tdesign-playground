@@ -17,13 +17,13 @@ interface Props extends Pick<PreviewOptions, 'previewId' | 'version'> {
   onRetry: () => void;
 }
 
-export const VersionPreview: FC<Props> = ({ onRetry, locked, panelNumber, waiting, ...preview }) => {
-  const { catalogError, assets, compiling, error, frame, hasCompiled, label, packageName, status, stalled, stopPreview, runPreview } = usePreview({
+export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, onRetry, ...preview }) => {
+  const title = panelNumber ? `预览 ${panelNumber}` : '预览';
+
+  const { assets, catalogError, compiling, error, frame, hasCompiled, label, packageName, stalled, status, runPreview, stopPreview } = usePreview({
     ...preview,
     blocked: waiting || locked,
   });
-
-  const title = panelNumber ? `预览 ${panelNumber}` : '预览';
 
   if (preview.version === 'latest') {
     return (

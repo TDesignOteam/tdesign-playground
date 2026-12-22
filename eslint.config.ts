@@ -9,6 +9,8 @@ import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import unocss from '@unocss/eslint-config/flat';
 
+import sortObjectProps from './scripts/eslint/sort-object-props';
+
 // 目录别名与 npm scope 分开排列
 const internalAlias = '^@(?:app|common|iframe)/';
 
@@ -34,12 +36,12 @@ export default defineConfig(
   },
   globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
   {
-    files: ['*.js', '*.ts', 'tests/**/*.mjs', 'packages/*/tests/**/*.mjs', 'packages/playground/scripts/**/*.{js,ts}'],
+    files: ['*.js', '*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.mjs', 'packages/*/tests/**/*.mjs', 'packages/playground/scripts/**/*.{js,ts}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['*.ts', 'apps/*/vite.config.ts', 'packages/*/uno.config.ts', 'packages/playground/scripts/**/*.ts', '{apps,packages}/*/src/**/*.{ts,tsx}'],
+    files: ['*.ts', 'apps/*/vite.config.ts', 'packages/*/uno.config.ts', 'packages/playground/scripts/**/*.ts', 'scripts/eslint/**/*.ts', '{apps,packages}/*/src/**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     rules: {
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'separate-type-imports' }],
@@ -47,7 +49,14 @@ export default defineConfig(
   },
   {
     files: ['{apps,packages}/*/src/**/*.{ts,tsx}'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     plugins: {
+      local: { rules: { 'sort-object-props': sortObjectProps } },
       'react-hooks': { meta: reactHooks.meta, rules: reactHooks.rules },
     },
     rules: {
@@ -86,6 +95,7 @@ export default defineConfig(
       }],
       'perfectionist/sort-interfaces': ['error', typeMemberOrder],
       'perfectionist/sort-object-types': ['error', typeMemberOrder],
+      'local/sort-object-props': 'error',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
     },

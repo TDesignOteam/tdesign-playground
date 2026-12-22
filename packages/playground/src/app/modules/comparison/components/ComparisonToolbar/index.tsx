@@ -31,7 +31,7 @@ function comparisonMotionDuration(toolbar: HTMLElement | null) {
   return Number.parseFloat(getComputedStyle(toolbar).getPropertyValue('--workspace-motion-duration')) || 240;
 }
 
-export const ComparisonToolbar: FC<Props> = ({ onEqualize, onRevealAll, onRevealPanel, recordingIssue, ...recording }) => {
+export const ComparisonToolbar: FC<Props> = ({ recordingIssue, onEqualize, onRevealAll, onRevealPanel, ...recording }) => {
   const { panels, phase } = useWorkspaceSync();
   const hasMultiplePanels = panels.length > 1;
 

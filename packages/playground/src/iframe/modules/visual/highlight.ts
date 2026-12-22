@@ -1,8 +1,8 @@
 import type { VisualMark } from '@common/protocol';
 
 const COLORS = {
-  before: 'var(--td-error-color, #d54941)',
   after: 'var(--td-success-color, #2ba471)',
+  before: 'var(--td-error-color, #d54941)',
 };
 
 export class PreviewHighlighter {
@@ -23,9 +23,9 @@ export class PreviewHighlighter {
 
   highlight(elements: Element[], marks: VisualMark[], side: keyof typeof COLORS, focus?: number) {
     if (focus !== undefined) elements[focus]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    this.highlighted = marks.flatMap(({ index, active, gap, text }) => {
+    this.highlighted = marks.flatMap(({ active, gap, index, text }) => {
       const element = elements[index];
-      return element ? [{ element, gap, text, color: COLORS[side], selected: active }] : [];
+      return element ? [{ color: COLORS[side], element, gap, selected: active, text }] : [];
     });
     if (!this.highlighted.length) {
       this.clear();
@@ -54,7 +54,7 @@ export class PreviewHighlighter {
     this.animation = 0;
     const boxes = document.createDocumentFragment();
 
-    for (const { element, color, selected, text, gap } of this.highlighted) {
+    for (const { color, element, gap, selected, text } of this.highlighted) {
       if (!element.isConnected) continue;
       const rect = element.getBoundingClientRect();
       let bounds = rect;
@@ -140,6 +140,6 @@ export class PreviewHighlighter {
       }
     }
 
-    if (right > left && bottom > top) return { left, top, width: right - left, height: bottom - top };
+    if (right > left && bottom > top) return { height: bottom - top, left, top, width: right - left };
   }
 }

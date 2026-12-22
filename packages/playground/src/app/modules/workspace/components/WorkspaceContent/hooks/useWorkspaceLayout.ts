@@ -185,8 +185,6 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
     paged,
     previewGrid,
     previewTrackWidth,
-    restore,
-    setSourceWidth,
     sourceMaximized,
     sourceVisible: sourceMode !== 'hidden',
     sourceWidth,
@@ -212,6 +210,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
       // 面板组会按编号组合恢复历史宽度，增删时以当前可见列表为准
       if (changed) arrange(visible.map(panel => panel.id));
     },
+    restore,
     revealPreview(id: number) {
       if (sourceMaximized || hidden.includes(id)) restore();
       const grid = previewGrid.current;
@@ -227,6 +226,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
         grid.scrollLeft += panel.right - track.right;
       }
     },
+    setSourceWidth,
     show: (id: number) => arrange([...visible.map(panel => panel.id), id]),
     toggleMaximizeSource: () => setSourceMode(sourceMaximized ? 'split' : 'maximized'),
     toggleSource: () => setSourceMode(sourceMode === 'split' ? 'hidden' : 'split'),

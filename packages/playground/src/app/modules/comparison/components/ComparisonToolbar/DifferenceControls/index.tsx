@@ -26,11 +26,11 @@ interface DiffLineProps {
 }
 
 const statusLabels = {
-  idle: '',
-  waiting: '等待面板运行就绪',
   comparing: '对比中',
+  idle: '',
   stale: '画面已变更，待对比',
   timeout: '画面未稳定，请重试',
+  waiting: '等待面板运行就绪',
 };
 
 function differenceLabel(change: VisualDifference) {
@@ -90,14 +90,14 @@ const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, val
 export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
   const {
     controls,
-    result,
-    visualStatus,
     failedIds,
     panels,
-    primaryId,
-    visualDiff,
-    waiting,
     previousResult,
+    primaryId,
+    result,
+    visualDiff,
+    visualStatus,
+    waiting,
   } = useWorkspaceDifferences();
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));

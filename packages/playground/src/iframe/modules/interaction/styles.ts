@@ -1,10 +1,10 @@
 const PSEUDO_STATES = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\\.|:(focus-within|focus-visible|focus|hover)(?![\w-])/g;
 
 export const mirroredClasses = {
-  hover: 'playground-mirror-hover',
   focus: 'playground-mirror-focus',
-  'focus-within': 'playground-mirror-focus-within',
   'focus-visible': 'playground-mirror-focus-visible',
+  'focus-within': 'playground-mirror-focus-within',
+  hover: 'playground-mirror-hover',
 };
 
 const mirrorClassNames = new Set(Object.values(mirroredClasses));

@@ -22,7 +22,7 @@ function loadRuntime(framework: Framework, signal: AbortSignal) {
       fetchNpmFile(config.package, config.version, config.file, shared, true),
       framework === 'vue' ? fetchNpmFile('@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js', shared, true) : undefined,
     ]);
-    if (compositionApi) return assetEntry({ runtime, compositionApi }, false);
+    if (compositionApi) return assetEntry({ compositionApi, runtime }, false);
     return assetEntry({ runtime }, false);
   }, signal);
 }
@@ -36,7 +36,7 @@ export function loadPreviewAssets(environment: Environment, version: string, ref
 }
 
 function loadRelease(environment: Environment, version: string, signal: AbortSignal) {
-  const { packageName, entry } = environment;
+  const { entry, packageName } = environment;
   const key = `${packageName}@${version}`;
   const cacheKey = [key, entry.script, entry.style].join(':');
   const local = version === environment.version;
@@ -47,7 +47,7 @@ function loadRelease(environment: Environment, version: string, signal: AbortSig
         fetchNpmFile(packageName, version, entry.script, shared, local),
         fetchNpmFile(packageName, version, entry.style, shared, local),
       ]);
-      return assetEntry({ version, library, libraryCss }, false);
+      return assetEntry({ library, libraryCss, version }, false);
     } catch (error) {
       shared.throwIfAborted();
       if (version.startsWith('0.')) throw new Error(`历史版本 ${key} 需要提供 ${entry.script} 和 ${entry.style}`, { cause: error });

@@ -11,12 +11,18 @@ export function useCompiler(
   const deadline = useRef<ReturnType<typeof setTimeout>>();
   const requestId = useRef(0);
 
+  useEffect(() => () => {
+    clearTimeout(deadline.current);
+    compiler.current?.terminate();
+    compiler.current = null;
+  }, []);
+
   const compile = useCallback((source: string, refreshId = 0) => {
     const id = ++requestId.current;
     clearTimeout(deadline.current);
 
     if (source === example.source) {
-      update({ compiling: false, artifact: { ...example, id, refreshId }, error: '' });
+      update({ artifact: { ...example, id, refreshId }, compiling: false, error: '' });
       return;
     }
 
@@ -32,7 +38,7 @@ export function useCompiler(
         if ('error' in data) {
           update({ compiling: false, error: data.error });
         } else {
-          update({ compiling: false, artifact: data });
+          update({ artifact: data, compiling: false });
         }
       };
     }
@@ -49,15 +55,8 @@ export function useCompiler(
 
     worker.onerror = event => fail(event.message || '无法加载示例编译器，请重试。');
     deadline.current = setTimeout(() => fail('编译超时，请精简源码后重试。'), 30_000);
-    const request: CompileRequest = { id, framework: example.framework, source, refreshId };
+    const request: CompileRequest = { framework: example.framework, id, refreshId, source };
     worker.postMessage(request);
   }, [example, update]);
-
-  useEffect(() => () => {
-    clearTimeout(deadline.current);
-    compiler.current?.terminate();
-    compiler.current = null;
-  }, []);
-
   return compile;
 }

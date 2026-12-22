@@ -58,7 +58,7 @@ export class FocusMirror {
   }
 
   private emitFocus(element: Element, type: 'focus' | 'blur', relatedTarget: Element | null) {
-    element.dispatchEvent(new FocusEvent(type, { relatedTarget, composed: true }));
-    element.dispatchEvent(new FocusEvent(type === 'focus' ? 'focusin' : 'focusout', { relatedTarget, bubbles: true, composed: true }));
+    element.dispatchEvent(new FocusEvent(type, { composed: true, relatedTarget }));
+    element.dispatchEvent(new FocusEvent(type === 'focus' ? 'focusin' : 'focusout', { bubbles: true, composed: true, relatedTarget }));
   }
 }

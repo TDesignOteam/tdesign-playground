@@ -7,8 +7,8 @@ export const COMPOSITION_API_VERSION = manifest.devDependencies['@vue/compositio
 
 export const RUNTIMES = {
   react: { label: 'React', package: 'react', version: manifest.dependencies.react },
-  'vue-next': { label: 'Vue 3', package: 'vue', version: vueNext.version, file: 'dist/vue.runtime.global.prod.js' },
-  vue: { label: 'Vue 2', package: 'vue', version: vue.version, file: 'dist/vue.runtime.min.js' },
+  vue: { file: 'dist/vue.runtime.min.js', label: 'Vue 2', package: 'vue', version: vue.version },
+  'vue-next': { file: 'dist/vue.runtime.global.prod.js', label: 'Vue 3', package: 'vue', version: vueNext.version },
 } as const;
 
 export type Framework = keyof typeof RUNTIMES;

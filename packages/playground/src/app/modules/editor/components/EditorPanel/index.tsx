@@ -30,25 +30,25 @@ interface Props {
 }
 
 export const EditorPanel: FC<Props> = ({
-  maximized,
-  onToggleMaximize,
+  canReset,
   canRollback,
-  onRollback,
+  compiling,
+  edited,
   editor,
   environment,
   initialSource,
-  compiling,
-  edited,
-  canReset,
+  maximized,
   onChange,
-  onRun,
   onReset,
+  onRollback,
+  onRun,
+  onToggleMaximize,
 }) => {
-  const [wrap, setWrap] = useState(true);
-
   const { framework } = environment;
   const runtime = RUNTIMES[framework];
   const isReact = framework === 'react';
+
+  const [wrap, setWrap] = useState(true);
 
   return (
     <div className="editor-panel">

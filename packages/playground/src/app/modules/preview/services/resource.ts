@@ -1,11 +1,11 @@
 const FILE_LIMITS = {
+  'catalog.json': 8 * 1024 * 1024,
   'entry.mjs': 256 * 1024,
   'extension.bundle.mjs': 10 * 1024 * 1024,
   'extension.css': 2 * 1024 * 1024,
-  'catalog.json': 8 * 1024 * 1024,
-  'package.json': 256 * 1024,
-  'library.js': 8 * 1024 * 1024,
   'library.css': 4 * 1024 * 1024,
+  'library.js': 8 * 1024 * 1024,
+  'package.json': 256 * 1024,
 };
 
 export async function getFileText(response: Response, file: keyof typeof FILE_LIMITS) {

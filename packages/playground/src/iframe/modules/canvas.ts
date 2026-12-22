@@ -72,7 +72,7 @@ function measureOverflow(canvas: HTMLElement, root: HTMLElement, visit: (depth: 
   const left = Math.ceil(canvasLeft - leftEdge);
   const right = Math.ceil(rightEdge - canvasRight);
   const width = canvasRight - canvasLeft;
-  return style.direction === 'rtl' ? { start: right, end: left, width } : { start: left, end: right, width };
+  return style.direction === 'rtl' ? { end: left, start: right, width } : { end: right, start: left, width };
 }
 
 /**
@@ -147,7 +147,7 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
     canvas.classList.add('preview-canvas--overflow');
     canvas.style.paddingInline = `${start}px ${overflow.end + endGutter}px`;
     // 试排会临时缩短滚动范围，恢复被浏览器截断的滚动位置
-    if (scrollLeft && scrollLeft !== scrollX) scrollTo({ left: scrollLeft, behavior: 'instant' });
+    if (scrollLeft && scrollLeft !== scrollX) scrollTo({ behavior: 'instant', left: scrollLeft });
     return overflow;
   }
 
@@ -170,7 +170,7 @@ export function observeCanvas(canvas: HTMLElement, root: HTMLElement) {
   const resize = new ResizeObserver(schedule);
   const mutations = new MutationObserver(schedule);
   resize.observe(root);
-  mutations.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+  mutations.observe(root, { attributes: true, characterData: true, childList: true, subtree: true });
   addEventListener('resize', schedule, { signal: listeners.signal });
   root.addEventListener('load', schedule, { capture: true, signal: listeners.signal });
   document.fonts.addEventListener('loadingdone', schedule, { signal: listeners.signal });

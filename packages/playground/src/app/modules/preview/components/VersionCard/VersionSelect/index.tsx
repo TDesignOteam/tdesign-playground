@@ -23,13 +23,12 @@ interface Props {
   onSelect: (change: VersionChange) => void;
 }
 
-export const VersionSelect: FC<Props> = ({ frozen, prNumber, recording, extensions, version, onSelect }) => {
-  const { catalog, environment, packages, panels, review, requestCatalog, addPkg, removePkg } = useWorkspaceVersions();
-
-  const [visible, setVisible] = useState(false);
-  const [search, setSearch] = useState('');
-
+export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recording, version, onSelect }) => {
+  const { catalog, environment, packages, panels, review, addPkg, removePkg, requestCatalog } = useWorkspaceVersions();
   const mainLink = versionLink(version, environment, review, prNumber);
+
+  const [search, setSearch] = useState('');
+  const [visible, setVisible] = useState(false);
 
   const selectPackage = useCallback((value: unknown) => {
     if (typeof value !== 'string' || value === version) return;
@@ -89,13 +88,11 @@ export const VersionSelect: FC<Props> = ({ frozen, prNumber, recording, extensio
 
     function option(value: string, extension?: ReturnType<typeof parseExtension>) {
       const label = extension ? extension.name + ' · ' + extension.label : formatPkgLabel(value, environment, review, value === version ? prNumber : undefined);
-      if (pinned.has(value) || !availablePackages.has(value)) return { value, label };
+      if (pinned.has(value) || !availablePackages.has(value)) return { label, value };
 
       const active = extensions?.includes(value);
 
       return {
-        value,
-        label,
         className: active ? 't-is-selected' : undefined,
         content: (
           <span className="flex gap-td-2 w-full items-center">
@@ -116,14 +113,16 @@ export const VersionSelect: FC<Props> = ({ frozen, prNumber, recording, extensio
             />
           </span>
         ),
+        label,
+        value,
       };
     }
 
     const versions = Array.from(main, value => option(value));
     if (!groups.size) return versions;
     return [
-      ...Array.from(groups, ([group, children]) => ({ group, children })),
-      { group: environment.packageName, children: versions },
+      ...Array.from(groups, ([group, children]) => ({ children, group })),
+      { children: versions, group: environment.packageName },
     ];
   }, [catalog, extensions, environment, packages, panels, review, version, prNumber, removePkg, onSelect, selectPackage]);
 
@@ -160,7 +159,7 @@ export const VersionSelect: FC<Props> = ({ frozen, prNumber, recording, extensio
               }}
             />
           )}
-          popupProps={{ overlayClassName: 'version-select__popup', destroyOnClose: true, updateScrollTop: (content) => { content.scrollTop = 0; } }}
+          popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
           popupVisible={visible}
           size="small"
           value={version}
