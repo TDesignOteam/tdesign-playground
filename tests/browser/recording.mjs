@@ -82,46 +82,64 @@ test('次面板查询中或失败时仍能独立回放主面板，整体分享�
   await page.getByText(/无法解析 latest/).waitFor();
 });
 
-test('独立录制跨面板操作，用修改后的源码和版本复现并分享', async (t) => {
-  const page = await example(t);
-  await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({ json: { versions: { '1.21.1': {} } } }));
-  await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/tdesign-vue-next@1\.21\.0\//, route => {
-    const file = new URL(route.request().url()).pathname.split('/').pop();
-    return route.fulfill({ path: 'dist/vendor/tdesign-vue-next@1.21.1/dist/' + file });
+test('独立录制使用修改后的源码和所选版本复现，分享后行为一致', async (t) => {
+  const originalVersion = '1.0.0';
+  const nextVersion = '1.0.1';
+  const source = `<template><button @click="n++">Plus</button><output>{{n}}-{{fixtureVersion}}</output></template>
+    <script setup>import {ref} from 'vue';import {fixtureVersion} from 'tdesign-vue-next';const n=ref(0)</script>`;
+  const page = await runVue(t, source, {
+    panels: [1, 2].map(id => ({ id, version: originalVersion })),
+    visualDiff: false,
+  }, async (page) => {
+    await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({
+      json: { versions: { [originalVersion]: {}, [nextVersion]: {} } },
+    }));
+    await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/tdesign-vue-next@1\.0\.[01]\//, (route) => {
+      const url = new URL(route.request().url());
+      const version = /tdesign-vue-next@([^/]+)/.exec(url.pathname)[1];
+      const css = url.pathname.endsWith('.css');
+      return route.fulfill({
+        contentType: css ? 'text/css' : 'application/javascript',
+        headers: { 'x-jsd-version': version },
+        body: css ? ':root{}' : 'module.exports = { Button: {}, fixtureVersion: ' + JSON.stringify(version) + ' };',
+      });
+    });
   });
   const text = label => page.getByText(label, { exact: true });
   const left = page.frameLocator('iframe').first();
   const right = page.frameLocator('iframe').last();
+  await left.getByText('0-' + originalVersion).waitFor();
+  await right.getByText('0-' + originalVersion).waitFor();
   const select = page.locator('.version-select .t-select').last();
   await text('开始录制').click();
   await confirmRecording(page);
   await right.getByText('Plus').click();
   await left.getByText('Plus').click();
   await right.getByText('Plus').click();
-  await right.getByText('2-80').waitFor();
+  await right.getByText('2-' + originalVersion).waitFor();
   await select.click();
-  await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@1.21.0');
+  await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@' + nextVersion);
   await page.getByRole('button', { name: '导入', exact: true }).click();
   await page.keyboard.press('Escape');
   await page.locator('.cm-content').click();
   await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.insertText('<template><button @click="n+=3">Plus</button><output>{{n}}-new</output></template><script setup>import {ref} from "vue";const n=ref(0)</script>');
-  await right.getByText('2-80').waitFor();
+  await page.keyboard.insertText(source.replace('n++', 'n+=3'));
+  await right.getByText('2-' + originalVersion).waitFor();
   await text('结束录制').click();
   await select.click();
-  await page.locator('.t-select-option:visible').filter({ hasText: '1.21.0' }).first().click();
-  await right.getByText('0-80').waitFor();
+  await page.locator('.t-select-option:visible').filter({ hasText: nextVersion }).first().click();
+  await right.getByText('0-' + nextVersion).waitFor();
   const check = async () => {
     await text('运行并复现').click();
-    await left.getByText('3-new').waitFor();
-    await right.getByText('6-new').waitFor();
+    await left.getByText('3-' + originalVersion).waitFor();
+    await right.getByText('6-' + nextVersion).waitFor();
     await text('一键复现').waitFor();
   };
   await check();
   await text('分享').click();
   const url = await page.locator('.t-dialog textarea').inputValue();
   const saved = readShare(url);
-  assert.deepEqual(saved.panels.map(panel => panel.version), ['1.21.1', '1.21.0']);
+  assert.deepEqual(saved.panels.map(panel => panel.version), [originalVersion, nextVersion]);
   assert.deepEqual(saved.recording.steps.filter(step => step.action.type === 'click').map(step => step.panelId), [2, 1, 2]);
   await page.goto('about:blank');
   await page.goto(url);

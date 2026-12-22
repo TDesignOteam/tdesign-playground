@@ -20,21 +20,22 @@ test('超过四个面板时提示分享上限，删除多余面板后可再次�
   assert.match(await page.locator('.t-dialog textarea').inputValue(), /#share=/);
 });
 
-test('早期 React 链接没有框架字段时正确还原且不自动运行', async (t) => {
-  const hash = "#share=2.H4sIAAAAAAAAE21VT4vbRhT_Kq9ziGUqy-ssoVRrGYLTQy-lZJdcVksylp7tIeOZYWbkrlEEpdCmf-ixlx5KFlKSQ1sCvSRNoF9m7bCnfoWikVaWvdFBmnn_3-_9np0TIzOdIAkJWyipLdxHmlgfcsgMHltqEQqYarmAji41naNY1JY5nEjJLVM-nGjEY-SY2MbapmjYTPQar1gkUhgLKbUUIjjNYUl5hiF0Emk7PnA6QR5CZ_38xeblxfq3nx4OoAdjedKB4qzlP2XnY2MggkexAAiSzFi5eGhc9lBI6wW2V916TKjM9npKqkz1lsywCccuBJUW0wdlfsjLMABKMmFR93CJwpoQaGblUakqYvHIpcdz13aKU5pxC9NMJJZJAXeV8rpVmKrCUxR0wjH1waD9rDqfQdQg6k0pN9g9ankknCWPjXMYu-OO_UHXFQCg0WZagFeVPEzZEoxdcYzyHL5iqZ2HcHj7wAdF05SJWQi3D6AoRpU5QF4XBrduwdA5jvIKzmLYr-5FlciFdxNpnAGGDs_tHcCuFEYxSeaYPJ7I85i0lU6KaXSdtWgrpRjPqZhhlHsO8S5EoxZclTCwVM_QBnWkbitCv1XX5u-X629_v_z3r_Xzn2F8fNw00L_uoJGo0dXXP1y-_vPq4s37b96sn77d_HGx-eXVf-9-zasRFMO-ajtsmb3Nl3BqzBd04Vpv06_d_5Rxi7psZisrqR_l5bvVSc0nR8YyoNwJ43bkHjOK01WUe_XSQOHwytuIsil4H1XaJ0_grtZ0FTDjvp4Td7vX_BEZ50fbJstnl1nNxOsNL2lqUdgoJlfvnm2ePX3_4u36-1eX_3zXwHn5-seYgNVsNkMdxWQul6hjMtoNCDCcZNZKsS9uuFSryU2DNuw7K_whYyncHo2pspneZVl-0xqg4puxUn2ppaIzWq62V-3o_tMsqeclMqujuhN8DIMP-RTFvuwGLgC5m1LgOHvDftivgNnzG_brCe3I2yVsU1-vzLCfsqU7l3YF8YnSbEH16vOUhIc-MSuR1GtIQvdT5ZMlMxnl99h02ogUFcgNCU9zwlISDnyyRG2YFCQkg2DwaTAghV_pDvd0d4JPSHHmEzvHRfnXw9lsbknxP66W50aNBgAA";
+test('缺少框架的分享由源码识别，重新分享补全框架', async (t) => {
+  const snapshot = {
+    source: "import React from 'react'; export default () => <div>Example</div>",
+    panels: [{ id: 1, version: '1.0.0' }, { id: 2, version: '1.0.1' }],
+    primaryId: 2, syncEnabled: false, visualDiff: false, theme: 'light',
+  };
   const page = await workspace(t, '?framework=vue');
   await page.evaluate(() => globalThis.localStorage.setItem('tdesign-playground-framework', 'vue'));
-  await page.goto(workspaceUrl(hash));
+  await page.goto(workspaceUrl(shareHash(snapshot)));
   await page.getByText('Demo.tsx').waitFor();
   await page.getByText('运行示例', { exact: true }).waitFor();
   assert.equal(await page.locator('iframe').count(), 0);
-  const editor = page.locator('.cm-content');
-  assert.match(await editor.innerText(), /TreeSelect/);
+  assert.equal(await page.locator('.cm-content').innerText(), snapshot.source);
   await page.getByText('分享', { exact: true }).click();
-  const snapshot = readShare(await page.locator('.t-dialog textarea').inputValue());
-  assert.equal(snapshot.framework, 'react');
-  assert.deepEqual(snapshot.panels, [{ id: 1, version: '1.19.1' }, { id: 3, version: '1.15.7' }]);
-  assert.equal(snapshot.primaryId, 3);
+  const shared = readShare(await page.locator('.t-dialog textarea').inputValue());
+  assert.deepEqual(shared, { ...snapshot, framework: 'react' });
 });
 
 test('无效链接提供恢复入口，不运行默认示例', async (t) => {

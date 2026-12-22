@@ -87,4 +87,4 @@ jobs:
           body-include: ${{ env.MARKER }}
           body: |
             ${{ env.MARKER }}
-            [![打开 Playground 预览](https://${{ env.DOMAIN }}/badge.svg)](https://${{ env.DOMAIN }}/) · `${{ env.SHORT_SHA }}`
+            <a href="https://${{ env.DOMAIN }}/"><img src="https://${{ env.DOMAIN }}/badge.svg" alt="打开 Playground 预览" align="absmiddle"></a> · `${{ env.SHORT_SHA }}`
