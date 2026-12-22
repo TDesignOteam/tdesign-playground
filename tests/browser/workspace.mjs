@@ -80,6 +80,7 @@ test('隐藏中间面板后可拖动分隔条，添加和删除面板时保留�
   await restore.click();
   await second.getByText('1-80').waitFor();
   assert.equal(await separator.count(), 1);
+  await page.waitForFunction(() => [...globalThis.document.querySelectorAll('[data-preview-id]')].every(panel => panel.getBoundingClientRect().width > 240));
 });
 
 test('单面板隐藏同步操作和差异对比，添加面板后恢复', async (t) => {
