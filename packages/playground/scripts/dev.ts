@@ -1,0 +1,80 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+import { normalizePath } from 'vite';
+
+import { buildGuide } from './guide/index.ts';
+import { buildFrame } from './preview/index.ts';
+
+import type { Plugin } from 'vite';
+import type { PlaygroundConfig } from '../src/common/project';
+
+const GUIDE_INDEX = '/guide/index.html';
+
+/**
+ * 在生成产物更新后刷新对应的开发页面
+ */
+export function watchGeneratedPages(
+  root: URL,
+  destination: URL,
+  project: Pick<PlaygroundConfig, 'name' | 'environments'>,
+  initialFrameSources: string[],
+): Plugin {
+  const guideSource = new URL('guide.md', root);
+  const guideSources = [guideSource, new URL('./guide/index.css', import.meta.url)]
+    .map(url => normalizePath(fileURLToPath(url)));
+  let frameSources = new Set(initialFrameSources);
+  let pendingBuild = Promise.resolve();
+
+  return {
+    name: 'playground-generated-pages',
+    apply: 'serve',
+    configureServer(server) {
+      server.watcher.add([...guideSources, ...frameSources]);
+
+      server.middlewares.use(async (req, res, next) => {
+        const path = req.url?.split('?')[0];
+        const guideDirectory = `${server.config.base}guide/`;
+        if (path !== guideDirectory && path !== `${guideDirectory}index.html`) return next();
+
+        try {
+          const html = await readFile(new URL('guide/index.html', destination), 'utf8');
+          // 仅允许开发版说明页连接同源 Vite 客户端
+          const devHtml = html.replace('default-src \'none\';', 'default-src \'none\'; script-src \'self\'; connect-src \'self\';');
+          const transformedHtml = await server.transformIndexHtml(GUIDE_INDEX, devHtml);
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+          res.end(transformedHtml);
+        } catch (error) {
+          next(error);
+        }
+      });
+    },
+    async hotUpdate({ file, server }) {
+      if (this.environment.name !== 'client') return;
+
+      const guideChanged = guideSources.includes(file);
+      const frameChanged = frameSources.has(file);
+      if (!guideChanged && !frameChanged) return;
+
+      // 按变更顺序生成产物，避免连续保存时旧产物覆盖新产物
+      const rebuild = pendingBuild.then(async () => {
+        if (guideChanged) {
+          await buildGuide(guideSource, project.environments, destination);
+          this.environment.hot.send({ type: 'full-reload', path: GUIDE_INDEX });
+        }
+
+        if (frameChanged) {
+          frameSources = new Set(await buildFrame(root, destination, project.name));
+          server.watcher.add([...frameSources]);
+          // 沙盒页面不连接 Vite，刷新工作区以载入新的沙盒
+          this.environment.hot.send({ type: 'full-reload' });
+        }
+      });
+
+      pendingBuild = rebuild.catch(() => {});
+      await rebuild;
+      return [];
+    },
+  };
+}

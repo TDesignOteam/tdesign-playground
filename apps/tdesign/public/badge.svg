@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="272" height="32" viewBox="0 0 272 32" role="img">
+  <title>Open in TDesign Playground</title>
+  <defs>
+    <linearGradient id="background" x2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#202632"/>
+      <stop offset=".5" stop-color="#202632"/>
+      <stop offset=".5" stop-color="#0052d9"/>
+      <stop offset="1" stop-color="#0052d9"/>
+    </linearGradient>
+  </defs>
+  <rect width="272" height="32" rx="6" fill="url(#background)"/>
+  <g transform="translate(10 6)">
+    <path fill="#009bff" d="M3.5 19 6 5h5L8.5 19Z"/>
+    <path fill="#0064ff" d="M0 6 1 1h7L7 6Z"/>
+    <path fill="#54ed66" d="M6 6 7 1h13l-1 5Z"/>
+  </g>
+  <path fill="#fff" d="M115 10.5v11l9-5.5Z"/>
+  <g fill="#fff" font-family="Arial, Helvetica, sans-serif" font-weight="bold" text-anchor="middle">
+    <text x="64" y="21" font-size="14">TDesign</text>
+    <text x="193" y="20.5" font-size="13">Open in Playground</text>
+  </g>
+</svg>

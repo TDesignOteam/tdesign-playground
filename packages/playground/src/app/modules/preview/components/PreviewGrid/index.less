@@ -1,0 +1,95 @@
+.preview-grid {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+
+  &__hidden {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--td-size-3) var(--td-size-6);
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--td-size-3) var(--td-size-5);
+    margin-bottom: var(--td-size-4);
+    background: var(--td-bg-color-container);
+    border: 1px solid var(--td-component-stroke);
+    border-radius: var(--td-radius-medium);
+  }
+
+  &__hidden-label {
+    display: inline-flex;
+    gap: var(--td-size-3);
+    align-items: center;
+    font-size: var(--td-font-size-body-small);
+    color: var(--td-text-color-secondary);
+  }
+
+  &__hidden-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--td-size-4);
+    align-items: center;
+    max-width: 100%;
+  }
+
+  &__pages {
+    display: flex;
+    flex: none;
+    gap: var(--td-size-3);
+    padding-bottom: var(--td-size-4);
+    overflow-x: auto;
+
+    > button {
+      flex: none;
+    }
+  }
+
+  &__scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto hidden;
+
+    @media (width <= 1020px) {
+      flex: none;
+      height: max(25rem, calc(100dvh - 15rem));
+      scroll-snap-type: x mandatory;
+    }
+  }
+
+  &__track,
+  &__group {
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (width <= 1020px) {
+    // 窄屏停用拖拽，解除面板库对横向手势与滚动吸附的限制
+    &__group,
+    &__panel {
+      touch-action: auto !important;
+    }
+
+    &__group {
+      overflow: clip !important;
+
+      // 临时等分可见面板，切回桌面后继续使用原有的拖拽宽度
+      > [data-panel]:not([data-disabled]) {
+        flex-grow: 1 !important;
+      }
+    }
+  }
+
+  &__panel {
+    height: 100%;
+
+    @media (width <= 1020px) {
+      scroll-snap-align: start;
+    }
+  }
+
+  &__separator {
+    width: 16px;
+  }
+}

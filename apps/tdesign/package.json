@@ -1,0 +1,15 @@
+{
+  "name": "@playground/tdesign",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@playground/web": "workspace:*",
+    "tdesign-react": "1.19.0"
+  },
+  "devDependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tdesign-vue": "1.17.1",
+    "tdesign-vue-next": "1.21.1"
+  }
+}

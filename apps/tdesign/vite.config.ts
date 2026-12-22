@@ -1,0 +1,27 @@
+import { fileURLToPath } from 'node:url';
+
+import { defineConfig, mergeConfig } from 'vite';
+import { playground } from '@playground/web/vite';
+import react from '@vitejs/plugin-react';
+
+import { project } from './src/config.ts';
+
+import type { Plugin } from 'vite';
+
+// Vite 断线后通过 Blob SharedWorker 探测开发服务是否恢复
+const hmrReconnect: Plugin = {
+  name: 'tdesign-hmr-reconnect',
+  apply: 'serve',
+  transformIndexHtml(html, { path }) {
+    if (path === '/guide/index.html') return html.replace('script-src \'self\';', 'script-src \'self\'; worker-src blob:;');
+    return html.replace('worker-src \'self\';', 'worker-src \'self\' blob:;');
+  },
+};
+
+export default defineConfig(async () => mergeConfig(
+  await playground(new URL('./', import.meta.url), project),
+  {
+    plugins: [react(), hmrReconnect],
+    build: { outDir: fileURLToPath(new URL('../../dist/', import.meta.url)), emptyOutDir: true },
+  },
+));

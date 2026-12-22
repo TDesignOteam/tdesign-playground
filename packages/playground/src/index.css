@@ -1,0 +1,42 @@
+@import url('./common/preview-background.css');
+
+:root {
+  --mono: 'SFMono-Regular', consolas, 'Liberation Mono', monospace;
+
+  font: var(--td-font-body-medium);
+  color: var(--td-text-color-primary);
+  color-scheme: light;
+  background: var(--td-bg-color-page);
+}
+
+:root[theme-mode='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 300px;
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p,
+pre {
+  margin: 0;
+}
+
+kbd,
+pre {
+  font-family: var(--mono);
+}
+
+pre {
+  overflow: auto;
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@app/*": ["./src/app/*"],
+      "@common/*": ["./src/common/*"],
+      "@iframe/*": ["./src/iframe/*"]
+    }
+  },
+  "include": ["src", "scripts", "uno.config.ts"]
+}
