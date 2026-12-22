@@ -174,9 +174,12 @@ export class InteractionCapture {
     try {
       const previous = entering ? null : event.target;
       const next = entering ? event.target : event.relatedTarget;
-      const from = this.targets.mouse(previous, true);
-      const target = this.targets.mouse(next, true);
-      const reference = from ? previous : next;
+      // 复合控件的选中项可能覆盖输入框，按控件内的位置同步悬停
+      const origin = this.targets.hoverRegion(previous) ?? previous;
+      const region = this.targets.hoverRegion(next);
+      const from = this.targets.mouse(origin, true);
+      const target = this.targets.mouse(region ?? next, true);
+      const reference = region ?? (from ? origin : next);
       if (from === target || !(reference instanceof Element)) return;
 
       // 按事件元素的尺寸记录相对坐标，保留鼠标离开元素的方向
@@ -379,7 +382,8 @@ export class InteractionCapture {
     if (this.pointerTarget && isSensitive(this.pointerTarget)) return;
 
     // 复用悬停位置，按目标元素的尺寸映射不同宽度的面板。背景按视口映射
-    const rect = this.pointerTarget?.getBoundingClientRect();
+    const target = this.pointerTarget;
+    const rect = target && (this.targets.hoverRegion(target) ?? target).getBoundingClientRect();
     this.lastPointer = point;
     this.send({
       type: 'pointer',

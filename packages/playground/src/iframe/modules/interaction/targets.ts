@@ -79,6 +79,17 @@ export class InteractionTargets {
     return { scope, path: this.pathFrom(base, element) };
   }
 
+  hoverRegion(element: EventTarget | null) {
+    const selector = this.controls?.hoverRegion;
+    if (!selector || !(element instanceof Element)) return null;
+
+    const region = element.closest(selector);
+    if (!region || isSensitive(element)) return null;
+
+    const anchor = element.closest('[' + SYNC_ID_ATTRIBUTE + ']');
+    return anchor && region !== anchor && region.contains(anchor) ? null : region;
+  }
+
   isBackground(candidate: EventTarget | null) {
     return candidate instanceof Element && candidate.contains(this.root);
   }

@@ -1,4 +1,5 @@
 import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
+import { POINTER_SCALE } from '@common/protocol';
 
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { isSensitive } from '../privacy';
@@ -98,6 +99,7 @@ export class InteractionReplay {
   private readonly hover = new HoverMirror();
   private readonly indicators = new ReplayIndicators();
   private readonly mouse = new MouseReplay();
+  private hovered: Element | null = null;
   private pointerTarget: Element | 'background' | null = null;
 
   constructor(private readonly targets: InteractionTargets, private readonly canvas: HTMLElement, private readonly focus: FocusMirror) {}
@@ -175,11 +177,20 @@ export class InteractionReplay {
     if (target === 'background') return this.indicators.move(x, y);
     if (!target?.isConnected) return this.indicators.hidePointer();
 
-    this.indicators.move(x, y, target.getBoundingClientRect());
+    const rect = target.getBoundingClientRect();
+
+    if (this.targets.hoverRegion(target) === target) {
+      const clientX = rect.left + x / POINTER_SCALE * rect.width;
+      const clientY = rect.top + y / POINTER_SCALE * rect.height;
+      this.updateHover(this.hitWithin(target, clientX, clientY), { clientX, clientY }, 0);
+    }
+
+    this.indicators.move(x, y, rect);
   }
 
   reset(playback: PlaybackState, following: boolean) {
     this.pointerTarget = null;
+    this.hovered = null;
     this.mouse.reset();
     this.indicators.reset(playback, following);
     this.hover.apply(null);
@@ -220,30 +231,19 @@ export class InteractionReplay {
     // 无法匹配元素时不能把元素内的相对坐标映射到整个视口
     this.pointerTarget = action.target === 'background' ? 'background' : target;
     if (!this.pointerTarget) this.indicators.hidePointer();
-    this.hover.apply(target);
-    if (from === target) return;
-
-    const leaving = this.hoverBoundary(from, target);
-    const entering = this.hoverBoundary(target, from).reverse();
-    const bounds = (action.from === null ? target : from)?.getBoundingClientRect();
+    const region = target && this.targets.hoverRegion(target) === target;
+    const bounds = (region || action.from === null ? target : from)?.getBoundingClientRect();
     const position = bounds
       ? {
           clientX: bounds.left + action.x * (bounds.width || 1),
           clientY: bounds.top + action.y * (bounds.height || 1),
         }
       : {};
-    const leave = { ...position, view: window, buttons: action.buttons, relatedTarget: target };
-    const enter = { ...position, view: window, buttons: action.buttons, relatedTarget: from };
-    // 原生监听器使用非冒泡的移入移出事件，React 通过冒泡事件合成对应的处理器
-    from?.dispatchEvent(new MouseEvent('mouseout', { ...leave, ...MOUSE_OPTIONS }));
-    for (const element of leaving) {
-      element.dispatchEvent(new MouseEvent('mouseleave', leave));
-    }
+    const hit = region && position.clientX !== undefined
+      ? this.hitWithin(target, position.clientX, position.clientY)
+      : target;
 
-    target?.dispatchEvent(new MouseEvent('mouseover', { ...enter, ...MOUSE_OPTIONS }));
-    for (const element of entering) {
-      element.dispatchEvent(new MouseEvent('mouseenter', enter));
-    }
+    this.updateHover(hit, position, action.buttons);
   }
 
   private applyScroll(container: Window | Element, left: number, top: number, signal: AbortSignal) {
@@ -304,6 +304,11 @@ export class InteractionReplay {
     return root;
   }
 
+  private hitWithin(region: Element, x: number, y: number) {
+    const hit = document.elementFromPoint(x, y);
+    return hit && region.contains(hit) && !isSensitive(hit) ? hit : null;
+  }
+
   private hoverBoundary(element: Element | null, relatedTarget: Element | null) {
     const path: Element[] = [];
 
@@ -329,6 +334,29 @@ export class InteractionReplay {
   private restoreSelection(element: Element, selection: TextSelection) {
     if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
       if (element.selectionStart !== null) element.setSelectionRange(selection.start, selection.end, selection.direction);
+    }
+  }
+
+  private updateHover(target: Element | null, position: Partial<MousePoint>, buttons: number) {
+    const from = this.hovered;
+    if (from === target) return;
+
+    this.hovered = target;
+    this.hover.apply(target);
+
+    const leaving = this.hoverBoundary(from, target);
+    const entering = this.hoverBoundary(target, from).reverse();
+    const leave = { ...position, view: window, buttons, relatedTarget: target };
+    const enter = { ...position, view: window, buttons, relatedTarget: from };
+    // 原生监听器使用非冒泡的移入移出事件，React 通过冒泡事件合成对应的处理器
+    from?.dispatchEvent(new MouseEvent('mouseout', { ...leave, ...MOUSE_OPTIONS }));
+    for (const element of leaving) {
+      element.dispatchEvent(new MouseEvent('mouseleave', leave));
+    }
+
+    target?.dispatchEvent(new MouseEvent('mouseover', { ...enter, ...MOUSE_OPTIONS }));
+    for (const element of entering) {
+      element.dispatchEvent(new MouseEvent('mouseenter', enter));
     }
   }
 

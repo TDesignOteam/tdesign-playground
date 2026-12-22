@@ -92,6 +92,35 @@ test('控件顺序变化时跟随同名按钮，目标缺失时不把相对坐�
   await pointer.waitFor();
 });
 
+test('树选择器按各面板的实际悬停位置显示选中项提示', async (t) => {
+  const page = await workspace(t, shareHash({
+    framework: 'react', primaryId: 1, syncEnabled: true, visualDiff: false, theme: 'light',
+    panels: [1, 2].map(id => ({ id, version: '1.19.0' })),
+    source: `import { TreeSelect, Tooltip } from 'tdesign-react';
+      export default () => <TreeSelect filterable data={[{value:'a',label:'A'}]} defaultValue="a"
+        valueDisplay={() => <Tooltip content="选中项提示"><button>选中项</button></Tooltip>} />`,
+  }));
+  await page.getByText('运行示例', { exact: true }).click();
+  await page.locator('.version-preview--locked').waitFor();
+  const left = page.frameLocator('iframe').first();
+  const right = page.frameLocator('iframe').last();
+  const selected = left.getByText('选中项', { exact: true });
+  // 模拟两个版本中选中项对鼠标事件的不同处理
+  await selected.evaluate(button => { button.style.pointerEvents = 'none'; });
+  await right.getByText('选中项', { exact: true }).evaluate(button => { button.style.pointerEvents = 'auto'; });
+  const field = left.locator('input').first();
+  const box = await selected.boundingBox();
+  const input = await field.boundingBox();
+  const moveToInput = () => page.mouse.move(input.x + input.width - 10, input.y + input.height / 2);
+  await moveToInput();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const tip = right.getByText('选中项提示', { exact: true });
+  await tip.waitFor();
+  assert.equal(await left.getByText('选中项提示', { exact: true }).isVisible(), false);
+  await moveToInput();
+  await tip.waitFor({ state: 'hidden' });
+});
+
 test('删除第三面板不取消第二面板等待中的点击', async (t) => {
   const page = await runVue(t, `<template>
       <button @click="show">Start</button>

@@ -2,6 +2,7 @@ import type { Environment } from '@playground/web';
 
 export const controls = {
   select: '.t-select__wrap',
+  hoverRegion: '.t-tree-select',
   disabled: '.t-is-disabled',
   leaving: '.t-popup--animation-leave,.t-popup--animation-leave-active,.t-popup--animation-leave-to',
 };
