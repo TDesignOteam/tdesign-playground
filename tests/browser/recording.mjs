@@ -113,9 +113,14 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
   const select = page.locator('.version-select .t-select').last();
   await text('开始录制').click();
   await confirmRecording(page);
-  await right.getByText('Plus').click();
-  await left.getByText('Plus').click();
-  await right.getByText('Plus').click();
+  const leftButton = left.getByRole('button', { name: 'Plus' });
+  const rightButton = right.getByRole('button', { name: 'Plus' });
+  // 使用原生键盘激活，避免预览重置后浏览器尚未更新鼠标命中区域
+  await rightButton.press('Space');
+  await right.getByText('1-' + originalVersion).waitFor();
+  await leftButton.press('Space');
+  await left.getByText('1-' + originalVersion).waitFor();
+  await rightButton.press('Space');
   await right.getByText('2-' + originalVersion).waitFor();
   await select.click();
   await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@' + nextVersion);

@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      BASE_PATH: ${{ github.event_name == 'pull_request' && '/' || format('/{0}/', github.event.repository.name) }}
+      BASE_PATH: ${{ format('/{0}/', github.event.repository.name) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -41,6 +41,9 @@ jobs:
         run: node --test tests/playground/*.mjs tests/tdesign/*.mjs tests/build/*.mjs
       - name: Run Chrome regression tests
         run: node --test --test-concurrency=1 tests/browser/*.mjs
+      - name: Build Surge preview
+        if: github.event_name == 'pull_request'
+        run: pnpm run build --base /
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'pull_request'
         with:
