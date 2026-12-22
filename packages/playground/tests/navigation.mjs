@@ -20,6 +20,8 @@ test('按默认示例判断重置风险，运行过的修改、版本、依赖�
   const state = { panels, source: 'demo', primaryId: 1, syncEnabled: true, visualDiff: true };
   const changed = patch => hasWorkspaceChanges({ ...state, ...patch }, vue, 'demo');
   assert.equal(changed({}), false);
+  assert.equal(hasWorkspaceChanges(undefined, vue, 'demo'), true);
+  assert.equal(changed({ recording: { steps: [] } }), true);
   assert.equal(changed({ review: { number: 1 } }), true);
   assert.equal(changed({ source: 'edited' }), true);
   assert.equal(changed({ panels: panels.slice(1) }), true);

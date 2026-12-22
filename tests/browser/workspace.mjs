@@ -74,6 +74,87 @@ for (const framework of ['vue-next', 'vue', 'react']) {
   });
 }
 
+test('品牌链接返回无参数首页，保留确认前的草稿和分享数据', async (t) => {
+  const page = await workspace(t, '?framework=vue-next&from=test');
+  const home = page.locator('.workspace-header__brand');
+  const text = label => page.getByText(label, { exact: true });
+  await page.getByText('画面暂无差异').waitFor();
+  await home.click();
+  await page.waitForURL(server.resolvedUrls.local[0]);
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('edited-source');
+  await home.click();
+  await text('复制分享链接').waitFor();
+  await text('取消').click();
+  await page.locator('.t-dialog').waitFor({ state: 'hidden' });
+  assert.match(await page.locator('.cm-content').innerText(), /edited-source/);
+  await home.click();
+  await Promise.all([page.waitForEvent('domcontentloaded'), text('确认返回').click()]);
+  await page.getByText('画面暂无差异').waitFor();
+  assert.doesNotMatch(await page.locator('.cm-content').innerText(), /edited-source/);
+  const hash = shareHash({ framework: 'vue-next', source: '<template>shared</template>', primaryId: 1,
+    panels: [{ id: 1, version: '1.21.1' }], syncEnabled: false, theme: 'light', visualDiff: false });
+  const url = server.resolvedUrls.local[0] + '?framework=react' + hash;
+  await page.goto(url);
+  await text('运行示例').waitFor();
+  await home.click();
+  await text('取消').click();
+  assert.equal(page.url(), url);
+  await home.click();
+  await text('确认返回').click();
+  await page.waitForURL(server.resolvedUrls.local[0]);
+});
+
+test('仅导入候选依赖时切换框架无需确认，返回首页会保护各框架的列表', async (t) => {
+  const page = await workspace(t, '?framework=vue-next');
+  const home = page.locator('.workspace-header__brand');
+  const warning = page.getByText('各框架的导入列表也会清空', { exact: false });
+  await page.getByText('画面暂无差异').waitFor();
+  await page.locator('.version-select .t-select').last().click();
+  await page.locator('.version-select__package-input:visible').fill('@tdesign-vue-next/chat@0.7.0');
+  await page.getByRole('button', { name: '导入', exact: true }).click();
+  await page.getByText('0.7.0', { exact: true }).first().waitFor();
+  await page.keyboard.press('Escape');
+  await home.click();
+  await warning.waitFor();
+  await page.getByText('取消', { exact: true }).click();
+  await warning.waitFor({ state: 'hidden' });
+  await page.locator('.workspace-header__framework-field .t-select').click();
+  await page.locator('.t-select-option:visible').filter({ hasText: 'React' }).click();
+  await page.waitForURL('**/?framework=react');
+  await page.getByText('画面暂无差异').waitFor();
+  await home.click();
+  await warning.waitFor();
+  await page.getByText('确认返回').click();
+  await page.waitForURL(server.resolvedUrls.local[0]);
+});
+
+test('每次进入带录制的分享页提示一次，不自动运行', async (t) => {
+  const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: 'background' };
+  const snapshot = {
+    framework: 'vue-next', source: '<template>shared</template>', panels: [{ id: 1, version: '1.21.1' }],
+    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    recording: { enabled: false, primaryId: 1, steps: [{ delay: 10, action }] },
+  };
+  const page = await workspace(t, shareHash(snapshot));
+  const tip = page.getByText('此示例包含操作录制');
+  await tip.waitFor();
+  assert.equal(await page.locator('iframe').count(), 0);
+  await page.getByText('知道了').click();
+  await tip.waitFor({ state: 'hidden' });
+  await page.reload();
+  await tip.waitFor();
+  await page.locator('.comparison-toolbar').click({ position: { x: 4, y: 4 } });
+  await tip.waitFor({ state: 'hidden' });
+  await page.goto(server.resolvedUrls.local[0] + shareHash({ ...snapshot, source: '<template>another</template>' }));
+  await tip.waitFor();
+  assert.equal(await page.locator('iframe').count(), 0);
+  await page.getByText('运行并复现', { exact: true }).click();
+  await page.getByText('一键复现', { exact: true }).waitFor();
+  await tip.waitFor({ state: 'hidden' });
+});
+
 async function resizePreviews(page) {
   const separator = page.getByTitle('拖动调整预览宽度，双击恢复等宽');
   const { x, y, width } = await separator.boundingBox();
@@ -125,9 +206,14 @@ test('同步复现后按开关标记画面，计数相同仍能发现按钮的�
   await toggle.click();
   await text('开始录制').click();
   await confirmRecording(page);
+  const brand = page.locator('.workspace-header__brand');
+  assert.equal(await brand.getAttribute('href'), null);
   await left.getByText('Plus').click();
   await right.getByText('1-80').waitFor();
   await text('结束录制').click();
+  await replay.waitFor();
+  assert.equal(await brand.getAttribute('href'), '/');
+  assert.equal(await text('此示例包含操作录制').count(), 0);
 
   async function play() {
     await replay.click();
@@ -638,6 +724,8 @@ test('控件顺序变化时跟随同名按钮，目标缺失时不把相对坐�
   const right = page.frameLocator('iframe').last();
   const button = right.getByText('Plus');
   const pointer = right.locator('.playground-replay-pointer');
+  // 两侧均就绪后再发送首次悬停，避免同步监听尚未生效。
+  await page.getByRole('button', { name: '开始录制', disabled: false }).waitFor();
   // 模拟另一版本新增一个同类按钮。
   await button.evaluate(el => {
     const extra = el.ownerDocument.createElement('button');

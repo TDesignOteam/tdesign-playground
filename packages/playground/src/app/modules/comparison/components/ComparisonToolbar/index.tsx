@@ -128,6 +128,8 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
   } = useWorkspaceComparison();
 
   const [confirming, setConfirming] = useState(false);
+  // 切换分享链接会重新挂载工作区，只提示进入时已有的录制。
+  const [guideRecording, setGuideRecording] = useState(recording);
 
   useEffect(() => {
     if (recordingError) MessagePlugin.warning(recordingError);
@@ -145,6 +147,9 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
   const canRecord = !running && !edited && compiled && (enabled ? recordableIds.length === panels.length : recordableIds.length > 0);
   const canReplay = recording && !running && !compiling && !recordingIssue && (Boolean(compileForReplay) || compiled)
     && !unavailable.some(panel => targets.includes(panel.id) && (!compileForReplay || panel.version === 'latest'));
+  const replayLabel = compileForReplay ? '运行并复现' : '一键复现';
+  const showGuide = Boolean(canReplay && recording === guideRecording);
+
   const pending = single || waiting || visualStatus === 'comparing' || Boolean(unavailable.length) || visualStatus === 'waiting';
   const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
   let summary = result ? '画面暂无差异' : status;
@@ -169,6 +174,8 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
 
   function replayRecording() {
     if (!canReplay) return;
+
+    setGuideRecording(undefined);
 
     if (targets.length === 1) {
       onRevealPanel(targets[0]);
@@ -230,9 +237,32 @@ export const ComparisonToolbar: FC<Props> = ({ edited, recordingIssue, targets, 
             </Button>
           )}
           {!phase && recording && (
-            <Button disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
-              {compileForReplay ? '运行并复现' : '一键复现'}
-            </Button>
+            <Popup
+              content={(
+                <div className="p-td-2 max-w-60">
+                  <strong>此示例包含操作录制</strong>
+                  <p className="my-td-3">
+                    确认源码和依赖可信后，点击「
+                    {replayLabel}
+                    」，即可按录制顺序回放操作。
+                  </p>
+                  <div className="text-right">
+                    <Button size="small" onClick={() => setGuideRecording(undefined)}>知道了</Button>
+                  </div>
+                </div>
+              )}
+              placement="bottom-left"
+              showArrow
+              trigger="click"
+              visible={showGuide}
+              onVisibleChange={(visible) => {
+                if (!visible) setGuideRecording(undefined);
+              }}
+            >
+              <Button disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
+                {replayLabel}
+              </Button>
+            </Popup>
           )}
           {!phase && !recording && (
             <TooltipIcon

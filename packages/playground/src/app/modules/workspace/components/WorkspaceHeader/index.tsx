@@ -3,11 +3,10 @@ import { Button, Tooltip } from 'tdesign-react';
 
 import { openGuide } from '@app/components';
 import { MAX_PANELS } from '@app/modules/share';
-import { useProject } from '@app/project';
 import { sharePanels } from '@app/store/recording';
 import { useWorkspaceHeader } from '@app/store/workspace';
 
-import { FrameworkSelect } from './FrameworkSelect';
+import { Navigation } from './Navigation';
 import { ShareButton } from './ShareButton';
 
 import type { FC } from 'react';
@@ -47,8 +46,6 @@ export const WorkspaceHeader: FC<Props> = ({
   onToggleSource,
   onToggleTheme,
 }) => {
-  const { name, logo: projectLogo } = useProject();
-  const projectTitle = name + ' Playground';
   const { environment, primaryId, phase, recording, loaded, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
   const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
@@ -60,37 +57,7 @@ export const WorkspaceHeader: FC<Props> = ({
 
   return (
     <header className="workspace-header">
-      <div className="workspace-header__context">
-        <div className="workspace-header__brand">
-          <img className="flex-none block" alt={name} height={28} src={projectLogo} width={28} />
-          <h1 className="text-td-title-xl font-semibold text-td-primary max-[620px]:text-td-title-lg">
-            {projectTitle}
-          </h1>
-        </div>
-        <div className="workspace-header__framework-field">
-          <FrameworkSelect blocked={blocked} snapshot={snapshot} />
-          {review && (
-            <>
-              <span aria-hidden="true">/</span>
-              <Tooltip content={(
-                <div>
-                  <div>{review.repo}</div>
-                  <div>{review.title}</div>
-                  <div>{`${review.base} · ${review.baseSha.slice(0, 7)} → PR · ${review.headSha.slice(0, 7)}`}</div>
-                </div>
-              )}
-              >
-                <a href={`https://github.com/${review.repo}/pull/${review.number}`} rel="noreferrer" target="_blank">
-                  PR #
-                  {review.number}
-                  {' '}
-                  ↗
-                </a>
-              </Tooltip>
-            </>
-          )}
-        </div>
-      </div>
+      <Navigation blocked={blocked} snapshot={snapshot} />
       <div className="workspace-header__actions">
         <span className="workspace-header__utility-actions">
           <span className="workspace-header__theme-action">

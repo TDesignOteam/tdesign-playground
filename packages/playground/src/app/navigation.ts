@@ -6,9 +6,11 @@ export function resolveEnvironment(environments: Environment[], requested: strin
   return environments.find(env => env.framework === preference) ?? environments[0];
 }
 
-export function hasWorkspaceChanges(snapshot: WorkspaceSettings, environment: Environment, example: string) {
+export function hasWorkspaceChanges(snapshot: WorkspaceSettings | undefined, environment: Environment, example: string) {
+  if (!snapshot || snapshot.review || snapshot.recording) return true;
+
   const { panels, source, primaryId, syncEnabled, visualDiff } = snapshot;
 
-  return Boolean(snapshot.review || snapshot.recording) || source !== example || !syncEnabled || !visualDiff || primaryId !== 1 || panels.length !== 2
+  return source !== example || !syncEnabled || !visualDiff || primaryId !== 1 || panels.length !== 2
     || panels.some(panel => panel.version !== environment.version || panel.extensions?.length);
 }
