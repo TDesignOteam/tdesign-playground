@@ -29,20 +29,35 @@ interface Props {
 
 export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSource, shareWarning, themeMode, onToggleTheme }) => {
   const source = useWorkspaceSource(environment, initialSource, blocked);
-  const previews = useWorkspacePanels();
-  const pendingRun = useRef(false);
-  const compileError = useRef<HTMLDivElement>(null);
-  const previewSection = useRef<HTMLElement>(null);
-  const [initialPanels] = useState(previews.panels);
+  const pendingShare = blocked && !source.started;
 
-  const { phase, recording, loaded, recordableIds } = useWorkspaceHeader();
+  const previews = useWorkspacePanels();
   const ids = previews.panels.map(panel => panel.id);
+  const { layout } = previews;
+
+  const { loaded, phase, recordableIds, recording } = useWorkspaceHeader();
+
   const targets = recording ? replayTargets(recording, ids) : [];
   const issue = targets.some(id => !ids.includes(id)) ? '录制面板已删除' : undefined;
   const frozen = Boolean(phase);
   const layoutLocked = frozen && phase !== 'recording';
-  const { layout } = previews;
-  const pendingShare = blocked && !source.started;
+
+  const [initialPanels] = useState(previews.panels);
+
+  const compileError = useRef<HTMLDivElement>(null);
+  const pendingRun = useRef(false);
+  const previewSection = useRef<HTMLElement>(null);
+
+  // 窄屏仅在手动运行后定位到结果，首次加载和自动编译保留阅读位置
+  useLayoutEffect(() => {
+    if (!pendingRun.current || source.compiling) return;
+
+    pendingRun.current = false;
+    if (!layout.narrowLayout) return;
+
+    const target = source.error ? compileError.current : previewSection.current;
+    target?.scrollIntoView({ block: 'start' });
+  }, [layout.narrowLayout, source.artifactId, source.compiling, source.error]);
 
   // 草稿与预览使用的依赖可能不同，只有当前运行就绪后才附带录制
   function shareIssue() {
@@ -57,17 +72,6 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
       return '录制面板尚未就绪';
     }
   }
-
-  // 窄屏仅在手动运行后定位到结果，首次加载和自动编译保留阅读位置
-  useLayoutEffect(() => {
-    if (!pendingRun.current || source.compiling) return;
-
-    pendingRun.current = false;
-    if (!layout.narrowLayout) return;
-
-    const target = source.error ? compileError.current : previewSection.current;
-    target?.scrollIntoView({ block: 'start' });
-  }, [layout.narrowLayout, source.artifactId, source.compiling, source.error]);
 
   function run() {
     if (frozen || source.compiling) return;
@@ -133,8 +137,8 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
       )}
       <main
         className={classNames('workspace__content', {
-          'workspace__content--source-visible': layout.sourceVisible,
           'workspace__content--source-maximized': layout.sourceMaximized,
+          'workspace__content--source-visible': layout.sourceVisible,
         })}
         style={{ '--source-size': layout.sourceWidth ? `${layout.sourceWidth}px` : undefined } as CSSProperties}
       >

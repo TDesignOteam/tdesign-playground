@@ -24,10 +24,10 @@ export function parseExtension(source: unknown, environment: Environment) {
     return {
       name,
       ...options,
+      href: 'https://www.npmjs.com/package/' + name + (label === 'latest' ? '' : '/v/' + label),
       label,
       mutable: label === 'latest',
       path: name + '@' + label,
-      href: 'https://www.npmjs.com/package/' + name + (label === 'latest' ? '' : '/v/' + label),
     };
   }
 
@@ -40,8 +40,8 @@ export function parseExtension(source: unknown, environment: Environment) {
     name,
     ...options,
     href: 'https://github.com/' + repo + (isPr ? '/pull/' : '/commit/') + ref,
-    mutable: isPr,
     label: isPr ? 'PR #' + ref : ref.slice(0, 7),
+    mutable: isPr,
     path: 'pr/' + repo + '/' + name + '@' + ref,
   };
 }
@@ -75,5 +75,5 @@ export function resolveExtensions(sources: string[], dependencies: string[], env
 
   const missing = dependencies.find(name => name !== environment.icons?.name && environment.extension?.(name)
     && !selected.some(item => item.name === name));
-  return { selected, missing };
+  return { missing, selected };
 }

@@ -41,7 +41,7 @@ export function createAssetCache<T>(limit: number) {
         if (pending.get(key)?.controller === controller) pending.delete(key);
       });
 
-      task = { refresh, result, controller, users: 0 };
+      task = { controller, refresh, result, users: 0 };
       pending.set(key, task);
     }
 

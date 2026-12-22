@@ -13,6 +13,23 @@ for (const framework of ['vue-next', 'vue', 'react']) {
   });
 }
 
+test('面板菜单可将对比面板设为主面板，当前主面板该项不可用', async (t) => {
+  const page = await example(t, true);
+  const card = id => page.locator(`[data-preview-id="${id}"]`);
+
+  await card(2).getByTitle('更多面板操作').click();
+  await page.getByText('设为主面板', { exact: true }).click();
+  await card(2).locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
+  await card(1).locator('.version-card__title').filter({ hasText: '对比面板' }).waitFor();
+  await page.locator('.comparison-toolbar__markers .comparison-toolbar__help').hover();
+  await page.getByText('以面板 02 为基准进行对比', { exact: true }).waitFor();
+
+  await card(2).getByTitle('更多面板操作').click();
+  await page.getByText('设为主面板', { exact: true }).click();
+  await card(2).locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
+  await card(1).locator('.version-card__title').filter({ hasText: '对比面板' }).waitFor();
+});
+
 test('隐藏主面板后提示切换，恢复面板不重置主面板，缺失徽章时显示普通链接', async (t) => {
   const page = await example(t, true);
   await page.getByTitle('更多面板操作').first().click();
@@ -63,6 +80,7 @@ test('隐藏中间面板后可拖动分隔条，添加和删除面板时保留�
   await restore.click();
   await second.getByText('1-80').waitFor();
   assert.equal(await separator.count(), 1);
+  await page.waitForFunction(() => [...globalThis.document.querySelectorAll('[data-preview-id]')].every(panel => panel.getBoundingClientRect().width > 240));
 });
 
 test('单面板隐藏同步操作和差异对比，添加面板后恢复', async (t) => {
@@ -94,6 +112,11 @@ test('窄屏运行定位到预览，可切换面板，编译失败时定位到�
   };
 
   await page.getByText('暂无差异', { exact: true }).waitFor();
+  const editor = page.locator('.editor-panel');
+  const editorHeight = (await editor.boundingBox()).height;
+  await page.evaluate(() => globalThis.scrollTo(0, 240));
+  await page.evaluate(() => globalThis.scrollTo(0, 0));
+  assert.equal((await editor.boundingBox()).height, editorHeight);
   await run.click();
   const frames = page.locator('iframe');
   await page.frameLocator('iframe').first().getByText('打开 Demo').waitFor();

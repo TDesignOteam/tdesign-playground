@@ -95,7 +95,7 @@ function mountVue3(container: HTMLElement, message: Program, { context, onError,
   if (!Demo) throw new Error('请从 Demo.vue 默认导出一个 Vue 组件。');
 
   // 异步 setup 完成且视图更新后再通知工作区，避免对比或录制空白画面
-  const { h, Suspense } = runtime;
+  const { Suspense, h } = runtime;
   const app = runtime.createApp({
     render: () => h(Suspense, { onResolve: () => runtime.nextTick(onReady) }, { default: () => h(Demo) }),
   });

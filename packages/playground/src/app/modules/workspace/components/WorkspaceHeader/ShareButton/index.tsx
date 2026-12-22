@@ -27,22 +27,24 @@ interface ShareDialog {
 }
 
 export const ShareButton: FC<Props> = (props) => {
+  const limit = panelLimitMessage(props.snapshot?.panels.length ?? 0);
+
   const { name } = useProject();
   const [dialog, setDialog] = useState<ShareDialog>();
   const [visible, setVisible] = useState(false);
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
 
-  const [preparing, setPreparing] = useState(false);
   const [badgeMissing, setBadgeMissing] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+
   const copying = useRef(false);
 
-  const limit = panelLimitMessage(props.snapshot?.panels.length ?? 0);
   const content = dialog?.content;
   const markdown = badgeMissing && content ? '[Open in Playground](' + content.url + ')' : content?.markdown;
   const text = format === 'markdown' ? markdown : content?.url;
 
   async function share(options: Props, include = Boolean(options.snapshot?.recording), pin = true) {
-    const { snapshot, current, selected, environment } = options;
+    const { current, environment, selected, snapshot } = options;
     if (!snapshot || !current) return;
     if (preparing) return;
 
@@ -62,13 +64,13 @@ export const ShareButton: FC<Props> = (props) => {
       }
 
       // 弹窗内切换选项沿用打开时的快照，防止加载中的依赖改变链接含义
-      setDialog({ content: nextContent, options, includeSteps: include, pinVersions: pin });
+      setDialog({ content: nextContent, includeSteps: include, options, pinVersions: pin });
       if (!visible) {
         setFormat('link');
         setVisible(true);
       }
     } catch (error) {
-      MessagePlugin.error({ content: error instanceof Error ? error.message : '无法生成链接。', closeBtn: true });
+      MessagePlugin.error({ closeBtn: true, content: error instanceof Error ? error.message : '无法生成链接。' });
     } finally {
       setPreparing(false);
     }
@@ -81,9 +83,9 @@ export const ShareButton: FC<Props> = (props) => {
     copying.current = true;
     try {
       await navigator.clipboard.writeText(text);
-      MessagePlugin.success({ content: format === 'markdown' ? 'Markdown 已复制' : '链接已复制', closeBtn: true });
+      MessagePlugin.success({ closeBtn: true, content: format === 'markdown' ? 'Markdown 已复制' : '链接已复制' });
     } catch {
-      MessagePlugin.warning({ content: '复制失败，请手动复制', closeBtn: true });
+      MessagePlugin.warning({ closeBtn: true, content: '复制失败，请手动复制' });
     } finally {
       copying.current = false;
     }
@@ -138,7 +140,7 @@ export const ShareButton: FC<Props> = (props) => {
               <Tabs.TabPanel label={badgeMissing ? 'Markdown' : 'Markdown 徽章'} value="markdown" />
             </Tabs>
             <Textarea
-              autosize={{ minRows: 4, maxRows: 6 }}
+              autosize={{ maxRows: 6, minRows: 4 }}
               readOnly
               value={text}
               onFocus={(_, { e }) => e.currentTarget.select()}

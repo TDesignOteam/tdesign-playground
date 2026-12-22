@@ -9,15 +9,15 @@ import type { Recording } from '@common/recording';
  * 将预览包引用固定到已加载的提交和依赖版本
  */
 export function pinPanel(panel: PanelConfig, commit?: string, resolved?: Map<string, string>): PanelConfig {
-  const { version, extensions } = panel;
+  const { extensions, version } = panel;
   const prRef = commit && /@(\d{1,6})$/.exec(version);
   const prNumber = prRef ? Number(prRef[1]) : panel.prNumber;
 
   return {
     id: panel.id,
     ...(prNumber ? { prNumber } : {}),
-    version: prRef ? version.slice(0, prRef.index + 1) + commit : version,
     extensions: extensions?.map(source => resolved?.get(source) ?? source),
+    version: prRef ? version.slice(0, prRef.index + 1) + commit : version,
   };
 }
 

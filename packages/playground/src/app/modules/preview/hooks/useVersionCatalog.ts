@@ -5,7 +5,7 @@ import { useWorkspaceCatalog } from '@app/store/workspace';
 import { loadCatalog } from '../services';
 
 export function useVersionCatalog() {
-  const { environment, setCatalog, catalogRequested } = useWorkspaceCatalog();
+  const { catalogRequested, environment, setCatalog } = useWorkspaceCatalog();
 
   const [attempt, setAttempt] = useState(0);
 

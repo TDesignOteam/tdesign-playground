@@ -23,23 +23,24 @@ type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const { storagePrefix } = useProject();
-  const { catalogError, artifact, panel: selectedPanel, compiling, controls, environment, themeMode, setLoaded, playbackPanel } = useWorkspacePreview(previewId);
+
+  const { artifact, catalogError, compiling, controls, environment, panel: selectedPanel, playbackPanel, themeMode, setLoaded } = useWorkspacePreview(previewId);
+  const versionError = version === 'latest' ? catalogError : null;
+  const label = formatPkgLabel(version, environment);
+
+  const [assets, setAssets] = useState<PreviewAssets | null>(null);
+  const [error, setError] = useState('');
+  const [icons, setIcons] = useState<string>();
+  const [stalled, setStalled] = useState(false);
+  const [status, setStatus] = useState<PreviewStatus>('loading');
 
   // 复现时固定本次挂载使用的版本，避免结束后重新加载
   const [panel] = useState(() => playbackPanel ?? { ...selectedPanel, id: previewId, version });
-  const frame = useRef<HTMLIFrameElement>(null);
-  const sent = useRef(false);
-  const phase = useRef<'loading' | 'ready' | 'failed'>('loading');
+
   const detach = useRef<() => void>();
-
-  const [status, setStatus] = useState<PreviewStatus>('loading');
-  const [assets, setAssets] = useState<PreviewAssets | null>(null);
-  const [icons, setIcons] = useState<string>();
-  const [error, setError] = useState('');
-  const [stalled, setStalled] = useState(false);
-
-  const versionError = version === 'latest' ? catalogError : null;
-  const label = formatPkgLabel(version, environment);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const phase = useRef<'loading' | 'ready' | 'failed'>('loading');
+  const sent = useRef(false);
 
   const fail = useCallback((message?: string) => {
     if (phase.current === 'failed') return;
@@ -74,7 +75,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   useEffect(() => {
     if (!artifact || panel.version === 'latest') return;
 
-    const { selected, missing } = resolveExtensions(panel.extensions ?? [], artifact.dependencies, environment);
+    const { missing, selected } = resolveExtensions(panel.extensions ?? [], artifact.dependencies, environment);
     if (missing) return fail('未选择依赖 ' + missing + '，请在当前面板的版本列表中导入并选中。');
 
     const { refreshId } = artifact;
@@ -168,17 +169,17 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   }
 
   return {
-    catalogError: versionError,
     assets,
+    catalogError: versionError,
     compiling,
     error,
     frame,
     hasCompiled: Boolean(artifact),
     label,
     packageName: environment.packageName,
-    status,
     stalled: stalled && status === 'ready',
-    stopPreview: () => fail('已停止此面板的预览，点击“重新运行”即可恢复。'),
+    status,
     runPreview,
+    stopPreview: () => fail('已停止此面板的预览，点击“重新运行”即可恢复。'),
   };
 }

@@ -79,7 +79,7 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
         data = '预览运行失败。';
       }
 
-      bridge.send({ type: 'error', data });
+      bridge.send({ data, type: 'error' });
       dispose();
     }
 

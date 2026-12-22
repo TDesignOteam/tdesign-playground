@@ -154,13 +154,13 @@ export class VisualController {
       const watch = this.state.enabled && status === 'timeout';
 
       for (const id of this.ids) {
-        this.send(id, { type: 'visual-highlight', side: id === this.ids[0] ? 'before' : 'after', marks: [], id: 0, watch });
+        this.send(id, { id: 0, marks: [], side: id === this.ids[0] ? 'before' : 'after', type: 'visual-highlight', watch });
       }
     }
 
     this.sampling = false;
     this.displayed = undefined;
-    this.update({ status, result: null });
+    this.update({ result: null, status });
   }
 
   private finish() {
@@ -171,13 +171,13 @@ export class VisualController {
     const limited = [...this.frames.values()].some(snapshot => snapshot.limited);
     const layoutSkipped = peers.some(id => !canCompareLayout(base, this.frames.get(id)!));
     this.sampling = false;
-    this.displayed = { id: this.serial, frames: this.frames };
+    this.displayed = { frames: this.frames, id: this.serial };
     const previous = this.state.result;
 
     if (!previous || previous.limited !== limited || previous.layoutSkipped !== layoutSkipped
       || JSON.stringify(previous.changes) !== JSON.stringify(changes)) {
       this.hovered = -1;
-      this.update({ status: 'idle', result: { changes, selected: -1, limited, layoutSkipped } });
+      this.update({ result: { changes, layoutSkipped, limited, selected: -1 }, status: 'idle' });
     }
 
     this.paint();
@@ -194,7 +194,7 @@ export class VisualController {
       const marks = new Map<string, VisualMark>();
       let focus: number | undefined;
 
-      result.changes.forEach(({ primaryIndex, peerIndex, peerPanelId, beforeText, afterText, gap, relatedNodes }, i) => {
+      result.changes.forEach(({ afterText, beforeText, gap, peerIndex, peerPanelId, primaryIndex, relatedNodes }, i) => {
         if (id !== this.ids[0] && id !== peerPanelId) return;
 
         const index = id === this.ids[0] ? primaryIndex : peerIndex;
@@ -205,7 +205,7 @@ export class VisualController {
 
           if (scroll && i === active) focus = gap.anchorIndex;
           // 同一锚点的真实边框与缺失线可以同时显示
-          marks.set(`${gap.anchorIndex}:${gap.edge}`, { index: gap.anchorIndex, gap: gap.edge, active: i === active });
+          marks.set(`${gap.anchorIndex}:${gap.edge}`, { active: i === active, gap: gap.edge, index: gap.anchorIndex });
           return;
         }
 
@@ -214,7 +214,7 @@ export class VisualController {
         const node = displayed.frames.get(id)?.nodes[index];
         const value = id === this.ids[0] ? beforeText : afterText;
         const other = id === this.ids[0] ? afterText : beforeText;
-        const mark: VisualMark = { index, active: i === active };
+        const mark: VisualMark = { active: i === active, index };
 
         if (value && value === node?.detail?.text) {
           const ranges = changedRanges(value, other ?? '');
@@ -224,11 +224,11 @@ export class VisualController {
         marks.set(String(index), mark);
         for (const pair of relatedNodes ?? []) {
           const relatedIndex = id === this.ids[0] ? pair.primaryIndex : pair.peerIndex;
-          marks.set(String(relatedIndex), { index: relatedIndex, active: mark.active });
+          marks.set(String(relatedIndex), { active: mark.active, index: relatedIndex });
         }
       });
 
-      this.send(id, { type: 'visual-highlight', side: id === this.ids[0] ? 'before' : 'after', id: displayed.id, marks: [...marks.values()], focus });
+      this.send(id, { focus, id: displayed.id, marks: [...marks.values()], side: id === this.ids[0] ? 'before' : 'after', type: 'visual-highlight' });
     }
   }
 
@@ -249,7 +249,7 @@ export class VisualController {
       this.deadline ??= setTimeout(() => this.cancel('timeout'), COMPARE_TIMEOUT);
 
       for (const id of this.ids) {
-        this.send(id, { type: 'visual-sample', id: this.serial });
+        this.send(id, { id: this.serial, type: 'visual-sample' });
       }
     }, SAMPLE_DELAY);
   }

@@ -21,7 +21,7 @@ export class ComparisonController {
   private readonly visual: VisualController;
 
   constructor(previewIds: number[], state: ComparisonState, update: (patch: Partial<ComparisonState>) => void) {
-    const { visualDiff, visualStatus, visualResult, ...interaction } = state;
+    const { visualDiff, visualResult, visualStatus, ...interaction } = state;
 
     this.visual = new VisualController(
       { enabled: visualDiff, result: visualResult, status: visualStatus },

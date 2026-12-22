@@ -14,7 +14,7 @@ const MountedDemo: FC<Pick<Props, 'Demo' | 'onReady'>> = ({ Demo, onReady }) => 
   return <Demo />;
 };
 
-export const DemoRenderer: FC<Props> = ({ Demo, onReady, onError }) => {
+export const DemoRenderer: FC<Props> = ({ Demo, onError, onReady }) => {
   return (
     <ErrorBoundary
       fallback={<p className="text-td-error m-0">预览发生运行错误</p>}

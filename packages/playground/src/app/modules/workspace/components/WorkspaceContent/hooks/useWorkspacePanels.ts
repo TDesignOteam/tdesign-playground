@@ -7,12 +7,12 @@ import { useWorkspacePanelList } from '@app/store/workspace';
 import { useWorkspaceLayout } from './useWorkspaceLayout';
 
 export function useWorkspacePanels() {
-  const { error, panels, addPreview, removePreview, controls, syncPrimary } = useWorkspacePanelList();
+  const { controls, error, panels, syncPrimary, addPreview, removePreview } = useWorkspacePanelList();
+  const versions = panels.some(panel => panel.version === 'latest') ? undefined : panels;
+
   const retry = useVersionCatalog();
 
-  const versions = panels.some(panel => panel.version === 'latest') ? undefined : panels;
   const layout = useWorkspaceLayout(panels);
-
   const { hidden } = layout;
 
   useLayoutEffect(() => {

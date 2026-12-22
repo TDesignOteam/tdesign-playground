@@ -186,8 +186,10 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
     await page.setViewportSize({ width: 390, height: 844 });
     const waiting = page.getByText('等待面板运行就绪', { exact: true });
     await waiting.waitFor();
+    const icon = page.locator('.comparison-toolbar__status-icon');
     const label = page.getByText('自动标记差异', { exact: true });
-    assert.equal((await waiting.boundingBox()).x, (await label.boundingBox()).x);
+    assert.ok(await icon.locator('.t-loading').isVisible());
+    assert.equal((await icon.boundingBox()).x, (await label.boundingBox()).x);
     await page.setViewportSize(desktop);
   });
   await page.getByText('暂无差异', { exact: true }).waitFor();

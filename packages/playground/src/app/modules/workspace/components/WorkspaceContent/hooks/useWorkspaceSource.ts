@@ -18,6 +18,9 @@ export function useWorkspaceSource(environment: Environment, source: string | un
   const [draft, setDraft] = useState(initialSource);
   const [history, setHistory] = useState([initialSource]);
 
+  const { artifact, compiling, error, updateCompilation } = useWorkspaceCompilation();
+  const compile = useCompiler(compiledExample, updateCompilation);
+
   useEffect(() => {
     if (draft === history.at(-1)) return;
 
@@ -25,23 +28,19 @@ export function useWorkspaceSource(environment: Environment, source: string | un
     return () => clearTimeout(timer);
   }, [draft, history]);
 
+  useEffect(() => {
+    // 分享页必须由用户主动运行，即使分享的源码与内置示例相同
+    if (!blocked && !artifact && !compiling && !error) compile(initialSource);
+  }, [blocked, artifact, compiling, error, compile, initialSource]);
+
   function rollback() {
     const view = editor.current;
     if (!view) return;
 
     const saved = previous(history, view.state.doc.toString());
     setHistory(saved);
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: saved.at(-1)! } });
+    view.dispatch({ changes: { from: 0, insert: saved.at(-1)!, to: view.state.doc.length } });
   }
-
-  const { artifact, compiling, error, updateCompilation } = useWorkspaceCompilation();
-
-  const compile = useCompiler(compiledExample, updateCompilation);
-
-  useEffect(() => {
-    // 分享页必须由用户主动运行，即使分享的源码与内置示例相同
-    if (!blocked && !artifact && !compiling && !error) compile(initialSource);
-  }, [blocked, artifact, compiling, error, compile, initialSource]);
 
   function run() {
     if (compiling) return;
@@ -51,14 +50,13 @@ export function useWorkspaceSource(environment: Environment, source: string | un
 
   function reset(frozen: boolean) {
     const view = editor.current;
-    if (view) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: example } });
+    if (view) view.dispatch({ changes: { from: 0, insert: example, to: view.state.doc.length } });
     // 还原源码会保留分享者指定的依赖，首次执行仍需明确运行
     if (!frozen && (!blocked || artifact)) compile(example);
   }
 
   return {
     artifactId: artifact?.id,
-    rollback,
     canReset: draft !== example,
     canRollback: history.length > 1 || draft !== history.at(-1),
     compiling,
@@ -68,14 +66,15 @@ export function useWorkspaceSource(environment: Environment, source: string | un
     editor,
     error,
     initialSource,
-    reset,
+    started: Boolean(artifact || compiling || error),
     compileForReplay() {
       // 先撤下旧产物，避免复现准备阶段收到上一次运行的就绪通知
       updateCompilation({ artifact: null });
       compile(draft, Date.now());
     },
+    reset,
+    rollback,
     run,
     setDraft,
-    started: Boolean(artifact || compiling || error),
   };
 }

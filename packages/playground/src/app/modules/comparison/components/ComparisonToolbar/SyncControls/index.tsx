@@ -14,7 +14,7 @@ interface Props {
 }
 
 export const SyncControls: FC<Props> = ({ onRevealPanel }) => {
-  const { controls, enabled, panels, primaryId, pausedIds, phase } = useWorkspaceSync();
+  const { controls, enabled, panels, pausedIds, phase, primaryId } = useWorkspaceSync();
   const name = (id: number) => previewNumber(panels.findIndex(panel => panel.id === id) + 1);
 
   return (

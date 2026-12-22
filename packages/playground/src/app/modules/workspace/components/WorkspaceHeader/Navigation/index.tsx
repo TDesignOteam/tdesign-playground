@@ -22,13 +22,16 @@ interface Props {
 }
 
 export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
-  const { name, logo, environments, examples, hasOtherImports, switchFramework } = useProject();
-  const { environment, packages, phase, recording, review } = useWorkspaceHeader();
-  const [pending, setPending] = useState<Destination>();
   const limit = panelLimitMessage(snapshot?.panels.length ?? 0);
-  const { framework, exampleFile } = environment;
+
+  const { environments, examples, hasOtherImports, logo, name, switchFramework } = useProject();
+  const { environment, packages, phase, recording, review } = useWorkspaceHeader();
+  const { exampleFile, framework } = environment;
+
   const hasImports = packages.length > 0 || hasOtherImports;
   const home = import.meta.env.BASE_URL;
+
+  const [pending, setPending] = useState<Destination>();
 
   function navigate(destination: Destination) {
     if (destination === 'home') return location.assign(home);
@@ -88,7 +91,7 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
                   className="framework-select"
                   disabled={Boolean(phase)}
                   inputProps={{ borderless: true, inputClass: 'framework-select__input' }}
-                  options={environments.map(env => ({ value: env.framework, label: RUNTIMES[env.framework].label }))}
+                  options={environments.map(env => ({ label: RUNTIMES[env.framework].label, value: env.framework }))}
                   popupProps={{
                     overlayInnerClassName: 'framework-select__options',
                     overlayInnerStyle: trigger => ({ width: trigger.getBoundingClientRect().width }),

@@ -5,13 +5,13 @@ const fields = 'input:not([type=button],[type=submit],[type=reset],[type=checkbo
 const usedSamples = new Set<string>();
 const passwords = new WeakSet<Element>();
 const samples = {
-  password: 'Demo!23456',
-  email: 'demo@example.invalid',
-  phone: '00000000000',
-  otp: '000000',
   card: '0000000000000000',
-  secret: 'sandbox-demo-key',
+  email: 'demo@example.invalid',
   file: 'sandbox-demo.txt',
+  otp: '000000',
+  password: 'Demo!23456',
+  phone: '00000000000',
+  secret: 'sandbox-demo-key',
 };
 
 export function sampleFor(type: string, hint: string) {
@@ -109,7 +109,7 @@ export function installPrivateFields(adapter: PreviewAdapter['controls']) {
     }
   });
 
-  observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ['type', 'name', 'placeholder', 'autocomplete', 'aria-label', 'id', 'readonly', 'data-sensitive'] });
+  observer.observe(document.body, { attributeFilter: ['type', 'name', 'placeholder', 'autocomplete', 'aria-label', 'id', 'readonly', 'data-sensitive'], childList: true, subtree: true });
   document.querySelectorAll(fields).forEach(protect);
 
   function guard(event: Event) {

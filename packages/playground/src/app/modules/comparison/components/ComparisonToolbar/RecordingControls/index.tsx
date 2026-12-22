@@ -22,22 +22,21 @@ interface Props {
 const phaseLabels = {
   arming: ['取消准备', '准备录制'],
   finishing: ['等待同步', '正在完成同步'],
-  recording: ['结束录制', '录制中'],
   loading: ['取消复现', '准备复现'],
   playing: ['停止复现', '复现中'],
+  recording: ['结束录制', '录制中'],
 };
 
 const RecordingCountdown: FC = () => {
   const remainingSteps = useRecordingSteps() ?? MAX_STEPS;
   const [remaining, setRemaining] = useState(MAX_DURATION / 1000);
+  const warning = remainingSteps <= 30 || remaining <= 10;
 
   useEffect(() => {
     const deadline = performance.now() + MAX_DURATION;
     const timer = setInterval(() => setRemaining(Math.max(0, Math.ceil((deadline - performance.now()) / 1000))), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const warning = remainingSteps <= 30 || remaining <= 10;
 
   return (
     <span className={classNames('comparison-toolbar__time', { 'comparison-toolbar__time--warning': warning })}>
@@ -46,31 +45,27 @@ const RecordingCountdown: FC = () => {
   );
 };
 
-export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, compileForReplay, onRevealPanel, onRevealAll }) => {
+export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
   const {
+    compiled,
+    compiling,
     controls,
     enabled,
     failedIds,
-    recordableIds,
     panels,
+    phase,
     primaryId,
+    recordableIds,
     recording,
     recordingError,
-    compiled,
-    compiling,
-    phase,
   } = useWorkspaceRecording();
+
+  const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
+  const name = (id: number) => labels.get(id);
 
   const [confirming, setConfirming] = useState(false);
   // 切换分享链接会重新挂载工作区，只提示进入时已有的录制
   const [guideRecording, setGuideRecording] = useState(recording);
-
-  useEffect(() => {
-    if (recordingError) MessagePlugin.warning(recordingError);
-  }, [recordingError]);
-
-  const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
-  const name = (id: number) => labels.get(id);
 
   const running = Boolean(phase);
   const unavailable = panels.filter(panel => panel.version === 'latest' || failedIds.includes(panel.id));
@@ -82,6 +77,10 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
   const showGuide = Boolean(canReplay && recording === guideRecording);
 
   const previousPhase = useRef(phase);
+
+  useEffect(() => {
+    if (recordingError) MessagePlugin.warning(recordingError);
+  }, [recordingError]);
 
   useEffect(() => {
     const stopped = previousPhase.current === 'recording' || previousPhase.current === 'finishing';

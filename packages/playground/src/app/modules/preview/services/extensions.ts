@@ -24,8 +24,8 @@ async function download(path: string, signal: AbortSignal, file: 'extension.bund
 async function bundle(path: string, external: string, signal: AbortSignal) {
   const response = await fetch(CDN + path + '?bundle&external=' + external + '&target=es2022', {
     cache: 'no-store',
-    redirect: 'error',
     credentials: 'omit',
+    redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
   });
   const resolved = response.headers.get('x-esm-path');
@@ -35,7 +35,7 @@ async function bundle(path: string, external: string, signal: AbortSignal) {
   }
 
   const pathRoot = resolved.slice(1, resolved.indexOf('/', resolved.lastIndexOf('@')));
-  return { root: pathRoot, path: resolved.slice(1), entry: await getFileText(response, 'entry.mjs') };
+  return { entry: await getFileText(response, 'entry.mjs'), path: resolved.slice(1), root: pathRoot };
 }
 
 function loadLibraryImport(path: string, runtime: string, signal: AbortSignal) {
@@ -76,7 +76,7 @@ async function packagePath(item: Extension, refresh: boolean, signal: AbortSigna
 
 async function fetchExtension(item: Extension, entry: Awaited<ReturnType<typeof bundle>>, environment: Environment, runtime: string, libraryRoot: string, signal: AbortSignal) {
   const { root } = entry;
-  const { name, style, libraryImport } = item;
+  const { libraryImport, name, style } = item;
   const [script, css, sources, peer] = await Promise.all([
     download(entry.path, signal),
     style ? download(root + '/' + style + '?raw', signal, 'extension.css') : '',

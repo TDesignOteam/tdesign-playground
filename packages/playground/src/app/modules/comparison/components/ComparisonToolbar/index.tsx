@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import classNames from 'classnames';
+
 import { useWorkspaceSync } from '@app/store/workspace';
 
 import { DifferenceControls } from './DifferenceControls';
@@ -18,21 +21,56 @@ interface Props {
   onRevealPanel: (previewId: number) => void;
 }
 
-export const ComparisonToolbar: FC<Props> = ({ onEqualize, onRevealPanel, onRevealAll, recordingIssue, ...recording }) => {
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+/**
+ * 读取对比工具栏当前可用的动效时长
+ */
+function comparisonMotionDuration(toolbar: HTMLElement | null) {
+  if (!toolbar || matchMedia(REDUCED_MOTION).matches) return 0;
+  return Number.parseFloat(getComputedStyle(toolbar).getPropertyValue('--workspace-motion-duration')) || 240;
+}
+
+export const ComparisonToolbar: FC<Props> = ({ recordingIssue, onEqualize, onRevealAll, onRevealPanel, ...recording }) => {
   const { panels, phase } = useWorkspaceSync();
   const hasMultiplePanels = panels.length > 1;
 
+  const [comparisonVisible, setComparisonVisible] = useState(hasMultiplePanels);
+  const [comparisonCollapsed, setComparisonCollapsed] = useState(!hasMultiplePanels);
+
+  const toolbar = useRef<HTMLDivElement>(null);
+
+  // 单面板时先收起同步和差异控件，动画结束后再卸载
+  useLayoutEffect(() => {
+    if (hasMultiplePanels) {
+      setComparisonVisible(true);
+      const frame = requestAnimationFrame(() => setComparisonCollapsed(false));
+      return () => cancelAnimationFrame(frame);
+    }
+
+    setComparisonCollapsed(true);
+    const duration = comparisonMotionDuration(toolbar.current);
+
+    if (!duration) {
+      setComparisonVisible(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => setComparisonVisible(false), duration);
+    return () => window.clearTimeout(timer);
+  }, [hasMultiplePanels]);
+
   return (
-    <div className="comparison-toolbar">
+    <div ref={toolbar} className={classNames('comparison-toolbar', { 'comparison-toolbar--collapsed': comparisonCollapsed })}>
       <div className="comparison-toolbar__bar">
-        {hasMultiplePanels && <SyncControls onRevealPanel={onRevealPanel} />}
+        {comparisonVisible && <SyncControls onRevealPanel={onRevealPanel} />}
         <RecordingControls
           {...recording}
           recordingIssue={recordingIssue}
           onRevealAll={onRevealAll}
           onRevealPanel={onRevealPanel}
         />
-        {hasMultiplePanels && <DifferenceControls onEqualize={onEqualize} onRevealAll={onRevealAll} />}
+        {comparisonVisible && <DifferenceControls onEqualize={onEqualize} onRevealAll={onRevealAll} />}
       </div>
       {!phase && recordingIssue && (
         <div className="text-td-warning mt-td-3" role="status">

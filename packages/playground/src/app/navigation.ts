@@ -9,7 +9,7 @@ export function resolveEnvironment(environments: Environment[], requested: strin
 export function hasWorkspaceChanges(snapshot: WorkspaceSettings | undefined, environment: Environment, example: string) {
   if (!snapshot || snapshot.review || snapshot.recording) return true;
 
-  const { panels, source, primaryId, syncEnabled, visualDiff } = snapshot;
+  const { panels, primaryId, source, syncEnabled, visualDiff } = snapshot;
 
   return source !== example || !syncEnabled || !visualDiff || primaryId !== 1 || panels.length !== 2
     || panels.some(panel => panel.version !== environment.version || panel.extensions?.length);

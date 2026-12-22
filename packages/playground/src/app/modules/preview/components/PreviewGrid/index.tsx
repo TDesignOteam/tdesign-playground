@@ -13,6 +13,7 @@ import './index.less';
 interface Props {
   frozen: boolean;
   layout: {
+    collapsing: number[];
     group: RefObject<GroupImperativeHandle | null>;
     hidden: number[];
     lastVisibleId?: number;
@@ -32,7 +33,7 @@ interface Props {
   children: (preview: { id: number; position: number }) => ReactNode;
 }
 
-export const PreviewGrid: FC<Props> = ({ frozen, previews, layout, sectionRef, children }) => {
+export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, children }) => {
   const { minPreviewWidth, narrowLayout, previewGrid, previewTrackWidth } = layout;
 
   const [page, setPage] = useState(0);
@@ -78,7 +79,7 @@ export const PreviewGrid: FC<Props> = ({ frozen, previews, layout, sectionRef, c
         onScroll={({ currentTarget }) => {
           if (!layout.paged) return;
 
-          const { scrollLeft, scrollWidth, clientWidth } = currentTarget;
+          const { clientWidth, scrollLeft, scrollWidth } = currentTarget;
           const range = scrollWidth - clientWidth;
           setPage(range > 0 ? Math.round(scrollLeft / range * (visible.length - 1)) : 0);
         }}
@@ -90,6 +91,7 @@ export const PreviewGrid: FC<Props> = ({ frozen, previews, layout, sectionRef, c
           <Group className="preview-grid__group" disabled={frozen || narrowLayout} groupRef={layout.group} onLayoutChanged={layout.onLayoutChanged}>
             {previews.map(({ id }, index) => {
               const hidden = layout.hidden.includes(id);
+              const collapsing = layout.collapsing.includes(id);
 
               // 保留隐藏面板的 iframe，并在面板组成员变化时以零宽度初始化
               return (
@@ -97,10 +99,9 @@ export const PreviewGrid: FC<Props> = ({ frozen, previews, layout, sectionRef, c
                   <Panel
                     id={String(id)}
                     className="preview-grid__panel"
-                    collapsible={!hidden && previews.length > 1}
                     defaultSize={hidden ? 0 : undefined}
                     disabled={hidden}
-                    minSize={hidden ? 0 : minPreviewWidth}
+                    minSize={hidden || collapsing ? 0 : minPreviewWidth}
                   >
                     {children({ id, position: index + 1 })}
                   </Panel>

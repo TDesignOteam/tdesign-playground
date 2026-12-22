@@ -26,12 +26,12 @@ function mouseOptions(element: Element, action: MouseAction) {
 
   return {
     ...MOUSE_OPTIONS,
-    view: window,
-    clientX: bounds.left + action.x * (bounds.width || 1),
-    clientY: bounds.top + action.y * (bounds.height || 1),
     button: action.button,
     buttons: action.buttons,
+    clientX: bounds.left + action.x * (bounds.width || 1),
+    clientY: bounds.top + action.y * (bounds.height || 1),
     detail: action.detail,
+    view: window,
   };
 }
 
@@ -48,7 +48,7 @@ class MouseReplay {
       const y = this.dragAxis(options.clientY, action.drag?.y, bounds?.y);
       options.clientX = x.position;
       options.clientY = y.position;
-      this.origin = { element, clientX: x.position, clientY: y.position, scaleX: x.scale, scaleY: y.scale };
+      this.origin = { clientX: x.position, clientY: y.position, element, scaleX: x.scale, scaleY: y.scale };
       this.lastPoint = undefined;
     }
 
@@ -73,8 +73,8 @@ class MouseReplay {
     target.dispatchEvent(new MouseEvent('mousemove', {
       ...MOUSE_OPTIONS,
       ...this.lastPoint,
-      view: window,
       buttons: 1,
+      view: window,
     }));
   }
 
@@ -147,8 +147,8 @@ export class InteractionReplay {
     }
 
     if (action.type === 'key') {
-      const { key, code, repeat, shiftKey } = action;
-      element.dispatchEvent(new KeyboardEvent(action.event, { ...MOUSE_OPTIONS, key, code, repeat, shiftKey, view: window }));
+      const { code, key, repeat, shiftKey } = action;
+      element.dispatchEvent(new KeyboardEvent(action.event, { ...MOUSE_OPTIONS, code, key, repeat, shiftKey, view: window }));
       return;
     }
 
@@ -219,7 +219,7 @@ export class InteractionReplay {
     if (action.type === 'input' && action.selection) this.restoreSelection(field, action.selection);
     const options = { bubbles: true, composed: true };
     const event = action.type === 'input'
-      ? new InputEvent('input', { ...options, inputType: action.inputType, data: action.data })
+      ? new InputEvent('input', { ...options, data: action.data, inputType: action.inputType })
       : new Event('change', options);
 
     field.dispatchEvent(event);
@@ -254,7 +254,7 @@ export class InteractionReplay {
     const scrollTop = overflowY === 'hidden' || overflowY === 'clip' ? undefined : top;
     if (scrollLeft === undefined && scrollTop === undefined) return;
 
-    container.scrollTo({ left: scrollLeft, top: scrollTop, behavior: 'instant' });
+    container.scrollTo({ behavior: 'instant', left: scrollLeft, top: scrollTop });
 
     return new Promise<void>((resolve) => {
       // 在下一次操作前为原生滚动监听器预留渲染时机
@@ -346,8 +346,8 @@ export class InteractionReplay {
 
     const leaving = this.hoverBoundary(from, target);
     const entering = this.hoverBoundary(target, from).reverse();
-    const leave = { ...position, view: window, buttons, relatedTarget: target };
-    const enter = { ...position, view: window, buttons, relatedTarget: from };
+    const leave = { ...position, buttons, relatedTarget: target, view: window };
+    const enter = { ...position, buttons, relatedTarget: from, view: window };
     // 原生监听器使用非冒泡的移入移出事件，React 通过冒泡事件合成对应的处理器
     from?.dispatchEvent(new MouseEvent('mouseout', { ...leave, ...MOUSE_OPTIONS }));
     for (const element of leaving) {

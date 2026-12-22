@@ -17,10 +17,11 @@ interface Props {
   warning?: string;
 }
 
-export const App: FC<Props> = ({ environment, snapshot, warning, packages }) => {
+export const App: FC<Props> = ({ environment, packages, snapshot, warning }) => {
+  const blocked = Boolean(snapshot);
+
   const { storagePrefix } = useProject();
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => snapshot?.theme ?? loadThemePreference(storagePrefix));
-  const blocked = Boolean(snapshot);
   const [store] = useState(() => createWorkspaceStore({
     environment,
     packages,

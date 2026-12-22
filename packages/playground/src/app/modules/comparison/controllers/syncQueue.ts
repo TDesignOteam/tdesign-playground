@@ -52,8 +52,8 @@ export class SyncQueue {
   }
 
   dispatch(action: SyncAction, targets: number[]) {
-    const command: ApplyCommand = { type: 'apply', id: ++this.serial, action };
-    const active = { command, awaiting: new Set(targets), timedOut: false };
+    const command: ApplyCommand = { action, id: ++this.serial, type: 'apply' };
+    const active = { awaiting: new Set(targets), command, timedOut: false };
     this.active = active;
     this.timer = setTimeout(() => {
       // 面板繁忙时保留队列，先由心跳提示无响应。恢复回应后再确认是否丢失操作结果。

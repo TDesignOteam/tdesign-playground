@@ -40,7 +40,7 @@
     --workspace-source-progress: 0;
     --workspace-source-expanded: 0;
     --source-width: clamp(240px, var(--source-size, clamp(17rem, 24vw, 29rem)), calc(100% - 324px - var(--td-size-8)));
-    --source-height: max(26rem, 65dvh);
+    --source-height: max(26rem, 65svh);
 
     display: grid;
     flex: 1;
@@ -80,7 +80,7 @@
       }
 
       @media (width <= 1020px) {
-        --source-height: max(26rem, 85dvh);
+        --source-height: max(26rem, 85svh);
 
         > .preview-grid {
           display: none;

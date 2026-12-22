@@ -37,9 +37,9 @@ export class InteractionTargets {
 
     for (let current: Element | null = element; current && current !== base; current = current.parentElement) {
       const anchor = this.toAnchor(scope, current, SYNC_ID_ATTRIBUTE);
-      if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
+      if (anchor?.count === 1) return { anchor, path: this.pathFrom(current, element), scope };
 
-      if (anchor && !repeated) repeated = { element: current, anchor };
+      if (anchor && !repeated) repeated = { anchor, element: current };
     }
 
     // SVG 内部的绘图节点可能在多个图标实例中复用 ID，自动锚点从 SVG 容器开始查找
@@ -52,9 +52,9 @@ export class InteractionTargets {
       for (const by of SEMANTIC_FIELDS) {
         if (by === 'text' && !anchorText) continue;
         const anchor = this.toAnchor(scope, current, by);
-        if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
+        if (anchor?.count === 1) return { anchor, path: this.pathFrom(current, element), scope };
 
-        if (anchor && !repeated) repeated = { element: current, anchor };
+        if (anchor && !repeated) repeated = { anchor, element: current };
       }
     }
 
@@ -64,19 +64,19 @@ export class InteractionTargets {
 
       // 嵌套布局容器共享文本时，通过节点路径定位具体容器
       if (!semantic && repeated?.anchor.by === 'text' && innermost && candidates.every(candidate => candidate.contains(innermost))) {
-        return { scope, path: this.pathFrom(base, element) };
+        return { path: this.pathFrom(base, element), scope };
       }
 
       // 同名控件和无文本图标优先使用容器文本定位，避免按排列顺序选择其它目标
       for (let current = (semantic ?? locator).parentElement; current && current !== base; current = current.parentElement) {
         if (candidates.filter(candidate => current?.contains(candidate)).length > 1) break;
         const anchor = this.toAnchor(scope, current, 'text');
-        if (anchor?.count === 1) return { scope, anchor, path: this.pathFrom(current, element) };
+        if (anchor?.count === 1) return { anchor, path: this.pathFrom(current, element), scope };
       }
     }
 
-    if (repeated) return { scope, anchor: repeated.anchor, path: this.pathFrom(repeated.element, element) };
-    return { scope, path: this.pathFrom(base, element) };
+    if (repeated) return { anchor: repeated.anchor, path: this.pathFrom(repeated.element, element), scope };
+    return { path: this.pathFrom(base, element), scope };
   }
 
   hoverRegion(element: EventTarget | null) {
@@ -185,7 +185,7 @@ export class InteractionTargets {
     for (let current = element; current !== base && current.parentElement; current = current.parentElement) {
       const tag = current.localName;
       const siblings = Array.from(current.parentElement.children).filter(child => child.localName === tag);
-      steps.push({ tag, index: siblings.indexOf(current), count: siblings.length });
+      steps.push({ count: siblings.length, index: siblings.indexOf(current), tag });
     }
     return steps.reverse();
   }
@@ -194,10 +194,10 @@ export class InteractionTargets {
     const value = this.anchorValue(element, by);
     if (!value || value.length > 300 || privateValues()(value) || element.querySelector('[data-sensitive]')) return;
 
-    const key = { tag: element.localName, by, value };
+    const key = { by, tag: element.localName, value };
     const matches = this.matchesFor(scope, key);
     const index = matches.indexOf(element);
-    if (index >= 0) return { ...key, index, count: matches.length };
+    if (index >= 0) return { ...key, count: matches.length, index };
   }
 }
 
@@ -229,7 +229,7 @@ export function getDragBounds(element: Element, point: Pick<MouseEvent, 'clientX
     if (position !== 'absolute') continue;
 
     // 只检查最近的绝对定位元素，避免外层容器的布局影响内部拖动
-    const { left, right, top, bottom } = current.style;
+    const { bottom, left, right, top } = current.style;
     const horizontal = left.endsWith('%') || right.endsWith('%');
     const vertical = top.endsWith('%') || bottom.endsWith('%');
     if (!horizontal && !vertical) break;
