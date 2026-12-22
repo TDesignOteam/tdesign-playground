@@ -111,6 +111,11 @@ test('窄屏运行定位到预览，可切换面板，编译失败时定位到�
   };
 
   await page.getByText('暂无差异', { exact: true }).waitFor();
+  const editor = page.locator('.editor-panel');
+  const editorHeight = (await editor.boundingBox()).height;
+  await page.evaluate(() => globalThis.scrollTo(0, 240));
+  await page.evaluate(() => globalThis.scrollTo(0, 0));
+  assert.equal((await editor.boundingBox()).height, editorHeight);
   await run.click();
   const frames = page.locator('iframe');
   await page.frameLocator('iframe').first().getByText('打开 Demo').waitFor();
