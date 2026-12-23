@@ -1,5 +1,6 @@
 import { isRecording, isThemeMode, parseExtension, replayTargets, validExtensions } from '../../../common';
 import { isRelease, parsePkg } from '../preview/utils';
+import { MAX_PANELS } from '../workspace/constants';
 
 import type { Environment, Recording } from '../../../common';
 import type { PanelConfig, ReviewContext } from '../workspace/types';
@@ -12,8 +13,6 @@ export class ShareSizeError extends Error {}
 const SHARE_PREFIX = '#share=2.';
 const MAX_PAYLOAD_BYTES = 48 * 1024;
 const MAX_JSON_BYTES = 256 * 1024;
-
-export const MAX_PANELS = 4;
 
 const JSON_TOO_LARGE = '源码和配置超过 256 KiB，请精简后再分享。';
 const INVALID_LINK = '分享数据损坏或超出大小限制，请重新获取链接。';

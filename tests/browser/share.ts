@@ -3,20 +3,21 @@ import test from 'node:test';
 
 import { example, readShare, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
-test('超过四个面板时提示分享上限，删除多余面板后可再次分享', async (t) => {
+test('面板达到上限时不能添加，删除后可以继续添加和分享', async (t) => {
   const page = await example(t);
-  const add = page.getByText('添加面板', { exact: true });
-  const share = page.getByRole('button', { name: '分享', exact: true });
+  const add = page.getByRole('button', { name: '添加面板' });
   await add.click();
-  await add.click();
-  assert.ok(await share.isEnabled());
-  await add.click();
-  assert.ok(await share.isDisabled());
-  await share.hover();
-  await page.getByText('当前有 5 个面板，最多可分享 4 个面板。').waitFor();
+  assert.ok(await add.isDisabled());
+  await page.getByTitle('更多面板操作').first().click();
+  await page.getByText('隐藏面板', { exact: true }).click();
+  assert.ok(await add.isDisabled());
   await page.getByTitle('更多面板操作').last().click();
   await page.getByText('删除面板', { exact: true }).click();
-  await share.click();
+  await page.locator('[data-preview-id="3"]').waitFor({ state: 'detached' });
+  assert.ok(await add.isEnabled());
+  await add.click();
+  assert.ok(await add.isDisabled());
+  await page.getByRole('button', { name: '分享', exact: true }).click();
   assert.match(await page.locator('.t-dialog textarea').inputValue(), /#share=/);
 });
 

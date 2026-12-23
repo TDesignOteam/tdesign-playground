@@ -25,9 +25,11 @@ export function useWorkspacePanels() {
   }, [controls, hidden, panels, syncPrimary]);
 
   function add() {
+    const id = addPreview();
+    if (id === undefined) return;
+
     if (layout.sourceMaximized) layout.toggleMaximizeSource();
     layout.captureLayout();
-    const id = addPreview();
     layout.revealAddedPreview(id);
   }
 

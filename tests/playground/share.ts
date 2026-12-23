@@ -76,6 +76,16 @@ test('拒绝损坏、超限及无效框架的快照，录制失效时仍可手�
   await assert.rejects(createShareUrl(expectSuccess(latest).snapshot, environment, 'https://example.org/'), /解析/);
 });
 
+test('分享配置限制面板数量', async () => {
+  const snapshot = createSnapshot();
+  const panels = [1, 2, 3, 4].map(id => ({ id, version: '1.0.0' }));
+  const environment = environments[0];
+  const atLimit = { ...snapshot, panels: panels.slice(0, 3) };
+  assert.equal(expectSuccess(await parseShare(encodeShare(atLimit), environments)).snapshot.panels.length, 3);
+  assert.ok(expectFailure(await parseShare(encodeShare({ ...snapshot, panels }), environments)).error);
+  await assert.rejects(createShareUrl({ ...snapshot, panels }, environment, 'https://example.org/'), /最多/);
+});
+
 test('旧分享缺少框架时识别源码，参数优先且新分享补全框架', async () => {
   const snapshot = createSnapshot();
   const { framework: omittedFramework, ...legacy } = snapshot;

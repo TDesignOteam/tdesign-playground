@@ -127,18 +127,11 @@ test('隐藏中间面板后可拖动分隔条，添加和删除面板时保留�
   await resizePreviews(page);
   assert.ok(((await separator.boundingBox()))!.x > x);
 
-  await page.getByText('添加面板', { exact: true }).click();
-  await card(4).frameLocator('iframe').getByText('Plus').waitFor();
-  assert.ok(await restore.isVisible());
-  assert.equal(await separator.count(), 2);
-
-  for (const id of [4, 3]) {
-    await card(id).getByTitle('更多面板操作').click();
-    await page.getByText('删除面板', { exact: true }).click();
-    await card(id).waitFor({ state: 'detached' });
-    await restore.waitFor();
-    assert.equal(await separator.count(), id - 3);
-  }
+  await card(3).getByTitle('更多面板操作').click();
+  await page.getByText('删除面板', { exact: true }).click();
+  await card(3).waitFor({ state: 'detached' });
+  await restore.waitFor();
+  assert.equal(await separator.count(), 0);
 
   await restore.click();
   await second.getByText('1-80').waitFor();

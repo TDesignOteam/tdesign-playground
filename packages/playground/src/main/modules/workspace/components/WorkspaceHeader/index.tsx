@@ -4,7 +4,7 @@ import { Button, Tooltip } from 'tdesign-react';
 import { openGuide } from '../../../../components';
 import { resolvedPanels, sharePanels } from '../../../../store/recording';
 import { useWorkspaceHeader } from '../../../../store/workspace';
-import { MAX_PANELS } from '../../../share';
+import { MAX_PANELS } from '../../constants';
 import { Navigation } from './Navigation';
 import { ShareButton } from './ShareButton';
 
@@ -49,7 +49,7 @@ export const WorkspaceHeader: FC<Props> = ({
 }) => {
   const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
 
-  const { environment, loaded, phase, primaryId, recordableIds, recording, review, syncEnabled, visualDiff } = useWorkspaceHeader();
+  const { environment, loaded, panelCount, phase, primaryId, recordableIds, recording, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
   const settings = { framework: environment.framework, primaryId, review, source: draft, syncEnabled, theme: themeMode, visualDiff };
   const panels = useLoadedVersions && versions ? resolvedPanels(versions, loaded, recordableIds, environment) : versions;
@@ -91,9 +91,9 @@ export const WorkspaceHeader: FC<Props> = ({
           >
             {sourceMaximized ? '还原布局' : sourceAction}
           </Button>
-          <Tooltip content={versions && versions.length >= MAX_PANELS ? `最多分享 ${MAX_PANELS} 个面板` : null}>
+          <Tooltip content={panelCount >= MAX_PANELS ? `最多添加 ${MAX_PANELS} 个面板` : null}>
             <Button
-              disabled={Boolean(phase)}
+              disabled={Boolean(phase) || panelCount >= MAX_PANELS}
               icon={<AddIcon />}
               tag="button"
               variant="outline"

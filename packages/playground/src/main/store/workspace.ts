@@ -6,6 +6,7 @@ import { createStore } from 'zustand/vanilla';
 import { extensionSource, resolveExtensions } from '../../common';
 import { ComparisonController } from '../modules/comparison';
 import { isPkg } from '../modules/preview/utils';
+import { MAX_PANELS } from '../modules/workspace/constants';
 
 import type { StoreApi } from 'zustand/vanilla';
 import type { Environment, ThemeMode } from '../../common';
@@ -36,7 +37,7 @@ interface WorkspaceState {
   review?: ReviewContext;
   themeMode: ThemeMode;
   addPkg: (source: string) => void;
-  addPreview: () => number;
+  addPreview: () => number | undefined;
   removePkg: (source: string) => void;
   removePreview: (id: number) => void;
   requestCatalog: () => void;
@@ -98,6 +99,8 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
       },
 
       addPreview() {
+        if (get().panels.length >= MAX_PANELS) return;
+
         const id = nextId++;
         set(state => ({ panels: [...state.panels, { id, version: state.catalogState.catalog?.latest ?? environment.version }] }));
         controls.addPreview(id);
@@ -178,10 +181,11 @@ function useWorkspaceStore<Result>(selector: (state: WorkspaceState) => Result) 
 }
 
 export function useWorkspaceHeader() {
-  return useWorkspaceStore(({ comparison, environment, loaded, packages, review }) => ({
+  return useWorkspaceStore(({ comparison, environment, loaded, packages, panels, review }) => ({
     environment,
     loaded,
     packages,
+    panelCount: panels.length,
     phase: comparison.phase,
     primaryId: comparison.primaryId,
     recordableIds: comparison.recordableIds,
