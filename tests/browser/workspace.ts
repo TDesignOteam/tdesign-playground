@@ -377,15 +377,6 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
   const [desktopMarkers, desktopSync, desktopRecord] = await Promise.all([markers.boundingBox(), sync.boundingBox(), record.boundingBox()]);
   assert.ok(desktopMarkers && desktopSync && desktopRecord);
   assert.ok(desktopRecord.x < desktopSync.x && desktopSync.x < desktopMarkers.x);
-  const [replayGroup, syncGroup, markerGroup] = await Promise.all([
-    page.locator('.comparison-toolbar__replay').boundingBox(),
-    page.locator('.comparison-toolbar__sync').boundingBox(),
-    page.locator('.comparison-toolbar__markers').boundingBox(),
-  ]);
-
-  assert.ok(replayGroup && syncGroup && markerGroup);
-  assert.ok(syncGroup.x - replayGroup.x - replayGroup.width > markerGroup.x - syncGroup.x - syncGroup.width);
-
   for (const [control, icon, tooltip] of hints) {
     await assertSameRow(control, icon);
     await icon.hover();

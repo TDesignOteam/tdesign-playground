@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { HelpCircleIcon } from 'tdesign-icons-react';
-import { Button, Dialog, Loading, MessagePlugin, Popup } from 'tdesign-react';
+import { Button, Dialog, Guide, Loading, MessagePlugin } from 'tdesign-react';
 
 import { MAX_DURATION } from '../../../../../../common/recording';
 import { TooltipIcon } from '../../../../../components';
@@ -9,6 +9,8 @@ import { useWorkspaceRecording } from '../../../../../store/workspace';
 import { previewNumber } from '../../../../preview';
 
 import type { FC } from 'react';
+
+import './index.less';
 
 interface Props {
   edited: boolean;
@@ -19,12 +21,17 @@ interface Props {
   onRevealPanel: (previewId: number) => void;
 }
 
+interface GuideContentProps {
+  onReplay: () => void;
+  onSkip: () => void;
+}
+
 const phaseLabels = {
   arming: ['取消准备', '准备录制'],
   finishing: ['等待同步', '正在完成同步'],
   loading: ['取消复现', '准备复现'],
   playing: ['停止复现', '复现中'],
-  recording: ['结束录制', '录制中'],
+  recording: ['结束录制'],
 };
 
 const RecordingCountdown: FC = () => {
@@ -43,6 +50,17 @@ const RecordingCountdown: FC = () => {
     </span>
   );
 };
+
+const GuideContent: FC<GuideContentProps> = ({ onReplay, onSkip }) => (
+  <div className="recording-guide p-td-6 max-w-60">
+    <strong>此示例包含操作录制</strong>
+    <p className="recording-guide__description">确认源码可信后，点击按钮即可回放操作</p>
+    <div className="recording-guide__actions">
+      <Button size="small" theme="default" variant="base" onClick={onSkip}>跳过</Button>
+      <Button size="small" theme="primary" onClick={onReplay}>运行并复现</Button>
+    </div>
+  </div>
+);
 
 export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
   const {
@@ -72,7 +90,6 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
   const canReplay = recording && !running && !compiling && !recordingIssue && (Boolean(compileForReplay) || compiled)
     && !unavailable.some(panel => targets.includes(panel.id) && (!compileForReplay || panel.version === 'latest'));
   const replaying = phase === 'loading' || phase === 'playing';
-  const replayLabel = compileForReplay ? '运行并复现' : '一键复现';
   const showGuide = Boolean(canReplay && recording === guideRecording);
 
   const previousPhase = useRef(phase);
@@ -106,7 +123,7 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
 
   return (
     <div className={classNames('comparison-toolbar__replay', { 'comparison-toolbar__replay--extended': phase || recording })}>
-      {phase && (
+      {phase && phase !== 'recording' && (
         <span className="comparison-toolbar__phase" role="status">
           {replaying && <Loading size="1em" />}
           {phaseLabels[phase][1]}
@@ -119,30 +136,22 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
         </Button>
       )}
       {!phase && recording && (
-        <Popup
-          content={(
-            <div className="p-td-4 max-w-60">
-              <strong>此示例包含操作录制。</strong>
-              <p className="my-td-3">
-                确认源码可信后，点击按钮即可回放操作。
-              </p>
-              <div className="text-right">
-                <Button size="small" onClick={() => setGuideRecording(undefined)}>知道了</Button>
-              </div>
-            </div>
-          )}
-          placement="bottom-left"
-          showArrow
-          trigger="click"
-          visible={showGuide}
-          onVisibleChange={(visible) => {
-            if (!visible) setGuideRecording(undefined);
-          }}
-        >
-          <Button disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
-            {replayLabel}
+        <>
+          <Button className="comparison-toolbar__replay-button" disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
+            一键复现
           </Button>
-        </Popup>
+          {showGuide && (
+            <Guide
+              current={0}
+              steps={[{
+                content: <GuideContent onReplay={replayRecording} onSkip={() => setGuideRecording(undefined)} />,
+                element: '.comparison-toolbar__replay-button',
+                placement: 'bottom-left',
+                popupProps: { overlayInnerClassName: 'recording-guide__popup', showArrow: true },
+              }]}
+            />
+          )}
+        </>
       )}
       {!phase && !(compileForReplay && recording && !edited) && (
         <Button disabled={!canRecord} size="small" tag="button" variant="outline" onClick={() => setConfirming(true)}>
@@ -176,7 +185,6 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
           <div className="flex flex-col gap-td-3">
             <p>{enabled ? `将重置全部面板，请在主面板 ${name(primaryId)} 操作。` : `将重置面板 ${recordableIds.map(name).join('、')}。`}</p>
             <p>{`${MAX_DURATION / 1000} 秒后自动结束。`}</p>
-            {recording && <p>保存后替换原录制。</p>}
           </div>
         </Dialog>
       )}

@@ -97,6 +97,7 @@
     grid-auto-flow: column;
     gap: 6px;
     align-items: center;
+    justify-content: start;
     justify-self: start;
 
     &:has(> .comparison-toolbar__phase) {
@@ -241,10 +242,6 @@
   }
 
   @container (width >= 800px) {
-    &__sync {
-      margin-inline-start: calc(var(--td-size-6) * var(--comparison-presence));
-    }
-
     // 普通状态共用固定宽度，差异导航和错误提示仍可使用额外空间
     &__summary:not(:has(.comparison-toolbar__count, .comparison-toolbar__previous)) {
       flex: none;
