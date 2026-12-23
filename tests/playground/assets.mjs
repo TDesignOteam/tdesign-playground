@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { assetEntry, createAssetCache } from '../../packages/playground/src/app/modules/preview/services/assetCache.ts';
-import { createQueue, loadExtensionImports, prepareExtension } from '../../packages/playground/src/app/modules/preview/services/extensionImports.ts';
-import { loadPreviewIcons } from '../../packages/playground/src/app/modules/preview/services/icons.ts';
-import { loadPkg } from '../../packages/playground/src/app/modules/preview/services/package.ts';
-import { parsePkg } from '../../packages/playground/src/app/modules/preview/utils/versions.ts';
+import { assetEntry, createAssetCache } from '@app/modules/preview/services/assetCache';
+import { createQueue, loadExtensionImports, prepareExtension } from '@app/modules/preview/services/extensionImports';
+import { loadPreviewIcons } from '@app/modules/preview/services/icons';
+import { loadPkg } from '@app/modules/preview/services/package';
+import { parsePkg } from '@app/modules/preview/utils/versions';
 
 test('并发刷新等待旧请求并复用新结果，失败后可重试', async () => {
   const cached = createAssetCache(2);

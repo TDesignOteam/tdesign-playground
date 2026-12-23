@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { createJiti } from 'jiti';
 
-import { pinPanel, resolvedPanels } from '../../packages/playground/src/app/store/recording.ts';
-
-const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../../packages/playground/src/app', '@common': import.meta.dirname + '/../../packages/playground/src/common' } });
-const { createShareContent, createShareUrl, parseShare, ShareSizeError } = await jiti.import('../../packages/playground/src/app/modules/share/index.ts');
+import { createShareContent, createShareUrl, parseShare, ShareSizeError } from '@app/modules/share/index';
+import { pinPanel, resolvedPanels } from '@app/store/recording';
 
 const environments = ['react', 'vue', 'vue-next'].map(framework => ({ framework }));
 
@@ -214,7 +211,7 @@ test('轨迹随分享链接往返，超限时只省略轨迹，保留操作', as
 });
 
 test('版本列表返回时只解析仍选择 latest 的面板', async (t) => {
-  const { createWorkspaceStore } = await jiti.import('../../packages/playground/src/app/store/workspace.ts');
+  const { createWorkspaceStore } = await import('@app/store/workspace');
   const snapshot = createSnapshot();
   const environment = environments.find(env => env.framework === snapshot.framework);
   snapshot.panels = [1, 2].map(id => ({ id, version: 'latest' }));
@@ -227,7 +224,7 @@ test('版本列表返回时只解析仍选择 latest 的面板', async (t) => {
 });
 
 test('普通分享固定已运行依赖，保留未引用的候选和未就绪面板', async () => {
-  const { resolvedPanels, unchangedTargets } = await jiti.import('../../packages/playground/src/app/store/recording.ts');
+  const { resolvedPanels, unchangedTargets } = await import('@app/store/recording');
   const env = { extension: () => ({}) };
   const panel = {
     id: 1, version: 'https://pkg.pr.new/tdesign-react@12', iconVersion: '0.4.12',

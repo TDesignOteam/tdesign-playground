@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { project } from '../../apps/tdesign/src/config.ts';
-import { COMPOSITION_API_VERSION, RUNTIMES } from '../../packages/playground/src/common/framework.ts';
+import { project } from '@app/tdesign/config';
+import { COMPOSITION_API_VERSION, RUNTIMES } from '@common/framework';
 
 const vendor = new URL('../../dist/vendor/', import.meta.url);
 

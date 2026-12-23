@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { extensionSource, parseExtension, resolveExtensions, toggleExtension, validExtensions } from '../../packages/playground/src/common/extensions.ts';
-import { project } from '../../apps/tdesign/src/config.ts';
+import { project } from '@app/tdesign/config';
+import { extensionSource, parseExtension, resolveExtensions, toggleExtension, validExtensions } from '@common/extensions';
 
 const environments = Object.fromEntries(project.environments.map(env => [env.framework, env]));
 

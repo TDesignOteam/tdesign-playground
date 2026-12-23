@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hasWorkspaceChanges, resolveEnvironment } from '../../packages/playground/src/app/navigation.ts';
+import { hasWorkspaceChanges, resolveEnvironment } from '@app/navigation';
 
 const vue = { framework: 'vue-next', version: '1.0.0' };
 const react = { framework: 'react', version: '2.0.0' };

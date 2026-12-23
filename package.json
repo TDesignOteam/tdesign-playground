@@ -14,7 +14,7 @@
     "lint:check": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --max-warnings 0",
     "lint:eslint": "eslint . --fix --max-warnings 0",
     "lint:css": "stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --fix --max-warnings 0",
-    "test": "pnpm build && node --test tests/playground/*.mjs tests/tdesign/*.mjs tests/build/*.mjs",
+    "test": "pnpm build && tsx --tsconfig tests/tsconfig.json --test tests/playground/*.mjs tests/tdesign/*.mjs tests/build/*.mjs",
     "test:browser": "pnpm build && node --test --test-concurrency=1 tests/browser/*.mjs"
   },
   "devDependencies": {
@@ -41,6 +41,7 @@
     "stylelint-config-recess-order": "7.10.2",
     "stylelint-config-standard": "40.0.0",
     "stylelint-order": "9.0.0",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "unocss": "66.6.8",

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { project } from '../../apps/tdesign/src/config.ts';
-import { parsePkg, versionLink } from '../../packages/playground/src/app/modules/preview/utils/versions.ts';
+import { parsePkg, versionLink } from '@app/modules/preview/utils/versions';
+import { project } from '@app/tdesign/config';
 
 test('三个框架保留正式版链接、测试包简写与所属仓库校验', () => {
   assert.deepEqual(project.environments.map(env => env.framework), ['vue-next', 'vue', 'react']);

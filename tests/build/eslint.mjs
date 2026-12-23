@@ -1,12 +1,11 @@
 import { describe, it } from 'node:test';
 
 import { RuleTester } from 'eslint';
-import { createJiti } from 'jiti';
 import tseslint from 'typescript-eslint';
 
-const jiti = createJiti(import.meta.url);
-const { default: longIfCurly } = await jiti.import('../../scripts/eslint/long-if-curly.ts');
-const { default: objectFunctionSpacing } = await jiti.import('../../scripts/eslint/object-function-spacing.ts');
+import longIfCurly from '../../scripts/eslint/long-if-curly.ts';
+import objectFunctionSpacing from '../../scripts/eslint/object-function-spacing.ts';
+
 RuleTester.describe = describe;
 RuleTester.it = it;
 

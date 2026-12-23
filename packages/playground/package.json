@@ -37,6 +37,6 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test ../../tests/playground/*.mjs"
+    "test": "tsx --tsconfig ../../tests/tsconfig.json --test ../../tests/playground/*.mjs"
   }
 }

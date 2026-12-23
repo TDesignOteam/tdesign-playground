@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { loadPreviewIcons } from '../../packages/playground/src/app/modules/preview/services/icons.ts';
-import { fetchNpmFile } from '../../packages/playground/src/app/modules/preview/services/npm.ts';
-import { getFileText } from '../../packages/playground/src/app/modules/preview/services/resource.ts';
-import { isPreviewEvent, MAX_ERROR_LENGTH } from '../../packages/playground/src/common/protocol/preview.ts';
+import { loadPreviewIcons } from '@app/modules/preview/services/icons';
+import { fetchNpmFile } from '@app/modules/preview/services/npm';
+import { getFileText } from '@app/modules/preview/services/resource';
+import { isPreviewEvent, MAX_ERROR_LENGTH } from '@common/protocol/preview';
 
 test('预览依赖只接受匹配的脚本或样式，不携带凭据且拒绝重定向', async (t) => {
   let mime = 'application/javascript; charset=utf-8';

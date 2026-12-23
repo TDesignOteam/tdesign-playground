@@ -38,7 +38,7 @@ jobs:
       - name: Build static site
         run: pnpm run build --base "$BASE_PATH"
       - name: Test the production build
-        run: node --test tests/playground/*.mjs tests/tdesign/*.mjs tests/build/*.mjs
+        run: pnpm exec tsx --tsconfig tests/tsconfig.json --test tests/playground/*.mjs tests/tdesign/*.mjs tests/build/*.mjs
       - name: Run Chrome regression tests
         run: node --test --test-concurrency=1 tests/browser/*.mjs
       - name: Build Surge preview

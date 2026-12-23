@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { checkpoint, previous } from '../../packages/playground/src/app/modules/editor/history.ts';
+import { checkpoint, previous } from '@app/modules/editor/history';
 
 test('源码去重并保留全部回退，回退后不会重复入栈', () => {
   let history = ['0'];

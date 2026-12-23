@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parsePkg, versionLink } from '../../packages/playground/src/app/modules/preview/utils/versions.ts';
-import { parseExtension, resolveExtensions } from '../../packages/playground/src/common/extensions.ts';
-import { loadThemePreference, saveThemePreference } from '../../packages/playground/src/common/theme.ts';
+import { parsePkg, versionLink } from '@app/modules/preview/utils/versions';
+import { parseExtension, resolveExtensions } from '@common/extensions';
+import { loadThemePreference, saveThemePreference } from '@common/theme';
 
 test('同一框架按环境匹配包和仓库，仓库名可以不同于包名', () => {
   const env = { framework: 'react', packageName: 'library', repository: 'org/repo' };

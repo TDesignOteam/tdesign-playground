@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createJiti } from 'jiti';
 
-import { pinPanel, sharePanels } from '../../packages/playground/src/app/store/recording.ts';
-import { isSyncCommand, isSyncEvent } from '../../packages/playground/src/common/protocol/interaction.ts';
-import { isRecording, MAX_DURATION, MAX_STEPS, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '../../packages/playground/src/common/recording.ts';
+import { InteractionController } from '@app/modules/comparison/controllers/interaction';
+import { pinPanel, sharePanels } from '@app/store/recording';
+import { isSyncCommand, isSyncEvent } from '@common/protocol/interaction';
+import { isRecording, MAX_DURATION, MAX_STEPS, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@common/recording';
+
 import { mockGlobals } from './helpers/globals.mjs';
 
 const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
@@ -67,9 +68,6 @@ test('分享拒绝未知动作、无效定位、异常延时及超限录制', ()
   assert.ok(timed.append(action, 60100));
   assert.equal(timed.append(action, 60101), false);
 });
-
-const jiti = createJiti(import.meta.url, { alias: { '@app': import.meta.dirname + '/../../packages/playground/src/app', '@common': import.meta.dirname + '/../../packages/playground/src/common' } });
-const { InteractionController } = await jiti.import('../../packages/playground/src/app/modules/comparison/controllers/interaction.ts');
 
 function previewConnection(controller, receive, onApply, onPointer) {
   return (id) => {
@@ -250,7 +248,7 @@ test('独立录制按操作顺序回放，只重置涉及的面板，删除目�
 });
 
 test('分享操作随当前面板更新依赖，切换时不沿用旧包', async (t) => {
-  const { createWorkspaceStore } = await jiti.import('../../packages/playground/src/app/store/workspace.ts');
+  const { createWorkspaceStore } = await import('@app/store/workspace');
   const chat = 'https://pkg.pr.new/tdesign-vue-next@7179';
   const panel = { id: 1, version: chat };
   const recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 0, panelId: 1 }] };
@@ -374,7 +372,7 @@ test('回放从预览就绪开始计时，面板确认耗时不叠加到下一�
 });
 
 test('分享编译失败立即退出准备状态，保留编译错误和原录制', async (t) => {
-  const { createWorkspaceStore } = await jiti.import('../../packages/playground/src/app/store/workspace.ts');
+  const { createWorkspaceStore } = await import('@app/store/workspace');
   const recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 100 }] };
   const snapshot = { recording, source: 'invalid', primaryId: 1, panels: [{ id: 1, version: '1.0.0' }] };
   const store = createWorkspaceStore({ environment: {}, snapshot, themeMode: 'light' });
@@ -390,7 +388,7 @@ test('分享编译失败立即退出准备状态，保留编译错误和原录�
 });
 
 test('录制固定的默认图标走原始脚本入口且不再请求 latest', async (t) => {
-  const { loadPreviewIcons } = await jiti.import('../../packages/playground/src/app/modules/preview/services/icons.ts');
+  const { loadPreviewIcons } = await import('@app/modules/preview/services/icons');
   const icons = { name: 'tdesign-icons-vue-next', file: 'dist/index.min.js' };
   const urls = [];
   t.mock.method(globalThis, 'fetch', async (url) => {
@@ -403,7 +401,7 @@ test('录制固定的默认图标走原始脚本入口且不再请求 latest', a
 });
 
 test('回放选择提示去重，正常结束后自行消失，中止时立即移除', async (t) => {
-  const { ReplayIndicators } = await jiti.import('../../packages/playground/src/iframe/modules/interaction/pointer.ts');
+  const { ReplayIndicators } = await import('@iframe/modules/interaction/pointer');
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const boxes = new Set();
   mockGlobals(t, {

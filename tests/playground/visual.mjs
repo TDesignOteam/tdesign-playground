@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createJiti } from 'jiti';
 
-import { changedRanges } from '../../packages/playground/src/app/modules/comparison/utils/inline.ts';
-import { compareVisuals } from '../../packages/playground/src/app/modules/comparison/utils/snapshots.ts';
+import { VisualController } from '@app/modules/comparison/controllers/visual';
+import { changedRanges } from '@app/modules/comparison/utils/inline';
+import { compareVisuals } from '@app/modules/comparison/utils/snapshots';
+
 import { mockGlobals } from './helpers/globals.mjs';
 
 const node = (key, y, height = 20) => ({ appearance: 1, box: [0, y, 100, height], content: 1, interacting: false, key });
@@ -95,8 +96,6 @@ test('父容器跟随提示下移时保留内部按钮额外的偏移', () => {
   assert.equal(changes[0].layoutImpacts[0].selector, 'form/outer');
   assert.equal(changes[1].primaryIndex, 1);
 });
-
-const { VisualController } = await createJiti(import.meta.url).import('../../packages/playground/src/app/modules/comparison/controllers/visual.ts');
 
 function comparison(t, enabled = false) {
   t.mock.timers.enable({ apis: ['setTimeout'] });

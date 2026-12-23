@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { matchesBundle, matchesRepository } from '../../packages/playground/src/app/modules/preview/services/extensionImports.ts';
-import { fetchPkgAssets, resolvePreviewPackage } from '../../packages/playground/src/app/modules/preview/services/esm.ts';
-import { parsePkg } from '../../packages/playground/src/app/modules/preview/utils/versions.ts';
+import { fetchPkgAssets, resolvePreviewPackage } from '@app/modules/preview/services/esm';
+import { matchesBundle, matchesRepository } from '@app/modules/preview/services/extensionImports';
+import { parsePkg } from '@app/modules/preview/utils/versions';
 
 test('包仓库、版本、提交及 Hooks 子路径必须与请求匹配', () => {
   const repo = 'org/library';
