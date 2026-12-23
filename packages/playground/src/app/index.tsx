@@ -5,8 +5,7 @@ import { Button } from 'tdesign-react';
 import { parseShare } from '@app/modules/share';
 
 import { App } from './App';
-import { resolveEnvironment } from './navigation';
-import { ProjectContext } from './project';
+import { ProjectContext, resolveEnvironment } from './project';
 
 import type { Framework } from '@common/framework';
 import type { PlaygroundConfig } from '@common/project';

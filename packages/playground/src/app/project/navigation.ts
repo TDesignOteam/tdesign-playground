@@ -1,5 +1,5 @@
+import type { WorkspaceSettings } from '@app/modules/workspace';
 import type { Environment } from '@common/project';
-import type { WorkspaceSettings } from './modules/workspace/types';
 
 export function resolveEnvironment(environments: Environment[], requested: string | null, preference: string | null) {
   if (requested !== null) return environments.find(env => env.framework === requested);

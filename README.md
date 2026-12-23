@@ -85,6 +85,7 @@ CHROME_PATH="/path/to/chrome" pnpm test:browser
 │           │   │   ├── preview/       # 预览面板、资源加载与扩展转换
 │           │   │   ├── share/         # 分享链接、徽章与配置解析
 │           │   │   └── workspace/     # 工作区布局、页头与面板操作
+│           │   ├── project/           # 项目配置上下文与框架导航
 │           │   └── store/             # 工作区状态与操作
 │           ├── common/                # 共享类型、通信协议与工具
 │           ├── iframe/                # 示例执行、交互捕获回放与画面采样

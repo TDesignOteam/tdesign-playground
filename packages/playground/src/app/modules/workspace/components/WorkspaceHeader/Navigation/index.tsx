@@ -3,8 +3,7 @@ import { JumpIcon } from 'tdesign-icons-react';
 import { Button, Dialog, Link, MessagePlugin, Select, Tag, Tooltip } from 'tdesign-react';
 
 import { createShareUrl, panelLimitMessage } from '@app/modules/share';
-import { hasWorkspaceChanges } from '@app/navigation';
-import { useProject } from '@app/project';
+import { hasWorkspaceChanges, useProject } from '@app/project';
 import { useWorkspaceHeader } from '@app/store/workspace';
 import { RUNTIMES } from '@common/framework';
 
