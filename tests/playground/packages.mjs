@@ -15,12 +15,18 @@ test('包仓库、版本、提交及 Hooks 子路径必须与请求匹配', () =
   assert.ok(matchesBundle(path, '/' + path + '/es2022/extra.bundle.mjs'));
   assert.ok(!matchesBundle(path, '/' + path + '1/es2022/extra.bundle.mjs'));
   assert.ok(!matchesBundle('pkg@1.0.0', '/pkg@1.0.1/es2022/pkg.bundle.mjs'));
-  assert.ok(matchesBundle('pkg@^1.0.0', '/pkg@1.2.0/es2022/pkg.bundle.mjs'));
-  assert.ok(!matchesBundle('pkg@^1.0.0', '/pkg@2.0.0/es2022/pkg.bundle.mjs'));
-  assert.ok(!matchesBundle('pkg@~1.0.0', '/pkg@1.1.0/es2022/pkg.bundle.mjs'));
-  assert.ok(!matchesBundle('pkg@^1.0.0', '/other@1.0.0/es2022/pkg.bundle.mjs'));
-  assert.ok(matchesBundle('pkg@latest', '/pkg@1.0.1/es2022/pkg.bundle.mjs'));
   assert.ok(!matchesBundle('pkg@1.0.0/es/hooks', '/pkg@1.0.0/es2022/pkg.bundle.mjs'));
+});
+
+test('版本范围和 latest 经 esm.sh 解析后必须返回同名包的三段数字版本', () => {
+  for (const ref of ['^1.0.0', '~1.0.0', 'latest']) {
+    const path = 'pkg@' + ref;
+    assert.ok(matchesBundle(path, '/pkg@1.0.1/es2022/pkg.bundle.mjs'));
+    assert.ok(!matchesBundle(path, '/pkg@latest/es2022/pkg.bundle.mjs'));
+    assert.ok(!matchesBundle(path, '/pkg@1.0/es2022/pkg.bundle.mjs'));
+    assert.ok(!matchesBundle(path, '/pkg@1.0.1-beta/es2022/pkg.bundle.mjs'));
+    assert.ok(!matchesBundle(path, '/other@1.0.1/es2022/pkg.bundle.mjs'));
+  }
 });
 
 test('pkg 清单必须来自对应包和提交，PR 解析后使用固定提交', async (t) => {
