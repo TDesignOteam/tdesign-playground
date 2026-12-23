@@ -24,7 +24,7 @@ test('从同一 Markdown 发布静态页面、章节目录和原文', async (t) 
     '',
     '## 操作录制与复现 <!-- #replay -->',
     '',
-    '达到 {{maxSteps}} 步或 {{maxSeconds}} 秒时结束。',
+    '达到 {{maxSeconds}} 秒时结束。',
     '',
     '<script>demo</script>',
     '',
@@ -43,7 +43,7 @@ test('从同一 Markdown 发布静态页面、章节目录和原文', async (t) 
   for (const output of [html, md]) {
     assert.match(output, /demo@1\.0\.0/);
     assert.match(output, /\?framework=react/);
-    assert.match(output, /达到 \d+ 步或 \d+ 秒时结束/);
+    assert.match(output, /达到 \d+ 秒时结束/);
   }
 
   assert.ok(md.includes('**运行示例**'));

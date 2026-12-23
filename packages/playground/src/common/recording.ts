@@ -25,8 +25,6 @@ interface Step {
   panelId?: number;
 }
 
-export const MAX_STEPS = 300;
-
 export const MAX_DURATION = 60_000;
 
 // 回放结束前保留末次操作和指针的展示时间，不代表画面已稳定
@@ -42,7 +40,7 @@ export function isRecording(value: unknown, ids: Set<number>): value is Recordin
 
   if (typeof syncEnabled !== 'boolean'
     || typeof primaryId !== 'number' || !ids.has(primaryId)
-    || !Array.isArray(steps) || !steps.length || steps.length > MAX_STEPS) return false;
+    || !Array.isArray(steps) || !steps.length) return false;
 
   let duration = 0;
 
@@ -139,8 +137,8 @@ export class Recorder {
     return this.limited;
   }
 
-  get remainingSteps() {
-    return MAX_STEPS - this.steps.length;
+  get stepCount() {
+    return this.steps.length;
   }
 
   get trail() {
@@ -169,7 +167,7 @@ export class Recorder {
     const step = { action, delay, panelId };
     const size = this.size + JSON.stringify(step).length - (replaced ? JSON.stringify(replaced).length : 0);
 
-    if ((!replaced && !this.remainingSteps) || elapsed > MAX_DURATION || size > MAX_STEP_SIZE) {
+    if (elapsed > MAX_DURATION || size > MAX_STEP_SIZE) {
       this.markLimitReached();
       return false;
     }
@@ -179,7 +177,6 @@ export class Recorder {
     this.duration = elapsed;
     this.size = size;
     this.steps.push(step);
-    if (!this.remainingSteps) this.markLimitReached();
     return true;
   }
 

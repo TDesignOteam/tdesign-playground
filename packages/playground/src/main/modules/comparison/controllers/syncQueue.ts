@@ -1,6 +1,8 @@
-import { MAX_STEPS, PREVIEW_RESPONSE_TIMEOUT } from '../../../../common';
+import { PREVIEW_RESPONSE_TIMEOUT } from '../../../../common';
 
 import type { SyncAction, SyncCommand } from '../../../../common';
+
+const MAX_PENDING_ACTIONS = 300;
 
 type ApplyCommand = Extract<SyncCommand, { type: 'apply' }>;
 
@@ -75,7 +77,7 @@ export class SyncQueue {
       return true;
     }
 
-    if (this.pending.length >= MAX_STEPS) return false;
+    if (this.pending.length >= MAX_PENDING_ACTIONS) return false;
 
     this.pending.push(action);
     return true;

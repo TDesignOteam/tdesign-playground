@@ -3,9 +3,9 @@ import classNames from 'classnames';
 import { HelpCircleIcon } from 'tdesign-icons-react';
 import { Button, Dialog, Loading, MessagePlugin, Popup } from 'tdesign-react';
 
-import { MAX_DURATION, MAX_STEPS } from '../../../../../../common/recording';
+import { MAX_DURATION } from '../../../../../../common/recording';
 import { TooltipIcon } from '../../../../../components';
-import { useRecordingSteps, useWorkspaceRecording } from '../../../../../store/workspace';
+import { useWorkspaceRecording } from '../../../../../store/workspace';
 import { previewNumber } from '../../../../preview';
 
 import type { FC } from 'react';
@@ -28,9 +28,8 @@ const phaseLabels = {
 };
 
 const RecordingCountdown: FC = () => {
-  const remainingSteps = useRecordingSteps() ?? MAX_STEPS;
   const [remaining, setRemaining] = useState(MAX_DURATION / 1000);
-  const warning = remainingSteps <= 30 || remaining <= 10;
+  const warning = remaining <= 10;
 
   useEffect(() => {
     const deadline = performance.now() + MAX_DURATION;
@@ -40,7 +39,7 @@ const RecordingCountdown: FC = () => {
 
   return (
     <span className={classNames('comparison-toolbar__time', { 'comparison-toolbar__time--warning': warning })}>
-      {`剩余 ${remaining} 秒 · ${remainingSteps} 步`}
+      {`剩余 ${remaining} 秒`}
     </span>
   );
 };
@@ -176,7 +175,7 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
         >
           <div className="flex flex-col gap-td-3">
             <p>{enabled ? `将重置全部面板，请在主面板 ${name(primaryId)} 操作。` : `将重置面板 ${recordableIds.map(name).join('、')}。`}</p>
-            <p>{`最多 ${MAX_STEPS} 步，${MAX_DURATION / 1000} 秒后自动结束。`}</p>
+            <p>{`${MAX_DURATION / 1000} 秒后自动结束。`}</p>
             {recording && <p>保存后替换原录制。</p>}
           </div>
         </Dialog>

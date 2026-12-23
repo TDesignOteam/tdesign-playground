@@ -14,7 +14,6 @@ export interface InteractionState {
   recordableIds: number[];
   recording?: Recording;
   recordingError?: string;
-  remainingSteps?: number;
   revisions: Record<number, number>;
   waiting: boolean;
 }
@@ -147,10 +146,9 @@ export class InteractionController {
           let mergeDrag = true;
 
           if (this.recorder) {
+            const count = this.recorder.stepCount;
             const appended = this.recorder.append(data.action, performance.now(), panelId);
-            const { remainingSteps } = this.recorder;
-            mergeDrag = appended && remainingSteps === this.state.remainingSteps;
-            if (remainingSteps !== this.state.remainingSteps) this.update({ remainingSteps });
+            mergeDrag = appended && count === this.recorder.stepCount;
           }
 
           // 触及录制上限的操作仍需同步到跟随面板
@@ -355,7 +353,7 @@ export class InteractionController {
       recordingError = '未录到操作';
     }
 
-    this.update({ phase: undefined, recording, recordingError, remainingSteps: undefined });
+    this.update({ phase: undefined, recording, recordingError });
     this.refreshConnections();
   }
 
@@ -430,7 +428,7 @@ export class InteractionController {
           this.recorder?.markLimitReached();
           this.stopRecording();
         }, MAX_DURATION);
-        this.update({ phase: 'recording', remainingSteps: this.recorder.remainingSteps });
+        this.update({ phase: 'recording' });
       } else {
         this.update({ phase: 'playing' });
       }

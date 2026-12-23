@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { isRecording, isSyncCommand, isSyncEvent, MAX_DURATION, MAX_STEPS, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common';
+import { isRecording, isSyncCommand, isSyncEvent, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common';
 import { InteractionController } from '@playground/main/modules/comparison/controllers/interaction';
+import { createShareUrl, parseShare } from '@playground/main/modules/share';
 import { pinPanel, sharePanels } from '@playground/main/store/recording';
 
 import { createEnvironment } from '../helpers/environment';
@@ -75,7 +76,6 @@ test('分享拒绝未知动作、无效定位、异常延时及超限录制', ()
     [{ ...step, action: { ...action, target: {} } }],
     [{ ...step, action: { ...action, x: Infinity } }],
     ...[-1, 1.5, 60001].map(delay => [{ ...step, delay }]),
-    Array(MAX_STEPS + 1).fill(step),
     Array(21).fill({ ...step, delay: 3000 }),
   ]) {
     assert.equal(isRecording({ primaryId: 1, enabled: false, steps: value }, new Set([1])), false);
@@ -83,14 +83,42 @@ test('分享拒绝未知动作、无效定位、异常延时及超限录制', ()
 
   const recorder = new Recorder(0);
 
-  for (let i = 0; i < MAX_STEPS; i++) {
+  for (let i = 0; i < 400; i++) {
     assert.ok(recorder.append(action, i));
   }
 
-  assert.equal(recorder.append(action, MAX_STEPS), false);
+  const recording = { primaryId: 1, enabled: false, steps: recorder.finish() };
+  assert.equal(recording.steps.length, 400);
+  assert.ok(isRecording(recording, new Set([1])));
+
   const timed = new Recorder(100);
   assert.ok(timed.append(action, 60100));
   assert.equal(timed.append(action, 60101), false);
+});
+
+test('超过三百步的录制可通过分享链接恢复', async () => {
+  const environment = createEnvironment({ framework: 'react' });
+  const recorder = new Recorder(0);
+
+  for (let i = 0; i < 400; i++) {
+    recorder.append(action, i, 1);
+  }
+
+  const recording: Recording = { enabled: false, primaryId: 1, steps: recorder.finish() };
+  const snapshot = {
+    framework: environment.framework,
+    panels: [{ id: 1, version: '1.0.0' }],
+    primaryId: 1,
+    recording,
+    source: 'example',
+    syncEnabled: false,
+    theme: 'light' as const,
+    visualDiff: false,
+  };
+  const url = await createShareUrl(snapshot, environment, 'https://example.org/');
+  const result = await parseShare(new URL(url).hash, [environment]);
+  assert.ok('snapshot' in result);
+  assert.deepEqual(result.snapshot.recording, recording);
 });
 
 function recordingFrom(state: InteractionState) {
@@ -536,7 +564,7 @@ test('跟随面板未响应时限制积压操作，重复就绪不能重置队�
     receive[id]({ type: 'ready' });
   }
 
-  for (let i = 0; i <= MAX_STEPS; i++) {
+  for (let i = 0; i <= 300; i++) {
     receive[1]({ type: 'action', action });
   }
 
@@ -663,10 +691,9 @@ test('连续拖动按时间降采样，保留首尾、方向变化和总时长',
   assert.deepEqual(steps.at(-2)!.action, drag(600, 0));
   assert.equal(steps.at(-1)!.delay, 270);
   assert.equal(steps.reduce((sum, step) => sum + step.delay, 0), 6300);
-  assert.equal(recorder.remainingSteps, MAX_STEPS - steps.length);
 });
 
-test('步数超限时自动保留可复现的前序操作，去掉未结束的拖动及尾部轨迹', (t) => {
+test('体积超限时保留完整操作，去掉未结束的拖动及尾部轨迹', (t) => {
   let now = 0;
   t.mock.method(performance, 'now', () => now);
   const receive: Record<number, (message: unknown) => void> = {};
@@ -680,21 +707,23 @@ test('步数超限时自动保留可复现的前序操作，去掉未结束的�
   connect(1);
   controller.startRecording();
   connect(1);
-  assert.equal(state.remainingSteps, MAX_STEPS);
-  for (let i = 0; i < MAX_STEPS - 2; i++) {
+  for (let i = 0; i < 400; i++) {
     receive[1]({ type: 'action', action });
   }
 
-  assert.equal(state.remainingSteps, 2);
   now = 100;
   receive[1]({ type: 'pointer', x: 2, y: 4 });
   receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mousedown', buttons: 1 } });
   receive[1]({ type: 'action', action: { type: 'drag', x: 10, y: 10 } });
+  const target = { scope: 'demo', path: [{ tag: 'input', count: 1, index: 0 }] };
+
+  for (let i = 0; i < 8 && state.phase; i++) {
+    receive[1]({ type: 'action', action: { type: 'input', target, value: 'x'.repeat(20_000) } });
+  }
 
   assert.equal(state.phase, undefined);
-  assert.equal(state.remainingSteps, undefined);
   assert.match(state.recordingError!, /上限/);
-  assert.equal(recordingFrom(state).steps.length, MAX_STEPS - 2);
+  assert.equal(recordingFrom(state).steps.length, 400);
   assert.equal(recordingFrom(state).trail, undefined);
   assert.ok(isRecording(state.recording, new Set([1])));
 });
@@ -777,8 +806,10 @@ test('重新录制在首次拖动中达到上限时保留上一次可复现的�
   controller.startRecording();
   connect(1);
   receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mousedown', buttons: 1 } });
-  for (let i = 1; i < MAX_STEPS; i++) {
-    receive[1]({ type: 'action', action: { type: 'drag', x: i % 2, y: 0.5 } });
+  const target = { scope: 'demo', path: [{ tag: 'input', count: 1, index: 0 }] };
+
+  for (let i = 0; i < 8 && state.phase; i++) {
+    receive[1]({ type: 'action', action: { type: 'input', target, value: 'x'.repeat(20_000) } });
   }
 
   assert.equal(state.phase, undefined);

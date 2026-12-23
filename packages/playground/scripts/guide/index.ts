@@ -6,7 +6,7 @@ import less from 'less';
 import { Marked } from 'marked';
 
 import { RUNTIMES } from '../../src/common/framework.ts';
-import { MAX_DURATION, MAX_STEPS } from '../../src/common/recording.ts';
+import { MAX_DURATION } from '../../src/common/recording.ts';
 
 import type { PlaygroundConfig } from '../../src/common/type';
 
@@ -73,7 +73,6 @@ export async function buildGuide(source: URL, project: Pick<PlaygroundConfig, 'e
     `- ${RUNTIMES[framework].label} · \`${packageName}@${version}\` · \`?framework=${framework}\``);
   const markdown = template
     .replace('{{frameworks}}', () => frameworks.join('\n'))
-    .replaceAll('{{maxSteps}}', String(MAX_STEPS))
     .replaceAll('{{maxSeconds}}', String(MAX_DURATION / 1000));
   const { title, navigation, content } = renderGuide(markdown);
   const html = `<!doctype html>

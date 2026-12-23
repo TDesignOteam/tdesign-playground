@@ -222,10 +222,6 @@ export function useWorkspaceSync() {
   }));
 }
 
-export function useRecordingSteps() {
-  return useWorkspaceStore(({ comparison }) => comparison.remainingSteps);
-}
-
 export function useWorkspaceRecording() {
   return useWorkspaceStore(({ comparison, compilation, controls, panels }) => ({
     compiled: Boolean(compilation.artifact && !compilation.compiling && !compilation.error),
