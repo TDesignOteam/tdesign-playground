@@ -29,8 +29,6 @@
     display: flex;
     gap: var(--td-size-5);
     align-items: center;
-    padding-inline-start: var(--td-size-6);
-    border-inline-start: 1px solid var(--td-component-stroke);
   }
 
   &__review-link {
@@ -70,11 +68,6 @@
 
   @media (width >= 1024px) {
     column-gap: var(--td-size-5);
-
-    &__editor-actions {
-      padding-inline-start: var(--td-size-5);
-      border-inline-start: 1px solid var(--td-component-stroke);
-    }
   }
 
   @media (1024px <= width < 1200px) {
@@ -85,10 +78,6 @@
     &__editor-actions,
     &__run-actions {
       gap: var(--td-size-4);
-    }
-
-    &__editor-actions {
-      padding-inline-start: var(--td-size-4);
     }
 
     &__editor-actions > .t-button,
@@ -170,8 +159,6 @@
     &__framework-field {
       gap: var(--td-size-4);
       min-width: 0;
-      padding-inline-start: 0;
-      border-inline-start: 0;
     }
 
     &__review-link {

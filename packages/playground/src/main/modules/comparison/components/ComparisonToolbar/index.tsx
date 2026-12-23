@@ -3,6 +3,7 @@ import classNames from 'classnames';
 
 import { useWorkspaceSync } from '../../../../store/workspace';
 import { DifferenceControls } from './DifferenceControls';
+import { MarkerControls } from './MarkerControls';
 import { RecordingControls } from './RecordingControls';
 import { SyncControls } from './SyncControls';
 
@@ -62,13 +63,14 @@ export const ComparisonToolbar: FC<Props> = ({ recordingIssue, onEqualize, onRev
   return (
     <div ref={toolbar} className={classNames('comparison-toolbar', { 'comparison-toolbar--collapsed': comparisonCollapsed })}>
       <div className="comparison-toolbar__bar">
-        {comparisonVisible && <SyncControls onRevealPanel={onRevealPanel} />}
         <RecordingControls
           {...recording}
           recordingIssue={recordingIssue}
           onRevealAll={onRevealAll}
           onRevealPanel={onRevealPanel}
         />
+        {comparisonVisible && <SyncControls onRevealPanel={onRevealPanel} />}
+        {comparisonVisible && <MarkerControls />}
         {comparisonVisible && <DifferenceControls onEqualize={onEqualize} onRevealAll={onRevealAll} />}
       </div>
       {!phase && recordingIssue && (

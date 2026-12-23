@@ -242,6 +242,13 @@ export function useWorkspaceRecording() {
   }));
 }
 
+export function useWorkspaceMarkers() {
+  return useWorkspaceStore(({ comparison, controls }) => ({
+    controls,
+    visualDiff: comparison.visualDiff,
+  }));
+}
+
 export function useWorkspaceDifferences() {
   return useWorkspaceStore(({ comparison, compilation, controls, panels }) => ({
     controls,

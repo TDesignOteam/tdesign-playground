@@ -18,6 +18,47 @@ for (const framework of ['vue-next', 'vue', 'react']) {
   });
 }
 
+test('源码与工具栏顶部对齐，工具栏随预览区域调整宽度', async (t) => {
+  const page = await workspace(t, '?framework=vue-next');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByText('暂无差异', { exact: true }).waitFor();
+  const source = page.locator('.workspace__source-panel');
+  const toolbar = page.locator('.comparison-toolbar');
+  const preview = page.locator('.preview-grid');
+  const divider = page.getByTitle('拖动调整源码宽度，双击恢复默认宽度');
+
+  async function assertLayout() {
+    const [editorBox, toolbarBox, previewBox] = await Promise.all([source.boundingBox(), toolbar.boundingBox(), preview.boundingBox()]);
+    assert.ok(editorBox && toolbarBox && previewBox);
+    assert.ok(Math.abs(editorBox.y - toolbarBox.y) <= 1);
+    assert.ok(Math.abs(toolbarBox.x - previewBox.x) <= 1);
+    assert.ok(Math.abs(toolbarBox.width - previewBox.width) <= 1);
+    assert.ok(previewBox.y >= toolbarBox.y + toolbarBox.height);
+    assert.ok(Math.abs(editorBox.y + editorBox.height - previewBox.y - previewBox.height) <= 1);
+  }
+
+  await assertLayout();
+  await divider.focus();
+  await divider.press('ArrowRight');
+  await assertLayout();
+  await page.getByRole('button', { name: '隐藏源码' }).click();
+  const [toolbarBox, previewBox] = await Promise.all([toolbar.boundingBox(), preview.boundingBox()]);
+  assert.ok(toolbarBox && previewBox);
+  assert.ok(Math.abs(toolbarBox.x - previewBox.x) <= 1);
+  assert.ok(Math.abs(toolbarBox.width - previewBox.width) <= 1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: '显示源码' }).click();
+  const [mobileToolbar, mobileSource, mobilePreview] = await Promise.all([toolbar.boundingBox(), source.boundingBox(), preview.boundingBox()]);
+  assert.ok(mobileToolbar && mobileSource && mobilePreview);
+  assert.ok(mobileToolbar.y + mobileToolbar.height <= mobileSource.y);
+  assert.ok(mobileSource.y + mobileSource.height <= mobilePreview.y);
+  await page.locator('.editor-panel__bar--header .tooltip-icon').last().click();
+  assert.ok(await toolbar.isVisible());
+  await page.keyboard.press('Escape');
+  assert.ok(await preview.isVisible());
+});
+
 test('同步开关不改变主面板名称和选择，菜单可切换主面板且当前项不可用', async (t) => {
   const page = await example(t, true);
   const card = (id: number) => page.locator(`[data-preview-id="${id}"]`);
@@ -26,7 +67,7 @@ test('同步开关不改变主面板名称和选择，菜单可切换主面板�
   await card(2).locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
   await card(1).locator('.version-card__title').filter({ hasText: '对比面板' }).waitFor();
   await page.locator('.comparison-toolbar__markers .comparison-toolbar__help').hover();
-  await page.getByText('以面板 02 为基准进行对比', { exact: true }).waitFor();
+  await page.getByText('以主面板为基准进行对比', { exact: true }).waitFor();
 
   await card(2).getByTitle('更多面板操作').click();
   await page.getByText('设为主面板', { exact: true }).click();
@@ -60,7 +101,7 @@ test('隐藏主面板后提示切换，恢复面板不重置主面板，缺失�
   await page.getByText('恢复面板 01').click();
   await page.locator('[data-preview-id="2"] .version-card__title').filter({ hasText: '主面板' }).waitFor();
   await page.locator('.comparison-toolbar__markers .comparison-toolbar__help').hover();
-  await page.getByText('以面板 02 为基准进行对比', { exact: true }).waitFor();
+  await page.getByText('以主面板为基准进行对比', { exact: true }).waitFor();
   await page.route('**/badge.svg', route => route.fulfill({ status: 404 }));
   await page.getByText('分享', { exact: true }).click();
   await page.getByText('Markdown', { exact: true }).click();
@@ -276,7 +317,7 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
   const help = '.comparison-toolbar__help';
   const hints: [Locator, Locator, string][] = [
     [sync, page.locator('.comparison-toolbar__sync').locator(help), '其它面板跟随主面板操作'],
-    [markers, page.locator('.comparison-toolbar__markers').locator(help), '以面板 01 为基准进行对比'],
+    [markers, page.locator('.comparison-toolbar__markers').locator(help), '以主面板为基准进行对比'],
     [record, page.locator('.comparison-toolbar__replay').locator(help), '记录预览操作，用于一键复现'],
   ];
 
@@ -300,12 +341,13 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
     }
 
     const [syncBox, markersBox] = await Promise.all([sync.boundingBox(), markers.boundingBox()]);
-    assert.ok(Math.abs(syncBox!.x - markersBox!.x) <= 1);
+    assert.ok(syncBox!.y < markersBox!.y);
 
     const rows = [
       [page.locator('.workspace-header__brand img'), framework, theme, guide],
       [source, add, run, share],
-      [sync, record],
+      [record],
+      [sync],
       [markers],
     ];
     let previousRow = -1;
@@ -339,6 +381,18 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
   }
 
   await page.setViewportSize({ width: 1440, height: 844 });
+  const [desktopMarkers, desktopSync, desktopRecord] = await Promise.all([markers.boundingBox(), sync.boundingBox(), record.boundingBox()]);
+  assert.ok(desktopMarkers && desktopSync && desktopRecord);
+  assert.ok(desktopRecord.x < desktopSync.x && desktopSync.x < desktopMarkers.x);
+  const [replayGroup, syncGroup, markerGroup] = await Promise.all([
+    page.locator('.comparison-toolbar__replay').boundingBox(),
+    page.locator('.comparison-toolbar__sync').boundingBox(),
+    page.locator('.comparison-toolbar__markers').boundingBox(),
+  ]);
+
+  assert.ok(replayGroup && syncGroup && markerGroup);
+  assert.ok(syncGroup.x - replayGroup.x - replayGroup.width > markerGroup.x - syncGroup.x - syncGroup.width);
+
   for (const [control, icon, tooltip] of hints) {
     await assertSameRow(control, icon);
     await icon.hover();

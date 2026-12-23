@@ -13,7 +13,7 @@ export interface VisualState {
     limited: boolean;
     selected: number;
   } | null;
-  status: 'idle' | 'waiting' | 'timeout';
+  status: 'idle' | 'waiting' | 'comparing' | 'timeout';
 }
 
 const SAMPLE_DELAY = 160;
@@ -223,6 +223,7 @@ export class VisualController {
   }
 
   private readonly sample = () => {
+    if (!this.state.result) this.update({ status: 'comparing' });
     this.sampling = true;
     this.previousSignature = '';
     this.schedule();

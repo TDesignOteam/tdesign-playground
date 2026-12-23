@@ -53,9 +53,9 @@ test('开启标记后自动识别媒体查询，恢复等宽后清除标记', as
   await page.getByText('画面差异 1').waitFor();
   const mark = page.frameLocator('iframe').first().locator('playground-visual-diff div').first();
   await mark.waitFor();
-  await page.getByText('统一宽度后对比').click();
+  await page.getByText('统一宽度').click();
   await equal.waitFor();
-  assert.equal(await page.getByText('统一宽度后对比').count(), 0);
+  assert.equal(await page.getByText('统一宽度').count(), 0);
   await mark.waitFor({ state: 'detached' });
 });
 
@@ -152,9 +152,16 @@ test('切换主题后自动发现媒体查询的样式差异，关闭标记后�
     <style>@media(max-width:490px){html[theme-mode=dark] .tip{color:red}}</style>`);
 
   await page.getByText('暂无差异', { exact: true }).waitFor();
+  const statusIcon = page.locator('.comparison-toolbar__status-icon .t-icon');
+  assert.ok(await statusIcon.isVisible());
   await resizePreviews(page);
-  await page.getByRole('button', { name: '统一宽度后对比' }).waitFor();
+  const equalize = page.getByRole('button', { name: '统一宽度' });
+  await equalize.waitFor();
   await page.getByText('暂无差异', { exact: true }).waitFor();
+  assert.ok(await statusIcon.isVisible());
+  const [actionBox, toolbarBox] = await Promise.all([equalize.boundingBox(), page.locator('.comparison-toolbar__bar').boundingBox()]);
+  assert.ok(actionBox && toolbarBox);
+  assert.ok(Math.abs(actionBox.x + actionBox.width - toolbarBox.x - toolbarBox.width) <= 1);
   await page.getByTitle('切换到深色主题').click();
   await page.getByText('画面差异 1').waitFor();
   await page.getByRole('switch', { name: '标记差异' }).click();

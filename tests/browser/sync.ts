@@ -155,7 +155,7 @@ test('删除第三面板不取消第二面板等待中的点击', async (t) => {
 
   await page.getByText('暂无差异', { exact: true }).waitFor();
   await resizePreviews(page);
-  await page.getByRole('button', { name: '统一宽度后对比' }).waitFor();
+  await page.getByRole('button', { name: '统一宽度' }).waitFor();
   await page.getByText('暂无差异', { exact: true }).waitFor();
   const first = page.frameLocator('iframe').first();
   await first.getByText('Start').click();

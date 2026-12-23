@@ -1,8 +1,7 @@
 import classNames from 'classnames';
-import { CheckCircleFilledIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, HelpCircleIcon } from 'tdesign-icons-react';
-import { Button, Loading, Popup, Switch } from 'tdesign-react';
+import { CheckCircleFilledIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'tdesign-icons-react';
+import { Button, Loading, Popup } from 'tdesign-react';
 
-import { TooltipIcon } from '../../../../../components';
 import { useWorkspaceDifferences } from '../../../../../store/workspace';
 import { previewNumber } from '../../../../preview';
 import { changedRanges } from '../../../utils';
@@ -25,6 +24,7 @@ interface DiffLineProps {
 }
 
 const statusLabels = {
+  comparing: '对比中',
   idle: '',
   timeout: '画面未稳定，等待变化',
   waiting: '等待面板运行就绪',
@@ -104,7 +104,7 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
   const selected = result?.selected ?? -1;
   const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
   const summary = result ? '暂无差异' : status;
-  const awaiting = !failedIds.length && visualStatus === 'waiting';
+  const awaiting = !failedIds.length && (visualStatus === 'waiting' || visualStatus === 'comparing');
   const limitedHint = result?.limited ? '仅部分节点参与对比' : undefined;
   // 序号 0 表示全部差异
   const position = selected + 1;
@@ -122,13 +122,6 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
 
   return (
     <>
-      <div className="comparison-toolbar__markers comparison-toolbar__setting-group">
-        <label className="comparison-toolbar__setting">
-          标记差异
-          <Switch value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
-        </label>
-        <TooltipIcon className="comparison-toolbar__help" icon={<HelpCircleIcon />} tooltip={`以面板 ${name(primaryId)} 为基准进行对比`} />
-      </div>
       {visualDiff && (
         <div className="comparison-toolbar__diff">
           <div className="comparison-toolbar__summary" role="status">
@@ -189,11 +182,11 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
               </>
             )}
             {!count && (
-              <div className="comparison-toolbar__status">
+              <div key={result ? 'result' : visualStatus} className="comparison-toolbar__status">
                 <div className="comparison-toolbar__status-icon">
                   {awaiting
                     ? <Loading size="1em" />
-                    : !previousResult && result && !result.limited && !result.layoutSkipped && <CheckCircleFilledIcon />}
+                    : !previousResult && result && !result.limited && <CheckCircleFilledIcon />}
                 </div>
                 <span title={limitedHint}>{summary}</span>
               </div>
@@ -209,7 +202,7 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
                 variant="outline"
                 onClick={onEqualize}
               >
-                统一宽度后对比
+                统一宽度
               </Button>
             </div>
           )}

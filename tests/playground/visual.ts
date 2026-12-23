@@ -140,7 +140,9 @@ test('开关控制自动采样和差异标记，取消定位恢复全部标记',
     item.appearance = 2;
   });
   controller.setEnabled(true);
+  assert.equal(state.status, 'comparing');
   settle();
+  assert.equal(state.status, 'idle');
   assert.deepEqual([...marks.values()], [[0, 1], [0, 1]]);
   controller.select(0);
   assert.deepEqual([...marks.values()], [[0], [0]]);

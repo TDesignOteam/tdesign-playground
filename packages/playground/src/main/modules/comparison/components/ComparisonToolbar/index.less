@@ -4,6 +4,18 @@
   initial-value: 1;
 }
 
+@keyframes comparison-action-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .comparison-toolbar {
   --comparison-presence: 1;
 
@@ -23,8 +35,8 @@
 
   &__bar {
     display: grid;
-    grid-template-areas: 'sync replay markers diff';
-    grid-template-columns: auto minmax(180px, 1fr) auto auto;
+    grid-template-areas: 'replay sync markers diff';
+    grid-template-columns: auto auto auto minmax(0, 1fr);
     gap: 12px calc(20px * var(--comparison-presence));
     align-items: center;
     min-height: 36px;
@@ -79,11 +91,6 @@
     grid-area: markers;
   }
 
-  &__replay,
-  &__markers {
-    padding-inline-start: calc(20px * var(--comparison-presence));
-  }
-
   &__replay {
     display: grid;
     grid-area: replay;
@@ -91,15 +98,9 @@
     gap: 6px;
     align-items: center;
     justify-self: start;
-    border-inline-start: 1px solid color-mix(in srgb, var(--td-component-stroke) calc(var(--comparison-presence) * 100%), transparent);
 
     &:has(> .comparison-toolbar__phase) {
       column-gap: var(--td-size-5);
-    }
-
-    &:only-child {
-      padding-inline-start: 0;
-      border-inline-start: 0;
     }
   }
 
@@ -123,7 +124,7 @@
   &__diff {
     grid-area: diff;
     gap: var(--td-size-4) var(--td-size-5);
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
 
   &--collapsed &__sync,
@@ -135,6 +136,14 @@
   &__actions {
     flex: none;
     gap: var(--td-size-4);
+    margin-inline-start: auto;
+  }
+
+  &__equalize,
+  &__status {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: comparison-action-enter 180ms ease-out;
+    }
   }
 
   &__summary {
@@ -229,32 +238,13 @@
     &__bar {
       column-gap: calc(12px * var(--comparison-presence));
     }
-
-    &__replay,
-    &__markers {
-      padding-inline-start: calc(12px * var(--comparison-presence));
-    }
-  }
-
-  @container (width < 1200px) {
-    &__bar:has(.comparison-toolbar__markers) {
-      grid-template:
-        'sync markers' 32px
-        'replay diff' 32px / auto 1fr;
-    }
-
-    &__markers {
-      justify-self: end;
-    }
-
-    &__replay,
-    &__markers {
-      padding: 0;
-      border: 0;
-    }
   }
 
   @container (width >= 800px) {
+    &__sync {
+      margin-inline-start: calc(var(--td-size-6) * var(--comparison-presence));
+    }
+
     // 普通状态共用固定宽度，差异导航和错误提示仍可使用额外空间
     &__summary:not(:has(.comparison-toolbar__count, .comparison-toolbar__previous)) {
       flex: none;
@@ -264,10 +254,15 @@
   }
 
   @container (width < 800px) {
+    &__markers {
+      justify-self: start;
+    }
+
     &__bar:has(.comparison-toolbar__markers) {
       grid-template:
+        'replay replay' 32px
         'sync sync' 32px
-        'replay markers' 24px
+        'markers markers' 24px
         'diff diff' auto / 1fr auto;
       gap: 10px 4px;
     }
@@ -305,29 +300,14 @@
   @container (width < 600px) {
     &__bar {
       --control-row: minmax(32px, auto);
-      --sync-rows: 'sync replay' var(--control-row);
+      --sync-rows: 'replay replay' var(--control-row) 'sync sync' var(--control-row);
       --comparison-rows: 'markers markers' var(--control-row) 'summary summary' auto;
 
       grid-template: var(--sync-rows) / minmax(0, 1fr) auto;
       gap: var(--td-size-2) var(--td-size-4);
 
       &:has(.comparison-toolbar__markers) {
-        grid-template: var(--sync-rows) 'divider divider' 1px var(--comparison-rows) / minmax(0, 1fr) auto;
-
-        &::before {
-          grid-area: divider;
-          align-self: stretch;
-          content: '';
-          background: var(--td-component-stroke);
-        }
-      }
-
-      &:has(.comparison-toolbar__replay--extended) {
-        --sync-rows: 'sync .' var(--control-row) 'replay replay' var(--control-row);
-
-        .comparison-toolbar__replay {
-          justify-self: start;
-        }
+        grid-template: var(--sync-rows) var(--comparison-rows) / minmax(0, 1fr) auto;
       }
 
       &:has(.comparison-toolbar__equalize) {
@@ -353,7 +333,7 @@
 
     &__replay {
       gap: var(--td-size-2);
-      justify-self: end;
+      justify-self: start;
     }
 
     &__diff {

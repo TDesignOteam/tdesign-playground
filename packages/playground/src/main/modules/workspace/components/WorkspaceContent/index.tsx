@@ -112,17 +112,6 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
           theme="error"
         />
       )}
-      <div className="workspace__comparison">
-        <ComparisonToolbar
-          compileForReplay={pendingShare || source.edited ? source.compileForReplay : undefined}
-          edited={source.edited}
-          recordingIssue={issue}
-          targets={targets}
-          onEqualize={layout.equalize}
-          onRevealAll={layout.restore}
-          onRevealPanel={layout.revealPreview}
-        />
-      </div>
       {previews.error && previews.versions && (
         <Alert
           className="mx-td-5 mt-td-4 flex-none"
@@ -144,6 +133,17 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         })}
         style={{ '--source-size': layout.sourceWidth ? `${layout.sourceWidth}px` : undefined } as CSSProperties}
       >
+        <div className="workspace__comparison">
+          <ComparisonToolbar
+            compileForReplay={pendingShare || source.edited ? source.compileForReplay : undefined}
+            edited={source.edited}
+            recordingIssue={issue}
+            targets={targets}
+            onEqualize={layout.equalize}
+            onRevealAll={layout.restore}
+            onRevealPanel={layout.revealPreview}
+          />
+        </div>
         <section ref={(node) => { if (node) node.inert = layoutLocked || !layout.sourceVisible; }} className="workspace__source-panel">
           <EditorPanel
             canReset={source.canReset}
