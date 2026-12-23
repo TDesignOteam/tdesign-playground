@@ -20,9 +20,11 @@ function environment(framework: Environment['framework'], version: string, examp
     packageName,
     repository,
     version,
+
     bundleImport(path) {
       return /^\/omi@\^?7\.\d+\.\d+\?target=es2022$/.test(path) ? path.slice(1).split('?')[0].replace('^', '') : undefined;
     },
+
     extension(name, repo) {
       if (repo && !/^(Tencent|TDesignOteam)\/tdesign-[a-z0-9-]+$/.test(repo)) return;
       if (name === icons.name) return { repo: 'Tencent/tdesign-icons', title: 'Icons' };
@@ -35,7 +37,10 @@ function environment(framework: Environment['framework'], version: string, examp
       if (!/^@tdesign\/[a-z0-9][a-z0-9_-]*$/.test(name)) return;
 
       const title = name.slice('@tdesign/'.length);
-      if (/^web-components(?:-chat)?$/.test(title)) return { repo: 'TDesignOteam/tdesign-web-components', title };
+
+      if (/^web-components(?:-chat)?$/.test(title)) {
+        return { repo: 'TDesignOteam/tdesign-web-components', title };
+      }
       return { repo, title, verifyRepository: true };
     },
   };

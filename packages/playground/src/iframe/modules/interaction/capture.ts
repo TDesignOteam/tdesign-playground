@@ -240,7 +240,10 @@ export class InteractionCapture {
       const control = this.labelControl ?? element;
       if (control.matches('input[type="file"]')) return;
 
-      if (control instanceof HTMLInputElement && control.matches(CHECK_INPUT_SELECTOR)) this.checkedByClick = control;
+      if (control instanceof HTMLInputElement && control.matches(CHECK_INPUT_SELECTOR)) {
+        this.checkedByClick = control;
+      }
+
       clearTimeout(this.clickTimer);
       this.clickTimer = setTimeout(this.clearClick, 0);
     }
@@ -401,9 +404,17 @@ export class InteractionCapture {
   };
 
   private getFieldValue(element: Editable): FieldValue {
-    if (element instanceof HTMLSelectElement) return Array.from(element.selectedOptions, option => option.value);
-    if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) return element.checked;
-    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value;
+    if (element instanceof HTMLSelectElement) {
+      return Array.from(element.selectedOptions, option => option.value);
+    }
+
+    if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) {
+      return element.checked;
+    }
+
+    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+      return element.value;
+    }
     return element.innerText;
   }
 

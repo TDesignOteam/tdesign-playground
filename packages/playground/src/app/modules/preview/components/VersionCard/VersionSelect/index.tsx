@@ -108,7 +108,9 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
                 if (active) return selectPackage(value);
 
                 removePkg(value);
-                if (value === version && !catalog?.releases.includes(value)) onSelect({ version: catalog?.latest ?? environment.version });
+                if (value === version && !catalog?.releases.includes(value)) {
+                  onSelect({ version: catalog?.latest ?? environment.version });
+                }
               }}
             />
           </span>

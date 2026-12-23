@@ -25,6 +25,7 @@ export function examples(root: URL, environments: Environment[]) {
 
   return {
     name: 'playground-examples',
+
     async load(id: string) {
       const [file, query] = id.split('?');
       if (!query || !new URLSearchParams(query).has('playground-example')) return;
@@ -41,7 +42,10 @@ export function examples(root: URL, environments: Environment[]) {
 async function vendor(destination: URL, name: string, version: string, file: string, alias = name, workspace = runtime) {
   const manifest = workspace.resolve(alias + '/package.json');
   const metadata = JSON.parse(await readFile(manifest, 'utf8')) as { name: string; version: string };
-  if (metadata.name !== name || metadata.version !== version) throw new Error(`请检查 ${name}@${version} 的本地依赖`);
+
+  if (metadata.name !== name || metadata.version !== version) {
+    throw new Error(`请检查 ${name}@${version} 的本地依赖`);
+  }
 
   const path = `vendor/${name}@${version}/${file}`;
   const output = fileURLToPath(new URL(path, destination));

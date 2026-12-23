@@ -40,7 +40,9 @@ function createPointer(playing: boolean) {
 
       marker.remove();
     },
+
     hide: () => marker.remove(),
+
     move(x: number, y: number) {
       place(x, y, playing);
     },

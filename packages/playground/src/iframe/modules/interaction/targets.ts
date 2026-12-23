@@ -75,7 +75,9 @@ export class InteractionTargets {
       }
     }
 
-    if (repeated) return { anchor: repeated.anchor, path: this.pathFrom(repeated.element, element), scope };
+    if (repeated) {
+      return { anchor: repeated.anchor, path: this.pathFrom(repeated.element, element), scope };
+    }
     return { path: this.pathFrom(base, element), scope };
   }
 
@@ -192,7 +194,10 @@ export class InteractionTargets {
 
   private toAnchor(scope: SyncTarget['scope'], element: Element, by: AnchorField): ElementAnchor | undefined {
     const value = this.anchorValue(element, by);
-    if (!value || value.length > 300 || privateValues()(value) || element.querySelector('[data-sensitive]')) return;
+
+    if (!value || value.length > 300 || privateValues()(value) || element.querySelector('[data-sensitive]')) {
+      return;
+    }
 
     const key = { by, tag: element.localName, value };
     const matches = this.matchesFor(scope, key);
@@ -209,7 +214,10 @@ export function editableFrom(element: Element): Editable | undefined {
     return;
   }
 
-  if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return element;
+  if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+    return element;
+  }
+
   if (!(element instanceof HTMLElement) || !element.isContentEditable) return;
 
   let host = element;

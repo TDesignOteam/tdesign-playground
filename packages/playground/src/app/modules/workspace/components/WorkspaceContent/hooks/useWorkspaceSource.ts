@@ -67,11 +67,13 @@ export function useWorkspaceSource(environment: Environment, source: string | un
     error,
     initialSource,
     started: Boolean(artifact || compiling || error),
+
     compileForReplay() {
       // 先撤下旧产物，避免复现准备阶段收到上一次运行的就绪通知
       updateCompilation({ artifact: null });
       compile(draft, Date.now());
     },
+
     reset,
     rollback,
     run,

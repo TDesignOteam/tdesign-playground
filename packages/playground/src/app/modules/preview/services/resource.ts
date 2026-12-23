@@ -13,7 +13,10 @@ export async function getFileText(response: Response, file: keyof typeof FILE_LI
   const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   let expected = ['application/javascript', 'text/javascript'];
   if (file.endsWith('.css')) expected = ['text/css'];
-  if (file.endsWith('.json')) expected = ['application/json', 'application/vnd.npm.install-v1+json'];
+  if (file.endsWith('.json')) {
+    expected = ['application/json', 'application/vnd.npm.install-v1+json'];
+  }
+
   if (!mime || !expected.includes(mime)) throw new Error(`${file} 返回的文件类型不正确`);
   if (!response.body) throw new Error(`${file} 内容为空。`);
 

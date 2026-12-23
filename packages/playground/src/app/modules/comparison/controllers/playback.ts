@@ -54,7 +54,9 @@ export class Playback {
   }
 
   private finish() {
-    if (this.stepsComplete && this.pointerTimer === undefined) this.timer = setTimeout(this.onComplete, 480);
+    if (this.stepsComplete && this.pointerTimer === undefined) {
+      this.timer = setTimeout(this.onComplete, 480);
+    }
   }
 
   private startPointer(start: number) {

@@ -12,8 +12,11 @@ import type { Plugin } from 'vite';
 const hmrReconnect: Plugin = {
   name: 'tdesign-hmr-reconnect',
   apply: 'serve',
+
   transformIndexHtml(html, { path }) {
-    if (path === '/guide/index.html') return html.replace('script-src \'self\';', 'script-src \'self\'; worker-src blob:;');
+    if (path === '/guide/index.html') {
+      return html.replace('script-src \'self\';', 'script-src \'self\'; worker-src blob:;');
+    }
     return html.replace('worker-src \'self\';', 'worker-src \'self\' blob:;');
   },
 };

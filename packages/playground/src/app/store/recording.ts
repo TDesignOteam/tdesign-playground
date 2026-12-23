@@ -57,7 +57,10 @@ export function unchangedTargets(initial: PanelConfig[], current: PanelConfig[],
   return targets.every((id) => {
     const before = initial.find(panel => panel.id === id);
     const after = current.find(panel => panel.id === id);
-    if (!before || !after || before.version !== after.version || before.iconVersion !== after.iconVersion) return false;
+
+    if (!before || !after || before.version !== after.version || before.iconVersion !== after.iconVersion) {
+      return false;
+    }
 
     const selected = after.extensions ?? [];
     const original = before.extensions ?? [];

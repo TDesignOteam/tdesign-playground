@@ -41,7 +41,10 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
 
   const run = async (event: MessageEvent<unknown>) => {
     if (window.parent === window || window.origin !== 'null') return;
-    if (event.origin !== location.origin || event.source !== window.parent || !isRunMessage(event.data)) return;
+
+    if (event.origin !== location.origin || event.source !== window.parent || !isRunMessage(event.data)) {
+      return;
+    }
 
     const port = event.ports[0];
     if (!port) return;
@@ -127,6 +130,7 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
       const unmount = await mountDemo(container, message, {
         context: { environment, prepareLibrary: adapter.prepareLibrary },
         onError: reportError,
+
         onReady() {
           if (failed) return;
 
@@ -146,6 +150,8 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
 
   addEventListener('message', run);
   addEventListener('message', (event: MessageEvent<unknown>) => {
-    if (event.origin === location.origin && event.source === window.parent && isThemeMessage(event.data)) applyTheme(event.data.themeMode);
+    if (event.origin === location.origin && event.source === window.parent && isThemeMessage(event.data)) {
+      applyTheme(event.data.themeMode);
+    }
   });
 }

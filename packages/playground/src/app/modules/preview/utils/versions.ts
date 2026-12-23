@@ -58,7 +58,10 @@ export function versionLink(version: string, environment: Environment, review?: 
 
   const repo = `https://github.com/${pkg.repo}`;
   if (pkg.isPr) return { href: `${repo}/pull/${pkg.ref}`, label: `PR #${pkg.ref}` };
-  if (prNumber) return { href: `${repo}/pull/${prNumber}`, label: `PR #${prNumber} · ${pkg.ref.slice(0, 7)}` };
+
+  if (prNumber) {
+    return { href: `${repo}/pull/${prNumber}`, label: `PR #${prNumber} · ${pkg.ref.slice(0, 7)}` };
+  }
   return {
     href: `${repo}/commit/${pkg.ref}`,
     label: (reviewLabel(pkg.ref, review) ?? '提交') + ' · ' + pkg.ref.slice(0, 7),

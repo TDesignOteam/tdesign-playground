@@ -64,8 +64,12 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
     if (!recording) return;
     if (issue) return issue + '，请重新录制';
     if (source.error) return '请修复编译错误后重新运行';
+
     // 未改动的分享链接可以直接转发，无需执行其中的代码
-    if (pendingShare && !source.edited && unchangedTargets(initialPanels, previews.panels, targets)) return;
+    if (pendingShare && !source.edited && unchangedTargets(initialPanels, previews.panels, targets)) {
+      return;
+    }
+
     if (source.edited || pendingShare) return '请先运行当前源码';
 
     if (source.compiling || targets.some(id => !loaded[id] || !recordableIds.includes(id))) {

@@ -92,10 +92,12 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
       panels,
       review: snapshot?.review,
       themeMode,
+
       addPkg(source) {
         // 同一测试包只保留一份，新加入的排在前面
         set(state => state.packages.includes(source) ? state : { packages: [source, ...state.packages] });
       },
+
       addPreview() {
         const id = nextId++;
         set(state => ({ panels: [...state.panels, { id, version: state.catalogState.catalog?.latest ?? environment.version }] }));
@@ -137,6 +139,7 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
           loaded: 'artifact' in patch ? {} : state.loaded,
         }));
       },
+
       updateVersion(id, patch) {
         if (get().comparison.phase) return;
 
@@ -151,7 +154,10 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
 
         // 缺少依赖的面板不参与同步，保留其余面板的运行进度
         const dependencies = state.compilation.artifact?.dependencies;
-        if ('extensions' in patch && dependencies && resolveExtensions(patch.extensions, dependencies, environment).missing) return;
+
+        if ('extensions' in patch && dependencies && resolveExtensions(patch.extensions, dependencies, environment).missing) {
+          return;
+        }
 
         controls.restart();
       },

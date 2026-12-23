@@ -36,10 +36,17 @@ export function inferFramework(source: string): Framework | undefined {
       if (!literal) continue;
 
       const name = source.slice(literal.from + 1, literal.to - 1);
-      if (name === 'react' || name === 'react-dom' || name.startsWith('react/') || name.startsWith('react-dom/')) detected.add('react');
+
+      if (name === 'react' || name === 'react-dom' || name.startsWith('react/') || name.startsWith('react-dom/')) {
+        detected.add('react');
+      }
+
       for (const framework of ['react', 'vue', 'vue-next'] as const) {
         const library = 'tdesign-' + framework;
-        if (name === library || name.startsWith(library + '/') || name.startsWith('@' + library + '/')) detected.add(framework);
+
+        if (name === library || name.startsWith(library + '/') || name.startsWith('@' + library + '/')) {
+          detected.add(framework);
+        }
       }
     }
   }

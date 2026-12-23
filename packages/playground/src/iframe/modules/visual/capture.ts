@@ -42,16 +42,27 @@ function anchor(element: Element) {
 
 function fieldAppearance(element: Element) {
   if (element instanceof HTMLInputElement) {
-    if (element.matches(CHECK_INPUT_SELECTOR)) return [element.type, element.checked, element.indeterminate, element.disabled];
+    if (element.matches(CHECK_INPUT_SELECTOR)) {
+      return [element.type, element.checked, element.indeterminate, element.disabled];
+    }
 
     const value = element.type === 'password' || element.type === 'file' ? '' : element.value;
     return [element.type, value, value ? '' : element.placeholder, element.disabled];
   }
 
-  if (element instanceof HTMLTextAreaElement) return [element.value, element.value ? '' : element.placeholder, element.disabled];
-  if (element instanceof HTMLSelectElement) return [Array.from(element.selectedOptions, option => option.label), element.disabled];
+  if (element instanceof HTMLTextAreaElement) {
+    return [element.value, element.value ? '' : element.placeholder, element.disabled];
+  }
+
+  if (element instanceof HTMLSelectElement) {
+    return [Array.from(element.selectedOptions, option => option.label), element.disabled];
+  }
+
   if (element instanceof HTMLImageElement) return [element.currentSrc || element.src, element.alt];
-  if (element instanceof SVGElement) return SVG_GEOMETRY_ATTRIBUTES.map(attribute => element.getAttribute(attribute));
+
+  if (element instanceof SVGElement) {
+    return SVG_GEOMETRY_ATTRIBUTES.map(attribute => element.getAttribute(attribute));
+  }
   return [];
 }
 
@@ -109,10 +120,16 @@ function selector(element: Element, token?: string) {
   const row = element.closest('tr');
   const cell = element.closest('td,th');
   const path = [];
-  if (row === element) return `${row.parentElement?.localName} tr:nth-child(${row.sectionRowIndex + 1})`;
+
+  if (row === element) {
+    return `${row.parentElement?.localName} tr:nth-child(${row.sectionRowIndex + 1})`;
+  }
 
   if (row) path.push(`tr:nth-child(${row.sectionRowIndex + 1})`);
-  if (cell instanceof HTMLTableCellElement && element !== cell) path.push(`${cell.localName}:nth-child(${cell.cellIndex + 1})`);
+  if (cell instanceof HTMLTableCellElement && element !== cell) {
+    path.push(`${cell.localName}:nth-child(${cell.cellIndex + 1})`);
+  }
+
   path.push(element.localName + (token ? `.${CSS.escape(token)}` : ''));
   return path.join(' ');
 }
@@ -202,7 +219,10 @@ export function capture(root: Element, canvas: HTMLElement) {
       }
 
       if (element.matches(SKIPPED_ELEMENTS_SELECTOR) || isSensitive(element)) continue;
-      if ([...ANCHOR_ATTRIBUTES, 'class', 'role', 'aria-invalid', 'placeholder'].some(name => containsPrivate(element.getAttribute(name) ?? ''))) continue;
+      if ([...ANCHOR_ATTRIBUTES, 'class', 'role', 'aria-invalid', 'placeholder'].some(name => containsPrivate(element.getAttribute(name) ?? ''))) {
+        continue;
+      }
+
       const tag = element.localName;
       const index = indexes.get(tag) ?? 0;
       indexes.set(tag, index + 1);
@@ -215,7 +235,11 @@ export function capture(root: Element, canvas: HTMLElement) {
       }
 
       const style = getComputedStyle(element);
-      if (style.display === 'none' || style.opacity === '0' || style.contentVisibility === 'hidden') continue;
+
+      if (style.display === 'none' || style.opacity === '0' || style.contentVisibility === 'hidden') {
+        continue;
+      }
+
       const insideRegion = inRegion || regions.has(element);
       // 抵消预览画布的偏移，比较示例自身的坐标
       const nodeOffset = offset && followsCanvas(element, style.position, canvas) ? offset : 0;
@@ -271,7 +295,10 @@ export function capture(root: Element, canvas: HTMLElement) {
         }
       }
 
-      if (element.childElementCount) visitChildren(element.children, key, scope, counts, depth + 1, nodeOffset, insideRegion);
+      if (element.childElementCount) {
+        visitChildren(element.children, key, scope, counts, depth + 1, nodeOffset, insideRegion);
+      }
+
       if (snapshot.limited) return;
     }
   }

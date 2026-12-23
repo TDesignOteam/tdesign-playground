@@ -25,7 +25,9 @@ function checkErrors(errors: unknown[]) {
 function checkBlock(block: Block | undefined, languages: string[]) {
   if (!block) return;
   if ('src' in block.attrs) throw new Error('示例代码需写在 Demo.vue 内。');
-  if (block.lang && !languages.includes(block.lang)) throw new Error(`预览暂不支持 lang="${block.lang}"。`);
+  if (block.lang && !languages.includes(block.lang)) {
+    throw new Error(`预览暂不支持 lang="${block.lang}"。`);
+  }
 }
 
 function compileStyles(styles: Block[]) {
@@ -52,7 +54,10 @@ function compileVue2(source: string) {
   const { script, styles, template } = descriptor;
   checkBlock(template, ['html']);
   checkBlock(script, ['js', 'ts']);
-  if (!template?.content.trim() && !script?.content.trim()) throw new Error('Demo.vue 需要 template 或 script。');
+  if (!template?.content.trim() && !script?.content.trim()) {
+    throw new Error('Demo.vue 需要 template 或 script。');
+  }
+
   if (script && 'setup' in script.attrs) throw new Error('Vue 2 示例使用普通 script。');
 
   const renderOptions: string[] = [];
@@ -65,7 +70,9 @@ function compileVue2(source: string) {
     renderOptions.push(`options.staticRenderFns = [${staticRenderFns.map(fn => `function(){${fn}}`).join(',')}];`);
   }
 
-  if (styles.some(style => style.scoped)) renderOptions.push(`options._scopeId = ${JSON.stringify(SCOPE_ID)};`);
+  if (styles.some(style => style.scoped)) {
+    renderOptions.push(`options._scopeId = ${JSON.stringify(SCOPE_ID)};`);
+  }
 
   const compiled = `
     {
@@ -80,12 +87,13 @@ function compileVue2(source: string) {
 function compileVue3(source: string) {
   const { descriptor, errors } = parse(source, { filename: FILENAME });
   checkErrors(errors);
+
   const { script, scriptSetup, styles, template } = descriptor;
   checkBlock(template ?? undefined, ['html']);
   checkBlock(script ?? undefined, ['js', 'ts']);
   checkBlock(scriptSetup ?? undefined, ['js', 'ts']);
-  const scoped = styles.some(style => style.scoped);
 
+  const scoped = styles.some(style => style.scoped);
   const parts = [script || scriptSetup
     ? compileScript(descriptor, {
       genDefaultAs: COMPONENT,

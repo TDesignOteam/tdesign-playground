@@ -86,7 +86,10 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
         const heightChanged = Math.abs(first.box.height - last.box.height) > 0.5;
         const fromOpacity = first.box.width ? first.opacity : '0';
         const toOpacity = last.box.width ? last.opacity : '0';
-        if (!widthChanged && !heightChanged && Math.abs(x) <= 0.5 && Math.abs(y) <= 0.5 && fromOpacity === toOpacity) continue;
+
+        if (!widthChanged && !heightChanged && Math.abs(x) <= 0.5 && Math.abs(y) <= 0.5 && fromOpacity === toOpacity) {
+          continue;
+        }
 
         // 动画内层宽高，保留外层面板组已分配的尺寸
         const sizing = { flexGrow: 0, flexShrink: 0, maxHeight: 'none', maxWidth: 'none' };
@@ -136,6 +139,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
 
   return {
     captureLayout,
+
     dismissPreview(id: number, remove: () => void) {
       if (panelCount - leaving.current.size <= 1) return;
 
@@ -166,6 +170,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
         card.inert = false;
       };
     },
+
     revealAddedPreview(id: number) {
       addedPreviews.current.add(id);
       scheduleLayout();

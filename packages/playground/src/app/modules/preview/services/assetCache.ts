@@ -20,7 +20,10 @@ export function createAssetCache<T>(limit: number) {
 
     if (!task || task.controller.signal.aborted || refresh > task.refresh) {
       const cached = entries.get(key);
-      if (cached && cached.refresh >= refresh && cached.expiresAt > Date.now()) return cached.assets;
+
+      if (cached && cached.refresh >= refresh && cached.expiresAt > Date.now()) {
+        return cached.assets;
+      }
 
       const controller = new AbortController();
       const result = (async () => {

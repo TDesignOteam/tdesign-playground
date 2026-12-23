@@ -67,7 +67,10 @@ async function packagePath(item: Extension, refresh: boolean, signal: AbortSigna
       signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
     });
     const metadata: unknown = JSON.parse(await getFileText(response, 'package.json'));
-    if (!matchesRepository(metadata, item.name, repo)) throw new Error(item.name + ' 的 npm 仓库与预览链接不一致。');
+
+    if (!matchesRepository(metadata, item.name, repo)) {
+      throw new Error(item.name + ' 的 npm 仓库与预览链接不一致。');
+    }
   }
 
   const { commit } = await resolvePreviewPackage(item.path, item.name, refresh, signal);

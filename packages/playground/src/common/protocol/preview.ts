@@ -39,7 +39,9 @@ export const MAX_ERROR_LENGTH = 4096;
 export const PREVIEW_RESPONSE_TIMEOUT = 10_000;
 
 export function isRunMessage(value: unknown): value is RunMessage {
-  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'playground-run') return false;
+  if (!value || typeof value !== 'object' || !('channel' in value) || value.channel !== 'playground-run') {
+    return false;
+  }
   return 'javascript' in value && typeof value.javascript === 'string'
     && 'framework' in value && isFramework(value.framework)
     && (!('extensions' in value) || (value.extensions !== null && typeof value.extensions === 'object'

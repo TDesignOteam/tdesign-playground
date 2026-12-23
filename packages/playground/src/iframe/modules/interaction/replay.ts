@@ -333,7 +333,9 @@ export class InteractionReplay {
 
   private restoreSelection(element: Element, selection: TextSelection) {
     if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-      if (element.selectionStart !== null) element.setSelectionRange(selection.start, selection.end, selection.direction);
+      if (element.selectionStart !== null) {
+        element.setSelectionRange(selection.start, selection.end, selection.direction);
+      }
     }
   }
 

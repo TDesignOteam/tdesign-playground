@@ -29,7 +29,11 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
   if (!isRecord(value)) return false;
 
   const { extensions, id, prNumber, version } = value;
-  if (value.iconVersion !== undefined && (!environment.icons || !isRelease(value.iconVersion))) return false;
+
+  if (value.iconVersion !== undefined && (!environment.icons || !isRelease(value.iconVersion))) {
+    return false;
+  }
+
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
@@ -192,7 +196,9 @@ export async function parseShare(hash: string, environments: Environment[], requ
       }
     }
 
-    if (framework === null) return { error: '无法确定源码框架，请在链接中指定 framework=react、framework=vue 或 framework=vue-next。' };
+    if (framework === null) {
+      return { error: '无法确定源码框架，请在链接中指定 framework=react、framework=vue 或 framework=vue-next。' };
+    }
 
     data.framework = framework;
   }

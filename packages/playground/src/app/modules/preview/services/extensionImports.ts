@@ -61,7 +61,9 @@ export async function loadExtensionImports(entry: string, download: (path: strin
 }
 
 export function matchesBundle(path: string, resolved: string | null): resolved is string {
-  if (!resolved?.endsWith('.bundle.mjs') || resolved.includes('..') || !/^\/[\w@./-]+$/.test(resolved)) return false;
+  if (!resolved?.endsWith('.bundle.mjs') || resolved.includes('..') || !/^\/[\w@./-]+$/.test(resolved)) {
+    return false;
+  }
 
   const root = path.slice(0, path.lastIndexOf('@') + 1);
   const [ref, ...subpath] = path.slice(root.length).split('/');

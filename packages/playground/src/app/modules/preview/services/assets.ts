@@ -50,7 +50,10 @@ function loadRelease(environment: Environment, version: string, signal: AbortSig
       return assetEntry({ library, libraryCss, version }, false);
     } catch (error) {
       shared.throwIfAborted();
-      if (version.startsWith('0.')) throw new Error(`历史版本 ${key} 需要提供 ${entry.script} 和 ${entry.style}`, { cause: error });
+      if (version.startsWith('0.')) {
+        throw new Error(`历史版本 ${key} 需要提供 ${entry.script} 和 ${entry.style}`, { cause: error });
+      }
+
       throw error;
     }
   }, signal);

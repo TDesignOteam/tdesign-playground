@@ -9,6 +9,8 @@ import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import unocss from '@unocss/eslint-config/flat';
 
+import longIfCurly from './scripts/eslint/long-if-curly';
+import objectFunctionSpacing from './scripts/eslint/object-function-spacing';
 import sortObjectProps from './scripts/eslint/sort-object-props';
 
 // 目录别名与 npm scope 分开排列
@@ -26,6 +28,13 @@ const earlyExit = {
 };
 
 export default defineConfig(
+  {
+    plugins: { local: { rules: {
+      'long-if-curly': longIfCurly,
+      'object-function-spacing': objectFunctionSpacing,
+      'sort-object-props': sortObjectProps,
+    } } },
+  },
   {
     files: ['packages/playground/{src,scripts}/**/*.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', { patterns: ['**/apps/**', '@playground/tdesign'] }] },
@@ -56,7 +65,6 @@ export default defineConfig(
       },
     },
     plugins: {
-      local: { rules: { 'sort-object-props': sortObjectProps } },
       'react-hooks': { meta: reactHooks.meta, rules: reactHooks.rules },
     },
     rules: {
@@ -122,7 +130,9 @@ export default defineConfig(
     plugins: { jsdoc, perfectionist, 'simple-import-sort': simpleImportSort },
     rules: {
       curly: ['error', 'multi-line'],
-      // if-else 的每个分支和 for 循环都要使用花括号，单独的单行 if 可省略
+      'local/long-if-curly': ['error', { maxLength: 100 }],
+      'local/object-function-spacing': 'error',
+      // if-else 的各分支和 for 循环使用花括号，单独的单行 if 由长度规则控制
       'no-restricted-syntax': ['error', {
         selector: 'IfStatement[alternate][consequent.type!="BlockStatement"]',
         message: 'if-else 的分支必须使用花括号',

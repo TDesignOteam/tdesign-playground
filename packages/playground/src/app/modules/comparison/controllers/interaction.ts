@@ -86,7 +86,10 @@ export class InteractionController {
 
   private get followers() {
     const { enabled, pausedIds, primaryId, waiting } = this.state;
-    if (!enabled || waiting || pausedIds.includes(primaryId) || !this.links.get(primaryId)?.ready) return [];
+
+    if (!enabled || waiting || pausedIds.includes(primaryId) || !this.links.get(primaryId)?.ready) {
+      return [];
+    }
     return [...this.previews].filter(id => id !== primaryId && this.links.get(id)?.ready && !pausedIds.includes(id));
   }
 
@@ -165,7 +168,10 @@ export class InteractionController {
         }
 
         case 'sync-error':
-          if (this.recorder && this.targets.includes(previewId)) return this.stopRecording('无法记录该操作，请重试');
+          if (this.recorder && this.targets.includes(previewId)) {
+            return this.stopRecording('无法记录该操作，请重试');
+          }
+
           if (previewId !== this.state.primaryId || !this.canSync) return;
 
           this.fail(previewId, data.error, 'capture', data.event);
@@ -281,7 +287,9 @@ export class InteractionController {
   }
 
   setPrimary(previewId: number) {
-    if (this.state.phase || !this.previews.has(previewId) || previewId === this.state.primaryId) return;
+    if (this.state.phase || !this.previews.has(previewId) || previewId === this.state.primaryId) {
+      return;
+    }
 
     const { enabled, pausedIds } = this.state;
     this.update({ pausedIds: enabled ? pausedIds : [], primaryId: previewId });
@@ -311,7 +319,9 @@ export class InteractionController {
     } else {
       // 录制开始后不再接纳迟到的面板，避免用户操作未被记录
       this.targets = this.state.recordableIds;
-      if (!this.targets.length || (this.state.enabled && this.targets.length !== this.previews.size)) return;
+      if (!this.targets.length || (this.state.enabled && this.targets.length !== this.previews.size)) {
+        return;
+      }
     }
 
     this.restart(this.targets);
@@ -405,7 +415,10 @@ export class InteractionController {
     const { phase } = this.state;
     const targets = this.targets;
     const ready = targets.every(id => this.links.get(id)?.ready);
-    if (phase && targets.some(id => failedIds.includes(id))) return this.stopRecording('预览加载失败，操作已中止');
+
+    if (phase && targets.some(id => failedIds.includes(id))) {
+      return this.stopRecording('预览加载失败，操作已中止');
+    }
 
     if (phase === 'playing' || phase === 'recording' || phase === 'finishing') {
       if (ready) return;

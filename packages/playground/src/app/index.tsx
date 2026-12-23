@@ -20,7 +20,9 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
   const { environments } = project;
   if (!environments.length) throw new Error('请至少配置一个运行环境');
   for (const env of environments) {
-    if (!Object.hasOwn(project.examples, env.exampleFile)) throw new Error('缺少示例文件 ' + env.exampleFile);
+    if (!Object.hasOwn(project.examples, env.exampleFile)) {
+      throw new Error('缺少示例文件 ' + env.exampleFile);
+    }
   }
 
   const root = createRoot(container);

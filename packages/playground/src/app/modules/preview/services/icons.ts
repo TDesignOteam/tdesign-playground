@@ -16,7 +16,11 @@ async function latestVersion(packageName: string, signal: AbortSignal) {
     redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
   });
-  if (!metadataResponse.ok) throw new Error(`无法查询 ${packageName} 最新版（npm HTTP ${metadataResponse.status}）`);
+
+  if (!metadataResponse.ok) {
+    throw new Error(`无法查询 ${packageName} 最新版（npm HTTP ${metadataResponse.status}）`);
+  }
+
   const metadata: unknown = JSON.parse(await getFileText(metadataResponse, 'package.json'));
 
   if (!metadata || typeof metadata !== 'object'

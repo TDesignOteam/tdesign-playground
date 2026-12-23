@@ -56,7 +56,9 @@ export const ShareButton: FC<Props> = (props) => {
       try {
         nextContent = await createShareContent(include ? snapshot : plain, environment, location.href, name);
       } catch (error) {
-        if (!(error instanceof ShareSizeError && include && snapshot.recording && !visible)) throw error;
+        if (!(error instanceof ShareSizeError && include && snapshot.recording && !visible)) {
+          throw error;
+        }
 
         nextContent = await createShareContent(current, environment, location.href, name);
         include = false;

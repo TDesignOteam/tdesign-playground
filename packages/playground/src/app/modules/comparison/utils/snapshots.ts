@@ -52,7 +52,9 @@ function describeChange(item: NodeChange, primary: VisualSnapshot, comparison: V
     const borders = ['borderTop', 'borderRight', 'borderBottom', 'borderLeft'];
     const uniform = borders.every(key => keys.includes(key) && from.get(key) === from.get('borderTop') && to.get(key) === to.get('borderTop'));
     const describe = (styles: Map<string, string>) => keys.flatMap((key) => {
-      if (uniform && borders.includes(key)) return key === 'borderTop' ? [`border: ${styles.get(key)}`] : [];
+      if (uniform && borders.includes(key)) {
+        return key === 'borderTop' ? [`border: ${styles.get(key)}`] : [];
+      }
       return [`${key}: ${styles.get(key)}`];
     }).join(' · ');
     if (keys.length) return { ...detail, afterText: describe(to), beforeText: describe(from) };
@@ -62,7 +64,10 @@ function describeChange(item: NodeChange, primary: VisualSnapshot, comparison: V
   const summary = (node?: VisualNode) => node && (node.detail?.text || node.detail?.selector || '可见');
   const beforeText = summary(source);
   const afterText = summary(target);
-  if (item.kind === 'content' && beforeText === afterText) return { ...detail, afterText, beforeText, unexpanded: true };
+
+  if (item.kind === 'content' && beforeText === afterText) {
+    return { ...detail, afterText, beforeText, unexpanded: true };
+  }
   return { ...detail, afterText, beforeText };
 }
 
@@ -127,7 +132,11 @@ function flowCause(item: NodePair, details: VisualDifference[], primary: VisualS
     const source = change.primaryIndex === undefined ? undefined : primary.nodes[change.primaryIndex];
     const target = change.peerIndex === undefined ? undefined : comparison.nodes[change.peerIndex];
     const anchor = source ?? target;
-    if (!anchor || source?.detached || target?.detached || anchor.key.split(/[:/]/)[0] !== node.key.split(/[:/]/)[0]) continue;
+
+    if (!anchor || source?.detached || target?.detached || anchor.key.split(/[:/]/)[0] !== node.key.split(/[:/]/)[0]) {
+      continue;
+    }
+
     const [, top, , height] = anchor.box;
     if (!sameColumn(node, anchor)) continue;
     if (change.primaryIndex !== undefined && change.primaryIndex >= item.primaryIndex) continue;
