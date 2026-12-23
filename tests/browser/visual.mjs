@@ -170,7 +170,12 @@ test('样式过渡超过采样时限，结束后自动补采最终状态', async
   const left = page.frameLocator('iframe').first();
   await equal.waitFor();
   await left.getByText('Switch').click();
+  await page.getByRole('button', { name: '对比画面', exact: true }).click();
+  const loading = page.locator('.comparison-toolbar__status-icon .t-loading');
+  await loading.waitFor();
+  assert.ok(await page.getByText('对比中', { exact: true }).isVisible());
   await page.getByText('画面未稳定，请重试').waitFor();
+  assert.ok(await loading.isHidden());
   await left.getByText('Color').evaluate(node => node.getAnimations()[0].finish());
   await page.getByText('画面差异 1').waitFor();
 });
@@ -184,12 +189,10 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
     </template><script setup>import {ref} from 'vue';const count=ref(0)</script>`, {}, async (page) => {
     const desktop = page.viewportSize();
     await page.setViewportSize({ width: 390, height: 844 });
-    const waiting = page.getByText('等待面板运行就绪', { exact: true });
-    await waiting.waitFor();
-    const icon = page.locator('.comparison-toolbar__status-icon');
-    const label = page.getByText('自动标记差异', { exact: true });
-    assert.ok(await icon.locator('.t-loading').isVisible());
-    assert.equal((await icon.boundingBox()).x, (await label.boundingBox()).x);
+    const compare = page.getByRole('button', { name: '对比画面', exact: true });
+    await compare.waitFor();
+    assert.ok(await compare.isDisabled());
+    assert.ok(await page.locator('.comparison-toolbar__status').isHidden());
     await page.setViewportSize(desktop);
   });
   await page.getByText('暂无差异', { exact: true }).waitFor();
