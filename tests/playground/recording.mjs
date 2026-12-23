@@ -4,7 +4,7 @@ import { createJiti } from 'jiti';
 
 import { pinPanel, sharePanels } from '../../packages/playground/src/app/store/recording.ts';
 import { isSyncCommand, isSyncEvent } from '../../packages/playground/src/common/protocol/interaction.ts';
-import { isRecording, MAX_DURATION, MAX_STEPS, Recorder } from '../../packages/playground/src/common/recording.ts';
+import { isRecording, MAX_DURATION, MAX_STEPS, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '../../packages/playground/src/common/recording.ts';
 import { mockGlobals } from './helpers/globals.mjs';
 
 const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
@@ -178,7 +178,7 @@ test('最后一次操作已确认时，保留尾部轨迹并在播放后结束',
   t.mock.timers.tick(790);
   assert.equal(state.phase, 'playing');
   assert.deepEqual(points, [1]);
-  t.mock.timers.tick(480);
+  t.mock.timers.tick(PLAYBACK_COMPLETION_DELAY_MS);
   assert.equal(state.phase, undefined);
 });
 
@@ -242,7 +242,7 @@ test('独立录制按操作顺序回放，只重置涉及的面板，删除目�
     receive[panelId]({ type: 'result', id: index + 1 });
   });
   assert.deepEqual(applied, order);
-  t.mock.timers.tick(480);
+  t.mock.timers.tick(PLAYBACK_COMPLETION_DELAY_MS);
   controller.removePreview(3);
   controller.startRecording(true);
   assert.match(state.recordingError, /已删除/);
@@ -369,7 +369,7 @@ test('回放从预览就绪开始计时，面板确认耗时不叠加到下一�
   advance(1);
   assert.deepEqual(applied, [1, 2]);
   receive({ type: 'result', id: 2 });
-  advance(480);
+  advance(PLAYBACK_COMPLETION_DELAY_MS);
   assert.deepEqual(playback.slice(-2), ['playing', 'completed']);
 });
 

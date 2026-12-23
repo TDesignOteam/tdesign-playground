@@ -29,6 +29,9 @@ export const MAX_STEPS = 300;
 
 export const MAX_DURATION = 60_000;
 
+// 回放结束前保留末次操作和指针的展示时间，不代表画面已稳定
+export const PLAYBACK_COMPLETION_DELAY_MS = 480;
+
 const MAX_POINTS = MAX_DURATION / POINTER_INTERVAL + 1;
 const MAX_STEP_SIZE = 160_000;
 

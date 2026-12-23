@@ -1,3 +1,5 @@
+import { PLAYBACK_COMPLETION_DELAY_MS } from '@common/recording';
+
 import type { SyncAction } from '@common/protocol';
 import type { Recording } from '@common/recording';
 
@@ -55,7 +57,7 @@ export class Playback {
 
   private finish() {
     if (this.stepsComplete && this.pointerTimer === undefined) {
-      this.timer = setTimeout(this.onComplete, 480);
+      this.timer = setTimeout(this.onComplete, PLAYBACK_COMPLETION_DELAY_MS);
     }
   }
 
