@@ -14,8 +14,6 @@ import type { ShareSnapshot } from '../../../../share';
 
 import './index.less';
 
-type Destination = Framework | 'home';
-
 interface Props {
   blocked: boolean;
   snapshot?: ShareSnapshot;
@@ -24,30 +22,19 @@ interface Props {
 export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
   const limit = panelLimitMessage(snapshot?.panels.length ?? 0);
 
-  const { environments, examples, hasOtherImports, logo, name, switchFramework } = usePlayground();
+  const { environments, examples, logo, name, switchFramework } = usePlayground();
   const { environment, packages, phase, recording, review } = useWorkspaceHeader();
   const { exampleFile, framework } = environment;
 
-  const hasImports = packages.length > 0 || hasOtherImports;
-  const home = import.meta.env.BASE_URL;
+  const [pending, setPending] = useState<Framework>();
 
-  const [pending, setPending] = useState<Destination>();
-
-  function navigate(destination: Destination) {
-    if (destination === 'home') return location.assign(home);
-
-    switchFramework(destination, packages);
-  }
-
-  function requestNavigation(destination: Destination) {
+  function requestNavigation(destination: Framework) {
     if (phase || destination === framework) return;
 
-    const discardsImports = destination === 'home' && hasImports;
-
-    if (discardsImports || blocked || recording || hasWorkspaceChanges(snapshot, environment, examples[exampleFile].source)) {
+    if (blocked || recording || hasWorkspaceChanges(snapshot, environment, examples[exampleFile].source)) {
       setPending(destination);
     } else {
-      navigate(destination);
+      switchFramework(destination, packages);
     }
   }
 
@@ -66,23 +53,14 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
   return (
     <>
       <div className="workspace-header__context">
-        <a
-          className="workspace-header__brand"
-          href={phase ? undefined : home}
-          onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-            event.preventDefault();
-            requestNavigation('home');
-          }}
-        >
+        <div className="workspace-header__brand">
           <img className="flex-none block" alt={name} height={28} src={logo} width={28} />
           <h1 className="text-td-title-xl font-semibold text-td-primary">
             {name}
             {' '}
             Playground
           </h1>
-        </a>
+        </div>
         <div className="workspace-header__framework-field">
           {environments.length === 1
             ? <Tag variant="light">{RUNTIMES[framework].label}</Tag>
@@ -129,17 +107,15 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
       </div>
       {pending && (
         <Dialog
-          confirmBtn={pending === 'home' ? '确认返回' : '确认切换'}
-          header={pending === 'home' ? '返回首页？' : '切换到 ' + RUNTIMES[pending].label + '？'}
+          confirmBtn="确认切换"
+          header={'切换到 ' + RUNTIMES[pending].label + '？'}
           placement="center"
           visible
           width="min(420px, calc(100vw - 32px))"
           onClose={() => setPending(undefined)}
-          onConfirm={() => navigate(pending)}
+          onConfirm={() => switchFramework(pending, packages)}
         >
-          {pending === 'home' ? '返回' : '切换'}
-          后将加载默认示例，重置当前源码、预览面板和已选依赖。
-          {pending === 'home' && hasImports && <p>各框架的导入列表也会清空，分享链接仅保留已选依赖。</p>}
+          切换后将加载默认示例，重置当前源码、预览面板和已选依赖。
           {recording && snapshot && !snapshot.recording && <p>本次仅分享源码和配置，不包含录制操作。</p>}
           {!limit && snapshot?.recording && <p>链接包含录制的操作和普通输入内容。</p>}
           {snapshot && (

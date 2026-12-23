@@ -3,7 +3,6 @@ import { createContext, useContext } from 'react';
 import type { Framework, PlaygroundConfig } from '../common';
 
 export const PlaygroundContext = createContext<PlaygroundConfig & {
-  hasOtherImports: boolean;
   switchFramework: (framework: Framework, packages: string[]) => void;
 } | null>(null);
 

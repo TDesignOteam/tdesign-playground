@@ -90,10 +90,8 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
       openWorkspace();
     };
 
-    const hasOtherImports = [...imports].some(([framework, packages]) => framework !== environment.framework && packages.length > 0);
-
     root.render(
-      <PlaygroundContext.Provider value={{ ...project, hasOtherImports, switchFramework }}>
+      <PlaygroundContext.Provider value={{ ...project, switchFramework }}>
         <App key={key} environment={environment} packages={hash ? undefined : imports.get(environment.framework)} snapshot={result?.snapshot} warning={result?.warning} />
       </PlaygroundContext.Provider>,
     );

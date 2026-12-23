@@ -388,59 +388,30 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
   assert.equal(snapshot.visualDiff, false);
 });
 
-test('品牌链接返回无参数首页，保留确认前的草稿和分享数据', async (t) => {
+test('点击标题保留当前地址和源码', async (t) => {
   const page = await workspace(t, '?framework=vue-next&from=test');
-  const home = page.locator('.workspace-header__brand');
-  const text = (label: string) => page.getByText(label, { exact: true });
   await page.getByText('暂无差异').waitFor();
-  await home.click();
-  await page.waitForURL(workspaceUrl(''));
   await page.locator('.cm-content').click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('edited-source');
-  await home.click();
-  await text('复制分享链接').waitFor();
-  await text('取消').click();
-  await page.locator('.t-dialog').waitFor({ state: 'hidden' });
-  assert.match(await page.locator('.cm-content').innerText(), /edited-source/);
-  await home.click();
-  await Promise.all([page.waitForEvent('domcontentloaded'), text('确认返回').click()]);
-  await page.getByText('暂无差异').waitFor();
-  assert.doesNotMatch(await page.locator('.cm-content').innerText(), /edited-source/);
-  const hash = shareHash({ framework: 'vue-next', source: '<template>shared</template>', primaryId: 1, panels: [{ id: 1, version: '1.21.1' }], syncEnabled: false, theme: 'light', visualDiff: false });
-  const url = workspaceUrl('') + '?framework=react' + hash;
-  await page.goto(url);
-  await text('运行示例').waitFor();
-  await home.click();
-  await text('取消').click();
+  const url = page.url();
+  await page.locator('.workspace-header__brand').click();
   assert.equal(page.url(), url);
-  await home.click();
-  await text('确认返回').click();
-  await page.waitForURL(workspaceUrl(''));
+  assert.match(await page.locator('.cm-content').innerText(), /edited-source/);
+  assert.equal(await page.locator('.t-dialog:visible').count(), 0);
 });
 
-test('仅导入候选依赖时切换框架无需确认，返回首页会保护各框架的列表', async (t) => {
+test('仅导入候选依赖时切换框架无需确认', async (t) => {
   const page = await workspace(t, '?framework=vue-next');
-  const home = page.locator('.workspace-header__brand');
-  const warning = page.getByText('各框架的导入列表也会清空', { exact: false });
   await page.getByText('暂无差异').waitFor();
   await page.locator('.version-select .t-select').last().click();
   await page.locator('.version-select__package-input:visible').fill('@tdesign-vue-next/chat@0.7.0');
   await page.getByRole('button', { name: '导入', exact: true }).click();
   await page.getByText('0.7.0', { exact: true }).first().waitFor();
   await page.keyboard.press('Escape');
-  await home.click();
-  await warning.waitFor();
-  await page.getByText('取消', { exact: true }).click();
-  await warning.waitFor({ state: 'hidden' });
   await page.locator('.workspace-header__framework-field .t-select').click();
   await page.locator('.t-select-option:visible').filter({ hasText: 'React' }).click();
   await page.waitForURL('**/?framework=react');
-  await page.getByText('暂无差异').waitFor();
-  await home.click();
-  await warning.waitFor();
-  await page.getByText('确认返回').click();
-  await page.waitForURL(workspaceUrl(''));
 });
 
 test('每次进入带录制的分享页提示一次，不自动运行', async (t) => {
