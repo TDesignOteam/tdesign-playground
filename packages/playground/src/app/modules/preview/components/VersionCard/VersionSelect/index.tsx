@@ -181,13 +181,14 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
               const item = parseExtension(source, environment);
 
               return item && (
-                <span key={item.name} className="flex min-w-0 items-center">
+                <span key={item.name} className="version-select__extension">
                   <Link className="min-w-0" href={item.href} size="small" suffixIcon={<JumpIcon />} target="_blank" theme="primary">
                     <span className="truncate" title={item.name}>{item.title + ' ' + item.label}</span>
                   </Link>
                   <Button
+                    className="version-select__remove"
                     disabled={frozen}
-                    icon={<CloseIcon />}
+                    icon={<CloseIcon size="1em" />}
                     shape="circle"
                     size="small"
                     title="取消选中"

@@ -23,6 +23,25 @@
     min-height: var(--dependency-height, 0);
   }
 
+  &__extension {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  &__remove {
+    --td-bg-color-container-hover: transparent;
+    --td-bg-color-container-active: transparent;
+
+    flex: none;
+    color: var(--td-text-color-secondary);
+
+    &:hover:not(:disabled) {
+      color: var(--td-text-color-primary);
+    }
+  }
+
   &__dependencies {
     align-items: baseline;
     padding-top: var(--td-size-3);

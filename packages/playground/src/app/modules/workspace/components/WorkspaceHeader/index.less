@@ -197,9 +197,21 @@
     }
 
     &__tools > .t-button {
-      min-width: 44px;
-      min-height: 44px;
+      --td-comp-size-m: 44px;
+
+      min-width: var(--td-comp-size-m);
       padding-inline: var(--td-size-2);
+    }
+
+    &__tools > .t-button,
+    &__editor-actions > .t-button {
+      @media (hover: none) {
+        &:hover:where(:not(:active, :focus-visible, :disabled)) {
+          color: var(--td-text-color-primary);
+          background-color: var(--td-bg-color-specialcomponent);
+          border-color: transparent;
+        }
+      }
     }
 
     &__run-actions {
@@ -235,13 +247,6 @@
 
     &__editor-actions > .t-button {
       border-color: transparent;
-
-      @media (hover: none) {
-        &:hover:where(:not(:active, :focus-visible, :disabled)) {
-          color: var(--td-text-color-primary);
-          background-color: var(--td-bg-color-specialcomponent);
-        }
-      }
     }
 
     &__guide {

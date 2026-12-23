@@ -60,6 +60,7 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
                 onClick={solo ? onRestore : onMaximize}
               />
               <Dropdown
+                className="version-card__menu"
                 maxColumnWidth={160}
                 options={[
                   { content: '设为主面板', disabled: panel.isPrimary || panel.frozen, prefixIcon: <FlagIcon />, onClick: panel.setPrimary },

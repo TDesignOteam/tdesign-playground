@@ -1,3 +1,10 @@
+// 下拉浮层挂载在组件之外，需以独立类名覆盖禁用项交互态
+.version-card__menu {
+  .t-dropdown__item--disabled:hover {
+    background-color: transparent;
+  }
+}
+
 .version-card {
   display: flex;
   flex-direction: column;
