@@ -15,6 +15,10 @@ test('包仓库、版本、提交及 Hooks 子路径必须与请求匹配', () =
   assert.ok(matchesBundle(path, '/' + path + '/es2022/extra.bundle.mjs'));
   assert.ok(!matchesBundle(path, '/' + path + '1/es2022/extra.bundle.mjs'));
   assert.ok(!matchesBundle('pkg@1.0.0', '/pkg@1.0.1/es2022/pkg.bundle.mjs'));
+  assert.ok(matchesBundle('pkg@^1.0.0', '/pkg@1.2.0/es2022/pkg.bundle.mjs'));
+  assert.ok(!matchesBundle('pkg@^1.0.0', '/pkg@2.0.0/es2022/pkg.bundle.mjs'));
+  assert.ok(!matchesBundle('pkg@~1.0.0', '/pkg@1.1.0/es2022/pkg.bundle.mjs'));
+  assert.ok(!matchesBundle('pkg@^1.0.0', '/other@1.0.0/es2022/pkg.bundle.mjs'));
   assert.ok(matchesBundle('pkg@latest', '/pkg@1.0.1/es2022/pkg.bundle.mjs'));
   assert.ok(!matchesBundle('pkg@1.0.0/es/hooks', '/pkg@1.0.0/es2022/pkg.bundle.mjs'));
 });
