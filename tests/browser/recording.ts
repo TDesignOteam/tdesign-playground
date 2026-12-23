@@ -28,6 +28,16 @@ for (const sync of [true, false]) {
     assert.deepEqual(saved.panels.map(panel => panel.extensions), sync ? [[], []] : [['@tdesign-vue-next/chat@latest'], []]);
     await link.locator('img').evaluate((img: HTMLImageElement) => img.decode());
     const includeRecording = page.getByText('附带录制');
+    const checkbox = page.locator('.t-dialog .t-checkbox').filter({ hasText: '附带录制' });
+    const [badgeBox, checkboxBox, tabsBox] = await Promise.all([
+      page.locator('.share-dialog__badge').boundingBox(),
+      checkbox.boundingBox(),
+      page.locator('.t-dialog').getByText('链接', { exact: true }).boundingBox(),
+    ]);
+
+    assert.ok(badgeBox && checkboxBox && tabsBox);
+    assert.ok(checkboxBox.y > badgeBox.y + badgeBox.height);
+    assert.ok(tabsBox.y > checkboxBox.y + checkboxBox.height);
     await includeRecording.click();
     await page.waitForFunction(old => globalThis.document.querySelector<HTMLAnchorElement>('.share-dialog__badge a')?.href !== old, url);
     assert.match(await page.locator('.t-dialog textarea').inputValue(), /^\[!\[Open in TDesign Playground\]/);

@@ -110,7 +110,7 @@ export const ShareButton: FC<Props> = (props) => {
         onClosed={() => setDialog(undefined)}
       >
         {dialog && (
-          <div className="flex flex-col gap-td-4">
+          <div className="flex flex-col gap-td-5">
             {!badgeMissing && (
               <div className="share-dialog__badge">
                 <a href={dialog.content.url} rel="noreferrer" target="_blank">

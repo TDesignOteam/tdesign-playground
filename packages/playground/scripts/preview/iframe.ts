@@ -10,6 +10,8 @@ import { normalizePath } from 'vite';
 import unoConfig from '../../uno.config.ts';
 
 const IFRAME_SOURCE = new URL('../../src/iframe/', import.meta.url);
+// Wind4 预设共享主题依赖，复用生成器避免重建时清空工作区的状态
+const iframeGenerator = createGenerator(unoConfig);
 
 async function collectIframeSources(directory: URL): Promise<string> {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -23,9 +25,12 @@ async function collectIframeSources(directory: URL): Promise<string> {
 
 async function buildIframeStyles() {
   const [generator, source] = await Promise.all([
-    createGenerator(unoConfig),
+    iframeGenerator,
     collectIframeSources(IFRAME_SOURCE),
   ]);
+
+  // 清空规则缓存，确保每次重建都收集沙盒所需的主题变量
+  generator.cache.clear();
   const { css } = await generator.generate(source, { minify: true });
   return css;
 }

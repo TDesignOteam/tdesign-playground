@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
 import test from 'node:test';
 
 import { chromium } from 'playwright-core';
@@ -6,7 +7,7 @@ import { createServer } from 'vite';
 
 import type { Page } from 'playwright-core';
 
-test('工作区和说明页在开发服务断线后自动恢复热更新', async (t) => {
+test('开发服务恢复连接并在预览重建后保留工作区样式', async (t) => {
   const server = await createServer({
     configFile: 'apps/tdesign/vite.config.ts',
     server: { host: '127.0.0.1', port: 0 },
@@ -40,4 +41,38 @@ test('工作区和说明页在开发服务断线后自动恢复热更新', async
 
   await Promise.all(reconnected);
   assert.equal(server.ws.clients.size, pages.length);
+
+  const page = pages[0];
+  const reload = page.waitForEvent('load');
+  server.watcher.emit('change', resolve('packages/playground/src/iframe/index.ts'));
+  await reload;
+  await page.locator('h1').first().waitFor();
+
+  const uno = await server.moduleGraph.getModuleByUrl('/__uno.css');
+  assert.ok(uno);
+  server.moduleGraph.invalidateModule(uno);
+  await page.reload();
+  await page.locator('h1').first().waitFor();
+
+  const styles = await page.evaluate(() => {
+    const title = globalThis.document.querySelector('h1')!;
+    const root = getComputedStyle(globalThis.document.documentElement);
+    const element = globalThis.document.createElement('div');
+    element.className = 'flex gap-td-4';
+    globalThis.document.body.append(element);
+    const result = {
+      fontSize: getComputedStyle(title).fontSize,
+      fontWeight: getComputedStyle(title).fontWeight,
+      gap: getComputedStyle(element).gap,
+      titleSize: root.getPropertyValue('--td-font-size-title-extraLarge').trim(),
+      spacing: root.getPropertyValue('--td-size-4').trim(),
+    };
+
+    element.remove();
+    return result;
+  });
+
+  assert.equal(styles.fontSize, styles.titleSize);
+  assert.equal(styles.fontWeight, '600');
+  assert.equal(styles.gap, styles.spacing);
 });
