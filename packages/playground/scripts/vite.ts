@@ -12,7 +12,7 @@ import { buildFrame, copyDependencies, examples } from './preview/index.ts';
 import type { UserConfig } from 'vite';
 import type { PlaygroundConfig } from '../src/common/project';
 
-export async function playground(root: URL, project: Pick<PlaygroundConfig, 'name' | 'environments'>): Promise<UserConfig> {
+export async function playground(root: URL, project: Pick<PlaygroundConfig, 'environments' | 'name' | 'storagePrefix'>): Promise<UserConfig> {
   const destination = new URL('.generated/public/', root);
 
   // 先复制应用静态资源，再生成沙盒和说明页，避免同名文件覆盖生成产物
@@ -22,7 +22,7 @@ export async function playground(root: URL, project: Pick<PlaygroundConfig, 'nam
 
   const [frameSources] = await Promise.all([
     buildFrame(root, destination, project.name),
-    buildGuide(new URL('guide.md', root), project.environments, destination),
+    buildGuide(new URL('guide.md', root), project, destination),
     ...project.environments.map(env => copyDependencies(env, root, destination)),
   ]);
 

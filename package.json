@@ -20,6 +20,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@stylistic/eslint-plugin": "6.0.1",
+    "@types/less": "3.0.8",
     "@types/node": "22.20.8",
     "@types/react": "18.3.32",
     "@types/react-dom": "18.3.7",

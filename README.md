@@ -1,10 +1,10 @@
-# <img src="https://static.tdesign.tencent.com/favicon.ico" alt="" width="32" height="32" /> TDesign Playground
+# <img src="./apps/tdesign/public/favicon.svg" alt="" width="32" height="32" /> TDesign Playground
 
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/) [![Vite](https://img.shields.io/badge/vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 
 TDesign Playground 支持编写 `tdesign-react`、`tdesign-vue-next` 和 `tdesign-vue` 示例。要比较不同版本，可在多个面板中运行同一个示例，并为每个面板选择 npm 稳定版或 PR 测试包。
 
-运行后，可同步面板操作、查看画面差异，也可录制操作以便复现。点击「分享」可生成链接或 Markdown 徽章，最多可同时分享四个面板。
+运行后，可同步面板操作、查看画面差异，录制操作复现等，并通过 “分享” 生成链接或 Markdown 徽章。
 
 详细用法可点击 “使用说明” 或访问 `/guide/`、`/guide.md`。文档维护于 [`apps/tdesign/guide.md`](apps/tdesign/guide.md)，二级标题末尾的 `<!-- #章节锚点 -->` 用于生成目录和章节链接。
 

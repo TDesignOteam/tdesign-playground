@@ -22,11 +22,12 @@ export function workspaceUrl(query) {
 }
 
 export async function workspace(t, query, viewport = { width: 1600, height: 940 }) {
-  const page = await browser.newPage({ viewport });
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   t.after(async () => {
-    await page.close();
+    await context.close();
     assert.deepEqual(errors, []);
   });
   page.setDefaultTimeout(12_000);
