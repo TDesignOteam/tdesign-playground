@@ -121,9 +121,10 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
 
       setHidden(pending.hidden);
       setCollapsing([]);
+      previewMotion.scheduleLayout();
     });
     return () => cancelAnimationFrame(frame);
-  }, [arrangeSeq, collapsing, group, narrowLayout, previews]);
+  }, [arrangeSeq, collapsing, group, narrowLayout, previewMotion, previews]);
 
   function writeLayout(ids: number[], nextHidden: number[]) {
     if (!group.current) return;
@@ -138,12 +139,13 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
 
     setHidden(nextHidden);
     setCollapsing([]);
+    previewMotion.scheduleLayout();
   }
 
   function arrange(ids: number[]) {
     if (!ids.length || !group.current) return;
 
-    if (!sourceMaximized) previewMotion.captureLayout();
+    if (!sourceMaximized) previewMotion.captureLayout(true);
     if (!hidden.length) saved.current = group.current.getLayout();
 
     const nextHidden = previews.filter(panel => !ids.includes(panel.id)).map(panel => panel.id);

@@ -129,12 +129,12 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
     frame.current ||= requestAnimationFrame(animateLayout);
   }
 
-  function captureLayout() {
+  function captureLayout(defer = false) {
     const grid = gridRef.current;
     if (!grid || previousLayout.current || matchMedia(REDUCED_MOTION).matches) return;
 
     previousLayout.current = measureLayout(grid);
-    scheduleLayout();
+    if (!defer) scheduleLayout();
   }
 
   return {
@@ -175,5 +175,7 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
       addedPreviews.current.add(id);
       scheduleLayout();
     },
+
+    scheduleLayout,
   };
 }
