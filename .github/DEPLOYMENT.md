@@ -2,7 +2,7 @@
 
 `main` 推送后发布到 [GitHub Pages](https://tdesignoteam.github.io/tdesign-playground/)。同一个 PR 的多次提交共用 `https://tdesign-playground-pr-<编号>.surge.sh/`，预览地址会更新到最近一次成功发布的版本。
 
-应用接入方式见 [通用 Playground](../packages/playground/README.md#新增应用)，本地开发与验证命令见 [项目概览](../README.md)。
+公共入口见 [通用 Playground](../packages/playground/README.md)，本地开发与验证命令见 [项目概览](../README.md)。
 
 ## 首次启用
 
@@ -23,11 +23,10 @@
 
 新增应用可在同一站点下按应用名分配子路径，TDesign 沿用当前根路径。例如 `apps/foo` 可采用以下地址；这些路径需在接入多应用构建与部署后生效。
 
-| 内容 | 正式站路径 |
-| --- | --- |
-| 工作台 | `/tdesign-playground/foo/` |
-| 示例沙盒 | `/tdesign-playground/foo/iframe.html` |
-| 说明页 | `/tdesign-playground/foo/guide/` |
-| Markdown 文档 | `/tdesign-playground/foo/guide.md` |
+| 内容          | 正式站路径                            |
+| ------------- | ------------------------------------- |
+| 工作台        | `/tdesign-playground/foo/`            |
+| 说明页        | `/tdesign-playground/foo/guide/`      |
+| Markdown 文档 | `/tdesign-playground/foo/guide.md`    |
 
-该应用正式构建的 `base` 应为 `/tdesign-playground/foo/`，PR 预览构建的 `base` 应为 `/foo/`。每个应用先构建到独立目录，再汇总为站点产物统一发布，避免 `emptyOutDir` 清空其他应用的文件。应用的说明页、沙盒与默认依赖均随自身子路径发布。
+该应用正式构建的 `base` 应为 `/tdesign-playground/foo/`，PR 预览构建的 `base` 应为 `/foo/`。每个应用先构建到独立目录，再汇总为站点产物统一发布，避免 `emptyOutDir` 清空其他应用的文件。各应用资源均随自身子路径发布。
