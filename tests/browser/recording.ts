@@ -42,7 +42,7 @@ for (const sync of [true, false]) {
   });
 }
 
-test('次面板查询中或失败时仍能独立回放主面板，整体分享和对比保持禁用', async (t) => {
+test('次面板查询失败时仍能独立回放主面板并显示不可用状态', async (t) => {
   const page = await workspace(t, '?pr=123');
   const request = Promise.withResolvers<void>();
 
@@ -59,7 +59,7 @@ test('次面板查询中或失败时仍能独立回放主面板，整体分享�
     primaryId: 1,
     syncEnabled: false,
     theme: 'light',
-    visualDiff: false,
+    visualDiff: true,
     recording: { enabled: false, primaryId: 1, steps: [{ delay: 0, action }] },
   });
 
@@ -78,7 +78,6 @@ test('次面板查询中或失败时仍能独立回放主面板，整体分享�
   await done.waitFor();
   await replay.waitFor();
   assert.ok(await page.getByRole('button', { name: '分享', exact: true }).isDisabled());
-  assert.ok(await page.getByRole('button', { name: '对比画面', exact: true }).isDisabled());
   await page.getByText('重新录制', { exact: true }).click();
   await page.getByText(/重置面板 01/).waitFor();
   await confirmRecording(page);

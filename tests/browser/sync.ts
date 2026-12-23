@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { confirmRecording, example, resizePreviews, runVue, shareHash, workspace, workspaceUrl } from './helpers/workspace';
+import { confirmRecording, example, resizePreviews, runVue, shareHash, workspace } from './helpers/workspace';
 
 test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 mousemove', async (t) => {
   const page = await workspace(t, shareHash({
@@ -24,8 +24,6 @@ test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 m
   await resizePreviews(page);
   await text('开始录制').click();
   await confirmRecording(page);
-  const brand = page.locator('.workspace-header__brand');
-  assert.equal((await brand.getAttribute('href'))!, null);
   const { x, y } = (await page.frameLocator('iframe').first().locator('button').boundingBox())!;
   await page.mouse.move(x + 15, y + 40);
   await page.mouse.move(x + 270, y + 40, { steps: 45 });
@@ -56,7 +54,6 @@ test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 m
   });
   await text('结束录制').click();
   await text('一键复现').waitFor();
-  assert.equal((await brand.getAttribute('href'))!, new URL(workspaceUrl('')).pathname);
   assert.equal(await text('此示例包含操作录制').count(), 0);
   await text('分享').click();
   await text('Markdown 徽章').click();

@@ -110,12 +110,11 @@ for (const enabled of [true, false]) {
     const page = await example(t, enabled);
     await page.setViewportSize({ width: 390, height: 844 });
     const sync = page.getByRole('switch', { name: '同步操作' });
-    const markers = page.getByRole('switch', { name: '自动标记差异' });
-    const compare = page.getByRole('button', { name: '对比画面', exact: true });
-    await compare.waitFor();
+    const markers = page.getByRole('switch', { name: '标记差异' });
+    await markers.waitFor();
     await page.getByTitle('更多面板操作').last().click();
     await page.getByText('删除面板', { exact: true }).click();
-    await compare.waitFor({ state: 'detached' });
+    await markers.waitFor({ state: 'detached' });
     assert.equal(await sync.count(), 0);
     assert.equal(await markers.count(), 0);
     assert.ok(await page.getByRole('button', { name: '开始录制' }).isVisible());
@@ -129,7 +128,7 @@ for (const enabled of [true, false]) {
     assert.equal(await sync.count(), 0);
 
     await page.getByRole('button', { name: '添加面板' }).click();
-    await compare.waitFor();
+    await markers.waitFor();
     assert.ok(await sync.isEnabled());
     assert.ok(await markers.isVisible());
 
@@ -272,7 +271,7 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
   const share = page.getByRole('button', { name: '分享', exact: true });
   const framework = page.locator('.workspace-header__framework-field .t-select');
   const sync = page.getByRole('switch', { name: '同步操作' });
-  const markers = page.getByRole('switch', { name: '自动标记差异' });
+  const markers = page.getByRole('switch', { name: '标记差异' });
   const record = page.getByRole('button', { name: '开始录制' });
   const help = '.comparison-toolbar__help';
   const hints: [Locator, Locator, string][] = [
@@ -280,7 +279,6 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
     [markers, page.locator('.comparison-toolbar__markers').locator(help), '以面板 01 为基准进行对比'],
     [record, page.locator('.comparison-toolbar__replay').locator(help), '记录预览操作，用于一键复现'],
   ];
-  const compare = page.getByRole('button', { name: '对比画面', exact: true });
 
   async function assertSameRow(first: Locator, second: Locator) {
     const [a, b] = await Promise.all([first.boundingBox(), second.boundingBox()]);
@@ -292,23 +290,8 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
   }
 
   const summary = page.locator('.comparison-toolbar__summary');
-  // 空闲工具栏只保留可直接执行的两项按钮
-  assert.equal(await page.locator('.comparison-toolbar').getByRole('button').count(), 2);
-
-  async function assertStableComparison() {
-    const result = page.getByText('暂无差异', { exact: true });
-    const comparing = page.getByText('对比中', { exact: true });
-    const icon = summary.locator('.comparison-toolbar__status-icon');
-    await result.waitFor();
-    const before = await Promise.all([summary.boundingBox(), compare.boundingBox(), icon.boundingBox()]);
-    const resultText = (await result.boundingBox())!;
-    await compare.click();
-    await comparing.waitFor();
-    assert.ok(await icon.locator('.t-loading').isVisible());
-    assert.deepEqual(await Promise.all([summary.boundingBox(), compare.boundingBox(), icon.boundingBox()]), before);
-    assert.equal(((await comparing.boundingBox()))!.x, resultText!.x);
-    await result.waitFor();
-  }
+  // 空闲工具栏只保留录制按钮
+  assert.equal(await page.locator('.comparison-toolbar').getByRole('button').count(), 1);
 
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -323,7 +306,7 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
       [page.locator('.workspace-header__brand img'), framework, theme, guide],
       [source, add, run, share],
       [sync, record],
-      [markers, compare],
+      [markers],
     ];
     let previousRow = -1;
 
@@ -351,11 +334,8 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
     assert.ok(shareBox.x > runBox.x + runBox.width);
     assert.ok(await page.locator('html').evaluate(node => node.scrollWidth === node.clientWidth));
 
-    const [recordBox, compareBox, summaryBox] = await Promise.all([record.boundingBox(), compare.boundingBox(), summary.boundingBox()]);
-    assert.ok(Math.abs(recordBox!.x - compareBox!.x) <= 1);
-    assert.equal(recordBox!.width, compareBox!.width);
-    assert.ok(summaryBox!.y >= compareBox!.y + compareBox!.height);
-    await assertStableComparison();
+    const summaryBox = await summary.boundingBox();
+    assert.ok(summaryBox!.y >= markersBox!.y + markersBox!.height);
   }
 
   await page.setViewportSize({ width: 1440, height: 844 });
@@ -375,13 +355,10 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
   assert.ok(Math.max(...gaps) - Math.min(...gaps) <= 1);
   await assertSameRow(guide, source);
   await assertSameRow(theme, guide);
-  await assertStableComparison();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await sync.click();
   await markers.click();
-  await compare.click();
-  await page.getByText('暂无差异', { exact: true }).waitFor();
   await share.click();
   const snapshot = readShare(await page.locator('.t-dialog textarea').inputValue());
   assert.equal(snapshot.syncEnabled, false);

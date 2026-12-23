@@ -66,10 +66,6 @@ export class ComparisonController {
     this.interaction.clearRecording();
   }
 
-  compare() {
-    this.visual.compare();
-  }
-
   dispose() {
     this.visual.dispose();
     this.interaction.dispose();

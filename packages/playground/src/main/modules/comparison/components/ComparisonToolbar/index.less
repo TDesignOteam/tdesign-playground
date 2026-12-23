@@ -306,7 +306,7 @@
     &__bar {
       --control-row: minmax(32px, auto);
       --sync-rows: 'sync replay' var(--control-row);
-      --comparison-rows: 'markers compare' var(--control-row) 'summary summary' auto;
+      --comparison-rows: 'markers markers' var(--control-row) 'summary summary' auto;
 
       grid-template: var(--sync-rows) / minmax(0, 1fr) auto;
       gap: var(--td-size-2) var(--td-size-4);
@@ -331,7 +331,7 @@
       }
 
       &:has(.comparison-toolbar__equalize) {
-        --comparison-rows: 'markers .' var(--control-row) 'summary summary' auto 'compare compare' var(--control-row);
+        --comparison-rows: 'markers markers' var(--control-row) 'summary summary' auto 'compare compare' var(--control-row);
       }
     }
 
@@ -399,7 +399,6 @@
       }
     }
 
-    &__actions > .t-button:last-child,
     &__replay:not(.comparison-toolbar__replay--extended) > .t-button:first-child {
       inline-size: 64px;
     }

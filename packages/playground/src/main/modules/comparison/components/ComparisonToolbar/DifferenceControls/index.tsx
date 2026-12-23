@@ -25,10 +25,8 @@ interface DiffLineProps {
 }
 
 const statusLabels = {
-  comparing: '对比中',
   idle: '',
-  stale: '画面已变更，待对比',
-  timeout: '画面未稳定，请重试',
+  timeout: '画面未稳定，等待变化',
   waiting: '等待面板运行就绪',
 };
 
@@ -96,7 +94,6 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
     result,
     visualDiff,
     visualStatus,
-    waiting,
   } = useWorkspaceDifferences();
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
@@ -105,20 +102,12 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
   const changes = result?.changes ?? [];
   const count = changes.length;
   const selected = result?.selected ?? -1;
-  const unavailable = panels.filter(panel => panel.version === 'latest' || failedIds.includes(panel.id));
-  const comparing = visualStatus === 'comparing';
-  const pending = waiting || comparing || Boolean(unavailable.length) || visualStatus === 'waiting';
   const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
   const summary = result ? '暂无差异' : status;
-  const awaiting = !failedIds.length && (comparing || visualStatus === 'waiting');
+  const awaiting = !failedIds.length && visualStatus === 'waiting';
   const limitedHint = result?.limited ? '仅部分节点参与对比' : undefined;
   // 序号 0 表示全部差异
   const position = selected + 1;
-
-  function compare() {
-    onRevealAll();
-    controls.compare();
-  }
 
   function selectDifference(index: number) {
     onRevealAll();
@@ -135,101 +124,97 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
     <>
       <div className="comparison-toolbar__markers comparison-toolbar__setting-group">
         <label className="comparison-toolbar__setting">
-          自动标记差异
+          标记差异
           <Switch value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
         </label>
         <TooltipIcon className="comparison-toolbar__help" icon={<HelpCircleIcon />} tooltip={`以面板 ${name(primaryId)} 为基准进行对比`} />
       </div>
-      <div className="comparison-toolbar__diff">
-        <div className="comparison-toolbar__summary" role="status">
-          {previousResult && <span className="comparison-toolbar__previous text-td-warning">上次运行结果</span>}
-          {result && count > 0 && (
-            <>
-              <Popup
-                content={(
-                  <div className="comparison-toolbar__list">
-                    {changes.map((change, i) => (
-                      <div key={i}>
-                        <button
-                          className={classNames('comparison-toolbar__item', { 'comparison-toolbar__item--selected': selected === i })}
-                          type="button"
-                          onClick={() => selectDifference(selected === i ? -1 : i)}
-                          onMouseEnter={() => controls.hoverDifference(i)}
-                          onMouseLeave={() => controls.hoverDifference(-1)}
-                        >
-                          <strong>
-                            <span className="comparison-toolbar__index">{previewNumber(i + 1)}</span>
-                            {differenceLabel(change)}
-                          </strong>
-                          {change.selector && <code>{change.selector}</code>}
-                          <DiffLine dom={change.beforeDOM} panel={name(primaryId)} peerDOM={change.afterDOM} peerValue={change.afterText} side="before" value={change.beforeText} />
-                          <DiffLine dom={change.afterDOM} panel={name(change.peerPanelId)} peerDOM={change.beforeDOM} peerValue={change.beforeText} side="after" value={change.afterText} />
-                        </button>
-                        {change.layoutImpacts && (
-                          <details className="comparison-toolbar__impacts">
-                            <summary>{`连带影响 · ${change.layoutImpacts.length} 处位移`}</summary>
-                            {change.layoutImpacts.map(({ offset, selector }, index) => (
-                              <div key={index}>
-                                <code>{selector}</code>
-                                <span>{`${offset > 0 ? '下移' : '上移'} ${Number(Math.abs(offset).toFixed(1))}px`}</span>
-                              </div>
-                            ))}
-                          </details>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                placement="bottom-right"
-                trigger="click"
-                onVisibleChange={(visible) => { if (!visible) controls.hoverDifference(-1); }}
+      {visualDiff && (
+        <div className="comparison-toolbar__diff">
+          <div className="comparison-toolbar__summary" role="status">
+            {previousResult && <span className="comparison-toolbar__previous text-td-warning">上次运行结果</span>}
+            {result && count > 0 && (
+              <>
+                <Popup
+                  content={(
+                    <div className="comparison-toolbar__list">
+                      {changes.map((change, i) => (
+                        <div key={i}>
+                          <button
+                            className={classNames('comparison-toolbar__item', { 'comparison-toolbar__item--selected': selected === i })}
+                            type="button"
+                            onClick={() => selectDifference(selected === i ? -1 : i)}
+                            onMouseEnter={() => controls.hoverDifference(i)}
+                            onMouseLeave={() => controls.hoverDifference(-1)}
+                          >
+                            <strong>
+                              <span className="comparison-toolbar__index">{previewNumber(i + 1)}</span>
+                              {differenceLabel(change)}
+                            </strong>
+                            {change.selector && <code>{change.selector}</code>}
+                            <DiffLine dom={change.beforeDOM} panel={name(primaryId)} peerDOM={change.afterDOM} peerValue={change.afterText} side="before" value={change.beforeText} />
+                            <DiffLine dom={change.afterDOM} panel={name(change.peerPanelId)} peerDOM={change.beforeDOM} peerValue={change.beforeText} side="after" value={change.afterText} />
+                          </button>
+                          {change.layoutImpacts && (
+                            <details className="comparison-toolbar__impacts">
+                              <summary>{`连带影响 · ${change.layoutImpacts.length} 处位移`}</summary>
+                              {change.layoutImpacts.map(({ offset, selector }, index) => (
+                                <div key={index}>
+                                  <code>{selector}</code>
+                                  <span>{`${offset > 0 ? '下移' : '上移'} ${Number(Math.abs(offset).toFixed(1))}px`}</span>
+                                </div>
+                              ))}
+                            </details>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  placement="bottom-right"
+                  trigger="click"
+                  onVisibleChange={(visible) => { if (!visible) controls.hoverDifference(-1); }}
+                >
+                  <Button className="comparison-toolbar__count" size="small" variant="text">
+                    画面差异
+                    {' '}
+                    <span className="comparison-toolbar__count-value">{count}</span>
+                    <ChevronDownIcon />
+                  </Button>
+                </Popup>
+                <div className="comparison-toolbar__navigation">
+                  <Button icon={<ChevronLeftIcon />} shape="square" size="small" title="上一处" variant="text" onClick={() => navigate(-1)} />
+                  <span className="comparison-toolbar__position">{position || '全部'}</span>
+                  <Button icon={<ChevronRightIcon />} shape="square" size="small" title="下一处" variant="text" onClick={() => navigate(1)} />
+                </div>
+              </>
+            )}
+            {!count && (
+              <div className="comparison-toolbar__status">
+                <div className="comparison-toolbar__status-icon">
+                  {awaiting
+                    ? <Loading size="1em" />
+                    : !previousResult && result && !result.limited && !result.layoutSkipped && <CheckCircleFilledIcon />}
+                </div>
+                <span title={limitedHint}>{summary}</span>
+              </div>
+            )}
+            {count > 0 && limitedHint && <span className="comparison-toolbar__limited" title={limitedHint}>部分</span>}
+          </div>
+          {result?.layoutSkipped && (
+            <div className="comparison-toolbar__actions">
+              <Button
+                className="comparison-toolbar__equalize"
+                size="small"
+                title="宽度不同，已跳过布局对比"
+                variant="outline"
+                onClick={onEqualize}
               >
-                <Button className="comparison-toolbar__count" size="small" variant="text">
-                  画面差异
-                  {' '}
-                  <span className="comparison-toolbar__count-value">{count}</span>
-                  <ChevronDownIcon />
-                </Button>
-              </Popup>
-              <div className="comparison-toolbar__navigation">
-                <Button icon={<ChevronLeftIcon />} shape="square" size="small" title="上一处" variant="text" onClick={() => navigate(-1)} />
-                <span className="comparison-toolbar__position">{position || '全部'}</span>
-                <Button icon={<ChevronRightIcon />} shape="square" size="small" title="下一处" variant="text" onClick={() => navigate(1)} />
-              </div>
-            </>
-          )}
-          {!count && (
-            <div className="comparison-toolbar__status">
-              <div className="comparison-toolbar__status-icon">
-                {awaiting
-                  ? <Loading size="1em" />
-                  : !previousResult && result && !result.limited && !result.layoutSkipped && <CheckCircleFilledIcon />}
-              </div>
-              <span title={limitedHint}>{summary}</span>
+                统一宽度后对比
+              </Button>
             </div>
           )}
-          {count > 0 && limitedHint && <span className="comparison-toolbar__limited" title={limitedHint}>部分</span>}
         </div>
-        <div className="comparison-toolbar__actions">
-          {result?.layoutSkipped && (
-            <Button
-              className="comparison-toolbar__equalize"
-              size="small"
-              title="宽度不同，已跳过布局对比"
-              variant="outline"
-              onClick={() => {
-                onEqualize();
-                controls.compare();
-              }}
-            >
-              统一宽度后对比
-            </Button>
-          )}
-          <Button disabled={pending} size="small" tag="button" variant="outline" onClick={compare}>
-            对比画面
-          </Button>
-        </div>
-      </div>
+      )}
     </>
   );
 };

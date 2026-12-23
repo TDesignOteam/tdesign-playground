@@ -13,14 +13,14 @@ export interface VisualState {
     limited: boolean;
     selected: number;
   } | null;
-  status: 'idle' | 'waiting' | 'comparing' | 'stale' | 'timeout';
+  status: 'idle' | 'waiting' | 'timeout';
 }
 
 const SAMPLE_DELAY = 160;
 const COMPARE_TIMEOUT = 5000;
 
 /**
- * 协调面板采样、结果失效与差异标记，手动和自动对比共用同一轮采样
+ * 协调面板采样、结果更新与差异标记
  */
 export class VisualController {
   private deadline?: ReturnType<typeof setTimeout>;
@@ -40,30 +40,20 @@ export class VisualController {
     private readonly send: (previewId: number, message: VisualCommand) => void,
   ) {}
 
-  compare() {
-    this.cancel('comparing');
-    this.sample();
-  }
-
   dispose() {
     this.cancel('idle');
   }
 
   edited() {
-    if (this.ids.length < 2 || this.state.status === 'waiting') return;
+    if (!this.state.enabled || this.ids.length < 2 || this.state.status === 'waiting') return;
 
-    // 采样期间的同步尾事件不能覆盖手动对比，等待画面重新稳定
+    // 采样期间的变更需要重新确认画面稳定
     if (this.sampling) {
       this.previousSignature = '';
       return;
     }
 
-    if (!this.state.enabled) {
-      if (this.state.result) this.cancel('stale');
-      return;
-    }
-
-    // 自动刷新在后台采样，保留上次完成的结果和标记
+    // 后台采样保留上次完成的结果和标记
     clearTimeout(this.timer);
     this.timer = setTimeout(this.sample, 240);
   }
@@ -149,7 +139,7 @@ export class VisualController {
     this.previousSignature = '';
     this.frames = new Map();
     this.serial++;
-    // 超时后清理旧标记，自动模式下继续监听实际画面变化
+    // 超时后清理旧标记并继续监听实际画面变化
     if (this.displayed || this.sampling || this.state.status === 'timeout') {
       const watch = this.state.enabled && status === 'timeout';
 

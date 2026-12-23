@@ -131,30 +131,28 @@ function comparison(t: TestContext, enabled = false) {
   return { controller, state, marks, frames, busy, send, sample, settle };
 }
 
-test('手动对比仅在点击后采样，变更清空结论，取消定位恢复全部标记', (t) => {
+test('开关控制自动采样和差异标记，取消定位恢复全部标记', (t) => {
   const { controller, state, marks, frames, send, settle } = comparison(t);
   controller.edited();
   t.mock.timers.tick(500);
   assert.equal(send.mock.callCount(), 0);
-  controller.compare();
-  settle();
-  assert.equal(state.result!.changes.length, 0);
-  controller.receive(1, { type: 'visual-dirty' });
-  assert.equal(state.result, null);
-  assert.equal(state.status, 'stale');
   frames[1].nodes.forEach((item) => {
     item.appearance = 2;
   });
-  controller.compare();
-  controller.edited();
+  controller.setEnabled(true);
   settle();
   assert.deepEqual([...marks.values()], [[0, 1], [0, 1]]);
   controller.select(0);
   assert.deepEqual([...marks.values()], [[0], [0]]);
   controller.select(-1);
   assert.deepEqual([...marks.values()], [[0, 1], [0, 1]]);
-  controller.edited();
+  controller.setEnabled(false);
+  assert.equal(state.result, null);
   assert.deepEqual([...marks.values()], [[], []]);
+  controller.edited();
+  const calls = send.mock.callCount();
+  t.mock.timers.tick(500);
+  assert.equal(send.mock.callCount(), calls);
 });
 
 test('后台采样保留当前结论和标记定位，相同结果保留选中的差异', (t) => {
@@ -217,7 +215,7 @@ test('第二轮快照返回时有操作尚未确认，丢弃该轮并重新等�
   assert.deepEqual(resultFrom(state).changes.map(item => item.kind), ['content']);
 });
 
-test('面板重新就绪后按开关对比，自动与手动返回相同的样式和内容差异', (t) => {
+test('面板重新就绪后按开关自动对比样式和内容差异', (t) => {
   const { controller, frames, state, marks, settle } = comparison(t, true);
   frames[1].nodes[0].appearance++;
   frames[1].nodes[1].content!++;
@@ -236,7 +234,7 @@ test('面板重新就绪后按开关对比，自动与手动返回相同的样�
   controller.setConnections([1, 2], [1, 2], 1);
   settle();
   assert.equal(state.result, null);
-  controller.compare();
+  controller.setEnabled(true);
   settle();
   assert.deepEqual(state.result, automatic);
 });
@@ -253,7 +251,7 @@ test('同幅位移保留所有标记，跨列和脱离文档流的位移独立�
   frames[0] = shifted(12);
   frames[1] = shifted(0);
   controller.setConnections([1, 2], [1, 2], 2);
-  controller.compare();
+  controller.setEnabled(true);
   settle();
   assert.deepEqual(state.result!.changes.map(item => item.primaryIndex), [0, 2, 3]);
   assert.deepEqual([...marks.values()], [[0, 1, 2, 3], [0, 1, 2, 3]]);
@@ -268,12 +266,13 @@ test('宽度差超过容差时跳过布局并保留样式，等宽后重新比�
   frames[1].width += 3;
   frames[1].nodes[0].box[1] += 120;
   frames[1].nodes[1].appearance++;
-  controller.compare();
+  controller.setEnabled(true);
   settle();
   assert.equal(state.result!.layoutSkipped, true);
   assert.deepEqual(state.result!.changes.map(item => item.kind), ['style']);
   frames[1].width -= 3;
-  controller.compare();
+  controller.edited();
+  t.mock.timers.tick(240);
   settle();
   assert.equal(state.result!.layoutSkipped, false);
   assert.deepEqual(state.result!.changes.map(item => item.kind), ['style', 'layout']);

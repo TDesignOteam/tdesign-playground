@@ -21,7 +21,6 @@ async function trackComparison(page: Page) {
 test('同步点击预览空白时不采样，实际改变画面时后台更新', async (t) => {
   const page = await runVue(t, '<template><p>Color</p></template>', { syncEnabled: true }, trackComparison);
   const equal = page.getByText('暂无差异', { exact: true });
-  const compare = page.getByRole('button', { name: '对比画面', exact: true });
   await equal.waitFor();
   await page.evaluate(() => {
     globalThis.comparisonMessages.length = 0;
@@ -33,7 +32,6 @@ test('同步点击预览空白时不采样，实际改变画面时后台更新',
   await page.waitForTimeout(700);
   assert.equal(await page.evaluate(() => globalThis.comparisonMessages.length), 0);
   assert.ok(await equal.isVisible());
-  assert.ok(await compare.isEnabled());
 
   await page.frameLocator('iframe').first().getByText('Color').evaluate((node) => {
     node.ownerDocument.addEventListener('click', () => {
@@ -43,19 +41,15 @@ test('同步点击预览空白时不采样，实际改变画面时后台更新',
   await clickBlank();
   await page.waitForFunction(() => globalThis.comparisonMessages.some(message => message.type === 'visual-sample'));
   assert.ok(await equal.isVisible());
-  assert.ok(await compare.isEnabled());
   await page.getByText('画面差异 1').waitFor();
 });
 
-test('拖动后手动结果失效，自动对比识别媒体查询，恢复等宽后清除标记', async (t) => {
+test('开启标记后自动识别媒体查询，恢复等宽后清除标记', async (t) => {
   const page = await example(t);
-  const compare = page.getByRole('button', { name: '对比画面', exact: true });
   const equal = page.getByText('暂无差异', { exact: true });
-  await compare.click();
+  await page.getByRole('switch', { name: '标记差异' }).click();
   await equal.waitFor();
   await resizePreviews(page);
-  await page.getByText('画面已变更，待对比').waitFor();
-  await page.getByRole('switch', { name: '自动标记差异' }).click();
   await page.getByText('画面差异 1').waitFor();
   const mark = page.frameLocator('iframe').first().locator('playground-visual-diff div').first();
   await mark.waitFor();
@@ -68,7 +62,7 @@ test('拖动后手动结果失效，自动对比识别媒体查询，恢复等�
 test('同步复现后按开关标记画面，计数相同仍能发现按钮的样式差异', async (t) => {
   const page = await example(t, true);
   const text = (label: string) => page.getByText(label, { exact: true });
-  const toggle = page.getByRole('switch', { name: '自动标记差异' });
+  const toggle = page.getByRole('switch', { name: '标记差异' });
   const left = page.frameLocator('iframe').first();
   const right = page.frameLocator('iframe').last();
   const marks = left.locator('playground-visual-diff div');
@@ -95,8 +89,8 @@ test('同步复现后按开关标记画面，计数相同仍能发现按钮的�
   await toggle.click();
   await play();
   assert.equal(await marks.count(), 0);
-  assert.equal(await page.locator('.comparison-toolbar__summary').innerText(), '');
-  await page.getByRole('button', { name: '对比画面', exact: true }).click();
+  assert.equal(await page.locator('.comparison-toolbar__summary').count(), 0);
+  await toggle.click();
   await text('画面差异 1').waitFor();
   await marks.first().waitFor();
 });
@@ -109,7 +103,7 @@ test('独立录制与复现中显示中间差异，两侧计数追平后自动�
   const mark = left.locator('playground-visual-diff div').first();
   const difference = text('画面差异 1');
   const equal = text('暂无差异');
-  await page.getByRole('switch', { name: '自动标记差异' }).click();
+  await page.getByRole('switch', { name: '标记差异' }).click();
   await text('开始录制').click();
   await confirmRecording(page);
   await left.getByText('Plus').click();
@@ -153,7 +147,7 @@ test('移出采样时悬停的元素后，补充比较持久样式', async (t) =
   await page.getByText('画面差异 1').waitFor();
 });
 
-test('切换主题后自动发现媒体查询的样式差异，手动模式清除过期结论', async (t) => {
+test('切换主题后自动发现媒体查询的样式差异，关闭标记后清除结论', async (t) => {
   const page = await runVue(t, `<template><div class="tip">Theme</div></template>
     <style>@media(max-width:490px){html[theme-mode=dark] .tip{color:red}}</style>`);
 
@@ -163,11 +157,9 @@ test('切换主题后自动发现媒体查询的样式差异，手动模式清�
   await page.getByText('暂无差异', { exact: true }).waitFor();
   await page.getByTitle('切换到深色主题').click();
   await page.getByText('画面差异 1').waitFor();
-  await page.getByRole('switch', { name: '自动标记差异' }).click();
-  await page.getByRole('button', { name: '对比画面', exact: true }).click();
-  await page.getByText('画面差异 1').waitFor();
+  await page.getByRole('switch', { name: '标记差异' }).click();
   await page.getByTitle('切换到浅色主题').click();
-  await page.getByText('画面已变更，待对比').waitFor();
+  assert.equal(await page.locator('.comparison-toolbar__summary').count(), 0);
 });
 
 test('样式过渡超过采样时限，结束后自动补采最终状态', async (t) => {
@@ -179,7 +171,7 @@ test('样式过渡超过采样时限，结束后自动补采最终状态', async
   const left = page.frameLocator('iframe').first();
   await equal.waitFor();
   await left.getByText('Switch').click();
-  await page.getByText('画面未稳定，请重试').waitFor();
+  await page.getByText('画面未稳定，等待变化').waitFor();
   await left.getByText('Color').evaluate(node => node.getAnimations()[0].finish());
   await page.getByText('画面差异 1').waitFor();
 });
@@ -196,7 +188,7 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
     const waiting = page.getByText('等待面板运行就绪', { exact: true });
     await waiting.waitFor();
     const icon = page.locator('.comparison-toolbar__status-icon');
-    const label = page.getByText('自动标记差异', { exact: true });
+    const label = page.getByText('标记差异', { exact: true });
     assert.ok(await icon.locator('.t-loading').isVisible());
     assert.equal(((await icon.boundingBox()))!.x, ((await label.boundingBox()))!.x);
     await page.setViewportSize(desktop);
@@ -206,12 +198,11 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
   const change = page.frameLocator('iframe').first().getByRole('button', { name: '修改内容' });
   const previous = page.getByTitle('上一处', { exact: true });
   const next = page.getByTitle('下一处', { exact: true });
-  const compare = page.getByRole('button', { name: '对比画面', exact: true });
   const counter = page.locator('.comparison-toolbar__count');
   const position = page.locator('.comparison-toolbar__position');
   const arrow = counter.locator('svg');
   const summary = page.locator('.comparison-toolbar__summary');
-  const bounds = () => Promise.all([counter, arrow, summary, previous, position, next, compare].map(item => item.boundingBox()));
+  const bounds = () => Promise.all([counter, arrow, summary, previous, position, next].map(item => item.boundingBox()));
   await change.click();
   await page.getByText('画面差异 9', { exact: true }).waitFor();
   const initial = await bounds();
@@ -266,6 +257,6 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
   await assertPosition('全部');
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const markers = page.getByText('自动标记差异', { exact: true });
+  const markers = page.getByText('标记差异', { exact: true });
   assert.equal(((await total.boundingBox()))!.x, ((await markers.boundingBox()))!.x);
 });
