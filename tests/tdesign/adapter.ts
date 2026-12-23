@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { prepareLibrary } from '@app/tdesign';
+import { prepareLibrary } from '@apps/tdesign';
 
 test('React 不修改原始导出，Vue 保留模块标识与插件，缺失组件时拒绝挂载', () => {
   const react = Object.freeze({ Button: {} });

@@ -1,18 +1,16 @@
 import './index.css';
 
-import { MessageBridge } from '@common/bridge';
-import { isRunMessage, isThemeMessage, MAX_ERROR_LENGTH } from '@common/protocol';
-import { applyTheme } from '@common/theme';
-
+import { applyTheme, isRunMessage, isThemeMessage, MAX_ERROR_LENGTH, MessageBridge } from '../common';
 import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
 import { installPrivateFields } from './modules/privacy';
 import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
-import type { Environment } from '@common/project';
-import type { RunMessage } from '@common/protocol';
-import type { PreviewAdapter } from './adapter';
+import type { Environment, RunMessage } from '../common';
+import type { IframeAdapter } from './type';
+
+export type { IframeAdapter, IframeContext } from './type';
 
 const SOURCE_MAP_DIRECTIVE = /\n?\/[/*][#@]\s*sourceMappingURL=\S+\s*(?:\*\/)?\s*$/;
 const SOURCE_MAP_FIELDS = ['compositionApi', 'css', 'icons', 'javascript', 'library', 'libraryCss', 'runtime'] as const satisfies readonly (keyof RunMessage)[];
@@ -31,7 +29,7 @@ function preventLink(event: MouseEvent) {
 /**
  * 在预览沙盒中绑定项目适配器并接收工作区的运行指令
  */
-export function mountPreview(environments: Environment[], adapter: PreviewAdapter) {
+export function mountIframe(environments: Environment[], adapter: IframeAdapter) {
   const container = document.getElementById('root');
   const canvas = document.getElementById('preview-canvas');
   if (!container || !canvas) throw new Error('Preview root element is missing.');

@@ -1,4 +1,4 @@
-import { MAX_ERROR_LENGTH } from '@common/protocol';
+import { MAX_ERROR_LENGTH } from '../../../common/protocol';
 
 /**
  * 限制跨面板传输的异常信息并保留堆栈开头

@@ -9,33 +9,33 @@ import { normalizePath } from 'vite';
 
 import unoConfig from '../../uno.config.ts';
 
-const FRAME_SOURCE = new URL('../../src/iframe/', import.meta.url);
+const IFRAME_SOURCE = new URL('../../src/iframe/', import.meta.url);
 
-async function collectFrameSources(directory: URL): Promise<string> {
+async function collectIframeSources(directory: URL): Promise<string> {
   const entries = await readdir(directory, { withFileTypes: true });
   const sources = await Promise.all(entries.map((entry) => {
     const path = new URL(entry.name + (entry.isDirectory() ? '/' : ''), directory);
-    if (entry.isDirectory()) return collectFrameSources(path);
+    if (entry.isDirectory()) return collectIframeSources(path);
     return /\.tsx?$/.test(entry.name) ? readFile(path, 'utf8') : '';
   }));
   return sources.join('\n');
 }
 
-async function buildFrameStyles() {
+async function buildIframeStyles() {
   const [generator, source] = await Promise.all([
     createGenerator(unoConfig),
-    collectFrameSources(FRAME_SOURCE),
+    collectIframeSources(IFRAME_SOURCE),
   ]);
   const { css } = await generator.generate(source, { minify: true });
   return css;
 }
 
-export async function buildFrame(root: URL, destination: URL, projectName: string) {
+export async function buildIframe(root: URL, destination: URL, projectName: string) {
   await mkdir(destination, { recursive: true });
   const [{ outputFiles: [script, stylesheet], metafile }, css] = await Promise.all([
     build({
-      entryPoints: [fileURLToPath(new URL('src/preview.ts', root))],
-      outfile: 'preview.js',
+      entryPoints: [fileURLToPath(new URL('src/iframe.ts', root))],
+      outfile: 'iframe.js',
       bundle: true,
       metafile: true,
       write: false,
@@ -44,7 +44,7 @@ export async function buildFrame(root: URL, destination: URL, projectName: strin
 
       define: { 'process.env.NODE_ENV': '"production"' },
     }),
-    buildFrameStyles(),
+    buildIframeStyles(),
   ]);
 
   // 内联脚本先统一换行格式，确保摘要与 HTML 解析后的内容一致
@@ -61,7 +61,7 @@ export async function buildFrame(root: URL, destination: URL, projectName: strin
     'form-action \'none\'',
   ].join('; ');
 
-  await writeFile(new URL('preview.html', destination), `
+  await writeFile(new URL('iframe.html', destination), `
     <!doctype html>
     <html lang="zh-CN">
       <head>

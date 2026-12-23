@@ -1,8 +1,8 @@
 import { isFramework } from '../framework.ts';
 import { isThemeMode } from '../theme.ts';
 
-import type { Framework } from '../framework.ts';
-import type { ThemeMode } from '../theme.ts';
+import type { Framework } from '../framework';
+import type { ThemeMode } from '../theme';
 
 export interface PreviewAssets {
   compositionApi?: string;

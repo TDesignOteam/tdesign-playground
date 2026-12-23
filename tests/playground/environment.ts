@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parsePkg, versionLink } from '@app/modules/preview/utils/versions';
-import { parseExtension, resolveExtensions } from '@common/extensions';
-import { loadThemePreference, saveThemePreference } from '@common/theme';
+import { loadThemePreference, parseExtension, resolveExtensions, saveThemePreference } from '@playground/common';
+import { parsePkg, versionLink } from '@playground/main/modules/preview/utils/versions';
 
 import { createEnvironment } from '../helpers/environment';
 

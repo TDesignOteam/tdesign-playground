@@ -1,10 +1,11 @@
 {
-  "name": "@playground/web",
+  "name": "tdesign-playground",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./preview": "./src/iframe/index.ts",
+    "./main": "./src/index.ts",
+    "./common": "./src/common/index.ts",
+    "./iframe": "./src/iframe/index.ts",
     "./vite": "./scripts/vite.ts"
   },
   "dependencies": {

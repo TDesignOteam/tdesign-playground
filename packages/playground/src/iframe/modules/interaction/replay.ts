@@ -1,13 +1,11 @@
-import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
-import { POINTER_SCALE } from '@common/protocol';
-
+import { CHECK_INPUT_SELECTOR, POINTER_SCALE, SYNC_ID_ATTRIBUTE } from '../../../common';
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { isSensitive } from '../privacy';
 import { ReplayIndicators } from './pointer';
 import { HoverMirror } from './styles';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragAxis, FieldValue, PlaybackState, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '@common/protocol';
+import type { DragAxis, FieldValue, PlaybackState, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '../../../common';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 

@@ -25,17 +25,26 @@
     "noUncheckedSideEffectImports": true,
     "skipLibCheck": true,
     "paths": {
-      "@app/*": [
-        "./packages/playground/src/app/*"
+      "@playground/main": [
+        "./packages/playground/src/index.ts"
       ],
-      "@app/tdesign": [
-        "./apps/tdesign/src/index.ts"
+      "@playground/main/*": [
+        "./packages/playground/src/main/*"
       ],
-      "@common/*": [
+      "@playground/common": [
+        "./packages/playground/src/common/index.ts"
+      ],
+      "@playground/common/*": [
         "./packages/playground/src/common/*"
       ],
-      "@iframe/*": [
+      "@playground/iframe": [
+        "./packages/playground/src/iframe/index.ts"
+      ],
+      "@playground/iframe/*": [
         "./packages/playground/src/iframe/*"
+      ],
+      "@apps/tdesign": [
+        "./apps/tdesign/src/index.ts"
       ]
     }
   },

@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
+import { playground } from 'tdesign-playground/vite';
 import { defineConfig, mergeConfig } from 'vite';
-import { playground } from '@playground/web/vite';
 import react from '@vitejs/plugin-react';
 
 import { project } from './src/config.ts';

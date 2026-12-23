@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { project } from '@app/tdesign';
-import { COMPOSITION_API_VERSION, RUNTIMES } from '@common/framework';
+import { project } from '@apps/tdesign';
+import { COMPOSITION_API_VERSION, RUNTIMES } from '@playground/common';
 
 const vendor = new URL('../../dist/vendor/', import.meta.url);
 
@@ -31,7 +31,7 @@ for (const environment of project.environments) {
 }
 
 test('动态预览只授权启动脚本和一次 Blob 加载，不开放字符串求值或 Worker', async () => {
-  const html = await readFile(new URL('../../dist/preview.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../../dist/iframe.html', import.meta.url), 'utf8');
   const script = html.match(/<script>([\s\S]+?)<\/script>/)![1];
   const hash = createHash('sha256').update(script).digest('base64');
   assert.ok(html.includes(`script-src 'sha256-${hash}' blob:;`));

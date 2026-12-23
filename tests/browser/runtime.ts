@@ -103,7 +103,7 @@ test('挂载后失联先提示，恢复时撤销提示，手动停止仅卸载�
   const page = await runVue(t, '<template><div>alive</div></template>', { visualDiff: false }, async (page) => {
     await page.clock.install();
     // 使用可控制应答时机的预览，避免阻塞浏览器中共用线程的面板
-    await page.route('**/preview.html', route => route.fulfill({
+    await page.route('**/iframe.html', route => route.fulfill({
       contentType: 'text/html',
       body: `<body><script>
         addEventListener('message', event => {
@@ -202,7 +202,7 @@ test('编译超时后释放失去响应的 Worker，重新运行可恢复', asyn
   }));
 
   await page.clock.install();
-  await page.route(/compiler\.worker-/, route => route.fulfill({ contentType: 'application/javascript', body: '/* idle */' }), { times: 1 });
+  await page.route(/\/worker-[^/]+\.js$/, route => route.fulfill({ contentType: 'application/javascript', body: '/* idle */' }), { times: 1 });
   const started = page.waitForEvent('worker');
   await page.getByText('运行示例', { exact: true }).click();
   const worker = await started;

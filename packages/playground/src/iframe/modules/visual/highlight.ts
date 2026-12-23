@@ -1,4 +1,4 @@
-import type { VisualMark } from '@common/protocol';
+import type { VisualMark } from '../../../common/protocol';
 
 const COLORS = {
   after: 'var(--td-success-color, #2ba471)',

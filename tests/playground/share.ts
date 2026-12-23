@@ -2,15 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
-import { createShareContent, createShareUrl, parseShare, ShareSizeError } from '@app/modules/share/index';
-import { pinPanel, resolvedPanels } from '@app/store/recording';
+import { createShareContent, createShareUrl, parseShare, ShareSizeError } from '@playground/main/modules/share';
+import { pinPanel, resolvedPanels } from '@playground/main/store/recording';
 
 import { createEnvironment } from '../helpers/environment';
 
-import type { ShareResult, ShareSnapshot } from '@app/modules/share';
-import type { Framework } from '@common/framework';
-import type { SyncAction, SyncTarget } from '@common/protocol';
-import type { Recording } from '@common/recording';
+import type { Framework, Recording, SyncAction, SyncTarget } from '@playground/common';
+import type { ShareResult, ShareSnapshot } from '@playground/main/modules/share';
 
 const environments = (['react', 'vue', 'vue-next'] as const).map(framework => createEnvironment({ framework }));
 
@@ -261,7 +259,7 @@ test('轨迹随分享链接往返，超限时只省略轨迹，保留操作', as
 });
 
 test('版本列表返回时只解析仍选择 latest 的面板', async (t) => {
-  const { createWorkspaceStore } = await import('@app/store/workspace');
+  const { createWorkspaceStore } = await import('@playground/main/store/workspace');
   const snapshot = createSnapshot();
   const environment = environments.find(env => env.framework === snapshot.framework);
   assert.ok(environment);
@@ -275,7 +273,7 @@ test('版本列表返回时只解析仍选择 latest 的面板', async (t) => {
 });
 
 test('普通分享固定已运行依赖，保留未引用的候选和未就绪面板', async () => {
-  const { resolvedPanels, unchangedTargets } = await import('@app/store/recording');
+  const { resolvedPanels, unchangedTargets } = await import('@playground/main/store/recording');
   const env = createEnvironment({ extension: () => ({ title: 'Extra' }) });
   const panel = {
     id: 1,

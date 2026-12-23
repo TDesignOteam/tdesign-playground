@@ -8,7 +8,7 @@ import { preview } from 'vite';
 import type { TestContext } from 'node:test';
 import type { Browser, Page } from 'playwright-core';
 import type { PreviewServer } from 'vite';
-import type { ShareSnapshot } from '@app/modules/share';
+import type { ShareSnapshot } from '@playground/main/modules/share';
 
 let browser: Browser;
 let server: PreviewServer;

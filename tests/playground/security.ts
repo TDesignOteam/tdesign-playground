@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { loadPreviewIcons } from '@app/modules/preview/services/icons';
-import { fetchNpmFile } from '@app/modules/preview/services/npm';
-import { getFileText } from '@app/modules/preview/services/resource';
-import { isPreviewEvent, MAX_ERROR_LENGTH } from '@common/protocol/preview';
+import { isPreviewEvent, MAX_ERROR_LENGTH } from '@playground/common/protocol/preview';
+import { fetchNpmFile, getFileText, loadPreviewIcons } from '@playground/main/modules/preview/services';
 
 import { createEnvironment } from '../helpers/environment';
 

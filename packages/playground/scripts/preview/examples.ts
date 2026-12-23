@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 import { normalizePath } from 'vite';
 
-import { compileExample } from '../../src/app/modules/editor/workers/compile.ts';
 import { COMPOSITION_API_VERSION, RUNTIMES } from '../../src/common/framework.ts';
+import { compileExample } from '../../src/main/modules/editor/compiler/index.ts';
 
 import type { Plugin } from 'vite';
-import type { Environment } from '../../src/common/project';
+import type { Environment } from '../../src/common/type';
 
 const runtime = createRequire(import.meta.url);
 

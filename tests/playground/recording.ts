@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { InteractionController } from '@app/modules/comparison/controllers/interaction';
-import { pinPanel, sharePanels } from '@app/store/recording';
-import { isSyncCommand, isSyncEvent } from '@common/protocol/interaction';
-import { isRecording, MAX_DURATION, MAX_STEPS, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@common/recording';
+import { isRecording, isSyncCommand, isSyncEvent, MAX_DURATION, MAX_STEPS, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common';
+import { InteractionController } from '@playground/main/modules/comparison/controllers/interaction';
+import { pinPanel, sharePanels } from '@playground/main/store/recording';
 
 import { createEnvironment } from '../helpers/environment';
 import { mockGlobals } from './helpers/globals';
 
-import type { InteractionState } from '@app/modules/comparison/controllers/interaction';
-import type { MessageBridge } from '@common/bridge';
-import type { SyncAction, SyncCommand } from '@common/protocol';
-import type { Recording } from '@common/recording';
+import type { MessageBridge, Recording, SyncAction, SyncCommand } from '@playground/common';
+import type { InteractionState } from '@playground/main/modules/comparison/controllers/interaction';
 
 interface SelectionBox {
   label: string;
@@ -302,7 +299,7 @@ test('独立录制按操作顺序回放，只重置涉及的面板，删除目�
 });
 
 test('分享操作随当前面板更新依赖，切换时不沿用旧包', async (t) => {
-  const { createWorkspaceStore } = await import('@app/store/workspace');
+  const { createWorkspaceStore } = await import('@playground/main/store/workspace');
   const chat = 'https://pkg.pr.new/tdesign-vue-next@7179';
   const panel = { id: 1, version: chat };
   const recording: Recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 0, panelId: 1 }] };
@@ -443,7 +440,7 @@ test('回放从预览就绪开始计时，面板确认耗时不叠加到下一�
 });
 
 test('分享编译失败立即退出准备状态，保留编译错误和原录制', async (t) => {
-  const { createWorkspaceStore } = await import('@app/store/workspace');
+  const { createWorkspaceStore } = await import('@playground/main/store/workspace');
   const recording: Recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 100 }] };
   const snapshot = { recording, source: 'invalid', primaryId: 1, panels: [{ id: 1, version: '1.0.0' }], syncEnabled: false, visualDiff: true };
   const store = createWorkspaceStore({ environment: createEnvironment(), snapshot, themeMode: 'light' });
@@ -459,7 +456,7 @@ test('分享编译失败立即退出准备状态，保留编译错误和原录�
 });
 
 test('录制固定的默认图标走原始脚本入口且不再请求 latest', async (t) => {
-  const { loadPreviewIcons } = await import('@app/modules/preview/services/icons');
+  const { loadPreviewIcons } = await import('@playground/main/modules/preview/services/icons');
   const icons = { name: 'tdesign-icons-vue-next', file: 'dist/index.min.js' };
   const urls: string[] = [];
 
@@ -473,7 +470,7 @@ test('录制固定的默认图标走原始脚本入口且不再请求 latest', a
 });
 
 test('回放选择提示去重，正常结束后自行消失，中止时立即移除', async (t) => {
-  const { ReplayIndicators } = await import('@iframe/modules/interaction/pointer');
+  const { ReplayIndicators } = await import('@playground/iframe/modules/interaction/pointer');
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const boxes = new Set<SelectionBox>();
 

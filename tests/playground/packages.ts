@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { fetchPkgAssets, resolvePreviewPackage } from '@app/modules/preview/services/esm';
-import { matchesBundle, matchesRepository } from '@app/modules/preview/services/extensions';
-import { parsePkg } from '@app/modules/preview/utils/versions';
+import { fetchPkgAssets, resolvePreviewPackage } from '@playground/main/modules/preview/services/esm';
+import { matchesBundle, matchesRepository } from '@playground/main/modules/preview/services/extensions';
+import { parsePkg } from '@playground/main/modules/preview/utils/versions';
 
 import { createEnvironment } from '../helpers/environment';
 

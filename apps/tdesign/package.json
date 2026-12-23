@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@playground/web": "workspace:*",
+    "tdesign-playground": "workspace:*",
     "tdesign-react": "1.19.0"
   },
   "devDependencies": {

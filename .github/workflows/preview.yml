@@ -63,7 +63,7 @@ jobs:
           : "${SURGE_TOKEN:?Missing SURGE_TOKEN}"
           site="$RUNNER_TEMP/site"
           test -s "$site/index.html"
-          test -s "$site/preview.html"
+          test -s "$site/iframe.html"
           invalid=$(find "$site" \( -type l -o -name '.*' -o -iname CNAME \) -print -quit)
           test -z "$invalid"
           "$RUNNER_TEMP/cli/node_modules/.bin/surge" "$site" "$DOMAIN"

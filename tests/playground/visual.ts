@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { VisualController } from '@app/modules/comparison/controllers/visual';
-import { changedRanges } from '@app/modules/comparison/utils/inline';
-import { compareVisuals } from '@app/modules/comparison/utils/snapshots';
+import { changedRanges, compareVisuals, VisualController } from '@playground/main/modules/comparison';
 
 import { mockGlobals } from './helpers/globals';
 
 import type { TestContext } from 'node:test';
-import type { VisualState } from '@app/modules/comparison/controllers/visual';
-import type { VisualCommand, VisualNode, VisualSnapshot } from '@common/protocol';
+import type { VisualCommand, VisualNode, VisualSnapshot } from '@playground/common/protocol';
+import type { VisualState } from '@playground/main/modules/comparison';
 
 const node = (key: string, y: number, height = 20): VisualNode => ({ appearance: 1, box: [0, y, 100, height], content: 1, interacting: false, key });
 const frame = (...nodes: VisualNode[]): VisualSnapshot => ({ limited: false, nodes, width: 400 });

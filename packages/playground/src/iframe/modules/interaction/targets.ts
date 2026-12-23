@@ -1,9 +1,8 @@
-import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
-
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common';
 import { isSensitive, privateValues } from '../privacy';
 
-import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '@common/protocol';
-import type { PreviewAdapter } from '../../adapter';
+import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common';
+import type { IframeAdapter } from '../../type';
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
 
@@ -18,7 +17,7 @@ export class InteractionTargets {
   private readonly portalSelector: string;
   private readonly semanticSelector: string;
 
-  constructor(private readonly root: Element, private readonly controls: PreviewAdapter['controls']) {
+  constructor(private readonly root: Element, private readonly controls: IframeAdapter['controls']) {
     const selector = (base: string, extra?: string) => extra ? base + ',' + extra : base;
     this.semanticSelector = selector('button,a,summary,input,textarea,select,[contenteditable],label', controls?.select);
     this.portalSelector = this.semanticSelector + ',li,[role="button"],[role="link"],[role="option"],[role^="menuitem"]';

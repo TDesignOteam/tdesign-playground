@@ -1,6 +1,6 @@
-import { POINTER_INTERVAL, POINTER_SCALE } from '@common/protocol';
+import { POINTER_INTERVAL, POINTER_SCALE } from '../../../common/protocol';
 
-import type { PlaybackState } from '@common/protocol';
+import type { PlaybackState } from '../../../common/protocol';
 
 // 标记放在画面采样区域之外，避免提示成为差异
 function createPointer(playing: boolean) {

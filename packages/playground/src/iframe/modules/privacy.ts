@@ -1,6 +1,6 @@
-import type { PreviewAdapter } from '../adapter';
+import type { IframeAdapter } from '../type';
 
-let controls: PreviewAdapter['controls'];
+let controls: IframeAdapter['controls'];
 const fields = 'input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range],[type=hidden]),textarea,[contenteditable]:not([contenteditable=false])';
 const usedSamples = new Set<string>();
 const passwords = new WeakSet<Element>();
@@ -85,7 +85,7 @@ export function privateValues() {
 /**
  * 在沙盒内识别敏感输入并使用示例值，返回事件清理函数
  */
-export function installPrivateFields(adapter: PreviewAdapter['controls']) {
+export function installPrivateFields(adapter: IframeAdapter['controls']) {
   controls = adapter;
   const controller = new AbortController();
   const simulated = new WeakSet<Event>();
