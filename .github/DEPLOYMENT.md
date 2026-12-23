@@ -6,7 +6,7 @@
 
 1. 在仓库 **Settings → Pages → Build and deployment** 中将 Source 设为 **GitHub Actions**。使用默认项目路径，构建会自动添加仓库名作为前缀。
 2. 在 **Settings → Environments** 创建 `surge-preview`，将 Deployment branches and tags 限定为 `main`。用专用 Surge 账号生成可管理各 PR 预览域名的令牌，保存为该环境的 `SURGE_TOKEN`。不要把令牌写入代码、产物或 PR 评论。参见 [Surge CI 文档](https://surge.sh/help/integrating-with-circleci)。
-3. 合并前完成以上配置。新的 `vercel.json` 会停用 Vercel 的 Git 自动部署，保留手动部署配置。切换前不要删除旧站点，历史分享链接仍引用原域名。
+3. 合并前完成以上配置。切换部署后保留旧站点，历史分享链接仍引用原域名。
 
 ## 运行与排查
 
