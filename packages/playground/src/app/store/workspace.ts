@@ -55,7 +55,7 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
     extensions: panel.extensions?.map(source => extensionSource(source, environment)),
   }));
   const panels: PanelConfig[] = shared ?? [1, 2].map(id => ({ id, version: environment.version }));
-  const enabled = panels.length > 1 && (snapshot?.syncEnabled ?? true);
+  const enabled = snapshot?.syncEnabled ?? true;
   // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {

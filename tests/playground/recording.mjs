@@ -457,14 +457,32 @@ test('同步录制删至单面板后仍可分享，再加面板时恢复同步�
   const controller = new InteractionController([1, 2], state, () => {}, () => {}, next => { state = next; });
   t.after(() => controller.dispose());
   controller.removePreview(1);
-  assert.equal(state.enabled, false);
+  assert.equal(state.enabled, true);
   assert.deepEqual(state.recording, { ...recording, primaryId: 2 });
   assert.ok(isRecording(state.recording, new Set([2])));
   controller.addPreview(3);
+  assert.deepEqual(state.revisions, { 2: 1, 3: 1 });
   controller.startRecording(true);
   assert.equal(state.enabled, true);
-  assert.deepEqual(state.revisions, { 2: 1, 3: 1 });
+  assert.deepEqual(state.revisions, { 2: 2, 3: 2 });
 });
+
+for (const enabled of [true, false]) {
+  test(`面板数量变化和回放启动保留同步${enabled ? '开启' : '关闭'}状态`, (t) => {
+    const recording = { enabled, primaryId: 1, steps: [{ delay: 0, action }] };
+    let state = { recording, enabled, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    const controller = new InteractionController([1, 2], state, () => {}, () => {}, next => { state = next; });
+    t.after(() => controller.dispose());
+
+    controller.removePreview(2);
+    assert.equal(state.enabled, enabled);
+    controller.startRecording(true);
+    assert.equal(state.enabled, enabled);
+    controller.stopRecording();
+    controller.addPreview(3);
+    assert.equal(state.enabled, enabled);
+  });
+}
 
 for (const confirmed of [2, 3]) {
   test(`面板 ${confirmed} 已确认时删除面板 3，保留剩余面板的操作顺序和未完成任务`, (t) => {

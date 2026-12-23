@@ -29,7 +29,6 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
 
   const panel = useVersionCard(previewId);
   const { syncEnabled, syncPaused } = panel;
-  const primaryLabel = syncEnabled ? '主面板' : '基准面板';
   const lockHint = panel.frozen && (!panel.recording || !syncEnabled) ? '操作期间已锁定' : '请在主面板操作';
 
   return (
@@ -42,7 +41,7 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
           {number && (
             <span className="version-card__number">{number}</span>
           )}
-          {panel.isPrimary ? primaryLabel : '对比面板'}
+          {panel.isPrimary ? '主面板' : '对比面板'}
         </h3>
         {panel.recording && !panel.locked && <span className="text-td-error">● 录制中</span>}
         {(syncPaused || panel.locked) && (
@@ -63,7 +62,7 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
               <Dropdown
                 maxColumnWidth={160}
                 options={[
-                  { content: `设为${primaryLabel}`, disabled: panel.isPrimary || panel.frozen, prefixIcon: <FlagIcon />, onClick: panel.setPrimary },
+                  { content: '设为主面板', disabled: panel.isPrimary || panel.frozen, prefixIcon: <FlagIcon />, onClick: panel.setPrimary },
                   { content: '隐藏面板', disabled: solo, prefixIcon: <BrowseOffIcon />, onClick: onHide },
                   { content: '删除面板', prefixIcon: <DeleteIcon />, theme: 'error', onClick: onRemove },
                 ]}

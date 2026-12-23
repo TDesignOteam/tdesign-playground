@@ -13,7 +13,7 @@ for (const framework of ['vue-next', 'vue', 'react']) {
   });
 }
 
-test('面板菜单可将对比面板设为主面板，当前主面板该项不可用', async (t) => {
+test('同步开关不改变主面板名称和选择，菜单可切换主面板且当前项不可用', async (t) => {
   const page = await example(t, true);
   const card = id => page.locator(`[data-preview-id="${id}"]`);
 
@@ -28,6 +28,24 @@ test('面板菜单可将对比面板设为主面板，当前主面板该项不�
   await page.getByText('设为主面板', { exact: true }).click();
   await card(2).locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
   await card(1).locator('.version-card__title').filter({ hasText: '对比面板' }).waitFor();
+
+  await card(2).getByTitle('更多面板操作').click();
+  await page.getByText('设为主面板', { exact: true }).waitFor({ state: 'hidden' });
+
+  const sync = page.getByRole('switch', { name: '同步操作' });
+  await sync.click();
+  await card(2).locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
+  await card(1).locator('.version-card__title').filter({ hasText: '对比面板' }).waitFor();
+
+  await card(1).getByTitle('更多面板操作').click();
+  await page.getByText('设为主面板', { exact: true }).click();
+  await page.getByText('设为主面板', { exact: true }).waitFor({ state: 'hidden' });
+  await card(1).locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
+  await card(2).locator('.version-card__title').filter({ hasText: '对比面板' }).waitFor();
+
+  await sync.click();
+  await card(1).locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
+  await card(2).locator('.version-card__title').filter({ hasText: '对比面板' }).waitFor();
 });
 
 test('隐藏主面板后提示切换，恢复面板不重置主面板，缺失徽章时显示普通链接', async (t) => {
@@ -83,25 +101,44 @@ test('隐藏中间面板后可拖动分隔条，添加和删除面板时保留�
   await page.waitForFunction(() => [...globalThis.document.querySelectorAll('[data-preview-id]')].every(panel => panel.getBoundingClientRect().width > 240));
 });
 
-test('单面板隐藏同步操作和差异对比，添加面板后恢复', async (t) => {
-  const page = await workspace(t, '?framework=react', { width: 390, height: 844 });
-  const sync = page.getByRole('switch', { name: '同步操作' });
-  const markers = page.getByRole('switch', { name: '自动标记差异' });
-  const compare = page.getByRole('button', { name: '对比画面', exact: true });
+for (const enabled of [true, false]) {
+  test(`单面板收起对比控件，分享和添加面板保留${enabled ? '同步' : '独立'}设置`, async (t) => {
+    const page = await example(t, enabled);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sync = page.getByRole('switch', { name: '同步操作' });
+    const markers = page.getByRole('switch', { name: '自动标记差异' });
+    const compare = page.getByRole('button', { name: '对比画面', exact: true });
 
-  await compare.waitFor();
-  await page.getByTitle('更多面板操作').last().click();
-  await page.getByText('删除面板', { exact: true }).click();
-  await compare.waitFor({ state: 'detached' });
-  assert.equal(await sync.count(), 0);
-  assert.equal(await markers.count(), 0);
-  assert.ok(await page.getByRole('button', { name: '开始录制' }).isVisible());
+    await compare.waitFor();
+    await page.getByTitle('更多面板操作').last().click();
+    await page.getByText('删除面板', { exact: true }).click();
+    await compare.waitFor({ state: 'detached' });
+    assert.equal(await sync.count(), 0);
+    assert.equal(await markers.count(), 0);
+    assert.ok(await page.getByRole('button', { name: '开始录制' }).isVisible());
+    await page.locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
 
-  await page.getByRole('button', { name: '添加面板' }).click();
-  await compare.waitFor();
-  assert.ok(await sync.isEnabled());
-  assert.ok(await markers.isVisible());
-});
+    await page.getByRole('button', { name: '分享', exact: true }).click();
+    const url = await page.locator('.t-dialog textarea').inputValue();
+    assert.equal(readShare(url).syncEnabled, enabled);
+    await page.goto(url);
+    await page.getByText('运行示例', { exact: true }).waitFor();
+    assert.equal(await sync.count(), 0);
+
+    await page.getByRole('button', { name: '添加面板' }).click();
+    await compare.waitFor();
+    assert.ok(await sync.isEnabled());
+    assert.ok(await markers.isVisible());
+
+    await page.getByText('运行示例', { exact: true }).click();
+    const first = page.frameLocator('iframe').first();
+    const second = page.frameLocator('iframe').last();
+    await second.getByText('0-80').waitFor();
+    await first.getByText('Plus').press('Space');
+    await first.getByText('1-80').waitFor();
+    await second.getByText(enabled ? '1-80' : '0-80').waitFor();
+  });
+}
 
 test('窄屏运行定位到预览，可切换面板，编译失败时定位到错误并标明上次结果', async (t) => {
   const page = await workspace(t, '?framework=vue-next', { width: 390, height: 844 });

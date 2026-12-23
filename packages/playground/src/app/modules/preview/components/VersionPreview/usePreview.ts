@@ -76,7 +76,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     if (!artifact || panel.version === 'latest') return;
 
     const { missing, selected } = resolveExtensions(panel.extensions ?? [], artifact.dependencies, environment);
-    if (missing) return fail('未选择依赖 ' + missing + '，请在当前面板的版本列表中导入并选中。');
+    if (missing) return fail('缺失依赖 ' + missing + '，请在当前面板的版本列表中导入并选中。');
 
     const { refreshId } = artifact;
     const controller = new AbortController();

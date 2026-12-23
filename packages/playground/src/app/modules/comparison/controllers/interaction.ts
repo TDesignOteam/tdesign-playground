@@ -230,7 +230,6 @@ export class InteractionController {
     const recording = this.state.recording;
 
     this.update({
-      enabled: this.state.enabled && this.previews.size > 1,
       failedIds,
       pausedIds,
       primaryId,
@@ -306,7 +305,7 @@ export class InteractionController {
         return this.update({ recordingError: '录制面板已删除，请重新录制' });
       }
 
-      const enabled = recording.enabled && this.previews.size > 1;
+      const enabled = recording.enabled;
       const primaryId = enabled && this.previews.has(recording.primaryId) ? recording.primaryId : this.state.primaryId;
       this.update({ enabled, primaryId });
     } else {
