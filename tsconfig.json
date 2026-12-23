@@ -1,5 +1,44 @@
 {
-  "extends": "./packages/playground/tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2024",
+      "DOM",
+      "DOM.Iterable",
+      "WebWorker"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedSideEffectImports": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@app/*": [
+        "./packages/playground/src/app/*"
+      ],
+      "@app/tdesign": [
+        "./apps/tdesign/src/index.ts"
+      ],
+      "@common/*": [
+        "./packages/playground/src/common/*"
+      ],
+      "@iframe/*": [
+        "./packages/playground/src/iframe/*"
+      ]
+    }
+  },
   "include": [
     "packages/playground/src",
     "packages/playground/scripts",
@@ -8,6 +47,7 @@
     "apps/tdesign/vite.config.ts",
     "eslint.config.ts",
     "scripts/eslint/**/*.ts",
-    "stylelint.config.ts"
+    "stylelint.config.ts",
+    "tests"
   ]
 }

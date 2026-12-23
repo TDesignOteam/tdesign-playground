@@ -1,22 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { example, readShare, resizePreviews, shareHash, workspace, workspaceUrl } from './helpers/workspace.mjs';
+import { example, readShare, resizePreviews, shareHash, workspace, workspaceUrl } from './helpers/workspace';
+
+import type { Locator } from 'playwright-core';
 
 for (const framework of ['vue-next', 'vue', 'react']) {
   test(framework + ' 默认双面板可用', async (t) => {
     const page = await workspace(t, '?framework=' + framework);
     await page.getByText('暂无差异', { exact: true }).waitFor();
     assert.equal(page.frames().length, 3);
-    for (const frame of page.frames().slice(1)) await frame.getByText('打开 Demo').waitFor();
+    for (const frame of page.frames().slice(1)) {
+      await frame.getByText('打开 Demo').waitFor();
+    }
+
     assert.equal(page.workers().length, 0);
   });
 }
 
 test('同步开关不改变主面板名称和选择，菜单可切换主面板且当前项不可用', async (t) => {
   const page = await example(t, true);
-  const card = id => page.locator(`[data-preview-id="${id}"]`);
-
+  const card = (id: number) => page.locator(`[data-preview-id="${id}"]`);
   await card(2).getByTitle('更多面板操作').click();
   await page.getByText('设为主面板', { exact: true }).click();
   await card(2).locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
@@ -65,7 +69,7 @@ test('隐藏主面板后提示切换，恢复面板不重置主面板，缺失�
 
 test('隐藏中间面板后可拖动分隔条，添加和删除面板时保留隐藏状态', async (t) => {
   const page = await example(t);
-  const card = id => page.locator(`[data-preview-id="${id}"]`);
+  const card = (id: number) => page.locator(`[data-preview-id="${id}"]`);
   const separator = page.getByTitle('拖动调整预览宽度，双击恢复等宽');
   const second = card(2).frameLocator('iframe');
   await second.getByText('Plus').click();
@@ -78,9 +82,9 @@ test('隐藏中间面板后可拖动分隔条，添加和删除面板时保留�
   const restore = page.getByText('恢复面板 02');
   await restore.waitFor();
   assert.equal(await separator.count(), 1);
-  const { x } = await separator.boundingBox();
+  const { x } = (await separator.boundingBox())!;
   await resizePreviews(page);
-  assert.ok((await separator.boundingBox()).x > x);
+  assert.ok(((await separator.boundingBox()))!.x > x);
 
   await page.getByText('添加面板', { exact: true }).click();
   await card(4).frameLocator('iframe').getByText('Plus').waitFor();
@@ -108,7 +112,6 @@ for (const enabled of [true, false]) {
     const sync = page.getByRole('switch', { name: '同步操作' });
     const markers = page.getByRole('switch', { name: '自动标记差异' });
     const compare = page.getByRole('button', { name: '对比画面', exact: true });
-
     await compare.waitFor();
     await page.getByTitle('更多面板操作').last().click();
     await page.getByText('删除面板', { exact: true }).click();
@@ -143,17 +146,17 @@ for (const enabled of [true, false]) {
 test('窄屏运行定位到预览，可切换面板，编译失败时定位到错误并标明上次结果', async (t) => {
   const page = await workspace(t, '?framework=vue-next', { width: 390, height: 844 });
   const run = page.getByText('重新运行', { exact: true });
-  const inViewport = node => {
+  const inViewport = (node: Element) => {
     const { top, left, right } = node.getBoundingClientRect();
     return top >= 0 && top < globalThis.innerHeight && left >= 0 && right <= globalThis.innerWidth;
   };
 
   await page.getByText('暂无差异', { exact: true }).waitFor();
   const editor = page.locator('.editor-panel');
-  const editorHeight = (await editor.boundingBox()).height;
+  const editorHeight = ((await editor.boundingBox()))!.height;
   await page.evaluate(() => globalThis.scrollTo(0, 240));
   await page.evaluate(() => globalThis.scrollTo(0, 0));
-  assert.equal((await editor.boundingBox()).height, editorHeight);
+  assert.equal(((await editor.boundingBox()))!.height, editorHeight);
   await run.click();
   const frames = page.locator('iframe');
   await page.frameLocator('iframe').first().getByText('打开 Demo').waitFor();
@@ -161,7 +164,7 @@ test('窄屏运行定位到预览，可切换面板，编译失败时定位到�
   assert.equal(page.workers().length, 0);
   await page.getByText('面板 02', { exact: true }).click();
   assert.ok(await frames.last().evaluate(inViewport));
-  const background = node => globalThis.getComputedStyle(node).backgroundColor;
+  const background = (node: Element) => globalThis.getComputedStyle(node).backgroundColor;
   const surface = page.locator('[data-preview-id="2"] .version-preview');
   const documentRoot = page.frameLocator('[data-preview-id="2"] iframe').locator('html');
   assert.equal(await surface.evaluate(background), await documentRoot.evaluate(background));
@@ -198,12 +201,21 @@ test('导入扩展后从版本列表选用，不影响另一面板', async (t) =
 
 test('页头显示 PR 链接时保持框架选择器的尺寸和位置', async (t) => {
   const snapshot = {
-    framework: 'react', source: 'export default () => null', panels: [{ id: 1, version: '1.19.0' }],
-    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    framework: 'react',
+    source: 'export default () => null',
+    panels: [{ id: 1, version: '1.19.0' }],
+    primaryId: 1,
+    syncEnabled: false,
+    theme: 'light',
+    visualDiff: false,
   };
   const review = {
-    repo: 'Tencent/tdesign-react', number: 123456, title: 'Slider', base: 'develop',
-    baseSha: 'a'.repeat(40), headSha: 'b'.repeat(40),
+    repo: 'Tencent/tdesign-react',
+    number: 123456,
+    title: 'Slider',
+    base: 'develop',
+    baseSha: 'a'.repeat(40),
+    headSha: 'b'.repeat(40),
   };
   const plain = await workspace(t, shareHash(snapshot));
   const linked = await workspace(t, shareHash({ ...snapshot, review }));
@@ -214,13 +226,13 @@ test('页头显示 PR 链接时保持框架选择器的尺寸和位置', async (
   for (const width of [320, 360, 385, 390, 660, 661, 720, 896, 1023, 1024, 1160, 1200, 1440]) {
     const viewport = { width, height: 844 };
     await Promise.all([plain.setViewportSize(viewport), linked.setViewportSize(viewport)]);
-    const select = await linked.locator(field).boundingBox();
-    assert.deepEqual(select, await plain.locator(field).boundingBox());
-    assert.equal(select.height, 32);
+    const select = (await linked.locator(field).boundingBox())!;
+    assert.deepEqual(select, (await plain.locator(field).boundingBox())!);
+    assert.equal(select!.height, 32);
     assert.ok(await linked.locator(field).locator('input').evaluate(node => node.scrollWidth <= node.clientWidth));
-    const pr = await link.boundingBox();
-    assert.equal(pr.y + pr.height / 2, select.y + select.height / 2);
-    assert.ok(pr.x >= select.x + select.width);
+    const pr = (await link.boundingBox())!;
+    assert.equal(pr!.y + pr!.height / 2, select!.y + select!.height / 2);
+    assert.ok(pr!.x >= select!.x + select!.width);
     assert.ok(await link.getByText('PR #123456').evaluate(node => node.scrollWidth <= node.clientWidth));
 
     const [logo, theme, guide, source, run, share] = await Promise.all([
@@ -231,18 +243,19 @@ test('页头显示 PR 链接时保持框架选择器的尺寸和位置', async (
       linked.getByRole('button', { name: '运行示例' }),
       linked.getByRole('button', { name: '分享', exact: true }),
     ].map(control => control.boundingBox()));
-    assert.equal(theme.y + theme.height / 2, select.y + select.height / 2);
-    assert.equal(theme.y, guide.y);
-    assert.ok(pr.x + pr.width <= theme.x);
-    assert.ok(theme.x + theme.width <= guide.x);
-    assert.equal(source.y, run.y);
-    assert.equal(run.y, share.y);
+
+    assert.equal(theme!.y + theme!.height / 2, select!.y + select!.height / 2);
+    assert.equal(theme!.y, guide!.y);
+    assert.ok(pr!.x + pr!.width <= theme!.x);
+    assert.ok(theme!.x + theme!.width <= guide!.x);
+    assert.equal(source!.y, run!.y);
+    assert.equal(run!.y, share!.y);
     if (width < 1024) {
-      assert.ok(source.y >= select.y + select.height);
-      assert.equal(source.x, logo.x);
-      assert.equal(share.x + share.width, guide.x + guide.width);
+      assert.ok(source!.y >= select!.y + select!.height);
+      assert.equal(source!.x, logo!.x);
+      assert.equal(share!.x + share!.width, guide!.x + guide!.width);
     } else {
-      assert.equal(source.y, select.y);
+      assert.equal(source!.y, select!.y);
     }
   }
 });
@@ -262,14 +275,14 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
   const markers = page.getByRole('switch', { name: '自动标记差异' });
   const record = page.getByRole('button', { name: '开始录制' });
   const help = '.comparison-toolbar__help';
-  const hints = [
+  const hints: [Locator, Locator, string][] = [
     [sync, page.locator('.comparison-toolbar__sync').locator(help), '其它面板跟随主面板操作'],
     [markers, page.locator('.comparison-toolbar__markers').locator(help), '以面板 01 为基准进行对比'],
     [record, page.locator('.comparison-toolbar__replay').locator(help), '记录预览操作，用于一键复现'],
   ];
   const compare = page.getByRole('button', { name: '对比画面', exact: true });
 
-  async function assertSameRow(first, second) {
+  async function assertSameRow(first: Locator, second: Locator) {
     const [a, b] = await Promise.all([first.boundingBox(), second.boundingBox()]);
     assert.ok(a && b);
     assert.ok(Math.abs(a.y + a.height / 2 - b.y - b.height / 2) <= 2);
@@ -288,20 +301,23 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
     const icon = summary.locator('.comparison-toolbar__status-icon');
     await result.waitFor();
     const before = await Promise.all([summary.boundingBox(), compare.boundingBox(), icon.boundingBox()]);
-    const resultText = await result.boundingBox();
+    const resultText = (await result.boundingBox())!;
     await compare.click();
     await comparing.waitFor();
     assert.ok(await icon.locator('.t-loading').isVisible());
     assert.deepEqual(await Promise.all([summary.boundingBox(), compare.boundingBox(), icon.boundingBox()]), before);
-    assert.equal((await comparing.boundingBox()).x, resultText.x);
+    assert.equal(((await comparing.boundingBox()))!.x, resultText!.x);
     await result.waitFor();
   }
 
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const [, icon] of hints) assert.equal(await icon.isVisible(), false);
+    for (const [, icon] of hints) {
+      assert.equal(await icon.isVisible(), false);
+    }
+
     const [syncBox, markersBox] = await Promise.all([sync.boundingBox(), markers.boundingBox()]);
-    assert.ok(Math.abs(syncBox.x - markersBox.x) <= 1);
+    assert.ok(Math.abs(syncBox!.x - markersBox!.x) <= 1);
 
     const rows = [
       [page.locator('.workspace-header__brand img'), framework, theme, guide],
@@ -310,12 +326,17 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
       [markers, compare],
     ];
     let previousRow = -1;
+
     for (const row of rows) {
-      for (let i = 1; i < row.length; i++) await assertSameRow(row[i - 1], row[i]);
-      const { y } = await row[0].boundingBox();
+      for (let i = 1; i < row.length; i++) {
+        await assertSameRow(row[i - 1], row[i]);
+      }
+
+      const { y } = (await row[0].boundingBox())!;
       assert.ok(y > previousRow);
       previousRow = y;
     }
+
     for (const button of [source, add, run, share]) {
       const [box, icon, label] = await Promise.all([button.boundingBox(), button.locator('.t-icon').boundingBox(), button.locator('.t-button__text').boundingBox()]);
       assert.ok(box && icon && label);
@@ -324,15 +345,16 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
       assert.ok(Math.abs(icon.x + icon.width / 2 - label.x - label.width / 2) <= 1);
       assert.ok(label.x >= box.x && label.x + label.width <= box.x + box.width);
     }
+
     const [runBox, shareBox] = await Promise.all([run.boundingBox(), share.boundingBox()]);
     assert.ok(runBox && shareBox);
     assert.ok(shareBox.x > runBox.x + runBox.width);
     assert.ok(await page.locator('html').evaluate(node => node.scrollWidth === node.clientWidth));
 
     const [recordBox, compareBox, summaryBox] = await Promise.all([record.boundingBox(), compare.boundingBox(), summary.boundingBox()]);
-    assert.ok(Math.abs(recordBox.x - compareBox.x) <= 1);
-    assert.equal(recordBox.width, compareBox.width);
-    assert.ok(summaryBox.y >= compareBox.y + compareBox.height);
+    assert.ok(Math.abs(recordBox!.x - compareBox!.x) <= 1);
+    assert.equal(recordBox!.width, compareBox!.width);
+    assert.ok(summaryBox!.y >= compareBox!.y + compareBox!.height);
     await assertStableComparison();
   }
 
@@ -342,10 +364,13 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
     await icon.hover();
     await page.getByText(tooltip, { exact: true }).waitFor();
   }
+
   const gaps = [];
+
   for (const [before, after] of [[source, add], [add, run], [run, share]]) {
     gaps.push(await assertSameRow(before, after));
   }
+
   assert.ok(gaps.every(gap => gap > 0));
   assert.ok(Math.max(...gaps) - Math.min(...gaps) <= 1);
   await assertSameRow(guide, source);
@@ -366,7 +391,7 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
 test('品牌链接返回无参数首页，保留确认前的草稿和分享数据', async (t) => {
   const page = await workspace(t, '?framework=vue-next&from=test');
   const home = page.locator('.workspace-header__brand');
-  const text = label => page.getByText(label, { exact: true });
+  const text = (label: string) => page.getByText(label, { exact: true });
   await page.getByText('暂无差异').waitFor();
   await home.click();
   await page.waitForURL(workspaceUrl(''));
@@ -382,8 +407,7 @@ test('品牌链接返回无参数首页，保留确认前的草稿和分享数�
   await Promise.all([page.waitForEvent('domcontentloaded'), text('确认返回').click()]);
   await page.getByText('暂无差异').waitFor();
   assert.doesNotMatch(await page.locator('.cm-content').innerText(), /edited-source/);
-  const hash = shareHash({ framework: 'vue-next', source: '<template>shared</template>', primaryId: 1,
-    panels: [{ id: 1, version: '1.21.1' }], syncEnabled: false, theme: 'light', visualDiff: false });
+  const hash = shareHash({ framework: 'vue-next', source: '<template>shared</template>', primaryId: 1, panels: [{ id: 1, version: '1.21.1' }], syncEnabled: false, theme: 'light', visualDiff: false });
   const url = workspaceUrl('') + '?framework=react' + hash;
   await page.goto(url);
   await text('运行示例').waitFor();
@@ -422,8 +446,13 @@ test('仅导入候选依赖时切换框架无需确认，返回首页会保护�
 test('每次进入带录制的分享页提示一次，不自动运行', async (t) => {
   const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: 'background' };
   const snapshot = {
-    framework: 'vue-next', source: '<template>shared</template>', panels: [{ id: 1, version: '1.21.1' }],
-    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    framework: 'vue-next',
+    source: '<template>shared</template>',
+    panels: [{ id: 1, version: '1.21.1' }],
+    primaryId: 1,
+    syncEnabled: false,
+    theme: 'light',
+    visualDiff: false,
     recording: { enabled: false, primaryId: 1, steps: [{ delay: 10, action }] },
   };
   const page = await workspace(t, shareHash(snapshot));

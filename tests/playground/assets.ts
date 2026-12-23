@@ -7,17 +7,20 @@ import { loadPreviewIcons } from '@app/modules/preview/services/icons';
 import { loadPkg } from '@app/modules/preview/services/package';
 import { parsePkg } from '@app/modules/preview/utils/versions';
 
+import { createEnvironment } from '../helpers/environment';
+
 test('并发刷新等待旧请求并复用新结果，失败后可重试', async () => {
   const cached = createAssetCache(2);
   const load = async () => assetEntry('new', true);
   const old = cached('chat', 0, async () => assetEntry('old', true));
   const refresh = cached('chat', 1, load);
-  const duplicate = cached('chat', 1, assert.fail);
+  const duplicate = cached('chat', 1, async () => assert.fail());
   assert.deepEqual(await Promise.all([old, refresh, duplicate]), ['old', 'new', 'new']);
-  assert.equal(await cached('chat', 1, assert.fail), 'new');
+  assert.equal(await cached('chat', 1, async () => assert.fail()), 'new');
   assert.equal(await cached('chat', 2, async () => assetEntry('updated', true)), 'updated');
-  assert.equal(await cached('chat', 0, assert.fail), 'updated');
-  let pending;
+  assert.equal(await cached('chat', 0, async () => assert.fail()), 'updated');
+  let pending!: AbortSignal;
+
   await assert.rejects(cached('hooks', 0, async (signal) => {
     pending = signal;
     throw new Error('offline');
@@ -27,17 +30,19 @@ test('并发刷新等待旧请求并复用新结果，失败后可重试', async
 });
 
 test('重跑 PR 时，最后一个面板离开后停止旧脚本和样式下载，新请求使用最新提交', async (t) => {
-  const environment = { packageName: 'library', repository: 'org/library', entry: { script: 'demo.js', style: 'demo.css' } };
+  const environment = createEnvironment({ packageName: 'library', repository: 'org/library', entry: { script: 'demo.js', style: 'demo.css' } });
   const pkg = parsePkg('https://pkg.pr.new/org/library/library@123', environment);
-  const started = Promise.withResolvers();
-  const signals = [];
+  assert.ok(pkg);
+  const started = Promise.withResolvers<void>();
+  const signals: AbortSignal[] = [];
   let commit = 'abcdef0';
 
-  t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
+  t.mock.method(globalThis, 'fetch', async (url: string, { signal }: { signal: AbortSignal }) => {
     if (url.includes('package.json')) {
       const response = Response.json({ name: pkg.name, version: '1.0.0' });
       return Object.defineProperty(response, 'url', { value: url.replace('@123/', '@' + commit + '/') });
     }
+
     if (url.includes('@abcdef0/')) {
       signals.push(signal);
       if (signals.length === 2) started.resolve();
@@ -46,7 +51,7 @@ test('重跑 PR 时，最后一个面板离开后停止旧脚本和样式下载�
     return new Response('updated', { headers: { 'content-type': url.includes('.css') ? 'text/css' : 'application/javascript' } });
   });
 
-  const run = (id, controller) => loadPkg(pkg, id, 'test', controller.signal);
+  const run = (id: number, controller: AbortController) => loadPkg(pkg, id, 'test', controller.signal);
   const a = new AbortController();
   const b = new AbortController();
   const first = [a, b].map(controller => assert.rejects(run(1, controller), { name: 'AbortError' }));
@@ -64,18 +69,19 @@ test('重跑 PR 时，最后一个面板离开后停止旧脚本和样式下载�
 
 test('重新运行刷新默认图标，固定版本的图标继续复用', async (t) => {
   const icons = { name: 'tdesign-icons-react', file: 'dist/index.min.js' };
-  const load = (id, version) => loadPreviewIcons({ icons }, [icons.name], version, id, new AbortController().signal);
+  const load = (id: number, version?: string) => loadPreviewIcons(createEnvironment({ icons }), [icons.name], version, id, new AbortController().signal);
   let latest = '1.0.0';
-  const requests = t.mock.method(globalThis, 'fetch', async (url) => {
+  const requests = t.mock.method(globalThis, 'fetch', async (url: string) => {
     if (url.endsWith('/latest')) return Response.json({ name: icons.name, version: latest });
     return new Response('icons', { headers: { 'content-type': 'application/javascript' } });
   });
-  assert.equal((await load(1)).version, '1.0.0');
+
+  assert.equal((await load(1))!.version, '1.0.0');
   latest = '1.0.1';
-  assert.equal((await load(2)).version, latest);
+  assert.equal((await load(2))!.version, latest);
   await load(2, '1.0.0');
   const count = requests.mock.callCount();
-  assert.equal((await load(3, '1.0.0')).version, '1.0.0');
+  assert.equal((await load(3, '1.0.0'))!.version, '1.0.0');
   assert.equal(requests.mock.callCount(), count);
 });
 
@@ -93,6 +99,7 @@ test('按静态导入递归加载兼容模块，忽略注释、字符串和外�
     calls.push(path);
     return path === '/node/events.mjs' ? '' : 'import "/node/events.mjs"';
   });
+
   assert.equal(calls.length, 3);
   assert.deepEqual(Object.keys(modules), ['/node/events.mjs', '/node/process.mjs', '/node/buffer.mjs']);
   await assert.rejects(loadExtensionImports(entry, async () => entry), /循环依赖/);
@@ -102,8 +109,8 @@ test('共享下载只在最后一个面板离开时取消，取消后仍可重�
   const cached = createAssetCache(2);
   const a = new AbortController();
   const b = new AbortController();
-  let shared;
-  const load = signal => new Promise((_, reject) => {
+  let shared!: AbortSignal;
+  const load = (signal: AbortSignal) => new Promise<never>((_, reject) => {
     shared = signal;
     signal.addEventListener('abort', () => reject(signal.reason));
   });
@@ -128,6 +135,7 @@ test('转换并发最多两个，排队时取消不会创建 Worker', async () =
     running--;
     return i;
   }));
+
   controller.abort();
   const results = await Promise.allSettled(jobs);
   assert.equal(peak, 2);
@@ -142,6 +150,7 @@ test('面板预算按 UTF-8 脚本和样式累计，超限不创建 Worker，不
     calls++;
     return { main: 'compiled' };
   });
+
   await assert.rejects(prepare(limit - 5, signal), /24 MiB/);
   assert.equal(calls, 0);
   const [full, other] = await Promise.all([prepare(limit - 6, signal), prepare(0, signal)]);
@@ -154,11 +163,12 @@ test('面板预算按 UTF-8 脚本和样式累计，超限不创建 Worker，不
 
 test('扩展兼容模块只按环境授权的路径和版本加载', async () => {
   const entry = 'import "/widget@1"; import "/widget@2"; import "/node/process.mjs";';
-  const calls = [];
-  const load = async (path, specifier) => {
+  const calls: [string, string | undefined][] = [];
+  const load = async (path: string, specifier?: string) => {
     calls.push([path, specifier]);
     return '';
   };
+
   await loadExtensionImports(entry, load, path => path === '/widget@1' ? 'widget@1' : undefined);
   assert.deepEqual(calls, [['/widget@1', 'widget@1'], ['/node/process.mjs', undefined]]);
 });
@@ -167,9 +177,9 @@ test('多个面板共享请求，PR 与 latest 五分钟后重取，固定提交
   let now = 0;
   t.mock.method(Date, 'now', () => now);
   const cached = createAssetCache(4);
-  const sources = [['pr', true], ['latest', true], ['commit', false], ['release', false]];
+  const sources: [string, boolean][] = [['pr', true], ['latest', true], ['commit', false], ['release', false]];
   let loads = 0;
-  const read = ([source, mutable]) => cached(source, 0, async () => assetEntry(++loads, mutable));
+  const read = ([source, mutable]: [string, boolean]) => cached(source, 0, async () => assetEntry(++loads, mutable));
   await Promise.all([...sources, ...sources].map(read));
   assert.equal(loads, 4);
   now = 300_000;

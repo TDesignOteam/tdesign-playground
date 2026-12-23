@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { confirmRecording, example, readShare, shareHash, workspace, workspaceUrl, runVue } from './helpers/workspace.mjs';
+import { confirmRecording, example, readShare, runVue, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
 for (const sync of [true, false]) {
   test((sync ? '同步' : '单面板') + '录制选择操作，分享保留模式和 Markdown 页签', async (t) => {
@@ -15,6 +15,7 @@ for (const sync of [true, false]) {
       await page.frameLocator('iframe').last().getByText('1-280').waitFor();
       await page.frameLocator('iframe').first().getByText(sync ? '1-280' : '0-80').waitFor();
     };
+
     await check();
     await page.getByText('结束录制', { exact: true }).click();
     await page.getByText('一键复现', { exact: true }).waitFor();
@@ -22,16 +23,16 @@ for (const sync of [true, false]) {
     await page.getByText('分享', { exact: true }).click();
     await page.getByText('Markdown 徽章', { exact: true }).click();
     const link = page.locator('.share-dialog__badge a');
-    const url = await link.getAttribute('href');
+    const url = (await link.getAttribute('href'))!;
     const saved = readShare(url);
     assert.deepEqual(saved.panels.map(panel => panel.extensions), sync ? [[], []] : [['@tdesign-vue-next/chat@latest'], []]);
-    await link.locator('img').evaluate(img => img.decode());
+    await link.locator('img').evaluate((img: HTMLImageElement) => img.decode());
     const includeRecording = page.getByText('附带录制');
     await includeRecording.click();
-    await page.waitForFunction(old => globalThis.document.querySelector('.share-dialog__badge a')?.href !== old, url);
+    await page.waitForFunction(old => globalThis.document.querySelector<HTMLAnchorElement>('.share-dialog__badge a')?.href !== old, url);
     assert.match(await page.locator('.t-dialog textarea').inputValue(), /^\[!\[Open in TDesign Playground\]/);
     await includeRecording.click();
-    await page.waitForFunction(original => globalThis.document.querySelector('.share-dialog__badge a')?.href === original, url);
+    await page.waitForFunction(original => globalThis.document.querySelector<HTMLAnchorElement>('.share-dialog__badge a')?.href === original, url);
     await page.keyboard.press('Escape');
     await page.locator('.t-dialog').waitFor({ state: 'hidden' });
     await page.goto(url);
@@ -43,19 +44,25 @@ for (const sync of [true, false]) {
 
 test('次面板查询中或失败时仍能独立回放主面板，整体分享和对比保持禁用', async (t) => {
   const page = await workspace(t, '?pr=123');
-  const request = Promise.withResolvers();
-  await page.route('https://registry.npmjs.org/tdesign-react', async route => {
+  const request = Promise.withResolvers<void>();
+
+  await page.route('https://registry.npmjs.org/tdesign-react', async (route) => {
     await request.promise;
     await route.fulfill({ status: 503 });
   });
   const anchor = { by: 'text', value: 'Run', tag: 'button', count: 1, index: 0 };
   const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: { scope: 'demo', path: [], anchor } };
   const hash = shareHash({
-    framework: 'react', source: 'export default function Demo(){return <button onClick={e=>e.currentTarget.textContent="Done"}>Run</button>}',
+    framework: 'react',
+    source: 'export default function Demo(){return <button onClick={e=>e.currentTarget.textContent="Done"}>Run</button>}',
     panels: [{ id: 1, version: '1.19.0' }, { id: 2, version: 'latest' }],
-    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    primaryId: 1,
+    syncEnabled: false,
+    theme: 'light',
+    visualDiff: false,
     recording: { enabled: false, primaryId: 1, steps: [{ delay: 0, action }] },
   });
+
   await page.goto(workspaceUrl(hash));
   await page.getByText('正在解析最新版本').waitFor();
   await page.getByText('运行并复现', { exact: true }).click();
@@ -96,8 +103,9 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
     }));
     await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/tdesign-vue-next@1\.0\.[01]\//, (route) => {
       const url = new URL(route.request().url());
-      const version = /tdesign-vue-next@([^/]+)/.exec(url.pathname)[1];
+      const version = /tdesign-vue-next@([^/]+)/.exec(url.pathname)![1];
       const css = url.pathname.endsWith('.css');
+
       return route.fulfill({
         contentType: css ? 'text/css' : 'application/javascript',
         headers: { 'x-jsd-version': version },
@@ -105,7 +113,7 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
       });
     });
   });
-  const text = label => page.getByText(label, { exact: true });
+  const text = (label: string) => page.getByText(label, { exact: true });
   const left = page.frameLocator('iframe').first();
   const right = page.frameLocator('iframe').last();
   await left.getByText('0-' + originalVersion).waitFor();
@@ -140,12 +148,13 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
     await right.getByText('6-' + nextVersion).waitFor();
     await text('一键复现').waitFor();
   };
+
   await check();
   await text('分享').click();
   const url = await page.locator('.t-dialog textarea').inputValue();
   const saved = readShare(url);
   assert.deepEqual(saved.panels.map(panel => panel.version), [originalVersion, nextVersion]);
-  assert.deepEqual(saved.recording.steps.filter(step => step.action.type === 'click').map(step => step.panelId), [2, 1, 2]);
+  assert.deepEqual(saved.recording!.steps.filter(step => step.action.type === 'click').map(step => step.panelId), [2, 1, 2]);
   await page.goto('about:blank');
   await page.goto(url);
   await text('分享').click();
@@ -159,7 +168,7 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
 test('未运行草稿只分享当前配置，保留本地操作并可直接删除', async (t) => {
   const chat = '@tdesign-vue-next/chat@latest';
   const page = await example(t, false, [chat]);
-  const text = label => page.getByText(label, { exact: true });
+  const text = (label: string) => page.getByText(label, { exact: true });
   await text('开始录制').click();
   await confirmRecording(page);
   await page.frameLocator('iframe').first().getByText('Plus').click();
@@ -168,18 +177,21 @@ test('未运行草稿只分享当前配置，保留本地操作并可直接删�
   await text('一键复现').waitFor();
   const details = [text('一键复现'), text('重新录制'), text('删除录制')];
   const boxes = await Promise.all(details.map(control => control.boundingBox()));
+
   for (const [index, box] of boxes.entries()) {
     assert.ok(box);
-    assert.ok(Math.abs(box.y + box.height / 2 - boxes[0].y - boxes[0].height / 2) <= 1);
-    if (index > 0) assert.ok(box.x >= boxes[index - 1].x + boxes[index - 1].width);
+    assert.ok(Math.abs(box.y + box.height / 2 - boxes[0]!.y - boxes[0]!.height / 2) <= 1);
+    if (index > 0) assert.ok(box.x >= boxes[index - 1]!.x + boxes[index - 1]!.width);
   }
 
   await page.setViewportSize({ width: 320, height: 844 });
-  const toolbar = await page.locator('.comparison-toolbar').boundingBox();
+  const toolbar = (await page.locator('.comparison-toolbar').boundingBox())!;
+
   for (const control of details) {
-    const box = await control.boundingBox();
-    assert.ok(box && box.x >= toolbar.x && box.x + box.width <= toolbar.x + toolbar.width);
+    const box = (await control.boundingBox())!;
+    assert.ok(box && box.x >= toolbar!.x && box.x + box.width <= toolbar!.x + toolbar!.width);
   }
+
   await page.setViewportSize({ width: 1600, height: 940 });
 
   const draft = '<script setup>import { Chat } from "@tdesign-vue-next/chat"</script><template><Chat /></template>';
@@ -206,12 +218,13 @@ test('连续拖动超过三百帧后保留完整录制并可复现', async (t) =
     <div style="padding:20px;user-select:none" @mousedown="done=false" @mouseup="done=true">Drag</div>
     <output>{{done?'Done':'Waiting'}}</output>
     </template><script setup>import {ref} from 'vue';const done=ref(false)</script>`);
+
   await page.getByText('暂无差异', { exact: true }).waitFor();
   await page.getByText('开始录制', { exact: true }).click();
   await confirmRecording(page);
   await page.getByText(/剩余 .* 秒 · .* 步/).waitFor();
   const first = page.frameLocator('iframe').first();
-  const { x, y } = await first.getByText('Drag').boundingBox();
+  const { x, y } = (await first.getByText('Drag').boundingBox())!;
   await page.mouse.move(x + 5, y + 16);
   await page.mouse.down();
   await page.mouse.move(x + 390, y + 16, { steps: 330 });

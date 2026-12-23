@@ -3,8 +3,8 @@ import { describe, it } from 'node:test';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 
-import longIfCurly from '../../scripts/eslint/long-if-curly.ts';
-import objectFunctionSpacing from '../../scripts/eslint/object-function-spacing.ts';
+import longIfCurly from '../../scripts/eslint/long-if-curly';
+import objectFunctionSpacing from '../../scripts/eslint/object-function-spacing';
 
 RuleTester.describe = describe;
 RuleTester.it = it;

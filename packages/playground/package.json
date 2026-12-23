@@ -36,7 +36,6 @@
     "vue3": "npm:vue@3.5.47"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "tsx --tsconfig ../../tests/tsconfig.json --test ../../tests/playground/*.mjs"
+    "test": "tsx --test ../../tests/playground/*.ts"
   }
 }

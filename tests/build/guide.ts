@@ -5,12 +5,14 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { buildGuide } from '../../packages/playground/scripts/guide/index.ts';
+import { buildGuide } from '../../packages/playground/scripts/guide/index';
+import { createEnvironment } from '../helpers/environment';
 
 test('从同一 Markdown 发布静态页面、章节目录和原文', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'playground-guide-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const source = pathToFileURL(join(dir, 'source.md'));
+
   await writeFile(source, [
     '# A&B 使用说明',
     '',
@@ -28,7 +30,7 @@ test('从同一 Markdown 发布静态页面、章节目录和原文', async (t) 
     '',
   ].join('\n'));
 
-  const env = { framework: 'react', packageName: 'demo', version: '1.0.0' };
+  const env = createEnvironment();
   await writeFile(join(dir, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   await buildGuide(source, { environments: [env], storagePrefix: 'guide-test' }, pathToFileURL(dir + '/'));
   const [html, md, css, client] = await Promise.all([
@@ -43,6 +45,7 @@ test('从同一 Markdown 发布静态页面、章节目录和原文', async (t) 
     assert.match(output, /\?framework=react/);
     assert.match(output, /达到 \d+ 步或 \d+ 秒时结束/);
   }
+
   assert.ok(md.includes('**运行示例**'));
   assert.ok(md.includes('<script>demo</script>'));
   assert.match(html, /<title>A&amp;B 使用说明<\/title>/);

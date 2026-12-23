@@ -5,6 +5,8 @@ import { fetchPkgAssets, resolvePreviewPackage } from '@app/modules/preview/serv
 import { matchesBundle, matchesRepository } from '@app/modules/preview/services/extensionImports';
 import { parsePkg } from '@app/modules/preview/utils/versions';
 
+import { createEnvironment } from '../helpers/environment';
+
 test('包仓库、版本、提交及 Hooks 子路径必须与请求匹配', () => {
   const repo = 'org/library';
   const metadata = { name: '@example/extra', repository: { url: 'git+https://github.com/' + repo + '.git' } };
@@ -23,11 +25,12 @@ test('pkg 清单必须来自对应包和提交，PR 解析后使用固定提交'
   const path = 'pr/org/library/@example/extra@7179';
   const pinned = path.replace('7179', '9ead37f');
   let name = '@example/extra';
+
   t.mock.method(globalThis, 'fetch', async () => {
     const response = Response.json({ name, version: '0.7.0' });
     return Object.defineProperty(response, 'url', { value: 'https://esm.sh/' + pinned + '/package.json?raw' });
   });
-  const resolve = source => resolvePreviewPackage(source, '@example/extra', false);
+  const resolve = (source: string) => resolvePreviewPackage(source, '@example/extra', false);
   assert.deepEqual(await resolve(path), { commit: '9ead37f', version: '0.7.0' });
   await assert.rejects(resolve(path.replace('7179', 'abcdef0')), /提交地址/);
   name = '@example/other';
@@ -35,11 +38,13 @@ test('pkg 清单必须来自对应包和提交，PR 解析后使用固定提交'
 });
 
 test('PR 解析后从同一提交读取项目脚本和样式', async (t) => {
-  const environment = { packageName: 'library', repository: 'org/library', entry: { script: 'dist/library.js', style: 'dist/library.css' } };
+  const environment = createEnvironment({ packageName: 'library', repository: 'org/library', entry: { script: 'dist/library.js', style: 'dist/library.css' } });
   const pkg = parsePkg('https://pkg.pr.new/org/library/library@123', environment);
+  assert.ok(pkg);
   const base = 'https://esm.sh/pr/org/library/library@';
-  const urls = [];
-  t.mock.method(globalThis, 'fetch', async url => {
+  const urls: string[] = [];
+
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
     urls.push(url);
     const response = url.includes('package.json')
       ? Response.json({ name: pkg.name, version: '1.2.3' })

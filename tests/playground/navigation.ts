@@ -3,8 +3,10 @@ import test from 'node:test';
 
 import { hasWorkspaceChanges, resolveEnvironment } from '@app/navigation';
 
-const vue = { framework: 'vue-next', version: '1.0.0' };
-const react = { framework: 'react', version: '2.0.0' };
+import { createEnvironment } from '../helpers/environment';
+
+const vue = createEnvironment({ framework: 'vue-next', version: '1.0.0' });
+const react = createEnvironment({ framework: 'react', version: '2.0.0' });
 const environments = [vue, react];
 
 test('框架优先使用链接、已选偏好、项目顺序，不支持的框架不能回退', () => {
@@ -18,7 +20,7 @@ test('框架优先使用链接、已选偏好、项目顺序，不支持的框�
 test('按默认示例判断重置风险，运行过的修改、版本、依赖和对比设置均需确认', () => {
   const panels = [1, 2].map(id => ({ id, version: vue.version }));
   const state = { panels, source: 'demo', primaryId: 1, syncEnabled: true, visualDiff: true };
-  const changed = patch => hasWorkspaceChanges({ ...state, ...patch }, vue, 'demo');
+  const changed = (patch: Record<string, unknown>) => hasWorkspaceChanges({ ...state, ...patch }, vue, 'demo');
   assert.equal(changed({}), false);
   assert.equal(hasWorkspaceChanges(undefined, vue, 'demo'), true);
   assert.equal(changed({ recording: { steps: [] } }), true);

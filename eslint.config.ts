@@ -45,12 +45,12 @@ export default defineConfig(
   },
   globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
   {
-    files: ['*.js', '*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.mjs', 'packages/*/tests/**/*.mjs', 'packages/playground/scripts/**/*.{js,ts}'],
+    files: ['*.js', '*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.ts', 'packages/*/tests/**/*.ts', 'packages/playground/scripts/**/*.{js,ts}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['*.ts', 'apps/*/vite.config.ts', 'packages/*/uno.config.ts', 'packages/playground/scripts/**/*.ts', 'scripts/eslint/**/*.ts', '{apps,packages}/*/src/**/*.{ts,tsx}'],
+    files: ['*.ts', 'apps/*/vite.config.ts', 'packages/*/uno.config.ts', 'packages/playground/scripts/**/*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.ts', '{apps,packages}/*/src/**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     rules: {
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'separate-type-imports' }],

@@ -11,5 +11,8 @@
     "react-dom": "18.3.1",
     "tdesign-vue": "1.17.1",
     "tdesign-vue-next": "1.21.1"
+  },
+  "scripts": {
+    "test": "tsx --test ../../tests/tdesign/*.ts"
   }
 }

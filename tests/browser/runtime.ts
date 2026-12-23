@@ -1,21 +1,28 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { shareHash, workspace, runVue } from './helpers/workspace.mjs';
+import { runVue, shareHash, workspace } from './helpers/workspace';
 
-async function assertBottomAlert(page, theme) {
+import type { Page } from 'playwright-core';
+
+async function assertBottomAlert(page: Page, theme: string) {
   const alert = page.locator('.version-preview > .t-alert--' + theme);
   const layout = await alert.evaluate(node => ({
     rounded: Number.parseFloat(globalThis.getComputedStyle(node).borderRadius) > 0,
-    atBottom: Math.abs(node.getBoundingClientRect().bottom - node.parentElement.getBoundingClientRect().bottom) < 1,
+    atBottom: Math.abs(node.getBoundingClientRect().bottom - node.parentElement!.getBoundingClientRect().bottom) < 1,
   }));
+
   assert.deepEqual(layout, { rounded: true, atBottom: true });
 }
 
 test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全局状态消息', async (t) => {
   const hash = shareHash({
-    framework: 'react', panels: [{ id: 1, version: '1.19.0' }],
-    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    framework: 'react',
+    panels: [{ id: 1, version: '1.19.0' }],
+    primaryId: 1,
+    syncEnabled: false,
+    theme: 'light',
+    visualDiff: false,
     source: `
       const checks = [() => parent.document, () => localStorage, () => document.cookie];
       const isolated = checks.every(read => {
@@ -37,7 +44,7 @@ test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全�
   const frame = page.frameLocator('iframe');
   await frame.getByText('Isolated').click();
   await frame.getByText('Blocked').waitFor();
-  assert.equal(await page.locator('iframe').getAttribute('sandbox'), 'allow-scripts');
+  assert.equal((await page.locator('iframe').getAttribute('sandbox'))!, 'allow-scripts');
 
   await frame.locator('body').evaluate(() => {
     globalThis.dispatchEvent(new ErrorEvent('error', { error: Object.create(null) }));
@@ -49,12 +56,17 @@ test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全�
 
 test('React 同步循环超时后卸载预览，保留源码并允许重新运行', async (t) => {
   const page = await workspace(t, shareHash({
-    framework: 'react', panels: [{ id: 1, version: '1.19.0' }],
-    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    framework: 'react',
+    panels: [{ id: 1, version: '1.19.0' }],
+    primaryId: 1,
+    syncEnabled: false,
+    theme: 'light',
+    visualDiff: false,
     source: `const end = performance.now() + 3500;
       while (performance.now() < end) {}
       export default () => <div>slow</div>`,
   }));
+
   await page.getByText('运行示例', { exact: true }).click();
   await page.getByText(/示例循环执行超时/).first().waitFor();
   await assertBottomAlert(page, 'error');
@@ -69,7 +81,7 @@ test('React 同步循环超时后卸载预览，保留源码并允许重新运�
 });
 
 test('两个 Vue 版本保留嵌套循环、标签和单语句循环的行为', async (t) => {
-  for (const [framework, version] of [['vue', '1.17.1'], ['vue-next', '1.21.1']]) {
+  for (const [framework, version] of [['vue', '1.17.1'], ['vue-next', '1.21.1']] as const) {
     const page = await runVue(t, `<template><div>total {{ total }}</div></template>
       <script>
         let __checkLoop_1 = 0
@@ -82,6 +94,7 @@ test('两个 Vue 版本保留嵌套循环、标签和单语句循环的行为', 
         do __checkLoop_1++; while (__checkLoop_1 < 7)
         export default { data() { return { total: __checkLoop_1 } } }
       </script>`, { framework, panels: [{ id: 1, version }], visualDiff: false });
+
     await page.frameLocator('iframe').getByText('total 7').waitFor();
   }
 });
@@ -109,6 +122,7 @@ test('挂载后失联先提示，恢复时撤销提示，手动停止仅卸载�
       </script></body>`,
     }), { times: 1 });
   });
+
   await page.locator('iframe').nth(1).waitFor();
   const frames = page.frames().slice(1);
   await Promise.all(frames.map(frame => frame.getByText(/watching|pending|alive/).waitFor()));
@@ -116,7 +130,7 @@ test('挂载后失联先提示，恢复时撤销提示，手动停止仅卸载�
   const warning = page.getByText('停止预览', { exact: true });
   await page.clock.fastForward(1500);
   await stalled.getByText('pending').waitFor();
-  // 后台标签页可能暂停调度，恢复前台后应重新检测。
+  // 后台标签页可能暂停调度，恢复前台后应重新检测
   await page.evaluate(() => {
     Object.defineProperty(globalThis.document, 'hidden', { configurable: true, value: true });
     globalThis.document.dispatchEvent(new globalThis.Event('visibilitychange'));
@@ -124,7 +138,7 @@ test('挂载后失联先提示，恢复时撤销提示，手动停止仅卸载�
   await page.clock.fastForward(20_000);
   assert.equal(await warning.count(), 0);
   await page.evaluate(() => {
-    delete globalThis.document.hidden;
+    Reflect.deleteProperty(globalThis.document, 'hidden');
     globalThis.document.dispatchEvent(new globalThis.Event('visibilitychange'));
   });
   await page.clock.runFor(1500);
@@ -133,7 +147,7 @@ test('挂载后失联先提示，恢复时撤销提示，手动停止仅卸载�
   await page.clock.fastForward(3100);
   await warning.waitFor();
   await assertBottomAlert(page, 'warning');
-  const desktop = page.viewportSize();
+  const desktop = page.viewportSize()!;
   await page.setViewportSize({ width: 390, height: 844 });
   await assertBottomAlert(page, 'warning');
   await page.setViewportSize(desktop);
@@ -153,30 +167,40 @@ test('深层内容暂停画布测量，缩减内容后恢复，预览始终可�
   const button = page.frameLocator('iframe').getByRole('button');
   await button.waitFor();
   const frame = page.frames()[1];
+
   await frame.evaluate(() => {
     const root = globalThis.document.getElementById('root');
     const shifted = globalThis.document.createElement('div');
     shifted.style.cssText = 'margin-left:-100px;width:150px;height:10px';
-    root.append(shifted);
+    root!.append(shifted);
   });
-  const expanded = () => globalThis.document.getElementById('preview-canvas').style.paddingInline !== '';
+  const expanded = () => globalThis.document.getElementById('preview-canvas')!.style.paddingInline !== '';
   await frame.waitForFunction(expanded);
   await frame.evaluate(() => {
     let node = globalThis.document.getElementById('root');
-    for (let n = 0; n < 60; n++) node = node.appendChild(globalThis.document.createElement('div'));
+
+    for (let n = 0; n < 60; n++) {
+      node = node!.appendChild(globalThis.document.createElement('div'));
+    }
   });
-  await frame.waitForFunction(() => !globalThis.document.getElementById('preview-canvas').style.paddingInline);
+  await frame.waitForFunction(() => !globalThis.document.getElementById('preview-canvas')!.style.paddingInline);
   await button.click();
   await page.frameLocator('iframe').getByText('click 1').waitFor();
-  await frame.evaluate(() => globalThis.document.getElementById('root').lastElementChild.remove());
+  await frame.evaluate(() => globalThis.document.getElementById('root')!.lastElementChild!.remove());
   await frame.waitForFunction(expanded);
 });
 
 test('编译超时后释放失去响应的 Worker，重新运行可恢复', async (t) => {
   const page = await workspace(t, shareHash({
-    framework: 'react', panels: [{ id: 1, version: '1.19.0' }], source: 'export default () => <div>Recovered</div>',
-    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    framework: 'react',
+    panels: [{ id: 1, version: '1.19.0' }],
+    source: 'export default () => <div>Recovered</div>',
+    primaryId: 1,
+    syncEnabled: false,
+    theme: 'light',
+    visualDiff: false,
   }));
+
   await page.clock.install();
   await page.route(/compiler\.worker-/, route => route.fulfill({ contentType: 'application/javascript', body: '/* idle */' }), { times: 1 });
   const started = page.waitForEvent('worker');
@@ -193,6 +217,7 @@ test('编译超时后释放失去响应的 Worker，重新运行可恢复', asyn
 test('Vue 3 异步 setup 在内容就绪后才允许录制，拒绝时报告错误', async (t) => {
   const page = await runVue(t, `<template><b>{{n}}</b></template>
     <script setup>const n = await new Promise(resolve => { window.finish = () => resolve(42) })</script>`, { syncEnabled: true });
+
   await page.waitForFunction(() => globalThis.document.querySelectorAll('iframe').length === 2);
   for (const frame of page.frames().slice(1)) {
     await frame.waitForFunction(() => typeof globalThis.finish === 'function');
@@ -200,11 +225,13 @@ test('Vue 3 异步 setup 在内容就绪后才允许录制，拒绝时报告错�
     await frame.evaluate(() => globalThis.finish());
     await frame.getByText('42').waitFor();
   }
+
   await page.getByText('暂无差异', { exact: true }).waitFor();
   assert.ok(await page.getByText('开始录制', { exact: true }).isEnabled());
 
   const failed = await runVue(t, `<template><div>Never</div></template>
     <script setup>await Promise.reject(new Error('Async failed'))</script>`);
+
   await failed.getByText(/Async failed/).first().waitFor();
   await failed.getByText('面板不可用').waitFor();
   assert.equal(await failed.getByText('暂无差异', { exact: true }).count(), 0);
@@ -214,9 +241,13 @@ test('Vue 3 异步组件超时后提示未响应，禁止录制空白画面', as
   const page = await workspace(t, shareHash({
     framework: 'vue-next',
     panels: [{ id: 1, version: '1.21.1' }],
-    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: true,
+    primaryId: 1,
+    syncEnabled: false,
+    theme: 'light',
+    visualDiff: true,
     source: '<template><b>Never</b></template><script setup>await new Promise(() => {})</script>',
   }));
+
   await page.clock.install();
   await page.getByText('运行示例', { exact: true }).click();
   await page.locator('iframe').waitFor();
