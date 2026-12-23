@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { loadExtensionImports } from '@app/modules/preview/services/extensionImports';
 import { parsePkg, versionLink } from '@app/modules/preview/utils/versions';
 import { project } from '@app/tdesign';
 
@@ -33,7 +34,30 @@ test('环境绑定只为 Vue 3 Chat 声明附加样式与主库模块', () => {
     assert.equal(Boolean(chat?.style && chat.libraryImport), env.framework === 'vue-next');
     assert.equal(env.extension!('@tdesign/shared', 'Tencent/tdesign-react')!.verifyRepository, true);
     assert.equal(env.extension!('@tdesign/shared', 'other/tdesign-react'), undefined);
-    assert.equal(env.bundleImport!('/omi@^7.2.0?target=es2022'), 'omi@7.2.0');
-    assert.equal(env.bundleImport!('/omi@^8.2.0?target=es2022'), undefined);
   }
+});
+
+test('扩展静态依赖仅接受指定构建目标的 npm 包根路径与版本', () => {
+  for (const env of project.environments) {
+    assert.ok(env.bundleImport);
+    for (const specifier of ['omi@^7.2.0', 'omi@^8.2.0', 'store@^10.0.0', '@scope/utils@~1.2.0', 'store@1.2.3']) {
+      assert.equal(env.bundleImport('/' + specifier + '?target=es2022'), specifier);
+    }
+
+    for (const path of ['//host/pkg@1.0.0', '/../pkg@1.0.0', '/pkg@latest', '/pkg@1.0.0/sub', '/pkg@1.0.0?raw']) {
+      assert.equal(env.bundleImport(path + '?target=es2022'), undefined);
+    }
+  }
+});
+
+test('扩展按版本范围请求静态依赖并以原始导入路径注册模块', async () => {
+  const path = '/store@^1.0.0?target=es2022';
+  const entry = `import '${path}'; import('/optional@1.0.0?target=es2022')`;
+  const modules = await loadExtensionImports(entry, async (name, specifier) => {
+    assert.equal(name, path);
+    assert.equal(specifier, 'store@^1.0.0');
+    return 'export const value = 1';
+  }, project.environments[0].bundleImport);
+
+  assert.deepEqual(modules, { [path]: 'export const value = 1' });
 });

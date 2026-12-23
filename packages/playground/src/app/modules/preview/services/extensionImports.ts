@@ -1,3 +1,4 @@
+import satisfies from 'semver/functions/satisfies.js';
 import { javascriptLanguage } from '@codemirror/lang-javascript';
 
 import { assetEntry, createAssetCache } from './assetCache.ts';
@@ -69,7 +70,12 @@ export function matchesBundle(path: string, resolved: string | null): resolved i
   const [ref, ...subpath] = path.slice(root.length).split('/');
   const actual = resolved.slice(root.length + 1).split('/')[0];
   if (!resolved.startsWith('/' + root)) return false;
-  if (ref === 'latest' ? !/^\d+\.\d+\.\d+$/.test(actual) : actual !== ref) return false;
+
+  if (ref.startsWith('^') || ref.startsWith('~')) {
+    if (!satisfies(actual, ref)) return false;
+  } else if (ref === 'latest' ? !/^\d+\.\d+\.\d+$/.test(actual) : actual !== ref) {
+    return false;
+  }
   return !subpath.length || resolved.endsWith('/' + subpath.join('/') + '.bundle.mjs');
 }
 
