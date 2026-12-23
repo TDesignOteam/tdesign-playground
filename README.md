@@ -1,6 +1,6 @@
 # <img src="./apps/tdesign/public/favicon.svg" alt="" width="32" height="32" /> TDesign Playground
 
-[![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/) [![Vite](https://img.shields.io/badge/vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/) [![Vite](https://img.shields.io/badge/vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 
 TDesign Playground 支持编写 `tdesign-react`、`tdesign-vue-next` 和 `tdesign-vue` 示例。要比较不同版本，可在多个面板中运行同一个示例，并为每个面板选择 npm 稳定版或 PR 测试包。
 
@@ -57,5 +57,47 @@ CHROME_PATH="/path/to/chrome" pnpm test:browser
 
 ## 项目结构
 
-- [`apps/tdesign`](apps/tdesign) 维护框架配置、默认示例和组件库适配。
-- [`packages/playground`](packages/playground) 提供编辑器、编译、预览沙盒和多面板对比。
+[`apps/tdesign`](apps/tdesign) 是 TDesign 接入层，声明组件库配置、默认示例和适配规则；[`packages/playground`](packages/playground) 提供通用的编辑、编译、预览、对比和录制能力。应用通过 `@playground/web` 挂载主界面，通过 `@playground/web/preview` 挂载示例沙盒。
+
+```text
+.
+├── apps/
+│   └── tdesign/                       # TDesign 应用
+│       ├── public/                    # 站点图标和分享徽章
+│       ├── src/
+│       │   ├── assets/examples/       # React、Vue 2 和 Vue 3 默认示例
+│       │   ├── adapter.ts             # 组件库导出、表单与交互适配
+│       │   ├── config.ts              # 框架、版本、资源入口与依赖策略
+│       │   ├── index.ts               # 应用配置与适配函数的统一导出
+│       │   ├── main.tsx               # 主界面挂载入口
+│       │   └── preview.ts             # 示例沙盒挂载入口
+│       ├── guide.md                   # 使用说明源文档
+│       └── vite.config.ts             # 应用构建入口
+├── packages/
+│   └── playground/                    # 通用 Playground
+│       ├── scripts/                   # Vite 集成、示例预编译与说明页生成
+│       └── src/
+│           ├── app/                   # 主界面与交互流程
+│           │   ├── components/        # 共享界面组件
+│           │   ├── modules/
+│           │   │   ├── comparison/    # 同步、录制回放与画面对比
+│           │   │   ├── editor/        # 源码编辑、编译与历史记录
+│           │   │   ├── preview/       # 预览面板、资源加载与扩展转换
+│           │   │   ├── share/         # 分享链接、徽章与配置解析
+│           │   │   └── workspace/     # 工作区布局、页头与面板操作
+│           │   └── store/             # 工作区状态与操作
+│           ├── common/                # 共享类型、通信协议与工具
+│           ├── iframe/                # 示例执行、交互捕获回放与画面采样
+│           └── index.ts               # 通用包公开入口
+├── scripts/eslint/                    # 项目自定义代码规范
+├── tests/
+│   ├── playground/                    # 通用功能测试
+│   ├── tdesign/                       # TDesign 配置与适配测试
+│   ├── build/                         # 构建产物与代码规范测试
+│   ├── helpers/                       # 跨测试组共享夹具
+│   └── browser/                       # 真实浏览器回归
+├── .github/                           # 构建发布流程与部署文档
+└── tsconfig.json                      # 源码、脚本和测试的统一类型配置
+```
+
+依赖方向为 `apps/tdesign → packages/playground`。通用包内的 `src/app` 表示主界面，`src/iframe` 表示示例执行环境。
