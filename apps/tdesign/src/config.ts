@@ -2,6 +2,7 @@ import manifest from '../package.json' with { type: 'json' };
 
 import type { Environment } from '@playground/web';
 
+const dependency = /^\/((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@[~^]?\d+\.\d+\.\d+)\?target=es2022$/;
 const entry = { script: 'dist/tdesign.min.js', style: 'dist/tdesign.min.css' };
 
 function environment(framework: Environment['framework'], version: string, example: string): Environment {
@@ -21,7 +22,7 @@ function environment(framework: Environment['framework'], version: string, examp
     repository,
     version,
     bundleImport(path) {
-      return /^\/omi@\^?7\.\d+\.\d+\?target=es2022$/.test(path) ? path.slice(1).split('?')[0].replace('^', '') : undefined;
+      return dependency.exec(path)?.[1];
     },
     extension(name, repo) {
       if (repo && !/^(Tencent|TDesignOteam)\/tdesign-[a-z0-9-]+$/.test(repo)) return;
