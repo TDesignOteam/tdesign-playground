@@ -1,18 +1,164 @@
 import { COMPOSITION_API_VERSION, RUNTIMES } from '@common/framework';
 
 import { isRelease, parsePkg } from '../utils';
-import { assetEntry, createAssetCache } from './assetCache';
+import { fetchPkgAssets } from './esm';
 import { fetchNpmFile } from './npm';
-import { loadPkg } from './package';
 
 import type { Framework } from '@common/framework';
 import type { Environment } from '@common/project';
 import type { PreviewAssets } from '@common/protocol';
+import type { PkgSource } from '../utils';
 
+interface AssetEntry<T> {
+  assets: T;
+  expiresAt: number;
+}
+
+type CachedPackage = AssetEntry<PreviewAssets>;
 type RuntimeAssets = Pick<PreviewAssets, 'runtime' | 'compositionApi'>;
 
+const MAX_PACKAGES = 6;
+
 const assetsCache = createAssetCache<PreviewAssets>(6);
+const cachedPackage = createAssetCache<PreviewAssets>(MAX_PACKAGES);
 const runtimeCache = createAssetCache<RuntimeAssets>(2);
+
+export function assetEntry<T>(assets: T, mutable: boolean): AssetEntry<T> {
+  // PR 和 latest 可能随时更新，固定版本和提交保留七天
+  const ttl = mutable ? 5 * 60_000 : 7 * 86_400_000;
+  return { assets, expiresAt: Date.now() + ttl };
+}
+
+export function createAssetCache<T>(limit: number) {
+  const entries = new Map<string, AssetEntry<T> & { refresh: number }>();
+  const pending = new Map<string, { controller: AbortController; refresh: number; result: Promise<T>; users: number }>();
+
+  return async (key: string, refresh: number, load: (signal: AbortSignal) => Promise<AssetEntry<T>>, signal?: AbortSignal) => {
+    signal?.throwIfAborted();
+    const active = pending.get(key);
+    let task = active;
+
+    if (!task || task.controller.signal.aborted || refresh > task.refresh) {
+      const cached = entries.get(key);
+
+      if (cached && cached.refresh >= refresh && cached.expiresAt > Date.now()) {
+        return cached.assets;
+      }
+
+      const controller = new AbortController();
+      const result = (async () => {
+        await active?.result.catch(() => {});
+        controller.signal.throwIfAborted();
+        const entry = await load(controller.signal);
+        controller.signal.throwIfAborted();
+        entries.delete(key);
+        entries.set(key, { ...entry, refresh });
+        const oldest = entries.keys().next().value;
+        if (entries.size > limit && oldest !== undefined) entries.delete(oldest);
+        return entry.assets;
+      })().catch((error: unknown) => {
+        // 一个文件加载失败时，停止本次任务中尚未完成的并行下载
+        controller.abort();
+        throw error;
+      }).finally(() => {
+        if (pending.get(key)?.controller === controller) pending.delete(key);
+      });
+
+      task = { controller, refresh, result, users: 0 };
+      pending.set(key, task);
+    }
+
+    // 同一个下载可能被多个面板使用，最后一个面板退出时才取消
+    const current = task;
+    current.users++;
+    const leave = () => {
+      if (--current.users === 0 && signal?.aborted) current.controller.abort();
+    };
+
+    signal?.addEventListener('abort', leave, { once: true });
+    try {
+      const result = await current.result;
+      signal?.throwIfAborted();
+      return result;
+    } finally {
+      signal?.removeEventListener('abort', leave);
+      if (!signal?.aborted) leave();
+    }
+  };
+}
+
+function isFresh(entry: unknown): entry is CachedPackage {
+  if (!entry || typeof entry !== 'object' || !('expiresAt' in entry) || !('assets' in entry)
+    || typeof entry.expiresAt !== 'number' || !Number.isFinite(entry.expiresAt) || entry.expiresAt <= Date.now()) return false;
+
+  const assets = entry.assets;
+
+  return Boolean(assets && typeof assets === 'object'
+    && 'pkgCommit' in assets && typeof assets.pkgCommit === 'string' && /^[a-f0-9]{7,40}$/.test(assets.pkgCommit)
+    && 'version' in assets && typeof assets.version === 'string'
+    && 'library' in assets && typeof assets.library === 'string' && assets.library
+    && 'libraryCss' in assets && typeof assets.libraryCss === 'string' && assets.libraryCss);
+}
+
+async function openCache(cacheName: string) {
+  try {
+    return await globalThis.caches?.open(cacheName);
+  } catch {
+    return undefined;
+  }
+}
+
+async function loadCachedPackage(cache: Cache | undefined, url: string) {
+  try {
+    const response = await cache?.match(url);
+    const entry: unknown = await response?.json();
+    if (isFresh(entry)) return entry;
+  } catch {
+    // 缓存不可用或内容无效时，后续流程重新下载测试包
+  }
+}
+
+async function saveCache(cache: Cache | undefined, url: string, entry: CachedPackage) {
+  if (!cache) return;
+
+  try {
+    await cache.put(url, new Response(JSON.stringify(entry), {
+      headers: { 'Content-Type': 'application/json' },
+    }));
+    const keys = await cache.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_PACKAGES)).map(key => cache.delete(key)));
+  } catch {
+    // 存储被禁用或空间不足时，当前页面仍可使用已下载的测试包
+  }
+}
+
+async function loadEntry(pkg: PkgSource, refresh: boolean, cacheName: string, signal: AbortSignal) {
+  const cache = await openCache(cacheName);
+
+  if (!refresh) {
+    const cached = await loadCachedPackage(cache, pkg.url);
+    if (cached) return cached;
+  }
+
+  signal.throwIfAborted();
+  const assets = await fetchPkgAssets(pkg, refresh, signal);
+  signal.throwIfAborted();
+  const entry = assetEntry(assets, pkg.isPr);
+  await saveCache(cache, pkg.url, entry);
+  return entry;
+}
+
+export function loadPkg(pkg: PkgSource, refreshId: number, storagePrefix: string, signal: AbortSignal) {
+  const cacheName = storagePrefix + '-pkgs';
+  const key = cacheName + ':' + pkg.url;
+  const refresh = pkg.isPr ? refreshId : 0;
+
+  return cachedPackage(key, refresh, (shared) => {
+    const load = () => loadEntry(pkg, Boolean(refresh), cacheName, shared);
+    // 同一地址的下载在多个标签页之间互斥，避免并发写入缓存
+    return navigator.locks ? navigator.locks.request(key, { signal: shared }, load) : load();
+  }, signal);
+}
 
 function loadRuntime(framework: Framework, signal: AbortSignal) {
   if (framework === 'react') return Promise.resolve({});

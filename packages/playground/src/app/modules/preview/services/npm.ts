@@ -1,4 +1,4 @@
-import { getFileText } from './resource.ts';
+import { getFileText } from './resource';
 
 export async function fetchNpmFile(packageName: string, version: string, file: string, signal?: AbortSignal, local = false) {
   const source = `${packageName}@${version}/${file}`;

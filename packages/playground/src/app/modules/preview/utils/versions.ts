@@ -1,4 +1,4 @@
-import type { ReviewContext } from '@app/modules/workspace/types';
+import type { ReviewContext } from '@app/modules/workspace';
 import type { Environment } from '@common/project';
 
 export interface PkgSource {

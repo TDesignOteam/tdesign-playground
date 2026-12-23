@@ -1,6 +1,6 @@
-import { assetEntry, createAssetCache } from './assetCache.ts';
-import { fetchNpmFile } from './npm.ts';
-import { getFileText } from './resource.ts';
+import { assetEntry, createAssetCache } from './assets';
+import { fetchNpmFile } from './npm';
+import { getFileText } from './resource';
 
 import type { Environment } from '@common/project';
 

@@ -37,7 +37,7 @@ export async function playground(root: URL, project: Pick<PlaygroundConfig, 'env
     optimizeDeps: {
       entries: [
         'index.html',
-        fileURLToPath(new URL('../src/app/modules/**/*.worker.ts', import.meta.url)),
+        fileURLToPath(new URL('../src/app/modules/**/*worker.ts', import.meta.url)),
       ],
     },
     resolve: { tsconfigPaths: true, dedupe: ['react', 'react-dom'] },

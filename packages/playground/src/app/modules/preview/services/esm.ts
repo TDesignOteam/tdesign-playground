@@ -1,4 +1,4 @@
-import { getFileText } from './resource.ts';
+import { getFileText } from './resource';
 
 import type { PreviewAssets } from '@common/protocol';
 import type { PkgSource } from '../utils';

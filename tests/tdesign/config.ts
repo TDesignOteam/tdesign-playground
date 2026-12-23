@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { loadExtensionImports } from '@app/modules/preview/services/extensionImports';
+import { loadExtensionImports } from '@app/modules/preview/services/extensions';
 import { parsePkg, versionLink } from '@app/modules/preview/utils/versions';
 import { project } from '@app/tdesign';
 
