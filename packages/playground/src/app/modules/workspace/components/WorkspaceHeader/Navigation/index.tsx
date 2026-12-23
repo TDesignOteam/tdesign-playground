@@ -129,9 +129,10 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
       </div>
       {pending && (
         <Dialog
-          confirmBtn={pending === 'home' ? '确认返回' : '确认切换'}
+          confirmBtn={pending === 'home' ? { content: '确认返回', theme: 'danger' } : '确认切换'}
           header={pending === 'home' ? '返回首页？' : '切换到 ' + RUNTIMES[pending].label + '？'}
           placement="center"
+          theme={pending === 'home' ? 'warning' : 'default'}
           visible
           width="min(420px, calc(100vw - 32px))"
           onClose={() => setPending(undefined)}

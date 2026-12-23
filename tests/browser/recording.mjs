@@ -156,7 +156,7 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
   await check();
 });
 
-test('未运行草稿只分享当前配置，保留本地操作并可直接删除', async (t) => {
+test('未运行草稿只分享当前配置，确认删除后才移除本地录制', async (t) => {
   const chat = '@tdesign-vue-next/chat@latest';
   const page = await example(t, false, [chat]);
   const text = label => page.getByText(label, { exact: true });
@@ -197,6 +197,11 @@ test('未运行草稿只分享当前配置，保留本地操作并可直接删�
   await text('运行并复现').waitFor();
   await text('删除录制').waitFor();
   await text('删除录制').click();
+  await text('取消').click();
+  await text('确认删除').waitFor({ state: 'hidden' });
+  assert.ok(await text('运行并复现').isVisible());
+  await text('删除录制').click();
+  await text('确认删除').click();
   await text('运行并复现').waitFor({ state: 'detached' });
   assert.equal(await text('删除录制').count(), 0);
 });

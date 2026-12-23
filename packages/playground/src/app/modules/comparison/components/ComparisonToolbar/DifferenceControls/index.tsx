@@ -225,7 +225,7 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
               统一宽度后对比
             </Button>
           )}
-          <Button disabled={pending} size="small" tag="button" variant="outline" onClick={compare}>
+          <Button disabled={pending} size="small" tag="button" theme="primary" variant="outline" onClick={compare}>
             对比画面
           </Button>
         </div>

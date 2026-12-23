@@ -63,7 +63,7 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
   const name = (id: number) => labels.get(id);
 
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<'record' | 'delete'>();
   // 切换分享链接会重新挂载工作区，只提示进入时已有的录制
   const [guideRecording, setGuideRecording] = useState(recording);
 
@@ -146,7 +146,7 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
         </Popup>
       )}
       {!phase && !(compileForReplay && recording && !edited) && (
-        <Button disabled={!canRecord} size="small" tag="button" variant="outline" onClick={() => setConfirming(true)}>
+        <Button disabled={!canRecord} size="small" tag="button" theme={recording ? 'default' : 'primary'} variant="outline" onClick={() => setConfirming('record')}>
           {recording ? '重新录制' : '开始录制'}
         </Button>
       )}
@@ -158,18 +158,35 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
         />
       )}
       {!phase && recording && (
-        <Button size="small" theme="danger" variant="text" onClick={() => controls.clearRecording()}>删除录制</Button>
+        <Button size="small" theme="danger" variant="text" onClick={() => setConfirming('delete')}>删除录制</Button>
       )}
-      {confirming && (
+      {confirming === 'delete' && (
+        <Dialog
+          confirmBtn={{ content: '确认删除', theme: 'danger' }}
+          header="删除录制？"
+          placement="center"
+          theme="warning"
+          visible
+          width="min(420px, calc(100vw - 32px))"
+          onClose={() => setConfirming(undefined)}
+          onConfirm={() => {
+            setConfirming(undefined);
+            controls.clearRecording();
+          }}
+        >
+          录制删除后无法恢复，源码和预览面板不受影响。
+        </Dialog>
+      )}
+      {confirming === 'record' && (
         <Dialog
           confirmBtn={{ content: '开始录制', disabled: !canRecord }}
           header="录制预览操作"
           placement="center"
           visible
           width="min(420px, calc(100vw - 32px))"
-          onClose={() => setConfirming(false)}
+          onClose={() => setConfirming(undefined)}
           onConfirm={() => {
-            setConfirming(false);
+            setConfirming(undefined);
             onRevealAll();
             controls.startRecording();
           }}
