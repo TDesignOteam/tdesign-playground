@@ -47,6 +47,21 @@ test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全�
   assert.equal(await page.locator('iframe').count(), 0);
 });
 
+test('沙盒示例的同名类不受主页面样式和预览工具类影响', async (t) => {
+  const page = await runVue(t, `<template>
+    <div class="hidden fixed blur shadow">示例</div>
+    </template>
+    <style>.hidden { color: #123456 }</style>`, { visualDiff: false }, async (page) => {
+    await page.addStyleTag({ content: '.hidden { color: red !important; display: none !important }' });
+  });
+  const sample = page.frameLocator('iframe').first().getByText('示例', { exact: true });
+  const styles = await sample.evaluate((node) => {
+    const { color, display, position, filter, boxShadow } = globalThis.getComputedStyle(node);
+    return { color, display, position, filter, boxShadow };
+  });
+  assert.deepEqual(styles, { color: 'rgb(18, 52, 86)', display: 'block', position: 'static', filter: 'none', boxShadow: 'none' });
+});
+
 test('React 同步循环超时后卸载预览，保留源码并允许重新运行', async (t) => {
   const page = await workspace(t, shareHash({
     framework: 'react', panels: [{ id: 1, version: '1.19.0' }],
