@@ -53,7 +53,7 @@ export const EditorPanel: FC<Props> = ({
     <div className="editor-panel">
       <div className="editor-panel__bar editor-panel__bar--header">
         <span>{isReact ? 'Demo.tsx' : 'Demo.vue'}</span>
-        {edited && <Tag size="small" theme="warning" variant="light">未运行</Tag>}
+        {edited && <Tag size="small" theme="warning" variant="light">改动未运行</Tag>}
         <TooltipIcon
           className="editor-panel__rollback"
           disabled={compiling || !canRollback}
