@@ -11,6 +11,7 @@ describe('share', () => {
     assert.ok(await add.isDisabled());
     await page.getByTitle('更多面板操作').first().click();
     await page.getByText('隐藏面板', { exact: true }).click();
+    await page.getByText('隐藏面板', { exact: true }).waitFor({ state: 'detached' });
     assert.ok(await add.isDisabled());
     await page.getByTitle('更多面板操作').last().click();
     await page.getByText('删除面板', { exact: true }).click();

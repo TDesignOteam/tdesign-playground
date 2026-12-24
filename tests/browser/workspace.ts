@@ -121,6 +121,7 @@ describe('workspace', () => {
 
     await card(2).getByTitle('更多面板操作').click();
     await page.getByText('隐藏面板', { exact: true }).click();
+    await page.getByText('隐藏面板', { exact: true }).waitFor({ state: 'detached' });
     const restore = page.getByText('恢复面板 02');
     await restore.waitFor();
     assert.equal(await separator.count(), 1);
