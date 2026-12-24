@@ -33,6 +33,7 @@ export default {
     docs: { description: '普通属性在前，函数属性在后，组内按字母排序' },
     schema: [],
   },
+
   create(context) {
     const { sourceCode } = context;
     const { program, esTreeNodeToTSNodeMap } = sourceCode.parserServices as ParserServices;

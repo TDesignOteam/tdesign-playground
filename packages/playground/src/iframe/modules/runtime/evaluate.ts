@@ -1,12 +1,14 @@
-import { parseExtension } from '@common/extensions';
+import { parseExtension } from '../../../common/extensions';
 
-import type { PreviewContext } from '../../adapter';
+import type { IframeContext } from '../../type';
 import type { Program } from './load';
 import type { Factory, ModuleScope } from './modules';
 
 type ModuleRequire = (name: string) => unknown;
 
-// 一个同步任务内的嵌套循环共用预算，交还控制权后重新计时。
+/**
+ * 在同步任务内共享循环预算，交还控制权后重新计时
+ */
 function createLoopGuard() {
   const now = performance.now.bind(performance);
   let deadline = 0;
@@ -32,10 +34,12 @@ function evaluateModule(runModule: Factory, require: ModuleRequire, checkLoop?: 
   return module.exports;
 }
 
-export function evaluateDemo({ extensions, framework, version, icons, javascript, library }: Program, modules: ModuleScope, { environment, prepareLibrary }: PreviewContext) {
+export function evaluateDemo({ extensions, framework, version, icons, javascript, library }: Program, modules: ModuleScope, { environment, prepareLibrary }: IframeContext) {
   const target = prepareLibrary(evaluateModule(library, modules.require), framework, version);
   modules.set(environment.packageName, target.exports);
-  if (icons !== undefined && environment.icons) modules.set(environment.icons.name, evaluateModule(icons, modules.require));
+  if (icons !== undefined && environment.icons) {
+    modules.set(environment.icons.name, evaluateModule(icons, modules.require));
+  }
 
   if (extensions) {
     // 仅环境允许的扩展可被示例引用，兼容模块只在扩展之间可见

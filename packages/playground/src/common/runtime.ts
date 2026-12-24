@@ -44,6 +44,8 @@ export function reactRuntimeFiles(version: string, { objectAssign, scheduler: sc
  */
 export function localRuntimeFiles(framework: Framework): RuntimeFile[] {
   // 默认 React 版本不低于 18，不需要 object-assign
-  if (framework === 'react') return reactRuntimeFiles(RUNTIMES.react.version, { scheduler: scheduler.version });
+  if (framework === 'react') {
+    return reactRuntimeFiles(RUNTIMES.react.version, { scheduler: scheduler.version });
+  }
   return vueRuntimeFiles(framework, RUNTIMES[framework].version);
 }

@@ -1,4 +1,4 @@
-import type { VisualMark } from '@common/protocol';
+import type { VisualMark } from '../../../common/protocol';
 
 const COLORS = {
   after: 'var(--td-success-color, #2ba471)',
@@ -22,7 +22,10 @@ export class PreviewHighlighter {
   }
 
   highlight(elements: Element[], marks: VisualMark[], side: keyof typeof COLORS, focus?: number) {
-    if (focus !== undefined) elements[focus]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (focus !== undefined) {
+      elements[focus]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
     this.highlighted = marks.flatMap(({ active, gap, index, text }) => {
       const element = elements[index];
       return element ? [{ color: COLORS[side], element, gap, selected: active, text }] : [];
@@ -75,7 +78,9 @@ export class PreviewHighlighter {
         mark.style.border = 'none';
         mark.style.borderTop = `${selected ? 3 : 2}px dashed ${color}`;
         mark.style.borderRadius = '0';
-        if (selected) mark.style.boxShadow = `0 0 0 3px color-mix(in srgb, ${color} 13%, transparent)`;
+        if (selected) {
+          mark.style.boxShadow = `0 0 0 3px color-mix(in srgb, ${color} 13%, transparent)`;
+        }
       }
 
       boxes.append(mark);
@@ -140,6 +145,8 @@ export class PreviewHighlighter {
       }
     }
 
-    if (right > left && bottom > top) return { height: bottom - top, left, top, width: right - left };
+    if (right > left && bottom > top) {
+      return { height: bottom - top, left, top, width: right - left };
+    }
   }
 }

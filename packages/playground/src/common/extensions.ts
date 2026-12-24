@@ -1,4 +1,4 @@
-import type { Environment } from './project';
+import type { Environment } from './type';
 
 export const MAX_EXTENSIONS = 12;
 

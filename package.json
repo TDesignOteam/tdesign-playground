@@ -1,5 +1,5 @@
 {
-  "name": "tdesign-playground",
+  "name": "tdesign-playground-mono",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -15,12 +15,15 @@
     "lint:check": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --max-warnings 0",
     "lint:eslint": "eslint . --fix --max-warnings 0",
     "lint:css": "stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --fix --max-warnings 0",
-    "test": "pnpm build && node --test tests/playground/*.mjs tests/tdesign/*.mjs tests/build/*.mjs",
-    "test:browser": "pnpm build && node --test --test-concurrency=1 tests/browser/*.mjs"
+    "test": "pnpm build && pnpm test:run",
+    "test:run": "tsx --test --test-reporter=./tests/helpers/reporter.ts tests/playground/*.ts tests/tdesign/*.ts tests/build/*.ts",
+    "test:browser": "pnpm build && pnpm test:browser:run",
+    "test:browser:run": "playwright-core install chromium --only-shell --no-remove && tsx --test --test-reporter=./tests/helpers/reporter.ts --test-concurrency=2 tests/browser/*.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@stylistic/eslint-plugin": "6.0.1",
+    "@types/less": "3.0.8",
     "@types/node": "22.20.8",
     "@types/react": "18.3.32",
     "@types/react-dom": "18.3.7",
@@ -41,6 +44,7 @@
     "stylelint-config-recess-order": "7.10.2",
     "stylelint-config-standard": "40.0.0",
     "stylelint-order": "9.0.0",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "unocss": "66.6.8",

@@ -34,9 +34,9 @@ jobs:
       - name: Build static site
         run: pnpm run build --base "$BASE_PATH"
       - name: Test the production build
-        run: node --test tests/playground/*.mjs tests/tdesign/*.mjs tests/build/*.mjs
+        run: pnpm test:run
       - name: Run Chrome regression tests
-        run: node --test --test-concurrency=1 tests/browser/*.mjs
+        run: pnpm test:browser:run
       - name: Build Surge preview
         if: github.event_name == 'pull_request'
         run: pnpm run build --base /

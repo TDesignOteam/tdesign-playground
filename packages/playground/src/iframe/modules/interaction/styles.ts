@@ -40,7 +40,9 @@ class InteractionStyles {
         this.extendedSelectors.set(rule, rule.selectorText);
       }
 
-      if ('cssRules' in rule && rule.cssRules instanceof CSSRuleList) this.extendSelectors(rule.cssRules);
+      if ('cssRules' in rule && rule.cssRules instanceof CSSRuleList) {
+        this.extendSelectors(rule.cssRules);
+      }
     }
   }
 }

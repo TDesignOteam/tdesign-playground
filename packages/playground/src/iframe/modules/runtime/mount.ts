@@ -4,12 +4,12 @@ import { evaluateDemo } from './evaluate';
 import { loadProgram } from './load';
 import { ModuleScope } from './modules';
 
-import type { RunMessage } from '@common/protocol';
-import type { PreviewContext } from '../../adapter';
+import type { RunMessage } from '../../../common/protocol';
+import type { IframeContext } from '../../type';
 import type { Program } from './load';
 
 interface PreviewCallbacks {
-  context: PreviewContext;
+  context: IframeContext;
   onError: (error: unknown) => void;
   onReady: () => void;
 }
@@ -103,8 +103,12 @@ function mountReact(container: HTMLElement, message: Program, modules: ModuleSco
   const { context, onError, onReady } = callbacks;
   const React = modules.get('react') as ReactRuntime;
   const reactDom = modules.get('react-dom') as ReactDomRuntime;
+
   // React 18 的 createRoot 由 react-dom 导出，React 19 使用独立入口文件
-  if (reactDom.createRoot && !modules.has('react-dom/client')) modules.set('react-dom/client', reactDom);
+  if (reactDom.createRoot && !modules.has('react-dom/client')) {
+    modules.set('react-dom/client', reactDom);
+  }
+
   const client = (modules.has('react-dom/client') ? modules.get('react-dom/client') : reactDom) as ReactDomRuntime;
 
   const { Demo } = evaluateDemo(message, modules, context);

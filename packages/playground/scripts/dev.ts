@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 
 import { buildGuide } from './guide/index.ts';
-import { buildFrame } from './preview/index.ts';
+import { buildPreviewPage } from './preview/index.ts';
 
 import type { Plugin } from 'vite';
-import type { PlaygroundConfig } from '../src/common/project';
+import type { PlaygroundConfig } from '../src/common/type';
 
 const GUIDE_INDEX = '/guide/index.html';
 
@@ -17,20 +17,22 @@ const GUIDE_INDEX = '/guide/index.html';
 export function watchGeneratedPages(
   root: URL,
   destination: URL,
-  project: Pick<PlaygroundConfig, 'name' | 'environments'>,
-  initialFrameSources: string[],
+  project: Pick<PlaygroundConfig, 'environments' | 'name' | 'storagePrefix'>,
+  initialPreviewSources: string[],
 ): Plugin {
   const guideSource = new URL('guide.md', root);
-  const guideSources = [guideSource, new URL('./guide/index.css', import.meta.url)]
-    .map(url => normalizePath(fileURLToPath(url)));
-  let frameSources = new Set(initialFrameSources);
+  const themeSource = normalizePath(fileURLToPath(new URL('../src/common/theme.ts', import.meta.url)));
+  const guideSources = [guideSource, new URL('./guide/index.css', import.meta.url), new URL('./guide/client.ts', import.meta.url)]
+    .map(url => normalizePath(fileURLToPath(url))).concat(themeSource);
+  let previewSources = new Set(initialPreviewSources);
   let pendingBuild = Promise.resolve();
 
   return {
     name: 'playground-generated-pages',
     apply: 'serve',
+
     configureServer(server) {
-      server.watcher.add([...guideSources, ...frameSources]);
+      server.watcher.add([...guideSources, ...previewSources]);
 
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split('?')[0];
@@ -40,7 +42,7 @@ export function watchGeneratedPages(
         try {
           const html = await readFile(new URL('guide/index.html', destination), 'utf8');
           // 仅允许开发版说明页连接同源 Vite 客户端
-          const devHtml = html.replace('default-src \'none\';', 'default-src \'none\'; script-src \'self\'; connect-src \'self\';');
+          const devHtml = html.replace('default-src \'none\';', 'default-src \'none\'; connect-src \'self\';');
           const transformedHtml = await server.transformIndexHtml(GUIDE_INDEX, devHtml);
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           res.setHeader('Cache-Control', 'no-cache');
@@ -50,23 +52,24 @@ export function watchGeneratedPages(
         }
       });
     },
+
     async hotUpdate({ file, server }) {
       if (this.environment.name !== 'client') return;
 
       const guideChanged = guideSources.includes(file);
-      const frameChanged = frameSources.has(file);
-      if (!guideChanged && !frameChanged) return;
+      const previewChanged = previewSources.has(file);
+      if (!guideChanged && !previewChanged) return;
 
       // 按变更顺序生成产物，避免连续保存时旧产物覆盖新产物
       const rebuild = pendingBuild.then(async () => {
         if (guideChanged) {
-          await buildGuide(guideSource, project.environments, destination);
+          await buildGuide(guideSource, project, destination);
           this.environment.hot.send({ type: 'full-reload', path: GUIDE_INDEX });
         }
 
-        if (frameChanged) {
-          frameSources = new Set(await buildFrame(root, destination, project.name));
-          server.watcher.add([...frameSources]);
+        if (previewChanged) {
+          previewSources = new Set(await buildPreviewPage(root, destination, project.name));
+          server.watcher.add([...previewSources]);
           // 沙盒页面不连接 Vite，刷新工作区以载入新的沙盒
           this.environment.hot.send({ type: 'full-reload' });
         }
@@ -74,7 +77,8 @@ export function watchGeneratedPages(
 
       pendingBuild = rebuild.catch(() => {});
       await rebuild;
-      return [];
+      // 共享主题模块仍由 Vite 更新工作区
+      if (file !== themeSource) return [];
     },
   };
 }

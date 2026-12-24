@@ -1,4 +1,4 @@
-import type { RunMessage } from '@common/protocol';
+import type { RunMessage } from '../../../common/protocol';
 import type { Factory } from './modules';
 
 const keys = ['library', 'icons', 'javascript'] as const;
@@ -11,7 +11,9 @@ export type Program = Pick<RunMessage, 'framework' | 'version'> & {
   runtimes: Record<string, Factory>;
 };
 
-// 每个沙盒仅加载一个普通脚本，Vue 2 的渲染函数需要非严格模式
+/**
+ * 将沙盒模块编译到同一个普通脚本，保留 Vue 2 渲染函数所需的非严格模式
+ */
 export async function loadProgram(message: RunMessage): Promise<Program> {
   const { framework, version } = message;
   const factories = keys.filter(key => message[key] !== undefined).map(key => (
@@ -24,7 +26,7 @@ export async function loadProgram(message: RunMessage): Promise<Program> {
   factories.push('runtimes: {' + runtimes.join(',') + '}');
 
   if (message.extensions) {
-    // 仅在 扩展模块内屏蔽沙盒不可用的存储，不改动示例的 window
+    // 仅在扩展模块内屏蔽沙盒不可用的存储，不改动示例的 window
     const modules = Object.entries(message.extensions).map(([name, script]) => (
       JSON.stringify(name) + ': function(require,module,exports,localStorage){\n' + script + '\n}'
     ));

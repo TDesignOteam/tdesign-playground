@@ -1,12 +1,10 @@
-import { CHECK_INPUT_SELECTOR } from '@common/dom';
-import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_SCALE } from '@common/protocol';
-
+import { CHECK_INPUT_SELECTOR, isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_SCALE } from '../../../common';
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { isSensitive } from '../privacy';
 import { toSyncError } from './error';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '@common/protocol';
+import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '../../../common';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 
@@ -240,7 +238,10 @@ export class InteractionCapture {
       const control = this.labelControl ?? element;
       if (control.matches('input[type="file"]')) return;
 
-      if (control instanceof HTMLInputElement && control.matches(CHECK_INPUT_SELECTOR)) this.checkedByClick = control;
+      if (control instanceof HTMLInputElement && control.matches(CHECK_INPUT_SELECTOR)) {
+        this.checkedByClick = control;
+      }
+
       clearTimeout(this.clickTimer);
       this.clickTimer = setTimeout(this.clearClick, 0);
     }
@@ -401,9 +402,17 @@ export class InteractionCapture {
   };
 
   private getFieldValue(element: Editable): FieldValue {
-    if (element instanceof HTMLSelectElement) return Array.from(element.selectedOptions, option => option.value);
-    if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) return element.checked;
-    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value;
+    if (element instanceof HTMLSelectElement) {
+      return Array.from(element.selectedOptions, option => option.value);
+    }
+
+    if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) {
+      return element.checked;
+    }
+
+    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+      return element.value;
+    }
     return element.innerText;
   }
 

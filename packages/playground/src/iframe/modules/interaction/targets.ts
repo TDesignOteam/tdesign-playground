@@ -1,9 +1,8 @@
-import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@common/dom';
-
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common';
 import { isSensitive, privateValues } from '../privacy';
 
-import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '@common/protocol';
-import type { PreviewAdapter } from '../../adapter';
+import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common';
+import type { IframeAdapter } from '../../type';
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
 
@@ -18,7 +17,7 @@ export class InteractionTargets {
   private readonly portalSelector: string;
   private readonly semanticSelector: string;
 
-  constructor(private readonly root: Element, private readonly controls: PreviewAdapter['controls']) {
+  constructor(private readonly root: Element, private readonly controls: IframeAdapter['controls']) {
     const selector = (base: string, extra?: string) => extra ? base + ',' + extra : base;
     this.semanticSelector = selector('button,a,summary,input,textarea,select,[contenteditable],label', controls?.select);
     this.portalSelector = this.semanticSelector + ',li,[role="button"],[role="link"],[role="option"],[role^="menuitem"]';
@@ -75,7 +74,9 @@ export class InteractionTargets {
       }
     }
 
-    if (repeated) return { anchor: repeated.anchor, path: this.pathFrom(repeated.element, element), scope };
+    if (repeated) {
+      return { anchor: repeated.anchor, path: this.pathFrom(repeated.element, element), scope };
+    }
     return { path: this.pathFrom(base, element), scope };
   }
 
@@ -192,7 +193,10 @@ export class InteractionTargets {
 
   private toAnchor(scope: SyncTarget['scope'], element: Element, by: AnchorField): ElementAnchor | undefined {
     const value = this.anchorValue(element, by);
-    if (!value || value.length > 300 || privateValues()(value) || element.querySelector('[data-sensitive]')) return;
+
+    if (!value || value.length > 300 || privateValues()(value) || element.querySelector('[data-sensitive]')) {
+      return;
+    }
 
     const key = { by, tag: element.localName, value };
     const matches = this.matchesFor(scope, key);
@@ -209,7 +213,10 @@ export function editableFrom(element: Element): Editable | undefined {
     return;
   }
 
-  if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return element;
+  if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+    return element;
+  }
+
   if (!(element instanceof HTMLElement) || !element.isContentEditable) return;
 
   let host = element;

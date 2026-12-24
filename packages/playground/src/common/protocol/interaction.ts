@@ -107,8 +107,13 @@ function isElementAnchor(value: unknown): value is ElementAnchor {
 }
 
 function isTarget(value: unknown): value is SyncTarget {
-  if (!value || typeof value !== 'object' || !('scope' in value) || (value.scope !== 'demo' && value.scope !== 'portal')) return false;
-  if (!('path' in value) || !Array.isArray(value.path) || value.path.length > 64 || !Array.from(value.path).every(isElementStep)) return false;
+  if (!value || typeof value !== 'object' || !('scope' in value) || (value.scope !== 'demo' && value.scope !== 'portal')) {
+    return false;
+  }
+
+  if (!('path' in value) || !Array.isArray(value.path) || value.path.length > 64 || !Array.from(value.path).every(isElementStep)) {
+    return false;
+  }
   return 'anchor' in value ? isElementAnchor(value.anchor) : value.path.length > 0;
 }
 
@@ -190,7 +195,10 @@ export function isSyncAction(value: unknown): value is SyncAction {
       return isTarget(value.target) && 'selection' in value && isSelection(value.selection);
     case 'change':
     case 'input':
-      if (!isTarget(value.target) || !('value' in value) || !isFieldValue(value.value)) return false;
+      if (!isTarget(value.target) || !('value' in value) || !isFieldValue(value.value)) {
+        return false;
+      }
+
       if (value.type === 'change') return true;
       return (!('selection' in value) || isSelection(value.selection))
         && (!('inputType' in value) || (typeof value.inputType === 'string' && value.inputType.length <= 64))
