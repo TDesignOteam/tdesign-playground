@@ -111,7 +111,7 @@ test('分享页还原源码不会加载预览包，主动运行后异常仅影�
   });
 
   await page.goto(workspaceUrl(hash));
-  await page.locator('.editor-panel__bar--header .t-icon-refresh').click();
+  await page.locator('.editor-panel__bar--header .t-icon-file-restore').click();
   await page.locator('.cm-content').getByText(/打开 Demo/).first().waitFor();
   const run = page.getByText('运行示例', { exact: true });
   assert.ok(await run.isVisible());
@@ -145,6 +145,7 @@ test('非录制面板解析最新版本后，直接转发保留录制且不运�
     visualDiff: false,
     recording,
   })));
+  await page.getByText('跳过').click();
   await page.getByText('分享', { exact: true }).click();
   const data = readShare(await page.locator('.t-dialog textarea').inputValue());
   assert.equal(data.panels[1].version, '1.19.0');

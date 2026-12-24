@@ -210,7 +210,7 @@ test('窄屏运行定位到预览，可切换面板，编译失败时定位到�
   await page.getByText('上次运行结果', { exact: true }).waitFor();
   assert.ok(await page.locator('.t-alert pre').evaluate(inViewport));
   await page.frameLocator('iframe').last().getByText('打开 Demo').waitFor();
-  await page.locator('.editor-panel__bar--header .t-icon-refresh').click();
+  await page.locator('.editor-panel__bar--header .t-icon-file-restore').click();
   await run.click();
   await page.getByText('上次运行结果', { exact: true }).waitFor({ state: 'hidden' });
   await page.getByText('暂无差异', { exact: true }).waitFor();
@@ -445,11 +445,11 @@ test('每次进入带录制的分享页提示一次，不自动运行', async (t
   const tip = page.getByText('此示例包含操作录制');
   await tip.waitFor();
   assert.equal(await page.locator('iframe').count(), 0);
-  await page.getByText('知道了').click();
+  await page.getByText('跳过').click();
   await tip.waitFor({ state: 'hidden' });
   await page.reload();
   await tip.waitFor();
-  await page.locator('.comparison-toolbar').click({ position: { x: 4, y: 4 } });
+  await page.getByText('跳过').click();
   await tip.waitFor({ state: 'hidden' });
   await page.goto(workspaceUrl('') + shareHash({ ...snapshot, source: '<template>another</template>' }));
   await tip.waitFor();

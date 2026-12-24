@@ -336,9 +336,6 @@ importers:
       react-resizable-panels:
         specifier: ^4.27.0
         version: 4.27.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      semver:
-        specifier: 7.8.6
-        version: 7.8.6
       sucrase:
         specifier: 3.35.1
         version: 3.35.1
@@ -358,9 +355,6 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@types/react@18.3.32)(react@18.3.1)
     devDependencies:
-      '@types/semver':
-        specifier: 7.8.0
-        version: 7.8.0
       '@vue/composition-api':
         specifier: 1.7.2
         version: 1.7.2(vue@2.6.14)
@@ -1156,9 +1150,6 @@ packages:
 
   '@types/react@18.3.32':
     resolution: {integrity: sha512-hKTeN+STHjfr2eS1uLImPsGpmIQD5SD8DUTQ+14zSne5CTwRpYh25ggOKG/pFIs2r0JmNYrSv4ZqIL07ipSvOA==}
-
-  '@types/semver@7.8.0':
-    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/sortablejs@1.15.9':
     resolution: {integrity: sha512-7HP+rZGE2p886PKV9c9OJzLBI6BBJu1O7lJGYnPyG3fS4/duUCcngkNCjsLwIMV+WMqANe3tt4irrXHSIe68OQ==}
@@ -3403,8 +3394,6 @@ snapshots:
     dependencies:
       '@types/prop-types': 15.7.15
       csstype: 3.2.4
-
-  '@types/semver@7.8.0': {}
 
   '@types/sortablejs@1.15.9': {}
 

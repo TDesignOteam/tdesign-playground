@@ -23,6 +23,11 @@ body {
   width: 100%;
 }
 
+.playground-runtime-error {
+  margin: 0;
+  color: var(--td-error-color);
+}
+
 :where(.playground-mirror-focus-visible) {
   outline: auto 1px -webkit-focus-ring-color;
 }

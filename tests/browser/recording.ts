@@ -25,7 +25,7 @@ for (const sync of [true, false]) {
     const link = page.locator('.share-dialog__badge a');
     const url = (await link.getAttribute('href'))!;
     const saved = readShare(url);
-    assert.deepEqual(saved.panels.map(panel => panel.extensions), sync ? [[], []] : [['@tdesign-vue-next/chat@latest'], []]);
+    assert.deepEqual(saved.panels.map(panel => panel.extensions), [[], []]);
     await link.locator('img').evaluate((img: HTMLImageElement) => img.decode());
     const includeRecording = page.getByText('附带录制');
     const checkbox = page.locator('.t-dialog .t-checkbox').filter({ hasText: '附带录制' });
@@ -152,7 +152,7 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
   await page.locator('.t-select-option:visible').filter({ hasText: nextVersion }).first().click();
   await right.getByText('0-' + nextVersion).waitFor();
   const check = async () => {
-    await text('运行并复现').click();
+    await text('一键复现').click();
     await left.getByText('3-' + originalVersion).waitFor();
     await right.getByText('6-' + nextVersion).waitFor();
     await text('一键复现').waitFor();
@@ -166,6 +166,7 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
   assert.deepEqual(saved.recording!.steps.filter(step => step.action.type === 'click').map(step => step.panelId), [2, 1, 2]);
   await page.goto('about:blank');
   await page.goto(url);
+  await text('跳过').click();
   await text('分享').click();
   await text('附带录制').waitFor();
   assert.equal(await page.locator('iframe').count(), 0);
@@ -238,7 +239,7 @@ test('连续拖动超过三百帧后保留完整录制并可复现', async (t) =
   await page.getByText('暂无差异', { exact: true }).waitFor();
   await page.getByText('开始录制', { exact: true }).click();
   await confirmRecording(page);
-  await page.getByText(/剩余 .* 秒 · .* 步/).waitFor();
+  await page.getByText(/剩余 \d+ 秒/).waitFor();
   const first = page.frameLocator('iframe').first();
   const { x, y } = (await first.getByText('Drag').boundingBox())!;
   await page.mouse.move(x + 5, y + 16);

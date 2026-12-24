@@ -17,7 +17,7 @@ const MountedDemo: FC<Pick<Props, 'Demo' | 'onReady'>> = ({ Demo, onReady }) => 
 export const DemoRenderer: FC<Props> = ({ Demo, onError, onReady }) => {
   return (
     <ErrorBoundary
-      fallback={<p className="text-td-error m-0">预览发生运行错误</p>}
+      fallback={<p className="playground-runtime-error">预览发生运行错误</p>}
       onError={onError}
     >
       <MountedDemo Demo={Demo} onReady={onReady} />
