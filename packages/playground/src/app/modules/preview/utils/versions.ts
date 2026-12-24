@@ -49,7 +49,7 @@ export function versionLink(version: string, environment: Environment, review?: 
   if (isRelease(version)) {
     return {
       href: `https://www.npmjs.com/package/${environment.packageName}/v/${version}`,
-      label: `正式版 ${version}`,
+      label: `${environment.packageName} ${version}`,
     };
   }
 

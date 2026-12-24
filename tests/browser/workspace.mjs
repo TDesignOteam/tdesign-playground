@@ -146,7 +146,7 @@ test('窄屏运行定位到预览，可切换面板，编译失败时定位到�
 test('导入扩展后从版本列表选用，不影响另一面板', async (t) => {
   const page = await example(t);
   await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({ json: { versions: { '1.21.1': {} } } }));
-  await page.locator('.version-select .t-select').first().click();
+  await page.locator('.version-select__version .t-select').first().click();
   await page.getByPlaceholder('包名@版本号、pkg 链接或安装命令').fill('@tdesign-vue-next/chat');
   await page.getByText('导入', { exact: true }).click();
   const selected = page.locator('[data-preview-dependencies]').getByText('Chat latest');
@@ -363,7 +363,7 @@ test('仅导入候选依赖时切换框架无需确认，返回首页会保护�
   const home = page.locator('.workspace-header__brand');
   const warning = page.getByText('各框架的导入列表也会清空', { exact: false });
   await page.getByText('暂无差异').waitFor();
-  await page.locator('.version-select .t-select').last().click();
+  await page.locator('.version-select__version .t-select').last().click();
   await page.locator('.version-select__package-input:visible').fill('@tdesign-vue-next/chat@0.7.0');
   await page.getByRole('button', { name: '导入', exact: true }).click();
   await page.getByText('0.7.0', { exact: true }).first().waitFor();

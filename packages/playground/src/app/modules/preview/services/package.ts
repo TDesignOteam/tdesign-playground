@@ -1,14 +1,14 @@
 import { assetEntry, createAssetCache } from './assetCache.ts';
 import { fetchPkgAssets } from './esm.ts';
 
-import type { PreviewAssets } from '@common/protocol';
+import type { PreviewLibrary } from '@common/protocol';
 import type { PkgSource } from '../utils';
 import type { AssetEntry } from './assetCache.ts';
 
 const MAX_ENTRIES = 6;
-const cachedPackage = createAssetCache<PreviewAssets>(MAX_ENTRIES);
+const cachedPackage = createAssetCache<PreviewLibrary>(MAX_ENTRIES);
 
-type CachedPackage = AssetEntry<PreviewAssets>;
+type CachedPackage = AssetEntry<PreviewLibrary>;
 
 function isFresh(entry: unknown): entry is CachedPackage {
   if (!entry || typeof entry !== 'object' || !('expiresAt' in entry) || !('assets' in entry)

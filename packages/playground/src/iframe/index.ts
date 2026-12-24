@@ -15,7 +15,7 @@ import type { RunMessage } from '@common/protocol';
 import type { PreviewAdapter } from './adapter';
 
 const SOURCE_MAP_DIRECTIVE = /\n?\/[/*][#@]\s*sourceMappingURL=\S+\s*(?:\*\/)?\s*$/;
-const SOURCE_MAP_FIELDS = ['compositionApi', 'css', 'icons', 'javascript', 'library', 'libraryCss', 'runtime'] as const satisfies readonly (keyof RunMessage)[];
+const SOURCE_MAP_FIELDS = ['css', 'icons', 'javascript', 'library', 'libraryCss'] as const satisfies readonly (keyof RunMessage)[];
 
 function stripSourceMap(source: string) {
   return source.replace(SOURCE_MAP_DIRECTIVE, '');
@@ -60,6 +60,10 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
     for (const field of SOURCE_MAP_FIELDS) {
       const source = message[field];
       if (source) message[field] = stripSourceMap(source);
+    }
+
+    for (const name of Object.keys(message.runtimes)) {
+      message.runtimes[name] = stripSourceMap(message.runtimes[name]);
     }
 
     let dispose = () => bridge.close();

@@ -22,7 +22,11 @@ interface Options {
   themeMode: ThemeMode;
 }
 
-type CatalogState = { catalog: VersionCatalog | null; error: string | null };
+interface CatalogState {
+  catalog: VersionCatalog | null;
+  error: string | null;
+  runtime: VersionCatalog | null;
+}
 
 interface WorkspaceState {
   catalogRequested: boolean;
@@ -35,13 +39,15 @@ interface WorkspaceState {
   packages: string[];
   panels: PanelConfig[];
   review?: ReviewContext;
+  runtimeRequest: number;
   themeMode: ThemeMode;
   addPkg: (source: string) => void;
   addPreview: () => number;
   removePkg: (source: string) => void;
   removePreview: (id: number) => void;
   requestCatalog: () => void;
-  setCatalog: (state: CatalogState) => void;
+  requestRuntimeCatalog: () => void;
+  setCatalog: (patch: Partial<CatalogState>) => void;
   setLoaded: (panel: PanelConfig) => void;
   updateCompilation: (patch: Partial<CompilationState>) => void;
   updateVersion: (id: number, patch: VersionChange) => void;
@@ -79,7 +85,7 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
 
     return {
       catalogRequested: panels.some(panel => panel.version === 'latest'),
-      catalogState: { catalog: null, error: null },
+      catalogState: { catalog: null, error: null, runtime: null },
       comparison: initialComparison,
       compilation: { artifact: null, compiling: false, error: '' },
       controls,
@@ -91,6 +97,7 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
       ]))),
       panels,
       review: snapshot?.review,
+      runtimeRequest: 0,
       themeMode,
       addPkg(source) {
         // 同一测试包只保留一份，新加入的排在前面
@@ -119,11 +126,14 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
 
       requestCatalog: () => set({ catalogRequested: true }),
 
-      setCatalog: catalogState => set(({ panels }) => {
-        const latest = catalogState.catalog?.latest;
-        if (!latest || !panels.some(panel => panel.version === 'latest')) return { catalogState };
+      requestRuntimeCatalog: () => set(state => ({ runtimeRequest: state.runtimeRequest + 1 })),
+
+      setCatalog: patch => set(({ catalogState, panels }) => {
+        const next = { ...catalogState, ...patch };
+        const latest = next.catalog?.latest;
+        if (!latest || !panels.some(panel => panel.version === 'latest')) return { catalogState: next };
         // 只替换仍在等待解析的面板，保留用户在请求期间切换的版本
-        return { catalogState, panels: panels.map(panel => panel.version === 'latest' ? { ...panel, version: latest } : panel) };
+        return { catalogState: next, panels: panels.map(panel => panel.version === 'latest' ? { ...panel, version: latest } : panel) };
       }),
 
       setLoaded: panel => set(state => ({ loaded: { ...state.loaded, [panel.id]: panel } })),
@@ -192,7 +202,13 @@ export function useWorkspaceCompilation() {
 }
 
 export function useWorkspaceCatalog() {
-  return useWorkspaceStore(({ catalogRequested, environment, setCatalog }) => ({ catalogRequested, environment, setCatalog }));
+  return useWorkspaceStore(({ catalogRequested, catalogState, environment, runtimeRequest, setCatalog }) => ({
+    catalogRequested,
+    environment,
+    runtime: catalogState.runtime,
+    runtimeRequest,
+    setCatalog,
+  }));
 }
 
 export function useWorkspacePanelList() {
@@ -252,15 +268,17 @@ export function useWorkspaceDifferences() {
 }
 
 export function useWorkspaceVersions() {
-  return useWorkspaceStore(({ catalogState, environment, packages, panels, review, addPkg, removePkg, requestCatalog }) => ({
+  return useWorkspaceStore(({ catalogState, environment, packages, panels, review, addPkg, removePkg, requestCatalog, requestRuntimeCatalog }) => ({
     catalog: catalogState.catalog,
     environment,
     packages,
     panels,
     review,
+    runtimeCatalog: catalogState.runtime,
     addPkg,
     removePkg,
     requestCatalog,
+    requestRuntimeCatalog,
   }));
 }
 
@@ -298,6 +316,7 @@ export function useWorkspacePanel(previewId: number) {
       prNumber: panel?.prNumber,
       recording: comparison.phase === 'recording',
       revision: comparison.revisions[previewId] ?? 0,
+      runtimeVersion: panel?.runtimeVersion,
       syncEnabled,
       syncPaused: comparison.pausedIds.includes(previewId),
       version: panel?.version ?? '',

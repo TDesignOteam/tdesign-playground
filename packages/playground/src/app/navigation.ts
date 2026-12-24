@@ -12,5 +12,5 @@ export function hasWorkspaceChanges(snapshot: WorkspaceSettings | undefined, env
   const { panels, primaryId, source, syncEnabled, visualDiff } = snapshot;
 
   return source !== example || !syncEnabled || !visualDiff || primaryId !== 1 || panels.length !== 2
-    || panels.some(panel => panel.version !== environment.version || panel.extensions?.length);
+    || panels.some(panel => panel.version !== environment.version || panel.extensions?.length || panel.runtimeVersion);
 }

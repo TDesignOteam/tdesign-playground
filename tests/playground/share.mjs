@@ -54,6 +54,11 @@ test('拒绝损坏、超限及无效框架的快照，录制失效时仍可手�
   const latest = await read({ panels: [{ id: 1, version: 'latest' }] });
   assert.equal(latest.snapshot.panels[0].version, 'latest');
   await assert.rejects(createShareUrl(latest.snapshot, environment, 'https://example.org/'), /解析/);
+  const pinnedRuntime = await read({ panels: [{ id: 1, version: '1.0.0', runtimeVersion: '17.0.2' }] });
+  assert.equal(pinnedRuntime.snapshot.panels[0].runtimeVersion, '17.0.2');
+  for (const runtimeVersion of ['latest', '17', 'https://pkg.pr.new/tdesign-react@123']) {
+    assert.ok((await read({ panels: [{ id: 1, version: '1.0.0', runtimeVersion }] })).error);
+  }
 });
 
 test('旧分享缺少框架时识别源码，参数优先且新分享补全框架', async () => {
@@ -243,4 +248,10 @@ test('普通分享固定已运行依赖，保留未引用的候选和未就绪�
   assert.ok(unchangedTargets(panels, actual, [2]));
   assert.ok(!unchangedTargets(panels, actual, [1]));
   assert.ok(!unchangedTargets(panels, [{ ...panel, extensions: [] }], [1]));
+  assert.ok(!unchangedTargets(panels, [{ ...panel, runtimeVersion: '17.0.2' }], [1]));
+
+  const runtime = resolvedPanels([{ id: 1, version: '1.0.0' }], { 1: { id: 1, version: '1.0.0', runtimeVersion: '17.0.2' } }, [1], env);
+  assert.equal(runtime[0].runtimeVersion, '17.0.2');
+  const pinnedRuntime = pinPanel({ ...panel, runtimeVersion: '17.0.2' }, 'abcdef1');
+  assert.equal(pinnedRuntime.runtimeVersion, '17.0.2');
 });

@@ -110,7 +110,7 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
   const right = page.frameLocator('iframe').last();
   await left.getByText('0-' + originalVersion).waitFor();
   await right.getByText('0-' + originalVersion).waitFor();
-  const select = page.locator('.version-select .t-select').last();
+  const select = page.locator('.version-select__version .t-select').last();
   await text('开始录制').click();
   await confirmRecording(page);
   const leftButton = left.getByRole('button', { name: 'Plus' });

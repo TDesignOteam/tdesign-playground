@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { shareHash, workspace, runVue } from './helpers/workspace.mjs';
+import { localRuntimeFiles } from '../../packages/playground/src/common/runtime.ts';
+import { readShare, shareHash, workspace, workspaceUrl, runVue } from './helpers/workspace.mjs';
 
 async function assertBottomAlert(page, theme) {
   const alert = page.locator('.version-preview > .t-alert--' + theme);
@@ -223,6 +225,105 @@ test('Vue 3 异步 setup 在内容就绪后才允许录制，拒绝时报告错�
   await failed.getByText(/Async failed/).first().waitFor();
   await failed.getByText('面板不可用').waitFor();
   assert.equal(await failed.getByText('暂无差异', { exact: true }).count(), 0);
+});
+
+test('面板可切换运行时版本，按所选版本加载并保留到分享链接', async (t) => {
+  const vendor = new URL('../../dist/vendor/', import.meta.url);
+  const local = new Map();
+  for (const { file, name, packageName, version } of localRuntimeFiles('react')) {
+    local.set(name, await readFile(new URL(`${packageName}@${version}/${file}`, vendor), 'utf8'));
+  }
+  const files = {
+    'react.production.min.js': local.get('react'),
+    'react-jsx-runtime.production.min.js': local.get('react/jsx-runtime'),
+    'react-dom.production.min.js': local.get('react-dom'),
+    'scheduler.production.min.js': local.get('scheduler'),
+    'index.js': 'module.exports = Object.assign;',
+  };
+
+  const requested = [];
+  const page = await workspace(t, shareHash({
+    framework: 'react',
+    panels: [1, 2].map(id => ({ id, version: '1.19.0' })),
+    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    source: "import { version } from 'react'; export default () => <div>R-{version}</div>",
+  }));
+  await page.route('https://registry.npmjs.org/react', route => route.fulfill({
+    json: { versions: Object.fromEntries(['15.0.0', '16.13.1', '17.0.2', '18.3.1', '19.3.1'].map(version => [version, {}])) },
+  }));
+  await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\//, (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname);
+    requested.push(path);
+    const [spec, ...rest] = path.slice('/npm/'.length).split('/');
+    const ref = spec.slice(spec.lastIndexOf('@') + 1);
+    const resolved = { '^0.20.2': '0.20.2', '^4.1.1': '4.1.1' }[ref] ?? ref;
+    const file = rest.join('/');
+    const body = file === 'package.json'
+      ? JSON.stringify({ dependencies: spec.startsWith('react@') ? { 'object-assign': '^4.1.1' } : { scheduler: '^0.20.2' } })
+      : files[rest.at(-1)];
+    return route.fulfill({
+      body,
+      contentType: file === 'package.json' ? 'application/json' : 'application/javascript',
+      headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-jsd-version', 'x-jsd-version': resolved },
+    });
+  });
+
+  await page.getByText('运行示例', { exact: true }).click();
+  const first = page.frameLocator('iframe').first();
+  await first.getByText('R-18.3.1').waitFor();
+
+  await page.locator('.version-select__runtime .t-select').first().click();
+  const options = page.locator('.t-select-option:visible');
+  await options.filter({ hasText: /^17\.0\.2$/ }).waitFor();
+  const values = await options.allInnerTexts();
+  assert.ok(values.includes('19.3.1'));
+  assert.ok(!values.includes('15.0.0'));
+  assert.ok(!values.includes('16.13.1'));
+
+  const compiled = page.waitForResponse(response => decodeURIComponent(new URL(response.url()).pathname).endsWith('/react-dom@17.0.2/cjs/react-dom.production.min.js'));
+  await options.filter({ hasText: /^17\.0\.2$/ }).click();
+  await compiled;
+  const link = page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]');
+  await link.waitFor();
+  const [field, box] = await Promise.all([
+    page.locator('[data-preview-id="1"] .version-select__runtime').boundingBox(),
+    link.boundingBox(),
+  ]);
+  assert.ok(box.x >= field.x + field.width);
+  assert.ok(Math.abs(box.y + box.height / 2 - field.y - field.height / 2) <= 1);
+  await link.hover();
+  await page.locator('.t-popup:visible').filter({ hasText: 'react 17.0.2' }).waitFor();
+  await page.mouse.move(0, 0);
+  const selectors = await Promise.all([
+    page.locator('[data-preview-id="1"] .version-select__version .t-select').boundingBox(),
+    page.locator('[data-preview-id="1"] .version-select__runtime .t-select').boundingBox(),
+  ]);
+  assert.equal(selectors[0].x, selectors[1].x);
+  await first.getByText('R-18.3.1').waitFor();
+  assert.equal(await page.locator('[data-preview-id="1"] [data-preview-dependencies]').count(), 0);
+  assert.equal(await page.locator('[data-preview-id="2"] a[href="https://www.npmjs.com/package/react/v/18.3.1"]').count(), 1);
+
+  for (const path of [
+    '/npm/react-dom@17.0.2/package.json',
+    '/npm/react@17.0.2/package.json',
+    '/npm/react@17.0.2/cjs/react.production.min.js',
+    '/npm/react@17.0.2/cjs/react-jsx-runtime.production.min.js',
+    '/npm/react-dom@17.0.2/cjs/react-dom.production.min.js',
+    '/npm/scheduler@^0.20.2/cjs/scheduler.production.min.js',
+    '/npm/object-assign@^4.1.1/index.js',
+  ]) {
+    assert.ok(requested.includes(path), path);
+  }
+
+  await page.getByText('分享').click();
+  const url = await page.locator('.t-dialog textarea').inputValue();
+  const saved = readShare(url);
+  assert.deepEqual(saved.panels, [{ id: 1, runtimeVersion: '17.0.2', version: '1.19.0' }, { id: 2, version: '1.19.0' }]);
+
+  await page.goto(workspaceUrl(new URL(url).hash));
+  await page.getByText('运行示例', { exact: true }).click();
+  await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
+  await page.frameLocator('iframe').first().getByText('R-18.3.1').waitFor();
 });
 
 test('Vue 3 异步组件超时后提示未响应，禁止录制空白画面', async (t) => {

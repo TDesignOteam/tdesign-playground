@@ -47,7 +47,7 @@ export async function buildGuide(source: URL, environments: Environment[], desti
     readFile(new URL('./index.css', import.meta.url), 'utf8'),
   ]);
   const frameworks = environments.map(({ framework, packageName, version }) =>
-    `- ${RUNTIMES[framework].label} · \`${packageName}@${version}\` · \`?framework=${framework}\``);
+    `- ${RUNTIMES[framework].label} ${RUNTIMES[framework].version} · \`${packageName}@${version}\` · \`?framework=${framework}\``);
   const markdown = template
     .replace('{{frameworks}}', () => frameworks.join('\n'))
     .replaceAll('{{maxSteps}}', String(MAX_STEPS))
