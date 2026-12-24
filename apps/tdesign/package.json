@@ -13,6 +13,6 @@
     "tdesign-vue-next": "1.21.1"
   },
   "scripts": {
-    "test": "tsx --test ../../tests/tdesign/*.ts"
+    "test": "tsx --test --test-reporter=../../tests/helpers/reporter.ts ../../tests/tdesign/*.ts"
   }
 }
