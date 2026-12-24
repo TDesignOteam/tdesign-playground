@@ -7,10 +7,10 @@
     padding-inline: var(--td-size-5);
   }
 
-  &__field,
+  &__fields,
   &__dependencies {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
     gap: var(--td-size-3);
     align-items: center;
     min-width: 0;
@@ -19,11 +19,22 @@
     color: var(--td-text-color-secondary);
   }
 
+  &__fields {
+    row-gap: var(--td-size-2);
+  }
+
+  // 两行共用同一列宽，标签长度不同时下拉框仍然对齐
+  &__field,
+  &__label {
+    display: contents;
+  }
+
   &__links {
     min-height: var(--dependency-height, 0);
   }
 
   &__dependencies {
+    grid-template-columns: max-content minmax(0, 1fr);
     align-items: baseline;
     padding-top: var(--td-size-3);
 
@@ -44,6 +55,18 @@
   &--open &__input:not(:focus-within) {
     border-color: var(--td-border-level-2-color);
     box-shadow: none;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--td-comp-size-xs);
+    height: var(--td-comp-size-xs);
+  }
+
+  &__link.t-link {
+    padding: 0;
   }
 
   &__popup .t-select-option > span {

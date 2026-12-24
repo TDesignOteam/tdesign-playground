@@ -1,38 +1,30 @@
-import { COMPOSITION_API_VERSION, RUNTIMES } from '@common/framework';
+import { RUNTIMES } from '@common/framework';
 
 import { isRelease, parsePkg } from '../utils';
 import { assetEntry, createAssetCache } from './assetCache';
 import { fetchNpmFile } from './npm';
 import { loadPkg } from './package';
+import { loadRuntime } from './runtime';
 
-import type { Framework } from '@common/framework';
 import type { Environment } from '@common/project';
-import type { PreviewAssets } from '@common/protocol';
+import type { PreviewAssets, PreviewLibrary } from '@common/protocol';
 
-type RuntimeAssets = Pick<PreviewAssets, 'runtime' | 'compositionApi'>;
+const assetsCache = createAssetCache<PreviewLibrary>(6);
 
-const assetsCache = createAssetCache<PreviewAssets>(6);
-const runtimeCache = createAssetCache<RuntimeAssets>(2);
-
-function loadRuntime(framework: Framework, signal: AbortSignal) {
-  if (framework === 'react') return Promise.resolve({});
-  return runtimeCache(framework, 0, async (shared) => {
-    const config = RUNTIMES[framework];
-    const [runtime, compositionApi] = await Promise.all([
-      fetchNpmFile(config.package, config.version, config.file, shared, true),
-      framework === 'vue' ? fetchNpmFile('@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js', shared, true) : undefined,
-    ]);
-    if (compositionApi) return assetEntry({ compositionApi, runtime }, false);
-    return assetEntry({ runtime }, false);
-  }, signal);
-}
-
-export function loadPreviewAssets(environment: Environment, version: string, refreshId: number, storagePrefix: string, signal: AbortSignal): Promise<PreviewAssets> {
+export function loadPreviewAssets(
+  environment: Environment,
+  version: string,
+  runtimeVersion: string | undefined,
+  refreshId: number,
+  storagePrefix: string,
+  signal: AbortSignal,
+): Promise<PreviewAssets> {
   const pkg = parsePkg(version, environment);
   if (!pkg && !isRelease(version)) return Promise.reject(new Error('请选择有效的稳定版本。'));
 
   const library = pkg ? loadPkg(pkg, refreshId, storagePrefix, signal) : loadRelease(environment, version, signal);
-  return Promise.all([library, loadRuntime(environment.framework, signal)]).then(([assets, runtime]) => ({ ...assets, ...runtime }));
+  const runtimes = loadRuntime(environment.framework, runtimeVersion ?? RUNTIMES[environment.framework].version, signal);
+  return Promise.all([library, runtimes]).then(([assets, files]) => ({ ...assets, runtimes: files }));
 }
 
 function loadRelease(environment: Environment, version: string, signal: AbortSignal) {

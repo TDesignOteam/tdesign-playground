@@ -9,13 +9,14 @@ import type { Recording } from '@common/recording';
  * 将预览包引用固定到已加载的提交和依赖版本
  */
 export function pinPanel(panel: PanelConfig, commit?: string, resolved?: Map<string, string>): PanelConfig {
-  const { extensions, version } = panel;
+  const { extensions, runtimeVersion, version } = panel;
   const prRef = commit && /@(\d{1,6})$/.exec(version);
   const prNumber = prRef ? Number(prRef[1]) : panel.prNumber;
 
   return {
     id: panel.id,
     ...(prNumber ? { prNumber } : {}),
+    ...(runtimeVersion ? { runtimeVersion } : {}),
     extensions: extensions?.map(source => resolved?.get(source) ?? source),
     version: prRef ? version.slice(0, prRef.index + 1) + commit : version,
   };
@@ -34,11 +35,11 @@ export function resolvedPanels(panels: PanelConfig[], loaded: Record<number, Pan
 
     const iconVersion = actual.iconVersion ?? panel.iconVersion;
 
-    if (panel.version === actual.version && panel.iconVersion === iconVersion
+    if (panel.version === actual.version && panel.iconVersion === iconVersion && panel.runtimeVersion === actual.runtimeVersion
       && !extensions?.some((source, index) => source !== panel.extensions?.[index])) return panel;
 
-    const { prNumber } = actual;
-    return { ...panel, version: actual.version, ...(prNumber ? { prNumber } : {}), extensions, iconVersion };
+    const { prNumber, runtimeVersion } = actual;
+    return { ...panel, version: actual.version, ...(prNumber ? { prNumber } : {}), ...(runtimeVersion ? { runtimeVersion } : {}), extensions, iconVersion };
   });
 }
 
@@ -57,7 +58,9 @@ export function unchangedTargets(initial: PanelConfig[], current: PanelConfig[],
   return targets.every((id) => {
     const before = initial.find(panel => panel.id === id);
     const after = current.find(panel => panel.id === id);
-    if (!before || !after || before.version !== after.version || before.iconVersion !== after.iconVersion) return false;
+
+    if (!before || !after || before.version !== after.version || before.iconVersion !== after.iconVersion
+      || before.runtimeVersion !== after.runtimeVersion) return false;
 
     const selected = after.extensions ?? [];
     const original = before.extensions ?? [];

@@ -3,7 +3,6 @@ import { FullscreenExitIcon, FullscreenIcon, RefreshIcon, RollbackIcon } from 't
 import { Switch, Tag } from 'tdesign-react';
 
 import { TooltipIcon } from '@app/components';
-import { RUNTIMES } from '@common/framework';
 
 import { SourceEditor } from '../SourceEditor';
 
@@ -45,7 +44,6 @@ export const EditorPanel: FC<Props> = ({
   onToggleMaximize,
 }) => {
   const { framework } = environment;
-  const runtime = RUNTIMES[framework];
   const isReact = framework === 'react';
 
   const [wrap, setWrap] = useState(true);
@@ -76,7 +74,6 @@ export const EditorPanel: FC<Props> = ({
       </div>
       <SourceEditor editor={editor} framework={framework} initialSource={initialSource} wrap={wrap} onChange={onChange} onRun={onRun} />
       <div className="editor-panel__bar editor-panel__bar--footer">
-        <span>{`${isReact ? 'React' : 'Vue'} ${runtime.version}`}</span>
         <label className="inline-flex gap-td-3 items-center">
           自动换行
           <Switch size="small" value={wrap} onChange={value => setWrap(Boolean(value))} />

@@ -84,7 +84,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     async function load(dependencies: string[]) {
       const customIcons = selected.some(item => item.name === environment.icons?.name);
       const [base, loadedIcons] = await Promise.all([
-        loadPreviewAssets(environment, panel.version, refreshId, storagePrefix, controller.signal),
+        loadPreviewAssets(environment, panel.version, panel.runtimeVersion, refreshId, storagePrefix, controller.signal),
         customIcons ? undefined : loadPreviewIcons(environment, dependencies, panel.iconVersion, refreshId, controller.signal),
       ]);
 

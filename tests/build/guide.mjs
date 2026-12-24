@@ -45,7 +45,7 @@ test('从同一 Markdown 发布静态页面、章节目录和原文', async (t) 
   assert.ok(md.includes('<script>demo</script>'));
   assert.match(html, /<title>A&amp;B 使用说明<\/title>/);
   assert.ok(html.includes('<strong>运行示例</strong>'));
-  assert.ok(html.includes('<li>React · <code>demo@1.0.0</code>'));
+  assert.ok(html.includes('<li>React 18.3.1 · <code>demo@1.0.0</code>'));
   assert.ok(html.includes('<a href="#start">快速开始</a>'));
   assert.ok(html.includes('<h2 id="replay">操作录制与复现</h2>'));
   assert.ok(html.includes('&lt;script&gt;demo&lt;/script&gt;'));

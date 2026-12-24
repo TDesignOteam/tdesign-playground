@@ -28,8 +28,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isPanel(value: unknown, environment: Environment): value is PanelConfig {
   if (!isRecord(value)) return false;
 
-  const { extensions, id, prNumber, version } = value;
+  const { extensions, id, prNumber, runtimeVersion, version } = value;
   if (value.iconVersion !== undefined && (!environment.icons || !isRelease(value.iconVersion))) return false;
+  if (runtimeVersion !== undefined && !isRelease(runtimeVersion)) return false;
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
@@ -100,7 +101,7 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   }
 
   if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(JSON_TOO_LARGE);
-  const panels = snapshot.panels.map(({ extensions, iconVersion, id, prNumber, version }) => ({ extensions, iconVersion, id, prNumber, version }));
+  const panels = snapshot.panels.map(({ extensions, iconVersion, id, prNumber, runtimeVersion, version }) => ({ extensions, iconVersion, id, prNumber, runtimeVersion, version }));
 
   try {
     return await encodeShareUrl({ ...snapshot, panels }, pageUrl);

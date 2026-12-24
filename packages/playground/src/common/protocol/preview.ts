@@ -4,14 +4,16 @@ import { isThemeMode } from '../theme.ts';
 import type { Framework } from '../framework.ts';
 import type { ThemeMode } from '../theme.ts';
 
-export interface PreviewAssets {
-  compositionApi?: string;
-  extensions?: Record<string, string>;
+export interface PreviewLibrary {
   library: string;
   libraryCss: string;
   pkgCommit?: string;
-  runtime?: string;
   version: string;
+}
+
+export interface PreviewAssets extends PreviewLibrary {
+  extensions?: Record<string, string>;
+  runtimes: Record<string, string>;
 }
 
 /**
@@ -46,8 +48,8 @@ export function isRunMessage(value: unknown): value is RunMessage {
       && Object.values(value.extensions).every(script => typeof script === 'string')))
     && (!('icons' in value) || typeof value.icons === 'string')
     && (!('css' in value) || typeof value.css === 'string')
-    && (!('runtime' in value) || typeof value.runtime === 'string')
-    && (!('compositionApi' in value) || typeof value.compositionApi === 'string')
+    && 'runtimes' in value && value.runtimes !== null && typeof value.runtimes === 'object'
+    && Object.values(value.runtimes).every(script => typeof script === 'string')
     && 'library' in value && typeof value.library === 'string'
     && 'libraryCss' in value && typeof value.libraryCss === 'string'
     && 'version' in value && typeof value.version === 'string'

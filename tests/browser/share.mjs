@@ -132,7 +132,7 @@ test('打开固定 PR 的分享链接可以回到原 PR，再次分享会保留�
     framework: 'react', source: 'export default () => <div>Shared</div>', panels,
     primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
   }));
-  const pr = page.locator('[data-preview-dependencies]').getByRole('link', { name: 'PR #123456 · abcdef1' });
+  const pr = page.locator('[data-preview-id="1"] a[href="https://github.com/Tencent/tdesign-react/pull/123456"]');
   assert.equal(await pr.getAttribute('href'), 'https://github.com/Tencent/tdesign-react/pull/123456');
   await page.getByRole('button', { name: '分享', exact: true }).click();
   assert.deepEqual(readShare(await page.locator('.t-dialog textarea').inputValue()).panels, panels);

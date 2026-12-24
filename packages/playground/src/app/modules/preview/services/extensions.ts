@@ -18,7 +18,7 @@ const cachedShim = createAssetCache<string>(MAX_SHIMS);
 
 async function download(path: string, signal: AbortSignal, file: 'extension.bundle.mjs' | 'extension.css' | 'entry.mjs' = 'extension.bundle.mjs') {
   const response = await fetch(CDN + path, { credentials: 'omit', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]) });
-  return getFileText(response, file);
+  return getFileText(response, file, path);
 }
 
 async function bundle(path: string, external: string, signal: AbortSignal) {
@@ -35,7 +35,7 @@ async function bundle(path: string, external: string, signal: AbortSignal) {
   }
 
   const pathRoot = resolved.slice(1, resolved.indexOf('/', resolved.lastIndexOf('@')));
-  return { entry: await getFileText(response, 'entry.mjs'), path: resolved.slice(1), root: pathRoot };
+  return { entry: await getFileText(response, 'entry.mjs', path), path: resolved.slice(1), root: pathRoot };
 }
 
 function loadLibraryImport(path: string, runtime: string, signal: AbortSignal) {
@@ -66,7 +66,7 @@ async function packagePath(item: Extension, refresh: boolean, signal: AbortSigna
       redirect: 'error',
       signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
     });
-    const metadata: unknown = JSON.parse(await getFileText(response, 'package.json'));
+    const metadata: unknown = JSON.parse(await getFileText(response, 'package.json', item.name + '@latest'));
     if (!matchesRepository(metadata, item.name, repo)) throw new Error(item.name + ' 的 npm 仓库与预览链接不一致。');
   }
 

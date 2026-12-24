@@ -1,6 +1,6 @@
 import { getFileText } from './resource.ts';
 
-import type { PreviewAssets } from '@common/protocol';
+import type { PreviewLibrary } from '@common/protocol';
 import type { PkgSource } from '../utils';
 
 async function fetchFile(base: string, file: string, kind: 'library.js' | 'library.css' | 'package.json', abort?: AbortSignal, query = '?raw', isPr = false) {
@@ -14,7 +14,7 @@ async function fetchFile(base: string, file: string, kind: 'library.js' | 'libra
       redirect: isPr ? 'follow' : 'error',
       signal,
     });
-    const text = await getFileText(response, kind);
+    const text = await getFileText(response, kind, base + '/' + file);
     return { text, url: response.url };
   } catch (error) {
     if (timeout.aborted) throw new Error(`从 esm.sh 加载 ${file} 超时。`, { cause: error });
@@ -44,7 +44,7 @@ export async function resolvePreviewPackage(path: string, name: string, refresh:
   return { commit, version: metadata.version };
 }
 
-export async function fetchPkgAssets({ entry, name, ref, repo }: PkgSource, refresh: boolean, signal?: AbortSignal): Promise<PreviewAssets> {
+export async function fetchPkgAssets({ entry, name, ref, repo }: PkgSource, refresh: boolean, signal?: AbortSignal): Promise<PreviewLibrary> {
   const base = `https://esm.sh/pr/${repo}/${name}@`;
   const { commit, version } = await resolvePreviewPackage('pr/' + repo + '/' + name + '@' + ref, name, refresh, signal);
   // 使用同一提交的原始构建产物，避免 PR 更新导致脚本与样式版本不一致

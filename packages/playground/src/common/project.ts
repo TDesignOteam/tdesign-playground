@@ -17,6 +17,7 @@ export interface Environment {
   framework: Framework;
   icons?: { file: string; name: string };
   minRelease?: string;
+  minRuntime?: string;
   optional?: string[];
   packageName: string;
   repository: string;

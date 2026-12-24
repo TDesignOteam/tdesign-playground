@@ -2,7 +2,7 @@
 
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/) [![Vite](https://img.shields.io/badge/vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 
-TDesign Playground 支持编写 `tdesign-react`、`tdesign-vue-next` 和 `tdesign-vue` 示例。要比较不同版本，可在多个面板中运行同一个示例，并为每个面板选择 npm 稳定版或 PR 测试包。
+TDesign Playground 支持编写 `tdesign-react`、`tdesign-vue-next` 和 `tdesign-vue` 示例。要比较不同版本，可在多个面板中运行同一个示例，并为每个面板选择 npm 稳定版或 PR 测试包，以及 React、Vue 的运行时版本。
 
 运行后，可同步面板操作、查看画面差异，也可录制操作以便复现。点击「分享」可生成链接或 Markdown 徽章，最多可同时分享四个面板。
 
@@ -38,6 +38,7 @@ CHROME_PATH="/path/to/chrome" pnpm test:browser
 | ------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `packageName`、`repository`、`entry` | 主组件库的包名、PR 仓库及脚本和样式入口。                                                |
 | `icons`                              | 当前框架的图标包及其脚本入口。                                                           |
+| `minRuntime`                         | 运行时版本下拉的最低稳定版本。                                                           |
 | `extension(name, repo)`              | 校验扩展包名和 PR 仓库，返回扩展的仓库、样式及主库导入路径等配置。返回空值时拒绝该扩展。 |
 | `optional`                           | 在编辑器中提示可选依赖，实际允许的扩展由 `extension` 判断。                              |
 | `bundleImport(path)`                 | 允许扩展构建产物额外加载指定的静态依赖。                                                 |
@@ -50,7 +51,7 @@ CHROME_PATH="/path/to/chrome" pnpm test:browser
 | -------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 同源 `vendor/`       | 内置默认示例的预构建资源。                    | [`scripts/preview/examples.ts`](packages/playground/scripts/preview/examples.ts)                                                                                                                                                                    |
 | `registry.npmjs.org` | 主库版本列表、图标版本及扩展仓库元数据。      | [`catalog.ts`](packages/playground/src/app/modules/preview/services/catalog.ts)、[`icons.ts`](packages/playground/src/app/modules/preview/services/icons.ts)、[`extensions.ts`](packages/playground/src/app/modules/preview/services/extensions.ts) |
-| `cdn.jsdelivr.net`   | 正式版主库、Vue 运行时和默认图标等 npm 资源。 | [`npm.ts`](packages/playground/src/app/modules/preview/services/npm.ts)                                                                                                                                                                             |
+| `cdn.jsdelivr.net`   | 正式版主库、运行时和默认图标等 npm 资源。     | [`npm.ts`](packages/playground/src/app/modules/preview/services/npm.ts)、[`runtime.ts`](packages/playground/src/app/modules/preview/services/runtime.ts)                                                                                             |
 | `esm.sh`             | PR 测试包、扩展包及允许加载的兼容模块。       | [`esm.ts`](packages/playground/src/app/modules/preview/services/esm.ts)、[`extensions.ts`](packages/playground/src/app/modules/preview/services/extensions.ts)                                                                                      |
 
 点击项目名称返回无参数首页，会先确认未保存的修改和各框架的导入列表。分享链接仅保留已选依赖。每次进入带可用录制的分享页会提示一次，关闭后本次不再提示，本地录制不触发引导。

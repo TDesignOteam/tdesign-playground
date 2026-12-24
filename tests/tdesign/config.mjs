@@ -11,7 +11,10 @@ test('三个框架保留正式版链接、测试包简写与所属仓库校验',
     const { framework, version } = environment;
     const name = 'tdesign-' + framework;
     const repo = 'Tencent/' + name;
-    assert.equal(versionLink(version, environment).href, 'https://www.npmjs.com/package/' + name + '/v/' + version);
+    assert.deepEqual(versionLink(version, environment), {
+      href: 'https://www.npmjs.com/package/' + name + '/v/' + version,
+      label: name + ' ' + version,
+    });
     for (const prefix of ['', 'Tencent/', repo + '/']) {
       const url = 'https://pkg.pr.new/' + prefix + name + '@123';
       assert.equal(versionLink(url, environment).href, 'https://github.com/' + repo + '/pull/123');
