@@ -192,13 +192,13 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
     sourceWidth,
 
     equalize() {
-      if (!sourceMaximized) previewMotion.captureLayout();
       if (hidden.length) {
         pendingEqualize.current = true;
         arrange(previews.map(panel => panel.id));
         return;
       }
 
+      if (!sourceMaximized) previewMotion.captureLayout();
       restore();
       const equal = 100 / previews.length;
       group.current?.setLayout(Object.fromEntries(previews.map(({ id }) => [id, equal])));
