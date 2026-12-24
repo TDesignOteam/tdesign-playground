@@ -52,7 +52,7 @@ const RecordingCountdown: FC = () => {
 };
 
 const GuideContent: FC<GuideContentProps> = ({ onReplay, onSkip }) => (
-  <div className="recording-guide p-td-6 max-w-60">
+  <div className="recording-guide">
     <strong>此示例包含操作录制</strong>
     <p className="recording-guide__description">确认源码可信后，点击按钮即可回放操作</p>
     <div className="recording-guide__actions">
@@ -149,7 +149,7 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
                 content: <GuideContent onReplay={replayRecording} onSkip={() => setGuideRecording(undefined)} />,
                 element: '.comparison-toolbar__replay-button',
                 placement: 'bottom-left',
-                popupProps: { overlayInnerClassName: 'recording-guide__popup', showArrow: true },
+                popupProps: { showArrow: true },
               }]}
             />
           )}
