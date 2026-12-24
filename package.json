@@ -18,7 +18,7 @@
     "test": "pnpm build && pnpm test:run",
     "test:browser": "pnpm build && pnpm test:browser:run",
     "test:run": "pnpm -r test && tsx --test tests/build/*.ts",
-    "test:browser:run": "tsx --test --test-concurrency=1 tests/browser/*.ts"
+    "test:browser:run": "playwright-core install chromium --only-shell --no-remove && tsx --test --test-concurrency=1 tests/browser/*.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

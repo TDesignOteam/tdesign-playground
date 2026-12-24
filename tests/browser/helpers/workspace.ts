@@ -15,7 +15,7 @@ let server: PreviewServer;
 
 before(async () => {
   server = await preview({ configFile: false, base: process.env.BASE_PATH ?? '/', preview: { host: '127.0.0.1', port: 0 } });
-  browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+  browser = await chromium.launch();
 });
 
 after(async () => {

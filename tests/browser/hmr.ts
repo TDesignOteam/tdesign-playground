@@ -16,7 +16,7 @@ test('开发服务恢复连接并在预览重建后保留工作区样式', async
   t.after(() => server.close());
   await server.listen();
 
-  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+  const browser = await chromium.launch();
   t.after(() => browser.close());
 
   async function waitForConnection(page: Page) {

@@ -19,11 +19,7 @@ pnpm dev
 `pnpm lint:check` 检查脚本与样式。
 
 `pnpm test` 和 `pnpm test:browser` 会各自进行类型检查和生产构建，再分别执行非浏览器测试和浏览器回归。
-浏览器测试默认使用本机安装的 Google Chrome。若浏览器位于自定义目录，可通过 `CHROME_PATH` 指定可执行文件。
-
-```sh
-CHROME_PATH="/path/to/chrome" pnpm test:browser
-```
+浏览器测试使用与 `playwright-core` 版本匹配的 Chromium。首次运行会自动下载无头浏览器，后续复用本地缓存。
 
 ## 项目结构
 
