@@ -8,6 +8,10 @@ for (const sync of [true, false]) {
     const page = await example(t, sync, ['@tdesign-vue-next/chat@latest']);
     await page.getByText('开始录制', { exact: true }).click();
     await confirmRecording(page);
+    for (const id of [1, 2]) {
+      await page.locator(`[data-preview-id="${id}"]`).getByText('录制中').waitFor();
+    }
+
     const panel = page.frameLocator('iframe').nth(sync ? 0 : 1);
     await panel.getByText('Plus').click();
     await panel.locator('select').press('2');
@@ -91,6 +95,8 @@ test('次面板查询失败时仍能独立回放主面板并显示不可用状�
   await page.getByText('重新录制', { exact: true }).click();
   await page.getByText(/重置面板 01/).waitFor();
   await confirmRecording(page);
+  await page.locator('[data-preview-id="1"]').getByText('录制中').waitFor();
+  assert.equal(await page.locator('[data-preview-id="2"]').getByText('录制中').count(), 0);
   await page.frameLocator('iframe').first().getByText('Run').click();
   await done.waitFor();
   await page.getByText('结束录制', { exact: true }).click();

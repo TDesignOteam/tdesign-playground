@@ -293,10 +293,20 @@ export function useWorkspacePreview(previewId: number) {
 export function useWorkspacePanel(previewId: number) {
   return useWorkspaceStore((state) => {
     const { comparison, compilation, panels, updateVersion } = state;
-    const panel = panels.find(({ id }) => id === previewId);
+
     const isPrimary = comparison.primaryId === previewId;
-    const syncEnabled = isPanelSyncEnabled(state);
+    const panel = panels.find(({ id }) => id === previewId);
+
     const primaryFailed = comparison.failedIds.includes(comparison.primaryId);
+    const primaryPaused = comparison.pausedIds.includes(comparison.primaryId);
+    const syncPaused = comparison.pausedIds.includes(previewId);
+    const syncEnabled = isPanelSyncEnabled(state);
+    const isSyncFollower = syncEnabled && !isPrimary;
+    const recording = comparison.phase === 'recording';
+    const recordingTarget = recording && comparison.recordableIds.includes(previewId);
+    const locked = comparison.phase
+      ? !recordingTarget || isSyncFollower
+      : isSyncFollower && !primaryFailed && !syncPaused && !primaryPaused;
 
     return {
       artifactId: compilation.artifact?.id,
@@ -304,14 +314,13 @@ export function useWorkspacePanel(previewId: number) {
       extensions: panel?.extensions,
       frozen: Boolean(comparison.phase),
       isPrimary,
-      locked: comparison.phase
-        ? comparison.phase !== 'recording' || !comparison.recordableIds.includes(previewId) || (syncEnabled && !isPrimary)
-        : syncEnabled && !isPrimary && !primaryFailed && !comparison.pausedIds.includes(previewId) && !comparison.pausedIds.includes(comparison.primaryId),
+      locked,
       prNumber: panel?.prNumber,
-      recording: comparison.phase === 'recording',
+      recording,
+      recordingTarget,
       revision: comparison.revisions[previewId] ?? 0,
       syncEnabled,
-      syncPaused: comparison.pausedIds.includes(previewId),
+      syncPaused,
       version: panel?.version ?? '',
       waiting: syncEnabled && comparison.waiting,
       updateVersion,

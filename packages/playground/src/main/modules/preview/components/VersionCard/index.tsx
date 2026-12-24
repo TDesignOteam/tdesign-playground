@@ -42,7 +42,7 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
           )}
           {panel.isPrimary ? '主面板' : '对比面板'}
         </h3>
-        {panel.recording && !panel.locked && <span className="text-td-error">● 录制中</span>}
+        {panel.recordingTarget && <span className="text-td-error">● 录制中</span>}
         {(syncPaused || panel.locked) && (
           <TooltipIcon
             icon={syncPaused ? <ErrorCircleIcon /> : <LockOnIcon />}
