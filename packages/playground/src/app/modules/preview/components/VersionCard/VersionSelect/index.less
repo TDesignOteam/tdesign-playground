@@ -24,7 +24,8 @@
   }
 
   // 两行共用同一列宽，标签长度不同时下拉框仍然对齐
-  &__field {
+  &__field,
+  &__label {
     display: contents;
   }
 
@@ -56,12 +57,15 @@
     box-shadow: none;
   }
 
-  &__link.t-link {
+  &__link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: var(--td-comp-size-xs);
     height: var(--td-comp-size-xs);
+  }
+
+  &__link.t-link {
     padding: 0;
   }
 

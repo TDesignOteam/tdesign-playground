@@ -246,7 +246,7 @@ test('面板可切换运行时版本，按所选版本加载并保留到分享�
     framework: 'react',
     panels: [1, 2].map(id => ({ id, version: '1.19.0' })),
     primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
-    source: "import { version } from 'react'; export default () => <div>R-{version}</div>",
+    source: "import { version } from 'react'; import { createRoot } from 'react-dom/client'; export default () => <div>R-{version}-{typeof createRoot}</div>",
   }));
   await page.route('https://registry.npmjs.org/react', route => route.fulfill({
     json: { versions: Object.fromEntries(['15.0.0', '16.13.1', '17.0.2', '18.3.1', '19.3.1'].map(version => [version, {}])) },
@@ -270,7 +270,7 @@ test('面板可切换运行时版本，按所选版本加载并保留到分享�
 
   await page.getByText('运行示例', { exact: true }).click();
   const first = page.frameLocator('iframe').first();
-  await first.getByText('R-18.3.1').waitFor();
+  await first.getByText('R-18.3.1-function').waitFor();
 
   await page.locator('.version-select__runtime .t-select').first().click();
   const options = page.locator('.t-select-option:visible');
@@ -299,7 +299,7 @@ test('面板可切换运行时版本，按所选版本加载并保留到分享�
     page.locator('[data-preview-id="1"] .version-select__runtime .t-select').boundingBox(),
   ]);
   assert.equal(selectors[0].x, selectors[1].x);
-  await first.getByText('R-18.3.1').waitFor();
+  await first.getByText('R-18.3.1-function').waitFor();
   assert.equal(await page.locator('[data-preview-id="1"] [data-preview-dependencies]').count(), 0);
   assert.equal(await page.locator('[data-preview-id="2"] a[href="https://www.npmjs.com/package/react/v/18.3.1"]').count(), 1);
 
@@ -323,7 +323,30 @@ test('面板可切换运行时版本，按所选版本加载并保留到分享�
   await page.goto(workspaceUrl(new URL(url).hash));
   await page.getByText('运行示例', { exact: true }).click();
   await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
-  await page.frameLocator('iframe').first().getByText('R-18.3.1').waitFor();
+  await page.frameLocator('iframe').first().getByText('R-18.3.1-function').waitFor();
+});
+
+test('解析 latest 时版本与运行时字段保持对齐', async (t) => {
+  const page = await workspace(t, '');
+  await page.route('https://registry.npmjs.org/tdesign-react', route => route.fulfill({ status: 503 }));
+  await page.goto(workspaceUrl(shareHash({
+    framework: 'react',
+    panels: [{ id: 1, version: 'latest' }],
+    primaryId: 1, syncEnabled: false, theme: 'light', visualDiff: false,
+    source: 'export default () => <div>Latest</div>',
+  })));
+  await page.locator('[data-preview-id="1"]').getByText(/无法解析 latest/).waitFor();
+  const version = page.locator('[data-preview-id="1"] .version-select__version .t-select');
+  const runtime = page.locator('[data-preview-id="1"] .version-select__runtime .t-select');
+  const link = page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/18.3.1"]');
+  const [versionBox, runtimeBox, linkBox] = await Promise.all([
+    version.boundingBox(),
+    runtime.boundingBox(),
+    link.boundingBox(),
+  ]);
+  assert.equal(versionBox.x, runtimeBox.x);
+  assert.ok(runtimeBox.y > versionBox.y);
+  assert.ok(linkBox.x >= runtimeBox.x + runtimeBox.width);
 });
 
 test('Vue 3 异步组件超时后提示未响应，禁止录制空白画面', async (t) => {

@@ -173,64 +173,70 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
   return (
     <div ref={(node) => { if (node) node.inert = frozen && !recording; }} className={classNames('version-select', { 'version-select--open': visible })}>
       <div className="version-select__fields">
-        <label className="version-select__field">
-          <span>{name}</span>
-          <Select
-            className="version-select__version"
-            disabled={frozen && !recording}
-            empty={recording ? '录制期间仅可导入，结束后可切换版本' : undefined}
-            filterable
-            inputProps={{ inputClass: 'version-select__input' }}
-            inputValue={search}
-            options={recording ? [] : options}
-            panelTopContent={(
-              <PkgInput
-                key={version}
-                environment={environment}
-                onEscape={() => updateVisibility(false)}
-                onImport={(source) => {
-                  addPkg(source);
-                  setSearch('');
-                  if (recording) MessagePlugin.success('已导入，录制结束后可选用');
-                }}
-              />
-            )}
-            popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
-            popupVisible={visible}
-            size="small"
-            value={version}
-            onChange={frozen ? undefined : selectPackage}
-            onInputChange={setSearch}
-            onPopupVisibleChange={updateVisibility}
-          />
-          {mainLink && (
-            <Tooltip content={mainLink.label}>
-              <Link className="version-select__link" href={mainLink.href} size="small" target="_blank" theme="primary">
-                <JumpIcon />
-              </Link>
-            </Tooltip>
-          )}
-        </label>
-        <label className="version-select__field">
-          <span>{runtime.label}</span>
-          <Select
-            className="version-select__runtime"
-            disabled={frozen}
-            filterable
-            inputProps={{ inputClass: 'version-select__input' }}
-            options={runtimeOptions}
-            popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
-            size="small"
-            value={selectedRuntime}
-            onChange={selectRuntime}
-            onPopupVisibleChange={(next) => { if (next) requestRuntimeCatalog(); }}
-          />
+        <div className="version-select__field">
+          <label className="version-select__label">
+            <span>{name}</span>
+            <Select
+              className="version-select__version"
+              disabled={frozen && !recording}
+              empty={recording ? '录制期间仅可导入，结束后可切换版本' : undefined}
+              filterable
+              inputProps={{ inputClass: 'version-select__input' }}
+              inputValue={search}
+              options={recording ? [] : options}
+              panelTopContent={(
+                <PkgInput
+                  key={version}
+                  environment={environment}
+                  onEscape={() => updateVisibility(false)}
+                  onImport={(source) => {
+                    addPkg(source);
+                    setSearch('');
+                    if (recording) MessagePlugin.success('已导入，录制结束后可选用');
+                  }}
+                />
+              )}
+              popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
+              popupVisible={visible}
+              size="small"
+              value={version}
+              onChange={frozen ? undefined : selectPackage}
+              onInputChange={setSearch}
+              onPopupVisibleChange={updateVisibility}
+            />
+          </label>
+          {mainLink
+            ? (
+                <Tooltip content={mainLink.label}>
+                  <Link className="version-select__link" href={mainLink.href} size="small" target="_blank" theme="primary">
+                    <JumpIcon />
+                  </Link>
+                </Tooltip>
+              )
+            : <span className="version-select__link" />}
+        </div>
+        <div className="version-select__field">
+          <label className="version-select__label">
+            <span>{runtime.label}</span>
+            <Select
+              className="version-select__runtime"
+              disabled={frozen}
+              filterable
+              inputProps={{ inputClass: 'version-select__input' }}
+              options={runtimeOptions}
+              popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
+              size="small"
+              value={selectedRuntime}
+              onChange={selectRuntime}
+              onPopupVisibleChange={(next) => { if (next) requestRuntimeCatalog(); }}
+            />
+          </label>
           <Tooltip content={runtimeLink.label}>
             <Link className="version-select__link" href={runtimeLink.href} size="small" target="_blank" theme="primary">
               <JumpIcon />
             </Link>
           </Tooltip>
-        </label>
+        </div>
       </div>
       <div className="version-select__links">
         {extensions?.length
