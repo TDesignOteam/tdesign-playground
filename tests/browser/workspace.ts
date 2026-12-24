@@ -286,7 +286,7 @@ test('页头显示 PR 链接时保持框架选择器的尺寸和位置', async (
     if (width < 1024) {
       assert.ok(source!.y >= select!.y + select!.height);
       assert.equal(source!.x, logo!.x);
-      assert.equal(share!.x + share!.width, guide!.x + guide!.width);
+      assert.equal(run!.x + run!.width, guide!.x + guide!.width);
     } else {
       assert.equal(source!.y, select!.y);
     }
@@ -338,7 +338,7 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
 
     const rows = [
       [page.locator('.workspace-header__brand img'), framework, theme, guide],
-      [source, add, run, share],
+      [source, add, share, run],
       [record],
       [sync],
       [markers],
@@ -366,7 +366,7 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
 
     const [runBox, shareBox] = await Promise.all([run.boundingBox(), share.boundingBox()]);
     assert.ok(runBox && shareBox);
-    assert.ok(shareBox.x > runBox.x + runBox.width);
+    assert.ok(runBox.x > shareBox.x + shareBox.width);
     assert.ok(await page.locator('html').evaluate(node => node.scrollWidth === node.clientWidth));
 
     const summaryBox = await summary.boundingBox();
@@ -385,7 +385,7 @@ test('手机对比工具栏按列对齐，手机与桌面的状态宽度保持�
 
   const gaps = [];
 
-  for (const [before, after] of [[source, add], [add, run], [run, share]]) {
+  for (const [before, after] of [[source, add], [add, share], [share, run]]) {
     gaps.push(await assertSameRow(before, after));
   }
 

@@ -104,6 +104,13 @@ export const WorkspaceHeader: FC<Props> = ({
           </Tooltip>
         </div>
         <div className="workspace-header__run-actions">
+          <ShareButton
+            current={current}
+            environment={environment}
+            recordingIssue={recordingIssue}
+            selected={selected}
+            snapshot={phase ? undefined : snapshot}
+          />
           <Button
             disabled={Boolean(phase)}
             icon={pendingShare ? <PlayIcon /> : <RefreshIcon />}
@@ -113,13 +120,6 @@ export const WorkspaceHeader: FC<Props> = ({
           >
             {pendingShare ? '运行示例' : '重新运行'}
           </Button>
-          <ShareButton
-            current={current}
-            environment={environment}
-            recordingIssue={recordingIssue}
-            selected={selected}
-            snapshot={phase ? undefined : snapshot}
-          />
         </div>
       </div>
     </header>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FullscreenExitIcon, FullscreenIcon, RefreshIcon, RollbackIcon } from 'tdesign-icons-react';
+import { FileRestoreIcon, FullscreenExitIcon, FullscreenIcon, RollbackIcon } from 'tdesign-icons-react';
 import { Switch, Tag } from 'tdesign-react';
 
 import { RUNTIMES } from '../../../../../common';
@@ -63,8 +63,8 @@ export const EditorPanel: FC<Props> = ({
         />
         <TooltipIcon
           disabled={compiling || !canReset}
-          icon={<RefreshIcon />}
-          tooltip="还原示例"
+          icon={<FileRestoreIcon />}
+          tooltip="还原默认示例"
           onClick={onReset}
         />
         <TooltipIcon

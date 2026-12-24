@@ -96,7 +96,7 @@ export const ShareButton: FC<Props> = (props) => {
   return (
     <>
       <Tooltip content={limit}>
-        <Button disabled={!props.snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" theme="primary" onClick={() => share(props)}>分享</Button>
+        <Button disabled={!props.snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" variant="outline" onClick={() => share(props)}>分享</Button>
       </Tooltip>
       <Dialog
         destroyOnClose
