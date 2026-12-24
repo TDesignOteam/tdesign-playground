@@ -82,11 +82,14 @@ export async function example(t: TestContext, syncEnabled = false, extensions?: 
 
 export async function resizePreviews(page: Page) {
   const separator = page.getByTitle('拖动调整预览宽度，双击恢复等宽').first();
+  // 手动坐标拖动需等待分隔条完成位移动画
+  await separator.click({ trial: true });
   const { x, y, width } = (await separator.boundingBox())!;
   await page.mouse.move(x + width / 2, y + 70);
   await page.mouse.down();
   await page.mouse.move(x + 145, y + 70, { steps: 12 });
   await page.mouse.up();
+  return x;
 }
 
 export async function runVue(t: TestContext, source: string, overrides: Partial<ShareSnapshot> = {}, beforeRun?: (page: Page) => Promise<unknown>) {

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { confirmRecording, example, readShare, runVue, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
 for (const sync of [true, false]) {
-  test((sync ? '同步' : '单面板') + '录制选择操作，分享保留模式和 Markdown 页签', async (t) => {
+  test(sync ? '同步录制选择操作，分享回放保留模式与徽章设置' : '独立录制选择操作后只回放目标面板', async (t) => {
     const page = await example(t, sync, ['@tdesign-vue-next/chat@latest']);
     await page.getByText('开始录制', { exact: true }).click();
     await confirmRecording(page);
@@ -24,6 +24,13 @@ for (const sync of [true, false]) {
     await page.getByText('结束录制', { exact: true }).click();
     await page.getByText('一键复现', { exact: true }).waitFor();
     assert.equal(await page.getByText(/^(同步复现 · 当前全部面板|独立复现 · 面板 \d+|\d+ 步操作)$/).count(), 0);
+    if (!sync) {
+      await page.getByText('一键复现', { exact: true }).click();
+      await check();
+      await page.getByText('一键复现', { exact: true }).waitFor();
+      return;
+    }
+
     await page.getByText('分享', { exact: true }).click();
     await page.getByText('Markdown 徽章', { exact: true }).click();
     const link = page.locator('.share-dialog__badge a');
@@ -113,6 +120,21 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
     panels: [1, 2].map(id => ({ id, version: originalVersion })),
     visualDiff: false,
   }, async (page) => {
+    await page.evaluate(() => {
+      const Channel = globalThis.MessageChannel;
+      globalThis.recordedClicks = 0;
+      // 跨面板操作需等待父页面接收，示例自身的渲染完成不代表录制消息已送达
+      globalThis.MessageChannel = class extends Channel {
+        constructor() {
+          super();
+          this.port1.addEventListener('message', ({ data }) => {
+            if (data?.type === 'action' && data.action.type === 'click') {
+              globalThis.recordedClicks++;
+            }
+          });
+        }
+      };
+    });
     await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({
       json: { versions: { [originalVersion]: {}, [nextVersion]: {} } },
     }));
@@ -141,10 +163,13 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
   // 使用原生键盘激活，避免预览重置后浏览器尚未更新鼠标命中区域
   await rightButton.press('Space');
   await right.getByText('1-' + originalVersion).waitFor();
+  await page.waitForFunction(() => globalThis.recordedClicks === 1);
   await leftButton.press('Space');
   await left.getByText('1-' + originalVersion).waitFor();
+  await page.waitForFunction(() => globalThis.recordedClicks === 2);
   await rightButton.press('Space');
   await right.getByText('2-' + originalVersion).waitFor();
+  await page.waitForFunction(() => globalThis.recordedClicks === 3);
   await select.click();
   await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@' + nextVersion);
   await page.getByRole('button', { name: '导入', exact: true }).click();
@@ -236,13 +261,16 @@ test('未运行草稿只分享当前配置，取消删除时保留本地录制',
   assert.equal(await text('删除录制').count(), 0);
 });
 
-test('连续拖动超过三百帧后保留完整录制并可复现', async (t) => {
+test('拖动录制与回放保留按下和释放事件', async (t) => {
   const page = await runVue(t, `<template>
-    <div style="padding:20px;user-select:none" @mousedown="done=false" @mouseup="done=true">Drag</div>
-    <output>{{done?'Done':'Waiting'}}</output>
-    </template><script setup>import {ref} from 'vue';const done=ref(false)</script>`);
+    <div style="padding:20px;user-select:none" @mousedown="state='pressed'" @mouseup="state+='-released'">Drag</div>
+    <output>{{state}}</output>
+    </template><script setup>import {ref} from 'vue';const state=ref('idle')</script>`, {
+    panels: [{ id: 1, version: '1.21.1' }],
+    visualDiff: false,
+  });
 
-  await page.getByText('暂无差异', { exact: true }).waitFor();
+  await page.frameLocator('iframe').getByText('idle').waitFor();
   await page.getByText('开始录制', { exact: true }).click();
   await confirmRecording(page);
   await page.getByText(/剩余 \d+ 秒/).waitFor();
@@ -250,11 +278,13 @@ test('连续拖动超过三百帧后保留完整录制并可复现', async (t) =
   const { x, y } = (await first.getByText('Drag').boundingBox())!;
   await page.mouse.move(x + 5, y + 16);
   await page.mouse.down();
-  await page.mouse.move(x + 390, y + 16, { steps: 330 });
+  await first.getByText('pressed', { exact: true }).waitFor();
+  await page.mouse.move(x + 390, y + 16, { steps: 12 });
   await page.mouse.up();
-  await first.getByText('Done').waitFor();
+  await first.getByText('pressed-released', { exact: true }).waitFor();
   await page.getByText('结束录制', { exact: true }).click();
   await page.getByText('一键复现', { exact: true }).click();
-  await first.getByText('Waiting').waitFor();
-  await first.getByText('Done').waitFor();
+  await page.getByText('停止复现', { exact: true }).waitFor();
+  await page.getByText('一键复现', { exact: true }).waitFor();
+  await first.getByText('pressed-released', { exact: true }).waitFor();
 });

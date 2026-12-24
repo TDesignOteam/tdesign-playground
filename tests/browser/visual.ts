@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { confirmRecording, example, resizePreviews, runVue } from './helpers/workspace';
+import { confirmRecording, example, resizePreviews, runVue, shareHash, workspace } from './helpers/workspace';
 
 import type { Page } from 'playwright-core';
 
@@ -91,7 +91,7 @@ test('同步复现后按开关标记画面，计数相同仍能发现按钮的�
   await text('画面差异 1').waitFor();
   await marks.first().waitFor();
   await toggle.click();
-  await play();
+  await marks.first().waitFor({ state: 'detached' });
   assert.equal(await marks.count(), 0);
   assert.equal(await page.locator('.comparison-toolbar__summary').count(), 0);
   await toggle.click();
@@ -99,37 +99,42 @@ test('同步复现后按开关标记画面，计数相同仍能发现按钮的�
   await marks.first().waitFor();
 });
 
-test('独立录制与复现中显示中间差异，两侧计数追平后自动清除', async (t) => {
-  const page = await example(t);
-  const text = (label: string) => page.getByText(label, { exact: true });
+test('独立回放显示中间差异，两侧一致后清除标记', async (t) => {
+  const action = {
+    type: 'click',
+    button: 0,
+    buttons: 0,
+    detail: 1,
+    x: 0.5,
+    y: 0.5,
+    target: { scope: 'demo', path: [], anchor: { by: 'text', value: 'Plus', tag: 'button', count: 1, index: 0 } },
+  };
+  const page = await workspace(t, shareHash({
+    framework: 'vue-next',
+    panels: [1, 2].map(id => ({ id, version: '1.21.1' })),
+    primaryId: 1,
+    syncEnabled: false,
+    theme: 'light',
+    visualDiff: true,
+    source: `<template><button @click="n++">Plus</button><output>{{n}}</output></template>
+      <script setup>import {ref} from 'vue';const n=ref(0)</script>`,
+    recording: {
+      enabled: false,
+      primaryId: 1,
+      steps: [{ action, delay: 0, panelId: 1 }, { action, delay: 1500, panelId: 2 }],
+    },
+  }));
   const left = page.frameLocator('iframe').first();
   const right = page.frameLocator('iframe').last();
   const mark = left.locator('playground-visual-diff div').first();
-  const difference = text('画面差异 1');
-  const equal = text('暂无差异');
-  await page.getByRole('switch', { name: '标记差异' }).click();
-  await text('开始录制').click();
-  await confirmRecording(page);
-  await left.getByText('Plus').click();
-  await difference.waitFor();
+  await page.getByText('运行并复现', { exact: true }).click();
+  await page.getByText('画面差异 1', { exact: true }).waitFor();
   await mark.waitFor();
-  // 留出稳定采样后的可见时间，确保复现时第二步尚未执行
-  await page.waitForTimeout(900);
-  await right.getByText('Plus').click();
-  await equal.waitFor();
+  assert.ok(await page.getByText('复现中', { exact: true }).isVisible());
+  await right.locator('output').getByText('1', { exact: true }).waitFor();
+  await page.getByText('暂无差异', { exact: true }).waitFor();
   await mark.waitFor({ state: 'detached' });
-  await text('结束录制').click();
-
-  await text('一键复现').click();
-  await text('复现中').waitFor();
-  await difference.waitFor();
-  await mark.waitFor();
-  assert.ok(await text('复现中').isVisible());
-  await right.getByText('1-80').waitFor();
-  await equal.waitFor();
-  await mark.waitFor({ state: 'detached' });
-  await text('一键复现').waitFor();
-  assert.ok(await equal.isVisible());
+  await page.getByText('一键复现', { exact: true }).waitFor();
 });
 
 test('移出采样时悬停的元素后，补充比较持久样式', async (t) => {

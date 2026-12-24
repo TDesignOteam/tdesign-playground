@@ -123,9 +123,8 @@ test('隐藏中间面板后可拖动分隔条，添加和删除面板时保留�
   const restore = page.getByText('恢复面板 02');
   await restore.waitFor();
   assert.equal(await separator.count(), 1);
-  const { x } = (await separator.boundingBox())!;
-  await resizePreviews(page);
-  assert.ok(((await separator.boundingBox()))!.x > x);
+  const x = await resizePreviews(page);
+  await page.waitForFunction(start => globalThis.document.querySelector('.preview-grid__separator')!.getBoundingClientRect().x > start, x);
 
   await card(3).getByTitle('更多面板操作').click();
   await page.getByText('删除面板', { exact: true }).click();
