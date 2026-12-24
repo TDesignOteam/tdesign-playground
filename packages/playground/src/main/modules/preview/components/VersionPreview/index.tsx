@@ -83,7 +83,7 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, onRetr
           className="border-none flex-1 h-0 w-full block"
           referrerPolicy="no-referrer"
           sandbox="allow-scripts"
-          src={`${import.meta.env.BASE_URL}iframe.html`}
+          src={`${import.meta.env.BASE_URL}preview.html`}
           title={`${title} · ${packageName} ${label}`}
           onLoad={runPreview}
         />

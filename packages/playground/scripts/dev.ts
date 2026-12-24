@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 
 import { buildGuide } from './guide/index.ts';
-import { buildIframe } from './preview/index.ts';
+import { buildPreviewPage } from './preview/index.ts';
 
 import type { Plugin } from 'vite';
 import type { PlaygroundConfig } from '../src/common/type';
@@ -18,13 +18,13 @@ export function watchGeneratedPages(
   root: URL,
   destination: URL,
   project: Pick<PlaygroundConfig, 'environments' | 'name' | 'storagePrefix'>,
-  initialIframeSources: string[],
+  initialPreviewSources: string[],
 ): Plugin {
   const guideSource = new URL('guide.md', root);
   const themeSource = normalizePath(fileURLToPath(new URL('../src/common/theme.ts', import.meta.url)));
   const guideSources = [guideSource, new URL('./guide/index.css', import.meta.url), new URL('./guide/client.ts', import.meta.url)]
     .map(url => normalizePath(fileURLToPath(url))).concat(themeSource);
-  let iframeSources = new Set(initialIframeSources);
+  let previewSources = new Set(initialPreviewSources);
   let pendingBuild = Promise.resolve();
 
   return {
@@ -32,7 +32,7 @@ export function watchGeneratedPages(
     apply: 'serve',
 
     configureServer(server) {
-      server.watcher.add([...guideSources, ...iframeSources]);
+      server.watcher.add([...guideSources, ...previewSources]);
 
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split('?')[0];
@@ -57,8 +57,8 @@ export function watchGeneratedPages(
       if (this.environment.name !== 'client') return;
 
       const guideChanged = guideSources.includes(file);
-      const iframeChanged = iframeSources.has(file);
-      if (!guideChanged && !iframeChanged) return;
+      const previewChanged = previewSources.has(file);
+      if (!guideChanged && !previewChanged) return;
 
       // 按变更顺序生成产物，避免连续保存时旧产物覆盖新产物
       const rebuild = pendingBuild.then(async () => {
@@ -67,9 +67,9 @@ export function watchGeneratedPages(
           this.environment.hot.send({ type: 'full-reload', path: GUIDE_INDEX });
         }
 
-        if (iframeChanged) {
-          iframeSources = new Set(await buildIframe(root, destination, project.name));
-          server.watcher.add([...iframeSources]);
+        if (previewChanged) {
+          previewSources = new Set(await buildPreviewPage(root, destination, project.name));
+          server.watcher.add([...previewSources]);
           // 沙盒页面不连接 Vite，刷新工作区以载入新的沙盒
           this.environment.hot.send({ type: 'full-reload' });
         }

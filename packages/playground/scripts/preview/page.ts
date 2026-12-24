@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { normalizePath } from 'vite';
 
-export async function buildIframe(root: URL, destination: URL, projectName: string) {
+export async function buildPreviewPage(root: URL, destination: URL, projectName: string) {
   await mkdir(destination, { recursive: true });
   const { outputFiles: [script, stylesheet], metafile } = await build({
     entryPoints: [fileURLToPath(new URL('src/iframe.ts', root))],
@@ -34,7 +34,7 @@ export async function buildIframe(root: URL, destination: URL, projectName: stri
     'form-action \'none\'',
   ].join('; ');
 
-  await writeFile(new URL('iframe.html', destination), `
+  await writeFile(new URL('preview.html', destination), `
     <!doctype html>
     <html lang="zh-CN">
       <head>

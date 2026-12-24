@@ -119,7 +119,7 @@ test('挂载后失联先提示，恢复时撤销提示，手动停止仅卸载�
   const page = await runVue(t, '<template><div>alive</div></template>', { visualDiff: false }, async (page) => {
     await page.clock.install();
     // 使用可控制应答时机的预览，避免阻塞浏览器中共用线程的面板
-    await page.route('**/iframe.html', route => route.fulfill({
+    await page.route('**/preview.html', route => route.fulfill({
       contentType: 'text/html',
       body: `<body><script>
         addEventListener('message', event => {
