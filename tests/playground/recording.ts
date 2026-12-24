@@ -145,6 +145,23 @@ function previewConnection(controller: InteractionController, receive: Record<nu
   };
 }
 
+test('可录制面板按面板顺序排列，不受就绪顺序影响', (t) => {
+  const receive: Record<number, (message: unknown) => void> = {};
+  let state: InteractionState = { recordableIds: [], waiting: false, enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+  const controller = new InteractionController([1, 2, 3], state, () => {}, () => {}, (next) => {
+    state = next;
+  });
+
+  t.after(() => controller.dispose());
+  const connect = previewConnection(controller, receive);
+  connect(3);
+  connect(1);
+  assert.deepEqual(state.recordableIds, [1, 3]);
+
+  connect(2);
+  assert.deepEqual(state.recordableIds, [1, 2, 3]);
+});
+
 for (const enabled of [false, true]) {
   test((enabled ? '同步' : '独立') + '录制与复现使用相同面板，分享后恢复原模式', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });

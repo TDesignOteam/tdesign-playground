@@ -86,7 +86,9 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
 
   const running = Boolean(phase);
   const unavailable = panels.filter(panel => panel.version === 'latest' || failedIds.includes(panel.id));
-  const canRecord = !running && !edited && compiled && (enabled ? recordableIds.length === panels.length : recordableIds.length > 0);
+  const allPanelsReady = recordableIds.length === panels.length;
+  const resetMessage = allPanelsReady ? '将重置全部面板' : `将重置面板 ${recordableIds.map(name).join('、')}`;
+  const canRecord = !running && !edited && compiled && (enabled ? allPanelsReady : recordableIds.length > 0);
   const canReplay = recording && !running && !compiling && !recordingIssue && (Boolean(compileForReplay) || compiled)
     && !unavailable.some(panel => targets.includes(panel.id) && (!compileForReplay || panel.version === 'latest'));
   const replaying = phase === 'loading' || phase === 'playing';
@@ -183,7 +185,7 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
           }}
         >
           <div className="flex flex-col gap-td-3">
-            <p>{enabled ? `将重置全部面板，请在主面板 ${name(primaryId)} 操作。` : `将重置面板 ${recordableIds.map(name).join('、')}。`}</p>
+            <p>{enabled ? `${resetMessage}，请在主面板 ${name(primaryId)} 操作。` : `${resetMessage}。`}</p>
             <p>{`${MAX_DURATION / 1000} 秒后自动结束。`}</p>
           </div>
         </Dialog>

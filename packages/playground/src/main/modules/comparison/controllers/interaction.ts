@@ -468,7 +468,7 @@ export class InteractionController {
       && [...this.previews].some(id => !failedIds.includes(id) && !this.links.get(id)?.ready);
 
     const phase = this.state.phase;
-    const readyIds = [...this.links].filter(([, link]) => link.ready).map(([id]) => id);
+    const readyIds = [...this.previews].filter(id => this.links.get(id)?.ready);
     this.notifyConnectionsChange([...this.previews], readyIds, this.state.primaryId);
     this.update({ failedIds, recordableIds: phase === 'recording' || phase === 'arming' ? this.targets : readyIds, waiting });
   }
