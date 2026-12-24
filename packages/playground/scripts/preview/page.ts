@@ -1,0 +1,59 @@
+import { createHash } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { build } from 'esbuild';
+import { normalizePath } from 'vite';
+
+export async function buildPreviewPage(root: URL, destination: URL, projectName: string) {
+  await mkdir(destination, { recursive: true });
+  const { outputFiles: [script, stylesheet], metafile } = await build({
+    entryPoints: [fileURLToPath(new URL('src/iframe.ts', root))],
+    outfile: 'iframe.js',
+    bundle: true,
+    metafile: true,
+    write: false,
+    minify: true,
+    legalComments: 'inline',
+
+    define: { 'process.env.NODE_ENV': '"production"' },
+  });
+
+  // 内联脚本先统一换行格式，确保摘要与 HTML 解析后的内容一致
+  const javascript = script.text.replace(/\r\n?/g, '\n');
+  const hash = createHash('sha256').update(javascript).digest('base64');
+  const policy = [
+    'default-src \'none\'',
+    `script-src 'sha256-${hash}' blob:`,
+    'style-src \'unsafe-inline\'',
+    'img-src data: blob:',
+    'font-src data:',
+    'worker-src \'none\'',
+    'base-uri \'none\'',
+    'form-action \'none\'',
+  ].join('; ');
+
+  await writeFile(new URL('preview.html', destination), `
+    <!doctype html>
+    <html lang="zh-CN">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta http-equiv="Content-Security-Policy" content="${policy}">
+        <title>${projectName} 预览</title>
+        <style>${stylesheet.text}</style>
+      </head>
+      <body>
+        <div id="preview-canvas">
+          <main id="root"></main>
+        </div>
+        <script>${javascript}</script>
+      </body>
+    </html>
+  `);
+
+  return Object.keys(metafile.inputs)
+    .map(input => normalizePath(resolve(input)))
+    .filter(input => !input.includes('/node_modules/'));
+}

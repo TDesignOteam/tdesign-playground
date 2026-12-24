@@ -1,6 +1,6 @@
-import { parseExtension } from '@common/extensions';
+import { parseExtension } from '../../../common/extensions';
 
-import type { PreviewContext } from '../../adapter';
+import type { IframeContext } from '../../type';
 import type { Program } from './load';
 
 // 一个同步任务内的嵌套循环共用预算，交还控制权后重新计时。
@@ -34,10 +34,12 @@ export function evaluateModule(runModule: Program['library'], modules: ReadonlyM
   return module.exports;
 }
 
-export function evaluateDemo({ extensions, framework, version, icons, javascript, library }: Program, modules: Map<string, unknown>, { environment, prepareLibrary }: PreviewContext) {
+export function evaluateDemo({ extensions, framework, version, icons, javascript, library }: Program, modules: Map<string, unknown>, { environment, prepareLibrary }: IframeContext) {
   const target = prepareLibrary(evaluateModule(library, modules), framework, version);
   modules.set(environment.packageName, target.exports);
-  if (icons !== undefined && environment.icons) modules.set(environment.icons.name, evaluateModule(icons, modules));
+  if (icons !== undefined && environment.icons) {
+    modules.set(environment.icons.name, evaluateModule(icons, modules));
+  }
 
   if (extensions) {
     const dependencies = new Map(modules);

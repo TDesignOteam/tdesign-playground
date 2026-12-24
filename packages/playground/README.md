@@ -1,0 +1,26 @@
+# 通用 Playground
+
+| 源码入口 | 接口 | 实现入口 |
+| --- | --- | --- |
+| `@playground/main` | `createPlayground(container, project)` 挂载工作台，返回卸载函数 | [`src/index.ts`](src/index.ts) |
+| `@playground/common` | 应用配置类型、通信协议与共享工具 | [`src/common/index.ts`](src/common/index.ts) |
+| `@playground/iframe` | `mountIframe(environments, adapter)` 初始化示例沙盒，以及沙盒适配器类型 | [`src/iframe/index.ts`](src/iframe/index.ts) |
+
+## 下载来源
+
+| 来源                 | 用途                                          | 实现位置                                                                                                                                                                                               |
+| -------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 同源 `vendor/`       | 内置默认示例的预构建资源。                    | [`scripts/preview/examples.ts`](scripts/preview/examples.ts)                                                                                                                                           |
+| `registry.npmjs.org` | 主库版本列表、图标版本及扩展仓库元数据。      | [`catalog.ts`](src/main/modules/preview/services/catalog.ts)、[`icons.ts`](src/main/modules/preview/services/icons.ts)、[`extensions/index.ts`](src/main/modules/preview/services/extensions/index.ts) |
+| `cdn.jsdelivr.net`   | 正式版主库、Vue 运行时和默认图标等 npm 资源。 | [`npm.ts`](src/main/modules/preview/services/npm.ts)                                                                                                                                                   |
+| `esm.sh`             | PR 测试包、扩展包及允许加载的兼容模块。       | [`esm.ts`](src/main/modules/preview/services/esm.ts)、[`extensions/index.ts`](src/main/modules/preview/services/extensions/index.ts)                                                                   |
+
+## 生成说明页
+
+构建集成从当前应用根目录读取 `guide.md`，共用 Markdown 解析、目录生成、页面样式和主题同步逻辑。开发服务与生产构建都会生成静态说明页，浏览器直接加载生成的 HTML。
+
+每个应用提供自己的说明正文，并遵循以下约定：
+
+- 文档以一级标题开头。需要加入目录的二级标题以 `<!-- #章节锚点 -->` 结尾；保留 `start` 和 `replay` 锚点，供工作台的说明入口跳转。
+- `{{frameworks}}` 替换为当前应用的框架与组件库版本，`{{maxSeconds}}` 替换为录制时长上限。
+- 构建生成 `guide/index.html` 及配套资源，并输出替换占位符后的 `guide.md`；应用图标取自 `public/favicon.svg`。

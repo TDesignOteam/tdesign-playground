@@ -1,14 +1,12 @@
-import { isSyncCommand } from '@common/protocol';
-
+import { isSyncCommand } from '../../../common';
 import { InteractionCapture } from './capture';
 import { toSyncError } from './error';
 import { FocusMirror } from './focus';
 import { InteractionReplay } from './replay';
 import { InteractionTargets } from './targets';
 
-import type { MessageBridge } from '@common/bridge';
-import type { PlaybackState } from '@common/protocol';
-import type { PreviewAdapter } from '../../adapter';
+import type { MessageBridge, PlaybackState } from '../../../common';
+import type { IframeAdapter } from '../../type';
 
 type Role = 'disabled' | 'follower' | 'primary';
 
@@ -20,7 +18,7 @@ export class InteractionSession {
   private current: AbortController | undefined;
   private role: Role = 'disabled';
 
-  constructor(root: HTMLElement, canvas: HTMLElement, private readonly bridge: MessageBridge, controls: PreviewAdapter['controls']) {
+  constructor(root: HTMLElement, canvas: HTMLElement, private readonly bridge: MessageBridge, controls: IframeAdapter['controls']) {
     const targets = new InteractionTargets(root, controls);
     this.replay = new InteractionReplay(targets, canvas, this.focus);
     this.capture = new InteractionCapture(targets, canvas, event => bridge.send(event), this.focus);

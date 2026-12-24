@@ -40,7 +40,11 @@ function measureOverflow(canvas: HTMLElement, root: HTMLElement, visit: (depth: 
     if (!visit(depth)) return false;
 
     const style = getComputedStyle(element);
-    if (style.display === 'none' || style.opacity === '0' || style.contentVisibility === 'hidden') return true;
+
+    if (style.display === 'none' || style.opacity === '0' || style.contentVisibility === 'hidden') {
+      return true;
+    }
+
     if (!followsCanvas(element, style.position, canvas)) return true;
 
     const rect = element.getBoundingClientRect();

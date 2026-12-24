@@ -9,12 +9,12 @@ import { evaluateDemo, evaluateModule } from './evaluate';
 import { loadProgram } from './load';
 
 import type { ComponentType } from 'react';
-import type { RunMessage } from '@common/protocol';
-import type { PreviewContext } from '../../adapter';
+import type { RunMessage } from '../../../common/protocol';
+import type { IframeContext } from '../../type';
 import type { Program } from './load';
 
 interface PreviewCallbacks {
-  context: PreviewContext;
+  context: IframeContext;
   onError: (error: unknown) => void;
   onReady: () => void;
 }

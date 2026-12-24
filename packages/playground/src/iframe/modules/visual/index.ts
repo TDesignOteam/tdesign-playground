@@ -1,10 +1,9 @@
-import { isVisualCommand } from '@common/protocol';
-
+import { isVisualCommand } from '../../../common';
 import { exampleClassNames } from '../interaction/styles';
 import { capture } from './capture';
 import { PreviewHighlighter } from './highlight';
 
-import type { MessageBridge } from '@common/bridge';
+import type { MessageBridge } from '../../../common';
 
 type Sample = { elements: Element[]; id: number };
 
@@ -23,8 +22,11 @@ export class VisualSession {
       const current = exampleClassNames(record.target.getAttribute('class') ?? '').join(' ');
       return previous === current;
     })) return;
+
     // 结果展示时立即失效，采样中持续更新的内容只在停止变化后通知一次
-    if (this.displayed || records.some(record => record.target === document.documentElement)) return this.invalidate();
+    if (this.displayed || records.some(record => record.target === document.documentElement)) {
+      return this.invalidate();
+    }
 
     clearTimeout(this.settleTimer);
     this.settleTimer = setTimeout(this.invalidate, 360);
@@ -63,7 +65,9 @@ export class VisualSession {
 
   private readonly edited = (event: Event) => {
     // 空白点击只在示例实际变化或控件失焦时重新采样
-    if ((event.type === 'click' || event.type === 'pointerdown') && event.target instanceof Element && event.target.contains(this.root)) return;
+    if ((event.type === 'click' || event.type === 'pointerdown') && event.target instanceof Element && event.target.contains(this.root)) {
+      return;
+    }
 
     if (event.isTrusted || event.type === 'focusout') this.bridge.send({ type: 'visual-dirty' });
   };

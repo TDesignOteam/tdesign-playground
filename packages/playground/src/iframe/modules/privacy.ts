@@ -1,6 +1,6 @@
-import type { PreviewAdapter } from '../adapter';
+import type { IframeAdapter } from '../type';
 
-let controls: PreviewAdapter['controls'];
+let controls: IframeAdapter['controls'];
 const fields = 'input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range],[type=hidden]),textarea,[contenteditable]:not([contenteditable=false])';
 const usedSamples = new Set<string>();
 const passwords = new WeakSet<Element>();
@@ -17,12 +17,23 @@ const samples = {
 export function sampleFor(type: string, hint: string) {
   const name = hint.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ').toLowerCase();
   if (type === 'file') return samples.file;
-  if (type === 'password' || /密码|口令|密碼|\b(pass(word|code|phrase)?|pwd)\b/.test(name)) return samples.password;
+
+  if (type === 'password' || /密码|口令|密碼|\b(pass(word|code|phrase)?|pwd)\b/.test(name)) {
+    return samples.password;
+  }
+
   if (type === 'email' || /邮箱|邮件地址|\be ?mail\b/.test(name)) return samples.email;
   if (type === 'tel' || /手机号?|电话|\b(tel(ephone)?|mobile|phone)\b/.test(name)) return samples.phone;
-  if (/验证码|动态码|\b(otp|one time code|verification code|sms code|captcha)\b/.test(name)) return samples.otp;
+
+  if (/验证码|动态码|\b(otp|one time code|verification code|sms code|captcha)\b/.test(name)) {
+    return samples.otp;
+  }
+
   if (/银行卡|信用卡|卡号|\b(cc |card number|credit card|cvv|cvc)/.test(name)) return samples.card;
-  if (/密钥|令牌|身份证|\b(api ?key|secret|token|access key|private key)\b/.test(name)) return samples.secret;
+
+  if (/密钥|令牌|身份证|\b(api ?key|secret|token|access key|private key)\b/.test(name)) {
+    return samples.secret;
+  }
 }
 
 function sample(field: Element) {
@@ -74,7 +85,7 @@ export function privateValues() {
 /**
  * 在沙盒内识别敏感输入并使用示例值，返回事件清理函数
  */
-export function installPrivateFields(adapter: PreviewAdapter['controls']) {
+export function installPrivateFields(adapter: IframeAdapter['controls']) {
   controls = adapter;
   const controller = new AbortController();
   const simulated = new WeakSet<Event>();
@@ -98,7 +109,9 @@ export function installPrivateFields(adapter: PreviewAdapter['controls']) {
     for (const change of changes) {
       if (change.target instanceof Element) {
         if (change.target.matches(fields)) protect(change.target);
-        if (change.attributeName === 'data-sensitive') change.target.querySelectorAll(fields).forEach(protect);
+        if (change.attributeName === 'data-sensitive') {
+          change.target.querySelectorAll(fields).forEach(protect);
+        }
       }
 
       for (const node of change.addedNodes) {
@@ -130,11 +143,18 @@ export function installPrivateFields(adapter: PreviewAdapter['controls']) {
     event.stopImmediatePropagation();
     const clear = key === 'Backspace' || key === 'Delete' || event.type === 'input' || event.type === 'change';
     if (!clear && event.type !== 'click' && key !== 'Enter' && key !== ' ') return;
-    if (field.matches(':disabled') || (event instanceof KeyboardEvent && (event.type !== 'keydown' || event.repeat))) return;
+
+    if (field.matches(':disabled') || (event instanceof KeyboardEvent && (event.type !== 'keydown' || event.repeat))) {
+      return;
+    }
 
     if (field instanceof HTMLInputElement && field.type === 'file') {
       const transfer = new DataTransfer();
-      if (!clear && !field.files?.length) transfer.items.add(new File(['demo'], samples.file, { type: 'text/plain' }));
+
+      if (!clear && !field.files?.length) {
+        transfer.items.add(new File(['demo'], samples.file, { type: 'text/plain' }));
+      }
+
       field.files = transfer.files;
     } else if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
       if (field.readOnly && !locked.has(field)) return;

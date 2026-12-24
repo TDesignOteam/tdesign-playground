@@ -1,4 +1,4 @@
-import type { RunMessage } from '@common/protocol';
+import type { RunMessage } from '../../../common/protocol';
 
 type Factory = (require: (name: string) => unknown, module: { exports: unknown }, exports: unknown) => void;
 

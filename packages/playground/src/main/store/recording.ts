@@ -1,0 +1,67 @@
+import { parseExtension, replayTargets } from '../../common';
+
+import type { Environment, Recording } from '../../common';
+import type { PanelConfig } from '../modules/workspace/types';
+
+/**
+ * 将预览包引用固定到已加载的提交和依赖版本
+ */
+export function pinPanel(panel: PanelConfig, commit?: string, resolved?: Map<string, string>): PanelConfig {
+  const { extensions, version } = panel;
+  const prRef = commit && /@(\d{1,6})$/.exec(version);
+  const prNumber = prRef ? Number(prRef[1]) : panel.prNumber;
+
+  return {
+    id: panel.id,
+    ...(prNumber ? { prNumber } : {}),
+    extensions: extensions?.map(source => resolved?.get(source) ?? source),
+    version: prRef ? version.slice(0, prRef.index + 1) + commit : version,
+  };
+}
+
+/**
+ * 普通分享固定已运行的依赖，未参与本次运行的扩展保留原选择
+ */
+export function resolvedPanels(panels: PanelConfig[], loaded: Record<number, PanelConfig>, readyIds: number[], environment: Environment) {
+  return panels.map((panel) => {
+    const actual = loaded[panel.id];
+    if (!actual || !readyIds.includes(panel.id)) return panel;
+
+    const pinned = new Map(actual.extensions?.map(source => [parseExtension(source, environment)?.name, source]));
+    const extensions = panel.extensions?.map(source => pinned.get(parseExtension(source, environment)?.name) ?? source);
+
+    const iconVersion = actual.iconVersion ?? panel.iconVersion;
+
+    if (panel.version === actual.version && panel.iconVersion === iconVersion
+      && !extensions?.some((source, index) => source !== panel.extensions?.[index])) return panel;
+
+    const { prNumber } = actual;
+    return { ...panel, version: actual.version, ...(prNumber ? { prNumber } : {}), extensions, iconVersion };
+  });
+}
+
+/**
+ * 录制目标只使用回放时实际加载的固定版本
+ */
+export function sharePanels(panels: PanelConfig[], loaded: Record<number, PanelConfig>, recording: Recording) {
+  const targets = replayTargets(recording, panels.map(panel => panel.id));
+  return panels.map(panel => targets.includes(panel.id) ? loaded[panel.id] ?? panel : panel);
+}
+
+/**
+ * 转发时只校验录制目标，避免其它面板自动解析版本后丢失录制
+ */
+export function unchangedTargets(initial: PanelConfig[], current: PanelConfig[], targets: number[]) {
+  return targets.every((id) => {
+    const before = initial.find(panel => panel.id === id);
+    const after = current.find(panel => panel.id === id);
+
+    if (!before || !after || before.version !== after.version || before.iconVersion !== after.iconVersion) {
+      return false;
+    }
+
+    const selected = after.extensions ?? [];
+    const original = before.extensions ?? [];
+    return selected.length === original.length && original.every(source => selected.includes(source));
+  });
+}

@@ -1,6 +1,6 @@
 import manifest from '../package.json' with { type: 'json' };
 
-import type { Environment } from '@playground/web';
+import type { Environment } from '@playground/common';
 
 const dependency = /^\/((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@[~^]?\d+\.\d+\.\d+)\?target=es2022$/;
 const entry = { script: 'dist/tdesign.min.js', style: 'dist/tdesign.min.css' };
@@ -21,9 +21,11 @@ function environment(framework: Environment['framework'], version: string, examp
     packageName,
     repository,
     version,
+
     bundleImport(path) {
       return dependency.exec(path)?.[1];
     },
+
     extension(name, repo) {
       if (repo && !/^(Tencent|TDesignOteam)\/tdesign-[a-z0-9-]+$/.test(repo)) return;
       if (name === icons.name) return { repo: 'Tencent/tdesign-icons', title: 'Icons' };
@@ -36,7 +38,10 @@ function environment(framework: Environment['framework'], version: string, examp
       if (!/^@tdesign\/[a-z0-9][a-z0-9_-]*$/.test(name)) return;
 
       const title = name.slice('@tdesign/'.length);
-      if (/^web-components(?:-chat)?$/.test(title)) return { repo: 'TDesignOteam/tdesign-web-components', title };
+
+      if (/^web-components(?:-chat)?$/.test(title)) {
+        return { repo: 'TDesignOteam/tdesign-web-components', title };
+      }
       return { repo, title, verifyRepository: true };
     },
   };

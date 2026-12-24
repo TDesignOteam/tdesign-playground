@@ -1,18 +1,16 @@
 import './index.css';
 
-import { MessageBridge } from '@common/bridge';
-import { isRunMessage, isThemeMessage, MAX_ERROR_LENGTH } from '@common/protocol';
-import { applyTheme } from '@common/theme';
-
+import { applyTheme, isRunMessage, isThemeMessage, MAX_ERROR_LENGTH, MessageBridge } from '../common';
 import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
 import { installPrivateFields } from './modules/privacy';
 import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
-import type { Environment } from '@common/project';
-import type { RunMessage } from '@common/protocol';
-import type { PreviewAdapter } from './adapter';
+import type { Environment, RunMessage } from '../common';
+import type { IframeAdapter } from './type';
+
+export type { IframeAdapter, IframeContext } from './type';
 
 const SOURCE_MAP_DIRECTIVE = /\n?\/[/*][#@]\s*sourceMappingURL=\S+\s*(?:\*\/)?\s*$/;
 const SOURCE_MAP_FIELDS = ['compositionApi', 'css', 'icons', 'javascript', 'library', 'libraryCss', 'runtime'] as const satisfies readonly (keyof RunMessage)[];
@@ -31,7 +29,7 @@ function preventLink(event: MouseEvent) {
 /**
  * 在预览沙盒中绑定项目适配器并接收工作区的运行指令
  */
-export function mountPreview(environments: Environment[], adapter: PreviewAdapter) {
+export function mountIframe(environments: Environment[], adapter: IframeAdapter) {
   const container = document.getElementById('root');
   const canvas = document.getElementById('preview-canvas');
   if (!container || !canvas) throw new Error('Preview root element is missing.');
@@ -41,7 +39,10 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
 
   const run = async (event: MessageEvent<unknown>) => {
     if (window.parent === window || window.origin !== 'null') return;
-    if (event.origin !== location.origin || event.source !== window.parent || !isRunMessage(event.data)) return;
+
+    if (event.origin !== location.origin || event.source !== window.parent || !isRunMessage(event.data)) {
+      return;
+    }
 
     const port = event.ports[0];
     if (!port) return;
@@ -127,6 +128,7 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
       const unmount = await mountDemo(container, message, {
         context: { environment, prepareLibrary: adapter.prepareLibrary },
         onError: reportError,
+
         onReady() {
           if (failed) return;
 
@@ -146,6 +148,8 @@ export function mountPreview(environments: Environment[], adapter: PreviewAdapte
 
   addEventListener('message', run);
   addEventListener('message', (event: MessageEvent<unknown>) => {
-    if (event.origin === location.origin && event.source === window.parent && isThemeMessage(event.data)) applyTheme(event.data.themeMode);
+    if (event.origin === location.origin && event.source === window.parent && isThemeMessage(event.data)) {
+      applyTheme(event.data.themeMode);
+    }
   });
 }
