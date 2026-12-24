@@ -48,6 +48,17 @@ test('存储不可用时说明页使用默认主题，章节导航保持可用',
   assert.equal(new URL(page.url()).hash, '#versions');
 });
 
+test('说明页首章锚点从页面顶部开始，后续章节避开固定页头', async (t) => {
+  const page = await workspace(t, 'guide/#start');
+  assert.equal(await page.evaluate(() => globalThis.scrollY), 0);
+
+  await page.goto(workspaceUrl('guide/#sync'));
+  const heading = (await page.locator('#sync').boundingBox())!;
+  const header = (await page.locator('.guide-header').boundingBox())!;
+  assert.ok(heading.y >= header.y + header.height);
+  assert.ok(heading.y < 940);
+});
+
 test('说明页目录仅用于章节跳转，初始和滚动后保持中性样式', async (t) => {
   const page = await workspace(t, 'guide/');
   const links = page.locator('.guide-nav a');

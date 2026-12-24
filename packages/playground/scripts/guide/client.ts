@@ -85,7 +85,15 @@ function initializeNavigation() {
   observer.observe(summary);
   mobile.addEventListener('change', updateMode);
   updateMode();
-  document.getElementById(location.hash.slice(1))?.scrollIntoView();
+
+  const target = document.getElementById(location.hash.slice(1));
+  if (!target) return;
+
+  if (target === document.querySelector('.guide-content > h2')) {
+    window.scrollTo(0, 0);
+  } else {
+    target.scrollIntoView();
+  }
 }
 
 window.addEventListener('load', initializeNavigation);
