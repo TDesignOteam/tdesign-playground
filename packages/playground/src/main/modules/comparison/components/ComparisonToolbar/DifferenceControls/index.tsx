@@ -27,7 +27,7 @@ const statusLabels = {
   comparing: '对比中',
   idle: '',
   timeout: '画面未稳定，等待变化',
-  waiting: '等待面板运行就绪',
+  waiting: '',
 };
 
 function differenceLabel(change: VisualDifference) {
@@ -104,7 +104,7 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
   const selected = result?.selected ?? -1;
   const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
   const summary = result ? '暂无差异' : status;
-  const awaiting = !failedIds.length && (visualStatus === 'waiting' || visualStatus === 'comparing');
+  const awaiting = !failedIds.length && visualStatus === 'comparing';
   const limitedHint = result?.limited ? '仅部分节点参与对比' : undefined;
   // 序号 0 表示全部差异
   const position = selected + 1;
@@ -181,12 +181,12 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
                 </div>
               </>
             )}
-            {!count && (
+            {!count && summary && (
               <div key={result ? 'result' : visualStatus} className="comparison-toolbar__status">
                 <div className="comparison-toolbar__status-icon">
                   {awaiting
                     ? <Loading size="1em" />
-                    : !previousResult && result && !result.limited && <CheckCircleFilledIcon />}
+                    : !previousResult && result && !result.limited && !result.layoutSkipped && <CheckCircleFilledIcon />}
                 </div>
                 <span title={limitedHint}>{summary}</span>
               </div>

@@ -174,7 +174,7 @@ test('独立录制使用修改后的源码和所选版本复现，分享后行�
   await check();
 });
 
-test('未运行草稿只分享当前配置，保留本地操作并可直接删除', async (t) => {
+test('未运行草稿只分享当前配置，取消删除时保留本地录制', async (t) => {
   const chat = '@tdesign-vue-next/chat@latest';
   const page = await example(t, false, [chat]);
   const text = (label: string) => page.getByText(label, { exact: true });
@@ -215,10 +215,17 @@ test('未运行草稿只分享当前配置，保留本地操作并可直接删�
   assert.equal(saved.recording, undefined);
   assert.deepEqual(saved.panels[0].extensions, [chat]);
   await page.keyboard.press('Escape');
-  await text('运行并复现').waitFor();
+  await text('一键复现').waitFor();
   await text('删除录制').waitFor();
   await text('删除录制').click();
-  await text('运行并复现').waitFor({ state: 'detached' });
+  const dialog = page.locator('.t-dialog').filter({ hasText: '删除录制？' });
+  await dialog.getByRole('button', { name: '取消' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.ok(await text('一键复现').isVisible());
+
+  await text('删除录制').click();
+  await dialog.getByRole('button', { name: '确认删除' }).click();
+  await text('一键复现').waitFor({ state: 'detached' });
   assert.equal(await text('删除录制').count(), 0);
 });
 

@@ -48,7 +48,11 @@ test('开启标记后自动识别媒体查询，恢复等宽后清除标记', as
   const page = await example(t);
   const equal = page.getByText('暂无差异', { exact: true });
   await page.getByRole('switch', { name: '标记差异' }).click();
+  await page.getByText('对比中', { exact: true }).waitFor();
+  const loading = page.locator('.comparison-toolbar__status-icon .t-loading');
+  assert.ok(await loading.isVisible());
   await equal.waitFor();
+  assert.ok(await loading.isHidden());
   await resizePreviews(page);
   await page.getByText('画面差异 1').waitFor();
   const mark = page.frameLocator('iframe').first().locator('playground-visual-diff div').first();
@@ -158,7 +162,7 @@ test('切换主题后自动发现媒体查询的样式差异，关闭标记后�
   const equalize = page.getByRole('button', { name: '统一宽度' });
   await equalize.waitFor();
   await page.getByText('暂无差异', { exact: true }).waitFor();
-  assert.ok(await statusIcon.isVisible());
+  assert.ok(await statusIcon.isHidden());
   const [actionBox, toolbarBox] = await Promise.all([equalize.boundingBox(), page.locator('.comparison-toolbar__bar').boundingBox()]);
   assert.ok(actionBox && toolbarBox);
   assert.ok(Math.abs(actionBox.x + actionBox.width - toolbarBox.x - toolbarBox.width) <= 1);
@@ -192,12 +196,8 @@ test('差异导航在全部和各序号间循环切换，保持工具栏宽度',
     </template><script setup>import {ref} from 'vue';const count=ref(0)</script>`, {}, async (page) => {
     const desktop = page.viewportSize()!;
     await page.setViewportSize({ width: 390, height: 844 });
-    const waiting = page.getByText('等待面板运行就绪', { exact: true });
-    await waiting.waitFor();
-    const icon = page.locator('.comparison-toolbar__status-icon');
-    const label = page.getByText('标记差异', { exact: true });
-    assert.ok(await icon.locator('.t-loading').isVisible());
-    assert.equal(((await icon.boundingBox()))!.x, ((await label.boundingBox()))!.x);
+    await page.getByRole('switch', { name: '标记差异' }).waitFor();
+    assert.ok(await page.locator('.comparison-toolbar__status').isHidden());
     await page.setViewportSize(desktop);
   });
 
