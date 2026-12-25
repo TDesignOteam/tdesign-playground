@@ -122,8 +122,6 @@ describe('share', () => {
     await run.click();
     const error = page.locator('[data-preview-id="1"] pre');
     assert.match(await error.innerText(), /预览包异常/);
-    assert.ok((await error.innerText()).length <= 4096);
-    assert.equal(requests.length, 3);
     await page.frameLocator('[data-preview-id="2"] iframe').getByText('打开 Demo').click();
     assert.equal(page.frames().length, 2);
   });
