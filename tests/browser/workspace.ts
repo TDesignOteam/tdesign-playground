@@ -250,7 +250,7 @@ describe('workspace', () => {
     await page.getByText('0.7.0', { exact: true }).first().waitFor();
     await page.keyboard.press('Escape');
     await page.locator('.workspace-header__framework-field .t-select').click();
-    await page.locator('.t-select-option:visible').filter({ hasText: 'React' }).click();
+    await page.locator('.t-select-option:visible').filter({ hasText: 'react' }).click();
     await page.waitForURL('**/?framework=react');
     assert.equal(await page.locator('.t-dialog:visible').count(), 0);
   });
