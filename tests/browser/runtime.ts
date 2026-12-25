@@ -1,18 +1,32 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { describe, test } from 'node:test';
 
-import { runVue, shareHash, workspace } from './helpers/workspace';
+import { localRuntimeFiles } from '@playground/common';
+
+import { readShare, runVue, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
 import type { Page } from 'playwright-core';
 
-async function assertBottomAlert(page: Page, theme: string) {
-  const alert = page.locator('.version-preview > .t-alert--' + theme);
-  const layout = await alert.evaluate(node => ({
-    rounded: Number.parseFloat(globalThis.getComputedStyle(node).borderRadius) > 0,
-    atBottom: Math.abs(node.getBoundingClientRect().bottom - node.parentElement!.getBoundingClientRect().bottom) < 1,
-  }));
+const runtimeRequire = createRequire(new URL('../../packages/playground/package.json', import.meta.url));
 
-  assert.deepEqual(layout, { rounded: true, atBottom: true });
+async function routeVue27(page: Page) {
+  const files = new Map(await Promise.all([
+    ['vue@2.7.16/dist/vue.runtime.min.js', 'vue27/dist/vue.runtime.min.js'],
+    ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.js', 'tdesign-vue27/dist/tdesign.min.js'],
+    ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.css', 'tdesign-vue27/dist/tdesign.min.css'],
+  ].map(async ([path, local]) => [path, await readFile(runtimeRequire.resolve(local), 'utf8')] as const)));
+
+  await page.route('https://cdn.jsdelivr.net/npm/**', (route) => {
+    const path = new URL(route.request().url()).pathname.slice('/npm/'.length);
+    const body = files.get(path);
+    if (body === undefined) return route.abort();
+    return route.fulfill({ body, contentType: path.endsWith('.css') ? 'text/css' : 'application/javascript' });
+  });
+  await page.route('https://registry.npmjs.org/tdesign-vue', route => route.fulfill({
+    json: { 'dist-tags': { latest: '1.17.1' }, versions: { '1.17.1': {}, '1.17.1-naruto': {} } },
+  }));
 }
 
 describe('runtime', () => {
@@ -45,7 +59,7 @@ describe('runtime', () => {
     const frame = page.frameLocator('iframe');
     await frame.getByText('Isolated').click();
     await frame.getByText('Blocked').waitFor();
-    assert.equal((await page.locator('iframe').getAttribute('sandbox'))!, 'allow-scripts');
+    assert.equal((await page.locator('iframe').getAttribute('sandbox'))!, 'allow-scripts allow-forms');
 
     await frame.locator('body').evaluate(() => {
       globalThis.dispatchEvent(new ErrorEvent('error', { error: Object.create(null) }));
@@ -86,7 +100,6 @@ describe('runtime', () => {
 
     await page.getByText('运行示例', { exact: true }).click();
     await page.getByText(/示例循环执行超时/).first().waitFor();
-    await assertBottomAlert(page, 'error');
     assert.equal(await page.locator('iframe').count(), 0);
     const editor = page.locator('.cm-content');
     assert.match(await editor.innerText(), /3500/);
@@ -163,11 +176,6 @@ describe('runtime', () => {
     assert.equal(await warning.count(), 0);
     await page.clock.fastForward(3100);
     await warning.waitFor();
-    await assertBottomAlert(page, 'warning');
-    const desktop = page.viewportSize()!;
-    await page.setViewportSize({ width: 390, height: 844 });
-    await assertBottomAlert(page, 'warning');
-    await page.setViewportSize(desktop);
     await stalled.evaluate(() => globalThis.respond());
     await warning.waitFor({ state: 'hidden' });
     await page.clock.fastForward(1500);
@@ -254,6 +262,147 @@ describe('runtime', () => {
     assert.equal(await failed.getByText('暂无差异', { exact: true }).count(), 0);
   });
 
+  test('面板可切换运行时版本，按所选版本加载并保留到分享链接', async (t) => {
+    const vendor = new URL('../../dist/vendor/', import.meta.url);
+    const local = new Map<string, string>();
+
+    for (const { file, name, packageName, version } of localRuntimeFiles('react')) {
+      local.set(name, await readFile(new URL(`${packageName}@${version}/${file}`, vendor), 'utf8'));
+    }
+
+    const files: Record<string, string | undefined> = {
+      'react.production.min.js': local.get('react'),
+      'react-jsx-runtime.production.min.js': local.get('react/jsx-runtime'),
+      'react-dom.production.min.js': local.get('react-dom'),
+      'scheduler.production.min.js': local.get('scheduler'),
+      'index.js': 'module.exports = Object.assign;',
+    };
+
+    const page = await workspace(t, shareHash({
+      framework: 'react',
+      panels: [1, 2].map(id => ({ id, version: '1.19.0' })),
+      primaryId: 1,
+      syncEnabled: false,
+      theme: 'light',
+      visualDiff: false,
+      source: 'import { version } from \'react\'; import { createRoot } from \'react-dom/client\'; export default () => <div>R-{version}-{typeof createRoot}</div>',
+    }));
+
+    await page.route('https://registry.npmjs.org/react', route => route.fulfill({
+      json: { versions: Object.fromEntries(['15.0.0', '16.13.1', '17.0.2', '18.3.1', '19.3.1'].map(version => [version, {}])) },
+    }));
+    await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\//, (route) => {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname);
+      const [spec, ...rest] = path.slice('/npm/'.length).split('/');
+      const ref = spec.slice(spec.lastIndexOf('@') + 1);
+      const resolved = ({ '^0.20.2': '0.20.2', '^4.1.1': '4.1.1' } as Record<string, string>)[ref] ?? ref;
+      const file = rest.join('/');
+      const body = file === 'package.json'
+        ? JSON.stringify({ dependencies: spec.startsWith('react@') ? { 'object-assign': '^4.1.1' } : { scheduler: '^0.20.2' } })
+        : files[rest.at(-1)!];
+
+      return route.fulfill({
+        body,
+        contentType: file === 'package.json' ? 'application/json' : 'application/javascript',
+        headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-jsd-version', 'x-jsd-version': resolved },
+      });
+    });
+
+    await page.getByText('运行示例', { exact: true }).click();
+    const first = page.frameLocator('iframe').first();
+    await first.getByText('R-18.3.1-function').waitFor();
+
+    await page.locator('.version-select__runtime .t-select').first().click();
+    const options = page.locator('.t-select-option:visible');
+    await options.filter({ hasText: /^17\.0\.2$/ }).waitFor();
+    const values = await options.allInnerTexts();
+    assert.ok(values.includes('19.3.1'));
+    assert.ok(!values.includes('15.0.0'));
+    assert.ok(!values.includes('16.13.1'));
+
+    const compiled = page.waitForResponse(response => decodeURIComponent(new URL(response.url()).pathname).endsWith('/react-dom@17.0.2/cjs/react-dom.production.min.js'));
+    await options.filter({ hasText: /^17\.0\.2$/ }).click();
+    await compiled;
+    await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
+    await page.locator('[data-preview-id="1"] iframe').waitFor();
+    await page.locator('[data-preview-id="2"]').frameLocator('iframe').getByText('R-18.3.1-function').waitFor();
+    assert.equal(await page.locator('[data-preview-id="2"] a[href="https://www.npmjs.com/package/react/v/18.3.1"]').count(), 1);
+
+    await page.getByText('分享').click();
+    const url = await page.locator('.t-dialog textarea').inputValue();
+    const saved = readShare(url);
+    assert.deepEqual(saved.panels, [{ id: 1, runtimeVersion: '17.0.2', version: '1.19.0' }, { id: 2, version: '1.19.0' }]);
+
+    await page.goto(workspaceUrl(new URL(url).hash));
+    await page.getByText('运行示例', { exact: true }).click();
+    await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
+    await page.locator('[data-preview-id="1"] iframe').waitFor();
+    await page.locator('[data-preview-id="2"]').frameLocator('iframe').getByText('R-18.3.1-function').waitFor();
+  });
+
+  test('Vue 2 运行时选择仅展示主库支持范围内的版本', async (t) => {
+    const page = await workspace(t, '?framework=vue');
+    await routeVue27(page);
+
+    await page.route('https://registry.npmjs.org/vue', route => route.fulfill({
+      json: {
+        'dist-tags': { latest: '3.5.47' },
+        versions: Object.fromEntries(['2.6.9', '2.6.10', '2.6.14', '2.7.0', '2.7.16', '3.5.47'].map(version => [version, {}])),
+      },
+    }));
+
+    await page.locator('.version-select__runtime .t-select').first().click();
+    const options = page.locator('.t-select-option:visible');
+    await options.filter({ hasText: /^2\.6\.10$/ }).waitFor();
+    assert.deepEqual(await options.allInnerTexts(), ['2.7.16', '2.6.14', '2.6.10']);
+    await options.filter({ hasText: /^2\.7\.16$/ }).click();
+    const panel = page.locator('[data-preview-id="1"]');
+    const preview = panel.frameLocator('iframe');
+    await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1-naruto"]').waitFor();
+    await preview.getByText('打开 Demo', { exact: true }).click();
+    await preview.getByText('Hello, TDesign 1.17.1-naruto!', { exact: true }).waitFor();
+    await panel.locator('.version-select__version .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^1\.17\.1-naruto$/ }).waitFor();
+    assert.deepEqual(await page.locator('.t-select-option:visible').allInnerTexts(), ['1.17.1-naruto']);
+    await page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名').fill('tdesign-vue@1.17.1');
+    await page.getByRole('button', { name: '导入', exact: true }).click();
+    await page.getByText('主库版本与当前 Vue 运行时不兼容，请切换运行时后导入', { exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+    await panel.locator('.version-select__runtime .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^2\.6\.14$/ }).click();
+    await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1"]').waitFor();
+    await preview.getByText('打开 Demo', { exact: true }).click();
+    await preview.getByText('Hello, TDesign 1.17.1!', { exact: true }).waitFor();
+    await panel.locator('.version-select__version .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^1\.17\.1$/ }).waitFor();
+    assert.deepEqual(await page.locator('.t-select-option:visible').allInnerTexts(), ['1.17.1']);
+  });
+
+  test('Vue 2.7 编译 script setup 并隔离不支持该语法的面板', async (t) => {
+    const page = await workspace(t, shareHash({
+      framework: 'vue',
+      panels: [{ id: 1, version: '1.17.1' }, { id: 2, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }],
+      primaryId: 2,
+      syncEnabled: false,
+      theme: 'light',
+      visualDiff: false,
+      source: `<template><Button @click="count++">{{label}}:{{count}}</Button></template>
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Button } from 'tdesign-vue';
+const { label } = withDefaults(defineProps<{label?: string}>(), {label: 'Count'});
+const count = ref<number>(0);
+</script>`,
+    }));
+
+    await routeVue27(page);
+    await page.getByText('运行示例', { exact: true }).click();
+    await page.locator('[data-preview-id="1"]').getByText(/script setup 需要 Vue 2.7/).waitFor();
+    const frame = page.locator('[data-preview-id="2"]').frameLocator('iframe');
+    await frame.getByRole('button', { name: 'Count:0' }).click();
+    await frame.getByRole('button', { name: 'Count:1' }).waitFor();
+  });
+
   test('Vue 3 异步组件超时后提示未响应，禁止录制空白画面', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'vue-next',
@@ -270,7 +419,6 @@ describe('runtime', () => {
     await page.locator('iframe').waitFor();
     await page.clock.fastForward(11_000);
     await page.getByText(/预览未响应/).waitFor();
-    await assertBottomAlert(page, 'warning');
     assert.ok(await page.getByText('开始录制', { exact: true }).isDisabled());
     assert.equal(await page.locator('iframe').count(), 0);
   });

@@ -75,7 +75,14 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
           )}
         </div>
       </header>
-      <VersionSelect extensions={panel.extensions} frozen={panel.frozen} prNumber={panel.prNumber} recording={panel.recording} version={panel.version} onSelect={panel.selectVersion} />
+      <VersionSelect
+        extensions={panel.extensions}
+        frozen={panel.frozen}
+        prNumber={panel.prNumber}
+        runtimeVersion={panel.runtimeVersion}
+        version={panel.version}
+        onSelect={panel.selectVersion}
+      />
       <VersionPreview
         key={panel.previewKey}
         locked={panel.locked}

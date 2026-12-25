@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, test } from 'node:test';
 
 import { project } from '@apps/tdesign';
-import { COMPOSITION_API_VERSION, RUNTIMES } from '@playground/common';
+import { localRuntimeFiles } from '@playground/common';
 
 const vendor = new URL('../../dist/vendor/', import.meta.url);
 
@@ -15,14 +15,8 @@ describe('examples', () => {
     test(`${framework} 内置示例可从同源加载默认依赖`, async () => {
       const files = [entry.script, entry.style].map(file => `${packageName}@${version}/${file}`);
 
-      if (framework !== 'react') {
-        const vue = RUNTIMES[framework];
-        assert.match(vue.file, /^dist\/vue\.runtime\./);
-        files.push(`vue@${vue.version}/${vue.file}`);
-      }
-
-      if (framework === 'vue') {
-        files.push(`@vue/composition-api@${COMPOSITION_API_VERSION}/dist/vue-composition-api.prod.js`);
+      for (const runtime of localRuntimeFiles(framework)) {
+        files.push(`${runtime.packageName}@${runtime.version}/${runtime.file}`);
       }
 
       for (const file of files) {

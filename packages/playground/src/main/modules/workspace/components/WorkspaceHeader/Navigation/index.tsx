@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { JumpIcon } from 'tdesign-icons-react';
 import { Button, Dialog, Link, MessagePlugin, Select, Tag, Tooltip } from 'tdesign-react';
 
-import { RUNTIMES } from '../../../../../../common/framework';
 import { usePlayground } from '../../../../../context';
 import { hasWorkspaceChanges } from '../../../../../navigation';
 import { useWorkspaceHeader } from '../../../../../store/workspace';
@@ -63,13 +62,13 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
         </div>
         <div className="workspace-header__framework-field">
           {environments.length === 1
-            ? <Tag variant="light">{RUNTIMES[framework].label}</Tag>
+            ? <Tag variant="light">{framework}</Tag>
             : (
                 <Select
                   className="framework-select"
                   disabled={Boolean(phase)}
                   inputProps={{ borderless: true, inputClass: 'framework-select__input' }}
-                  options={environments.map(env => ({ label: RUNTIMES[env.framework].label, value: env.framework }))}
+                  options={environments.map(env => ({ label: env.framework, value: env.framework }))}
                   popupProps={{
                     overlayInnerClassName: 'framework-select__options',
                     overlayInnerStyle: trigger => ({ width: trigger.getBoundingClientRect().width }),
@@ -108,7 +107,7 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
       {pending && (
         <Dialog
           confirmBtn="确认切换"
-          header={'切换到 ' + RUNTIMES[pending].label + '？'}
+          header={'切换到 ' + pending + '？'}
           placement="center"
           visible
           width="min(420px, calc(100vw - 32px))"

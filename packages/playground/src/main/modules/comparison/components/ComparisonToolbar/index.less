@@ -1,5 +1,5 @@
 @property --comparison-presence {
-  syntax: '<number>';
+  syntax: "<number>";
   inherits: true;
   initial-value: 1;
 }
@@ -35,9 +35,9 @@
 
   &__bar {
     display: grid;
-    grid-template-areas: 'replay sync markers diff';
+    grid-template-areas: "replay sync markers diff";
     grid-template-columns: auto auto auto minmax(0, 1fr);
-    gap: 12px calc(20px * var(--comparison-presence));
+    gap: 12px calc(24px * var(--comparison-presence));
     align-items: center;
     min-height: 36px;
     white-space: nowrap;
@@ -126,6 +126,7 @@
     grid-area: diff;
     gap: var(--td-size-4) var(--td-size-5);
     justify-content: flex-start;
+    margin-inline-start: calc(-18px * var(--comparison-presence));
   }
 
   &--collapsed &__sync,
@@ -234,16 +235,11 @@
     padding: var(--td-size-5);
   }
 
-  // 根据容器宽度分行，结果、复现能力和加载状态不参与换行决策
-  @container (width < 1240px) {
-    &__bar {
-      column-gap: calc(12px * var(--comparison-presence));
-    }
-  }
-
   @container (width >= 800px) {
     // 普通状态共用固定宽度，差异导航和错误提示仍可使用额外空间
-    &__summary:not(:has(.comparison-toolbar__count, .comparison-toolbar__previous)) {
+    &__summary:not(
+        :has(.comparison-toolbar__count, .comparison-toolbar__previous)
+      ) {
       flex: none;
       justify-content: flex-start;
       inline-size: calc(9em + 22px);
@@ -257,10 +253,10 @@
 
     &__bar:has(.comparison-toolbar__markers) {
       grid-template:
-        'replay replay' 32px
-        'sync sync' 32px
-        'markers markers' 24px
-        'diff diff' auto / 1fr auto;
+        "replay replay" 32px
+        "sync sync" 32px
+        "markers markers" 24px
+        "diff diff" auto / 1fr auto;
       gap: 10px 4px;
     }
 
@@ -271,6 +267,7 @@
 
     &__diff {
       flex-wrap: wrap;
+      margin-inline-start: 0;
     }
 
     &__setting {
@@ -297,18 +294,22 @@
   @container (width < 600px) {
     &__bar {
       --control-row: minmax(32px, auto);
-      --sync-rows: 'replay replay' var(--control-row) 'sync sync' var(--control-row);
-      --comparison-rows: 'markers markers' var(--control-row) 'summary summary' auto;
+      --sync-rows: "replay replay" var(--control-row) "sync sync" var(--control-row);
+      --comparison-rows: "markers markers" var(--control-row) "summary summary"
+        auto;
 
       grid-template: var(--sync-rows) / minmax(0, 1fr) auto;
       gap: var(--td-size-2) var(--td-size-4);
 
       &:has(.comparison-toolbar__markers) {
-        grid-template: var(--sync-rows) var(--comparison-rows) / minmax(0, 1fr) auto;
+        grid-template:
+          var(--sync-rows) var(--comparison-rows) / minmax(0, 1fr)
+          auto;
       }
 
       &:has(.comparison-toolbar__equalize) {
-        --comparison-rows: 'markers markers' var(--control-row) 'summary summary' auto 'compare compare' var(--control-row);
+        --comparison-rows: "markers markers" var(--control-row)
+          "summary summary" auto "compare compare" var(--control-row);
       }
     }
 
@@ -341,6 +342,7 @@
       grid-area: summary;
       gap: var(--td-size-2);
       min-height: var(--td-comp-size-m);
+      margin-block-start: -10px;
       white-space: normal;
     }
 
@@ -376,7 +378,8 @@
       }
     }
 
-    &__replay:not(.comparison-toolbar__replay--extended) > .t-button:first-child {
+    &__replay:not(.comparison-toolbar__replay--extended)
+      > .t-button:first-child {
       inline-size: 64px;
     }
   }
@@ -518,7 +521,7 @@
 
         &::after {
           flex: 1;
-          content: '';
+          content: "";
           border-top: 1px dashed var(--diff-accent);
         }
       }
@@ -550,5 +553,4 @@
     inline-size: 1ch;
     text-align: center;
   }
-
 }

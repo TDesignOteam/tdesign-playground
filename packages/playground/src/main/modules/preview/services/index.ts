@@ -1,4 +1,4 @@
-export { assetEntry, createAssetCache, loadPkg, loadPreviewAssets } from './assets';
+export { assetEntry, createAssetCache, loadPkg, loadPreviewAssets, loadRuntime } from './assets';
 export * from './catalog';
 export { fetchPkgAssets, resolvePreviewPackage } from './esm';
 export * from './icons';

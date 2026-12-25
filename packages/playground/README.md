@@ -11,8 +11,8 @@
 | 来源                 | 用途                                          | 实现位置                                                                                                                                                                                               |
 | -------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 同源 `vendor/`       | 内置默认示例的预构建资源。                    | [`scripts/preview/examples.ts`](scripts/preview/examples.ts)                                                                                                                                           |
-| `registry.npmjs.org` | 主库版本列表、图标版本及扩展仓库元数据。      | [`catalog.ts`](src/main/modules/preview/services/catalog.ts)、[`icons.ts`](src/main/modules/preview/services/icons.ts)、[`extensions/index.ts`](src/main/modules/preview/services/extensions/index.ts) |
-| `cdn.jsdelivr.net`   | 正式版主库、Vue 运行时和默认图标等 npm 资源。 | [`npm.ts`](src/main/modules/preview/services/npm.ts)                                                                                                                                                   |
+| `registry.npmjs.org` | 主库和运行时版本列表、图标版本及扩展仓库元数据。      | [`catalog.ts`](src/main/modules/preview/services/catalog.ts)、[`icons.ts`](src/main/modules/preview/services/icons.ts)、[`extensions/index.ts`](src/main/modules/preview/services/extensions/index.ts) |
+| `cdn.jsdelivr.net`   | 正式版主库、运行时和默认图标等 npm 资源。 | [`npm.ts`](src/main/modules/preview/services/npm.ts)                                                                                                                                                   |
 | `esm.sh`             | PR 测试包、扩展包及允许加载的兼容模块。       | [`esm.ts`](src/main/modules/preview/services/esm.ts)、[`extensions/index.ts`](src/main/modules/preview/services/extensions/index.ts)                                                                   |
 
 ## 生成说明页
@@ -22,5 +22,5 @@
 每个应用提供自己的说明正文，并遵循以下约定：
 
 - 文档以一级标题开头。需要加入目录的二级标题以 `<!-- #章节锚点 -->` 结尾；保留 `start` 和 `replay` 锚点，供工作台的说明入口跳转。
-- `{{frameworks}}` 替换为当前应用的框架与组件库版本，`{{maxSeconds}}` 替换为录制时长上限。
+- `{{frameworks}}` 替换为当前应用的框架、默认运行时与组件库版本，`{{maxSeconds}}` 替换为录制时长上限。
 - 构建生成 `guide/index.html` 及配套资源，并输出替换占位符后的 `guide.md`；应用图标取自 `public/favicon.svg`。

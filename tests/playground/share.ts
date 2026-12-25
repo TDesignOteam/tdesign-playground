@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
+import { project } from '@apps/tdesign';
 import { createShareContent, createShareUrl, parseShare, ShareSizeError } from '@playground/main/modules/share';
 import { pinPanel, resolvedPanels } from '@playground/main/store/recording';
 
@@ -75,6 +76,40 @@ describe('share', () => {
     const latest = await read({ panels: [{ id: 1, version: 'latest' }] });
     assert.equal(expectSuccess(latest).snapshot.panels[0].version, 'latest');
     await assert.rejects(createShareUrl(expectSuccess(latest).snapshot, environment, 'https://example.org/'), /解析/);
+    const pinnedRuntime = await read({ panels: [{ id: 1, version: '1.0.0', runtimeVersion: '17.0.2' }] });
+    assert.equal(expectSuccess(pinnedRuntime).snapshot.panels[0].runtimeVersion, '17.0.2');
+    for (const runtimeVersion of ['latest', '17', 'https://pkg.pr.new/tdesign-react@123']) {
+      assert.ok(expectFailure(await read({ panels: [{ id: 1, version: '1.0.0', runtimeVersion }] })).error);
+    }
+  });
+
+  test('分享读写遵循环境的运行时支持范围', async () => {
+    const environment = createEnvironment({ framework: 'vue', minRuntime: '2.6.10', maxRuntime: '2.7.0' });
+    const snapshot = createSnapshot('vue');
+
+    for (const runtimeVersion of ['2.6.10', '2.6.14']) {
+      const value = { ...snapshot, panels: [{ id: 1, version: '1.0.0', runtimeVersion }] };
+      const url = new URL(await createShareUrl(value, environment, 'https://example.org/'));
+      assert.deepEqual(expectSuccess(await parseShare(url.hash, [environment])).snapshot, value);
+    }
+
+    for (const runtimeVersion of ['2.6.9', '2.7.0', '2.7.16', '3.2.0']) {
+      const value = { ...snapshot, panels: [{ id: 1, version: '1.0.0', runtimeVersion }] };
+      assert.ok(expectFailure(await parseShare(encodeShare(value), [environment])).error);
+      await assert.rejects(createShareUrl(value, environment, 'https://example.org/'), /面板配置无效/);
+    }
+  });
+
+  test('分享保留 Vue 发布分支和运行时配对，拒绝不兼容的组合', async () => {
+    const environment = project.environments.find(env => env.framework === 'vue')!;
+    const snapshot = { ...createSnapshot('vue'), panels: [{ id: 1, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }] };
+    const url = new URL(await createShareUrl(snapshot, environment, 'https://example.org/'));
+    assert.deepEqual(expectSuccess(await parseShare(url.hash, [environment])).snapshot, snapshot);
+    for (const panel of [{ id: 1, version: '1.17.1-naruto' }, { id: 1, version: '1.17.1', runtimeVersion: '2.7.16' }]) {
+      const invalid = { ...snapshot, panels: [panel] };
+      assert.ok(expectFailure(await parseShare(encodeShare(invalid), [environment])).error);
+      await assert.rejects(createShareUrl(invalid, environment, 'https://example.org/'), /面板配置无效/);
+    }
   });
 
   test('分享配置限制面板数量', async () => {
@@ -94,8 +129,9 @@ describe('share', () => {
     const cases = [
       ['react', 'import React from \'react\'; export default () => <div>old</div>'],
       ['react', 'export default () => <div>old</div>'],
-      ['vue-next', '<script setup>const n=1</script><template>{{n}}</template>'],
+      ['vue-next', '<script setup>import {Button} from \'tdesign-vue-next\'</script><template><Button /></template>'],
       ['vue-next', '<script>import {Button} from \'tdesign-vue-next\';export default {}</script>'],
+      ['vue', '<script setup>import {Button} from \'tdesign-vue\'</script><template><Button /></template>'],
       ['vue', '<script>import {Button} from \'tdesign-vue\';export default {}</script>'],
       ['react', '// import {Button} from \'tdesign-vue\';\nexport default () => <div/>'],
     ];
@@ -303,5 +339,11 @@ describe('share', () => {
     assert.ok(unchangedTargets(panels, actual, [2]));
     assert.ok(!unchangedTargets(panels, actual, [1]));
     assert.ok(!unchangedTargets(panels, [{ ...panel, extensions: [] }], [1]));
+    assert.ok(!unchangedTargets(panels, [{ ...panel, runtimeVersion: '17.0.2' }], [1]));
+
+    const runtime = resolvedPanels([{ id: 1, version: '1.0.0' }], { 1: { id: 1, version: '1.0.0', runtimeVersion: '17.0.2' } }, [1], env);
+    assert.equal(runtime[0].runtimeVersion, '17.0.2');
+    const pinnedRuntime = pinPanel({ ...panel, runtimeVersion: '17.0.2' }, 'abcdef1');
+    assert.equal(pinnedRuntime.runtimeVersion, '17.0.2');
   });
 });

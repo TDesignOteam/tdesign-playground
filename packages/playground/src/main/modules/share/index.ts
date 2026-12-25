@@ -1,5 +1,5 @@
-import { isRecording, isThemeMode, parseExtension, replayTargets, validExtensions } from '../../../common';
-import { isRelease, parsePkg } from '../preview/utils';
+import { isRecording, isThemeMode, parseExtension, replayTargets, RUNTIMES, validExtensions } from '../../../common';
+import { isLibraryRelease, isRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../preview/utils';
 import { MAX_PANELS } from '../workspace/constants';
 
 import type { Environment, Recording } from '../../../common';
@@ -24,9 +24,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isPanel(value: unknown, environment: Environment): value is PanelConfig {
   if (!isRecord(value)) return false;
 
-  const { extensions, id, prNumber, version } = value;
+  const { extensions, id, prNumber, runtimeVersion, version } = value;
 
   if (value.iconVersion !== undefined && (!environment.icons || !isRelease(value.iconVersion))) {
+    return false;
+  }
+
+  if (runtimeVersion !== undefined && !isSupportedRuntime(runtimeVersion, environment)) {
     return false;
   }
 
@@ -40,7 +44,11 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
     return Boolean(pkg && !pkg.isPr) && typeof prNumber === 'number' && Number.isInteger(prNumber)
       && prNumber > 0 && prNumber <= 999999;
   }
-  return version === 'latest' || isRelease(version) || Boolean(pkg);
+
+  if (isLibraryRelease(version, environment)) {
+    return isRuntimePair(version, typeof runtimeVersion === 'string' ? runtimeVersion : RUNTIMES[environment.framework].version, environment);
+  }
+  return version === 'latest' || Boolean(pkg);
 }
 
 function isReview(value: unknown, environment: Environment): value is ReviewContext {
@@ -100,7 +108,7 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   }
 
   if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(JSON_TOO_LARGE);
-  const panels = snapshot.panels.map(({ extensions, iconVersion, id, prNumber, version }) => ({ extensions, iconVersion, id, prNumber, version }));
+  const panels = snapshot.panels.map(({ extensions, iconVersion, id, prNumber, runtimeVersion, version }) => ({ extensions, iconVersion, id, prNumber, runtimeVersion, version }));
 
   try {
     return await encodeShareUrl({ ...snapshot, panels }, pageUrl);

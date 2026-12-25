@@ -5,10 +5,11 @@ export interface PanelConfig {
   iconVersion?: string;
   id: number;
   prNumber?: number;
+  runtimeVersion?: string;
   version: string;
 }
 
-export type VersionChange = { version: string } | { extensions: string[] };
+export type VersionChange = { runtimeVersion: string | undefined; version?: string } | { version: string } | { extensions: string[] };
 
 export interface ReviewContext {
   base: string;

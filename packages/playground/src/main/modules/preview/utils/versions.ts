@@ -35,6 +35,13 @@ export function isRelease(version: unknown): version is string {
   return typeof version === 'string' && RELEASE_PATTERN.test(version);
 }
 
+export function isLibraryRelease(version: unknown, environment: Environment): version is string {
+  if (isRelease(version)) return true;
+  return typeof version === 'string' && Boolean(environment.runtimeVariants?.some(({ suffix }) => (
+    version.endsWith(suffix) && isRelease(version.slice(0, -suffix.length))
+  )));
+}
+
 export function isPkg(source: unknown, environment: Environment): source is string {
   return Boolean(parsePkg(source, environment));
 }
@@ -46,10 +53,10 @@ function reviewLabel(sha: string | undefined, review?: ReviewContext) {
 }
 
 export function versionLink(version: string, environment: Environment, review?: ReviewContext, prNumber?: number) {
-  if (isRelease(version)) {
+  if (isLibraryRelease(version, environment)) {
     return {
       href: `https://www.npmjs.com/package/${environment.packageName}/v/${version}`,
-      label: `正式版 ${version}`,
+      label: `${environment.packageName} ${version}`,
     };
   }
 
@@ -78,7 +85,7 @@ export function formatPkgLabel(source: string, environment: Environment, review?
 }
 
 export function compareReleases(a: string, b: string) {
-  const [majorA, minorA, patchA] = a.split('.').map(Number);
-  const [majorB, minorB, patchB] = b.split('.').map(Number);
+  const [majorA, minorA, patchA] = a.split('-')[0].split('.').map(Number);
+  const [majorB, minorB, patchB] = b.split('-')[0].split('.').map(Number);
   return (majorA - majorB) || (minorA - minorB) || (patchA - patchB);
 }

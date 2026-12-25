@@ -30,6 +30,7 @@ describe('navigation', () => {
     assert.equal(changed({ panels: panels.slice(1) }), true);
     assert.equal(changed({ panels: [panels[0], { id: 2, version: '0.9.0' }] }), true);
     assert.equal(changed({ panels: [panels[0], { ...panels[1], extensions: ['extra@1.0.0'] }] }), true);
+    assert.equal(changed({ panels: [panels[0], { ...panels[1], runtimeVersion: '3.4.21' }] }), true);
     assert.equal(changed({ primaryId: 2 }), true);
     assert.equal(changed({ syncEnabled: false }), true);
     assert.equal(changed({ visualDiff: false }), true);

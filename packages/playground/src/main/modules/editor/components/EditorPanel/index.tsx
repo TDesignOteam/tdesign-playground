@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { FileRestoreIcon, FullscreenExitIcon, FullscreenIcon, RollbackIcon } from 'tdesign-icons-react';
-import { Switch, Tag } from 'tdesign-react';
+import { FileRestoreIcon, FullscreenExitIcon, FullscreenIcon, RollbackIcon, TextformatLongerIcon, TextformatWrapIcon } from 'tdesign-icons-react';
+import { Tag } from 'tdesign-react';
 
-import { RUNTIMES } from '../../../../../common';
 import { TooltipIcon } from '../../../../components';
 import { SourceEditor } from '../SourceEditor';
 
@@ -44,7 +43,6 @@ export const EditorPanel: FC<Props> = ({
   onToggleMaximize,
 }) => {
   const { framework } = environment;
-  const runtime = RUNTIMES[framework];
   const isReact = framework === 'react';
 
   const [wrap, setWrap] = useState(true);
@@ -75,11 +73,6 @@ export const EditorPanel: FC<Props> = ({
       </div>
       <SourceEditor editor={editor} framework={framework} initialSource={initialSource} wrap={wrap} onChange={onChange} onRun={onRun} />
       <div className="editor-panel__bar editor-panel__bar--footer">
-        <span>{`${isReact ? 'React' : 'Vue'} ${runtime.version}`}</span>
-        <label className="inline-flex gap-td-3 items-center">
-          自动换行
-          <Switch size="small" value={wrap} onChange={value => setWrap(Boolean(value))} />
-        </label>
         <span className="editor-panel__shortcut">
           <kbd className="editor-panel__shortcut-key">⌘</kbd>
           {' '}
@@ -89,6 +82,12 @@ export const EditorPanel: FC<Props> = ({
           {' '}
           运行
         </span>
+        <TooltipIcon
+          className={wrap ? 'editor-panel__wrap editor-panel__wrap--active' : 'editor-panel__wrap'}
+          icon={wrap ? <TextformatWrapIcon /> : <TextformatLongerIcon />}
+          tooltip={wrap ? '关闭自动换行' : '开启自动换行'}
+          onClick={() => setWrap(!wrap)}
+        />
       </div>
     </div>
   );

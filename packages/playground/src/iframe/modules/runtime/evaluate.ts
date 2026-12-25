@@ -2,8 +2,13 @@ import { parseExtension } from '../../../common/extensions';
 
 import type { IframeContext } from '../../type';
 import type { Program } from './load';
+import type { Factory, ModuleScope } from './modules';
 
-// 一个同步任务内的嵌套循环共用预算，交还控制权后重新计时。
+type ModuleRequire = (name: string) => unknown;
+
+/**
+ * 在同步任务内共享循环预算，交还控制权后重新计时
+ */
 function createLoopGuard() {
   const now = performance.now.bind(performance);
   let deadline = 0;
@@ -21,36 +26,33 @@ function createLoopGuard() {
   };
 }
 
-export function evaluateModule(runModule: Program['library'], modules: ReadonlyMap<string, unknown>, checkLoop?: () => void): unknown {
+function evaluateModule(runModule: Factory, require: ModuleRequire, checkLoop?: () => void): unknown {
   const module: { exports: unknown; checkLoop?: () => void } = { exports: {} };
   if (checkLoop) module.checkLoop = checkLoop;
 
-  function requireModule(name: string) {
-    if (!modules.has(name)) throw new Error(`预览暂不支持导入 “${name}”。`);
-    return modules.get(name);
-  }
-
-  runModule(requireModule, module, module.exports);
+  runModule(require, module, module.exports);
   return module.exports;
 }
 
-export function evaluateDemo({ extensions, framework, version, icons, javascript, library }: Program, modules: Map<string, unknown>, { environment, prepareLibrary }: IframeContext) {
-  const target = prepareLibrary(evaluateModule(library, modules), framework, version);
+export function evaluateDemo({ extensions, framework, version, icons, javascript, library }: Program, modules: ModuleScope, { environment, prepareLibrary }: IframeContext) {
+  const target = prepareLibrary(evaluateModule(library, modules.require), framework, version);
   modules.set(environment.packageName, target.exports);
   if (icons !== undefined && environment.icons) {
-    modules.set(environment.icons.name, evaluateModule(icons, modules));
+    modules.set(environment.icons.name, evaluateModule(icons, modules.require));
   }
 
   if (extensions) {
-    const dependencies = new Map(modules);
+    // 仅环境允许的扩展可被示例引用，兼容模块只在扩展之间可见
+    const dependencies = new Map<string, unknown>();
+    const require: ModuleRequire = name => dependencies.has(name) ? dependencies.get(name) : modules.require(name);
 
     for (const [name, script] of Object.entries(extensions)) {
-      const exports = evaluateModule(script, dependencies);
+      const exports = evaluateModule(script, require);
       dependencies.set(name, exports);
       if (parseExtension(name, environment)) modules.set(name, exports);
     }
   }
 
-  const { default: Demo } = evaluateModule(javascript, modules, createLoopGuard()) as { default?: unknown };
+  const { default: Demo } = evaluateModule(javascript, modules.require, createLoopGuard()) as { default?: unknown };
   return { Demo, plugin: target.plugin };
 }

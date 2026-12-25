@@ -16,21 +16,36 @@ export interface Environment {
   exampleFile: string;
   framework: Framework;
   icons?: { file: string; name: string };
+  // 运行时版本上限，不包含该版本
+  maxRuntime?: string;
   minRelease?: string;
+  minRuntime?: string;
   optional?: string[];
   packageName: string;
   repository: string;
+  runtimeVariants?: {
+    maxRuntime?: string;
+    minRuntime: string;
+    suffix: string;
+    version: string;
+  }[];
   version: string;
   bundleImport?: (path: string) => string | undefined;
   extension?: (name: string, repo?: string) => ExtensionPolicy | undefined;
 }
 
-export interface CompiledExample {
+interface CompiledSource {
   css?: string;
   dependencies: string[];
-  framework: Framework;
   javascript: string;
+}
+
+export interface CompiledExample extends CompiledSource {
+  framework: Framework;
   source: string;
+  vue26Error?: string;
+  vue27?: CompiledSource;
+  vue27Error?: string;
 }
 
 export interface PlaygroundConfig {

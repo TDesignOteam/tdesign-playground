@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { normalizePath } from 'vite';
 
-import { COMPOSITION_API_VERSION, RUNTIMES } from '../../src/common/framework.ts';
+import { localRuntimeFiles } from '../../src/common/runtime.ts';
 import { compileExample } from '../../src/main/modules/editor/compiler/index.ts';
 
 import type { Plugin } from 'vite';
@@ -54,22 +54,19 @@ async function vendor(destination: URL, name: string, version: string, file: str
 }
 
 /**
- * 为默认版本提供同源依赖，React 运行时已随预览入口打包
+ * 为默认版本提供同源依赖
  */
 export async function copyDependencies(environment: Environment, root: URL, destination: URL) {
   const project = createRequire(new URL('package.json', root));
   const { framework, packageName, version, entry } = environment;
+  // Vue 3 与 Vue 2 共存，使用独立别名加载
+  const alias = (name: string) => framework === 'vue-next' && name === 'vue' ? 'vue3' : name;
 
   await Promise.all([
     vendor(destination, packageName, version, entry.script, packageName, project),
     vendor(destination, packageName, version, entry.style, packageName, project),
+    ...localRuntimeFiles(framework).map(({ file, packageName: name, version: fileVersion }) => (
+      vendor(destination, name, fileVersion, file, alias(name))
+    )),
   ]);
-
-  if (framework === 'react') return;
-
-  const vue = RUNTIMES[framework];
-  await vendor(destination, vue.package, vue.version, vue.file, framework === 'vue-next' ? 'vue3' : 'vue');
-  if (framework === 'vue') {
-    await vendor(destination, '@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js');
-  }
 }

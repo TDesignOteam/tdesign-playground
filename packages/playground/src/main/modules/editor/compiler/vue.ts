@@ -1,4 +1,6 @@
+import { createSourceFile, isImportDeclaration, isNamedImports, isStringLiteral, ScriptKind, ScriptTarget } from 'typescript';
 import { compile, parseComponent } from 'vue-template-compiler/build.js';
+import { compile as compile27 } from 'vue27-template-compiler/build.js';
 import { compileScript, compileStyle, compileTemplate, parse } from '@vue/compiler-sfc';
 
 import type { Framework } from '../../../../common/framework';
@@ -58,7 +60,7 @@ function compileVue2(source: string) {
     throw new Error('Demo.vue 需要 template 或 script。');
   }
 
-  if (script && 'setup' in script.attrs) throw new Error('Vue 2 示例使用普通 script。');
+  if (script && 'setup' in script.attrs) throw new Error('script setup 需要 Vue 2.7，请切换当前面板的运行时版本。');
 
   const renderOptions: string[] = [];
 
@@ -82,6 +84,67 @@ function compileVue2(source: string) {
     }
   `;
   return { css: compileStyles(styles), render: compiled, script: script?.content ?? '' };
+}
+
+function checkVue27Script(source: string) {
+  const file = createSourceFile('Demo.ts', source, ScriptTarget.ES2022, false, ScriptKind.TS);
+
+  for (const statement of file.statements) {
+    if (!isImportDeclaration(statement) || !isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== 'vue') {
+      continue;
+    }
+
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !isNamedImports(bindings)) continue;
+    for (const binding of bindings.elements) {
+      const name = (binding.propertyName ?? binding.name).text;
+      if (name === 'withAsyncContext') throw new Error('Vue 2.7 不支持顶层 await。');
+      if (['useModel', 'mergeModels', 'createPropsRestProxy'].includes(name)) {
+        throw new Error('Vue 2.7 不支持该脚本宏，请使用 Vue 2.7 支持的语法。');
+      }
+    }
+  }
+}
+
+export function compileVue27(source: string) {
+  const { descriptor, errors } = parse(source, { filename: FILENAME });
+  checkErrors(errors);
+  const { script, scriptSetup, styles, template } = descriptor;
+  checkBlock(template ?? undefined, ['html']);
+  checkBlock(script ?? undefined, ['js', 'ts']);
+  checkBlock(scriptSetup ?? undefined, ['js', 'ts']);
+
+  if (!template?.content.trim() && !script?.content.trim() && !scriptSetup?.content.trim()) {
+    throw new Error('Demo.vue 需要 template 或 script。');
+  }
+
+  // 脚本宏复用浏览器 SFC 编译器，模板仍由 Vue 2.7 编译器生成
+  const compiled = script || scriptSetup
+    ? compileScript(descriptor, {
+        genDefaultAs: COMPONENT,
+        id: SCOPE_ID,
+        propsDestructure: false,
+      })
+    : undefined;
+  if (compiled) checkVue27Script(compiled.content);
+  const options = { bindings: compiled?.bindings, preserveWhitespace: true };
+  const result = template?.content.trim() ? compile27(template.content, options) : undefined;
+  if (result) checkErrors(result.errors);
+  const assignments = result
+    ? [
+        `options.render = function(){${result.render}};`,
+        `options.staticRenderFns = [${result.staticRenderFns.map(fn => `function(){${fn}}`).join(',')}];`,
+      ]
+    : [];
+
+  if (styles.some(style => style.scoped)) {
+    assignments.push(`options._scopeId = ${JSON.stringify(SCOPE_ID)};`);
+  }
+  return {
+    css: compileStyles(styles),
+    render: `{ const component = module.exports.default; const options = typeof component === 'function' ? component.options : component; ${assignments.join('\n')} }`,
+    script: (compiled?.content ?? `const ${COMPONENT} = {};`) + `\nexport default ${COMPONENT};`,
+  };
 }
 
 function compileVue3(source: string) {

@@ -1,5 +1,7 @@
 .version-select {
+  display: grid;
   flex: none;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
   padding: var(--td-size-5) var(--td-size-6);
   border-bottom: 1px solid var(--td-component-stroke);
 
@@ -7,10 +9,11 @@
     padding-inline: var(--td-size-5);
   }
 
-  &__field,
+  &__fields,
   &__dependencies {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
     gap: var(--td-size-3);
     align-items: center;
     min-width: 0;
@@ -19,7 +22,21 @@
     color: var(--td-text-color-secondary);
   }
 
+  &__fields {
+    row-gap: var(--td-size-2);
+  }
+
+  // 两行共用同一列宽，标签长度不同时下拉框仍然对齐
+  &__field,
+  &__label {
+    display: contents;
+  }
+
   &__links {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: start;
     min-height: var(--dependency-height, 0);
   }
 
@@ -35,7 +52,7 @@
     --td-bg-color-container-active: transparent;
 
     flex: none;
-    color: var(--td-text-color-secondary);
+    color: var(--td-text-color-placeholder);
 
     &:hover:not(:disabled) {
       color: var(--td-text-color-primary);
@@ -49,12 +66,19 @@
     .t-link {
       max-width: 100%;
       min-height: var(--td-comp-size-xs);
+      color: var(--td-text-color-secondary);
+
+      &:hover,
+      &:active {
+        color: var(--td-text-color-primary);
+      }
     }
   }
 
   &__items {
     display: flex;
     flex-wrap: wrap;
+    grid-column: 2 / -1;
     gap: var(--td-size-2) var(--td-size-6);
     align-items: center;
     min-width: 0;
@@ -63,6 +87,24 @@
   &--open &__input:not(:focus-within) {
     border-color: var(--td-border-level-2-color);
     box-shadow: none;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--td-comp-size-xs);
+    height: var(--td-comp-size-xs);
+  }
+
+  &__link.t-link {
+    padding: 0;
+    color: var(--td-text-color-secondary);
+
+    &:hover,
+    &:active {
+      color: var(--td-text-color-primary);
+    }
   }
 
   &__popup .t-select-option > span {
@@ -83,5 +125,16 @@
   &__package-input {
     --td-bg-color-specialcomponent: var(--td-bg-color-container);
     --td-bg-color-container-hover: var(--td-bg-color-container);
+  }
+
+  // 覆盖 borderless 输入框 hover 时的 pointer，避免帮助图标周围出现小手
+  &__package-input.t-input--borderless:not(.t-input--focused):hover {
+    cursor: default;
+  }
+
+  &__package-help {
+    display: inline-flex;
+    color: var(--td-text-color-placeholder);
+    user-select: none;
   }
 }

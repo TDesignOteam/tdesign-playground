@@ -13,7 +13,7 @@ export const MarkerControls: FC = () => {
     <div className="comparison-toolbar__markers comparison-toolbar__setting-group">
       <label className="comparison-toolbar__setting">
         标记差异
-        <Switch value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
+        <Switch size="small" value={visualDiff} onChange={value => controls.setVisualDiff(Boolean(value))} />
       </label>
       <TooltipIcon className="comparison-toolbar__help" icon={<HelpCircleIcon />} tooltip="以主面板为基准进行对比" />
     </div>

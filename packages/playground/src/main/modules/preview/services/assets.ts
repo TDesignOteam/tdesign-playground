@@ -1,9 +1,9 @@
-import { COMPOSITION_API_VERSION, RUNTIMES } from '../../../../common';
-import { isRelease, parsePkg } from '../utils';
+import { localRuntimeFiles, reactRuntimeFiles, RUNTIMES, vueRuntimeFiles } from '../../../../common';
+import { isLibraryRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../utils';
 import { fetchPkgAssets } from './esm';
 import { fetchNpmFile } from './npm';
 
-import type { Environment, Framework, PreviewAssets } from '../../../../common';
+import type { Environment, Framework, PreviewAssets, PreviewLibrary, RuntimeFile } from '../../../../common';
 import type { PkgSource } from '../utils';
 
 interface AssetEntry<T> {
@@ -11,14 +11,13 @@ interface AssetEntry<T> {
   expiresAt: number;
 }
 
-type CachedPackage = AssetEntry<PreviewAssets>;
-type RuntimeAssets = Pick<PreviewAssets, 'runtime' | 'compositionApi'>;
+type CachedPackage = AssetEntry<PreviewLibrary>;
 
 const MAX_PACKAGES = 6;
 
-const assetsCache = createAssetCache<PreviewAssets>(6);
-const cachedPackage = createAssetCache<PreviewAssets>(MAX_PACKAGES);
-const runtimeCache = createAssetCache<RuntimeAssets>(2);
+const assetsCache = createAssetCache<PreviewLibrary>(6);
+const cachedPackage = createAssetCache<PreviewLibrary>(MAX_PACKAGES);
+const runtimeCache = createAssetCache<Record<string, string>>(6);
 
 export function assetEntry<T>(assets: T, mutable: boolean): AssetEntry<T> {
   // PR 和 latest 可能随时更新，固定版本和提交保留七天
@@ -157,25 +156,86 @@ export function loadPkg(pkg: PkgSource, refreshId: number, storagePrefix: string
   }, signal);
 }
 
-function loadRuntime(framework: Framework, signal: AbortSignal) {
-  if (framework === 'react') return Promise.resolve({});
-  return runtimeCache(framework, 0, async (shared) => {
-    const config = RUNTIMES[framework];
-    const [runtime, compositionApi] = await Promise.all([
-      fetchNpmFile(config.package, config.version, config.file, shared, true),
-      framework === 'vue' ? fetchNpmFile('@vue/composition-api', COMPOSITION_API_VERSION, 'dist/vue-composition-api.prod.js', shared, true) : undefined,
-    ]);
-    if (compositionApi) return assetEntry({ compositionApi, runtime }, false);
-    return assetEntry({ runtime }, false);
+function declaredRange(metadata: unknown, dependency: string) {
+  if (!metadata || typeof metadata !== 'object' || !('dependencies' in metadata)) return;
+
+  const dependencies = metadata.dependencies;
+  if (!dependencies || typeof dependencies !== 'object' || !(dependency in dependencies)) return;
+
+  const range = (dependencies as Record<string, unknown>)[dependency];
+  return typeof range === 'string' ? range : undefined;
+}
+
+async function dependencyRange(packageName: string, version: string, dependency: string, signal: AbortSignal) {
+  const text = await fetchNpmFile(packageName, version, 'package.json', signal);
+  const range = declaredRange(JSON.parse(text), dependency);
+  if (!range) throw new Error(`${packageName}@${version} 未声明 ${dependency} 依赖`);
+  return range;
+}
+
+async function remoteRuntimeFiles(framework: Framework, version: string, signal: AbortSignal): Promise<RuntimeFile[]> {
+  if (framework !== 'react') return vueRuntimeFiles(framework, version);
+
+  const major = Number(version.split('.')[0]);
+  const [scheduler, objectAssign] = await Promise.all([
+    dependencyRange('react-dom', version, 'scheduler', signal),
+    major <= 17 ? dependencyRange('react', version, 'object-assign', signal) : undefined,
+  ]);
+  return reactRuntimeFiles(version, { objectAssign, scheduler });
+}
+
+/**
+ * 为 Vue 3 全局构建补充模块工厂所需的导出
+ */
+function exportScript(framework: Framework, name: string, script: string) {
+  return framework === 'vue-next' && name === 'vue' ? script + '\nmodule.exports = Vue;' : script;
+}
+
+/**
+ * 按框架和运行时版本加载沙盒模块，默认版本使用同源文件
+ */
+export function loadRuntime(framework: Framework, version: string, signal: AbortSignal) {
+  const local = version === RUNTIMES[framework].version;
+
+  return runtimeCache(framework + '@' + version, 0, async (shared) => {
+    const files = local ? localRuntimeFiles(framework) : await remoteRuntimeFiles(framework, version, shared);
+    const entries = await Promise.all(files.map(async ({ file, name, packageName, version: fileVersion }) => {
+      const script = await fetchNpmFile(packageName, fileVersion, file, shared, local);
+      return [name, exportScript(framework, name, script)] as const;
+    }));
+    return assetEntry(Object.fromEntries(entries), false);
   }, signal);
 }
 
-export function loadPreviewAssets(environment: Environment, version: string, refreshId: number, storagePrefix: string, signal: AbortSignal): Promise<PreviewAssets> {
+export function loadPreviewAssets(
+  environment: Environment,
+  version: string,
+  runtimeVersion: string | undefined,
+  refreshId: number,
+  storagePrefix: string,
+  signal: AbortSignal,
+): Promise<PreviewAssets> {
+  const selectedRuntime = runtimeVersion ?? RUNTIMES[environment.framework].version;
+
+  if (!isSupportedRuntime(selectedRuntime, environment)) {
+    return Promise.reject(new Error('所选运行时版本不在当前环境支持范围内。'));
+  }
+
   const pkg = parsePkg(version, environment);
-  if (!pkg && !isRelease(version)) return Promise.reject(new Error('请选择有效的稳定版本。'));
+
+  if (!pkg && !isLibraryRelease(version, environment)) {
+    return Promise.reject(new Error('请选择有效的稳定版本。'));
+  }
 
   const library = pkg ? loadPkg(pkg, refreshId, storagePrefix, signal) : loadRelease(environment, version, signal);
-  return Promise.all([library, loadRuntime(environment.framework, signal)]).then(([assets, runtime]) => ({ ...assets, ...runtime }));
+  const runtimes = loadRuntime(environment.framework, selectedRuntime, signal);
+
+  return Promise.all([library, runtimes]).then(([assets, files]) => {
+    if (!isRuntimePair(assets.version, selectedRuntime, environment)) {
+      throw new Error('主库与 Vue 运行时版本不兼容，请选择对应的发布版本。');
+    }
+    return { ...assets, runtimes: files };
+  });
 }
 
 function loadRelease(environment: Environment, version: string, signal: AbortSignal) {

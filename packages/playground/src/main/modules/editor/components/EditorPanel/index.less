@@ -49,6 +49,21 @@
     margin-inline-start: auto;
   }
 
+  &__wrap.t-button {
+    color: var(--td-text-color-secondary);
+
+    &--active {
+      color: var(--td-brand-color);
+      background-color: var(--td-brand-color-light);
+
+      &:hover,
+      &:active {
+        color: var(--td-brand-color-hover);
+        background-color: var(--td-brand-color-light-hover);
+      }
+    }
+  }
+
   &__shortcut {
     @container (width < 330px) {
       display: none;

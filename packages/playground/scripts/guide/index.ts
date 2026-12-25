@@ -70,7 +70,7 @@ export async function buildGuide(source: URL, project: Pick<PlaygroundConfig, 'e
     }),
   ]);
   const frameworks = project.environments.map(({ framework, packageName, version }) =>
-    `- ${RUNTIMES[framework].label} · \`${packageName}@${version}\` · \`?framework=${framework}\``);
+    `- ${framework} ${RUNTIMES[framework].version} · \`${packageName}@${version}\` · \`?framework=${framework}\``);
   const markdown = template
     .replace('{{frameworks}}', () => frameworks.join('\n'))
     .replaceAll('{{maxSeconds}}', String(MAX_DURATION / 1000));

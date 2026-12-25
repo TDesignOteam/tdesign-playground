@@ -23,6 +23,7 @@ export const SyncControls: FC<Props> = ({ onRevealPanel }) => {
           同步操作
           <Switch
             disabled={Boolean(phase)}
+            size="small"
             value={enabled}
             onChange={(value) => {
               if (value) onRevealPanel(primaryId);

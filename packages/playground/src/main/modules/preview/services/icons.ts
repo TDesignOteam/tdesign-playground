@@ -21,7 +21,7 @@ async function latestVersion(packageName: string, signal: AbortSignal) {
     throw new Error(`无法查询 ${packageName} 最新版（npm HTTP ${metadataResponse.status}）`);
   }
 
-  const metadata: unknown = JSON.parse(await getFileText(metadataResponse, 'package.json'));
+  const metadata: unknown = JSON.parse(await getFileText(metadataResponse, 'package.json', packageName + '@latest'));
 
   if (!metadata || typeof metadata !== 'object'
     || !('name' in metadata) || metadata.name !== packageName

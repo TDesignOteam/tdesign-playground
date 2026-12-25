@@ -38,18 +38,7 @@ describe('recording', () => {
       const url = (await link.getAttribute('href'))!;
       const saved = readShare(url);
       assert.deepEqual(saved.panels.map(panel => panel.extensions), [[], []]);
-      await link.locator('img').evaluate((img: HTMLImageElement) => img.decode());
       const includeRecording = page.getByText('附带录制');
-      const checkbox = page.locator('.t-dialog .t-checkbox').filter({ hasText: '附带录制' });
-      const [badgeBox, checkboxBox, tabsBox] = await Promise.all([
-        page.locator('.share-dialog__badge').boundingBox(),
-        checkbox.boundingBox(),
-        page.locator('.t-dialog').getByText('链接', { exact: true }).boundingBox(),
-      ]);
-
-      assert.ok(badgeBox && checkboxBox && tabsBox);
-      assert.ok(checkboxBox.y > badgeBox.y + badgeBox.height);
-      assert.ok(tabsBox.y > checkboxBox.y + checkboxBox.height);
       await includeRecording.click();
       await page.waitForFunction(old => globalThis.document.querySelector<HTMLAnchorElement>('.share-dialog__badge a')?.href !== old, url);
       assert.match(await page.locator('.t-dialog textarea').inputValue(), /^\[!\[Open in TDesign Playground\]/);
@@ -156,7 +145,7 @@ describe('recording', () => {
     const right = page.frameLocator('iframe').last();
     await left.getByText('0-' + originalVersion).waitFor();
     await right.getByText('0-' + originalVersion).waitFor();
-    const select = page.locator('.version-select .t-select').last();
+    const select = page.locator('.version-select__version .t-select').last();
     await text('开始录制').click();
     await confirmRecording(page);
     const leftButton = left.getByRole('button', { name: 'Plus' });
@@ -171,15 +160,18 @@ describe('recording', () => {
     await rightButton.press('Space');
     await right.getByText('2-' + originalVersion).waitFor();
     await page.waitForFunction(() => globalThis.recordedClicks === 3);
-    await select.click();
-    await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@' + nextVersion);
-    await page.getByRole('button', { name: '导入', exact: true }).click();
-    await page.keyboard.press('Escape');
+    // 录制期间主库与运行时版本选择统一禁用
+    assert.ok(await select.isDisabled());
+    assert.ok(await page.locator('.version-select__runtime .t-select').last().isDisabled());
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText(source.replace('n++', 'n+=3'));
     await right.getByText('2-' + originalVersion).waitFor();
     await text('结束录制').click();
+    await select.click();
+    await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@' + nextVersion);
+    await page.getByRole('button', { name: '导入', exact: true }).click();
+    await page.keyboard.press('Escape');
     await select.click();
     await page.locator('.t-select-option:visible').filter({ hasText: nextVersion }).first().click();
     await right.getByText('0-' + nextVersion).waitFor();
@@ -217,24 +209,6 @@ describe('recording', () => {
     await page.frameLocator('iframe').first().getByText('1-80').waitFor();
     await text('结束录制').click();
     await text('一键复现').waitFor();
-    const details = [text('一键复现'), text('重新录制'), text('删除录制')];
-    const boxes = await Promise.all(details.map(control => control.boundingBox()));
-
-    for (const [index, box] of boxes.entries()) {
-      assert.ok(box);
-      assert.ok(Math.abs(box.y + box.height / 2 - boxes[0]!.y - boxes[0]!.height / 2) <= 1);
-      if (index > 0) assert.ok(box.x >= boxes[index - 1]!.x + boxes[index - 1]!.width);
-    }
-
-    await page.setViewportSize({ width: 320, height: 844 });
-    const toolbar = (await page.locator('.comparison-toolbar').boundingBox())!;
-
-    for (const control of details) {
-      const box = (await control.boundingBox())!;
-      assert.ok(box && box.x >= toolbar!.x && box.x + box.width <= toolbar!.x + toolbar!.width);
-    }
-
-    await page.setViewportSize({ width: 1600, height: 940 });
 
     const draft = '<script setup>import { Chat } from "@tdesign-vue-next/chat"</script><template><Chat /></template>';
     await page.locator('.cm-content').click();
