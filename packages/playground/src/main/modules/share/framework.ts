@@ -19,12 +19,6 @@ export function inferFramework(source: string): Framework | undefined {
       const name = tag?.getChild('TagName');
       if (!tag || !name || source.slice(name.from, name.to) !== 'script') continue;
 
-      const setup = tag.getChildren('Attribute').some((attribute) => {
-        const name = attribute.getChild('AttributeName');
-        return name && source.slice(name.from, name.to) === 'setup';
-      });
-      if (setup) detected.add('vue-next');
-
       const script = element.getChild('Script');
       if (script) scripts.push(script);
     }

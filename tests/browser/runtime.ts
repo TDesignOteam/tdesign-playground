@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { describe, test } from 'node:test';
 
 import { localRuntimeFiles } from '@playground/common';
@@ -7,6 +8,26 @@ import { localRuntimeFiles } from '@playground/common';
 import { readShare, runVue, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
 import type { Page } from 'playwright-core';
+
+const runtimeRequire = createRequire(new URL('../../packages/playground/package.json', import.meta.url));
+
+async function routeVue27(page: Page) {
+  const files = new Map(await Promise.all([
+    ['vue@2.7.16/dist/vue.runtime.min.js', 'vue27/dist/vue.runtime.min.js'],
+    ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.js', 'tdesign-vue27/dist/tdesign.min.js'],
+    ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.css', 'tdesign-vue27/dist/tdesign.min.css'],
+  ].map(async ([path, local]) => [path, await readFile(runtimeRequire.resolve(local), 'utf8')] as const)));
+
+  await page.route('https://cdn.jsdelivr.net/npm/**', (route) => {
+    const path = new URL(route.request().url()).pathname.slice('/npm/'.length);
+    const body = files.get(path);
+    if (body === undefined) return route.abort();
+    return route.fulfill({ body, contentType: path.endsWith('.css') ? 'text/css' : 'application/javascript' });
+  });
+  await page.route('https://registry.npmjs.org/tdesign-vue', route => route.fulfill({
+    json: { 'dist-tags': { latest: '1.17.1' }, versions: { '1.17.1': {}, '1.17.1-naruto': {} } },
+  }));
+}
 
 async function assertBottomAlert(page: Page, theme: string) {
   const alert = page.locator('.version-preview > .t-alert--' + theme);
@@ -48,7 +69,7 @@ describe('runtime', () => {
     const frame = page.frameLocator('iframe');
     await frame.getByText('Isolated').click();
     await frame.getByText('Blocked').waitFor();
-    assert.equal((await page.locator('iframe').getAttribute('sandbox'))!, 'allow-scripts');
+    assert.equal((await page.locator('iframe').getAttribute('sandbox'))!, 'allow-scripts allow-forms');
 
     await frame.locator('body').evaluate(() => {
       globalThis.dispatchEvent(new ErrorEvent('error', { error: Object.create(null) }));
@@ -330,9 +351,6 @@ describe('runtime', () => {
     assert.ok(field && box);
     assert.ok(box.x >= field.x + field.width);
     assert.ok(Math.abs(box.y + box.height / 2 - field.y - field.height / 2) <= 1);
-    await link.hover();
-    await page.locator('.t-popup:visible').filter({ hasText: 'react 17.0.2' }).waitFor();
-    await page.mouse.move(0, 0);
     const selectors = await Promise.all([
       page.locator('[data-preview-id="1"] .version-select__version .t-select').boundingBox(),
       page.locator('[data-preview-id="1"] .version-select__runtime .t-select').boundingBox(),
@@ -365,6 +383,68 @@ describe('runtime', () => {
     await page.getByText('运行示例', { exact: true }).click();
     await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
     await page.frameLocator('iframe').first().getByText('R-18.3.1-function').waitFor();
+  });
+
+  test('Vue 2 运行时选择仅展示主库支持范围内的版本', async (t) => {
+    const page = await workspace(t, '?framework=vue');
+    await routeVue27(page);
+
+    await page.route('https://registry.npmjs.org/vue', route => route.fulfill({
+      json: {
+        'dist-tags': { latest: '3.5.47' },
+        versions: Object.fromEntries(['2.6.9', '2.6.10', '2.6.14', '2.7.0', '2.7.16', '3.5.47'].map(version => [version, {}])),
+      },
+    }));
+
+    await page.locator('.version-select__runtime .t-select').first().click();
+    const options = page.locator('.t-select-option:visible');
+    await options.filter({ hasText: /^2\.6\.10$/ }).waitFor();
+    assert.deepEqual(await options.allInnerTexts(), ['2.7.16', '2.6.14', '2.6.10']);
+    await options.filter({ hasText: /^2\.7\.16$/ }).click();
+    const panel = page.locator('[data-preview-id="1"]');
+    await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1-naruto"]').waitFor();
+    await page.frameLocator('iframe').first().getByText('打开 Demo', { exact: true }).click();
+    await page.frameLocator('iframe').first().getByText('Hello, TDesign 1.17.1-naruto!', { exact: true }).waitFor();
+    await panel.locator('.version-select__version .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^1\.17\.1-naruto$/ }).waitFor();
+    assert.deepEqual(await page.locator('.t-select-option:visible').allInnerTexts(), ['1.17.1-naruto']);
+    await page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名').fill('tdesign-vue@1.17.1');
+    await page.getByRole('button', { name: '导入', exact: true }).click();
+    await page.getByText('主库版本与当前 Vue 运行时不兼容，请切换运行时后导入', { exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+    await panel.locator('.version-select__runtime .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^2\.6\.14$/ }).click();
+    await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1"]').waitFor();
+    await page.frameLocator('iframe').first().getByText('打开 Demo', { exact: true }).click();
+    await page.frameLocator('iframe').first().getByText('Hello, TDesign 1.17.1!', { exact: true }).waitFor();
+    await panel.locator('.version-select__version .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^1\.17\.1$/ }).waitFor();
+    assert.deepEqual(await page.locator('.t-select-option:visible').allInnerTexts(), ['1.17.1']);
+  });
+
+  test('Vue 2.7 编译 script setup 并隔离不支持该语法的面板', async (t) => {
+    const page = await workspace(t, shareHash({
+      framework: 'vue',
+      panels: [{ id: 1, version: '1.17.1' }, { id: 2, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }],
+      primaryId: 2,
+      syncEnabled: false,
+      theme: 'light',
+      visualDiff: false,
+      source: `<template><Button @click="count++">{{label}}:{{count}}</Button></template>
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Button } from 'tdesign-vue';
+const { label } = withDefaults(defineProps<{label?: string}>(), {label: 'Count'});
+const count = ref<number>(0);
+</script>`,
+    }));
+
+    await routeVue27(page);
+    await page.getByText('运行示例', { exact: true }).click();
+    await page.locator('[data-preview-id="1"]').getByText(/script setup 需要 Vue 2.7/).waitFor();
+    const frame = page.locator('[data-preview-id="2"]').frameLocator('iframe');
+    await frame.getByRole('button', { name: 'Count:0' }).click();
+    await frame.getByRole('button', { name: 'Count:1' }).waitFor();
   });
 
   test('解析 latest 时版本与运行时字段保持对齐', async (t) => {

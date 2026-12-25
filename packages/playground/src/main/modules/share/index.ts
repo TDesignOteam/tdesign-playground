@@ -1,5 +1,5 @@
-import { isRecording, isThemeMode, parseExtension, replayTargets, validExtensions } from '../../../common';
-import { isRelease, parsePkg } from '../preview/utils';
+import { isRecording, isThemeMode, parseExtension, replayTargets, RUNTIMES, validExtensions } from '../../../common';
+import { isLibraryRelease, isRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../preview/utils';
 import { MAX_PANELS } from '../workspace/constants';
 
 import type { Environment, Recording } from '../../../common';
@@ -30,7 +30,10 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
     return false;
   }
 
-  if (runtimeVersion !== undefined && !isRelease(runtimeVersion)) return false;
+  if (runtimeVersion !== undefined && !isSupportedRuntime(runtimeVersion, environment)) {
+    return false;
+  }
+
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
@@ -41,7 +44,11 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
     return Boolean(pkg && !pkg.isPr) && typeof prNumber === 'number' && Number.isInteger(prNumber)
       && prNumber > 0 && prNumber <= 999999;
   }
-  return version === 'latest' || isRelease(version) || Boolean(pkg);
+
+  if (isLibraryRelease(version, environment)) {
+    return isRuntimePair(version, typeof runtimeVersion === 'string' ? runtimeVersion : RUNTIMES[environment.framework].version, environment);
+  }
+  return version === 'latest' || Boolean(pkg);
 }
 
 function isReview(value: unknown, environment: Environment): value is ReviewContext {

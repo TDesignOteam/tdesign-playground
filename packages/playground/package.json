@@ -25,15 +25,18 @@
     "scheduler": "0.23.2",
     "sucrase": "3.35.1",
     "tdesign-icons-react": "0.6.12",
-    "tdesign-react": "1.19.0",
+    "tdesign-react": "1.19.1",
     "typescript": "6.0.3",
     "vue-template-compiler": "2.6.14",
+    "vue27-template-compiler": "npm:vue-template-compiler@2.7.16",
     "zustand": "5.1.0"
   },
   "devDependencies": {
     "@vue/composition-api": "1.7.2",
     "marked": "18.4.2",
+    "tdesign-vue27": "npm:tdesign-vue@1.17.1-naruto",
     "vue": "2.6.14",
+    "vue27": "npm:vue@2.7.16",
     "vue3": "npm:vue@3.5.47"
   },
   "scripts": {

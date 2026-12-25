@@ -31,7 +31,7 @@ export function useVersionCatalog() {
 
     let active = true;
 
-    loadRuntimeCatalog(environment.framework, environment.minRuntime).then((catalog) => {
+    loadRuntimeCatalog(environment).then((catalog) => {
       if (active) setCatalog({ runtime: catalog });
     }).catch((error: unknown) => {
       if (!active) return;

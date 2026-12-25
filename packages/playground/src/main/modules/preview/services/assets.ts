@@ -1,5 +1,5 @@
 import { localRuntimeFiles, reactRuntimeFiles, RUNTIMES, vueRuntimeFiles } from '../../../../common';
-import { isRelease, parsePkg } from '../utils';
+import { isLibraryRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../utils';
 import { fetchPkgAssets } from './esm';
 import { fetchNpmFile } from './npm';
 
@@ -215,12 +215,27 @@ export function loadPreviewAssets(
   storagePrefix: string,
   signal: AbortSignal,
 ): Promise<PreviewAssets> {
+  const selectedRuntime = runtimeVersion ?? RUNTIMES[environment.framework].version;
+
+  if (!isSupportedRuntime(selectedRuntime, environment)) {
+    return Promise.reject(new Error('所选运行时版本不在当前环境支持范围内。'));
+  }
+
   const pkg = parsePkg(version, environment);
-  if (!pkg && !isRelease(version)) return Promise.reject(new Error('请选择有效的稳定版本。'));
+
+  if (!pkg && !isLibraryRelease(version, environment)) {
+    return Promise.reject(new Error('请选择有效的稳定版本。'));
+  }
 
   const library = pkg ? loadPkg(pkg, refreshId, storagePrefix, signal) : loadRelease(environment, version, signal);
-  const runtimes = loadRuntime(environment.framework, runtimeVersion ?? RUNTIMES[environment.framework].version, signal);
-  return Promise.all([library, runtimes]).then(([assets, files]) => ({ ...assets, runtimes: files }));
+  const runtimes = loadRuntime(environment.framework, selectedRuntime, signal);
+
+  return Promise.all([library, runtimes]).then(([assets, files]) => {
+    if (!isRuntimePair(assets.version, selectedRuntime, environment)) {
+      throw new Error('主库与 Vue 运行时版本不兼容，请选择对应的发布版本。');
+    }
+    return { ...assets, runtimes: files };
+  });
 }
 
 function loadRelease(environment: Environment, version: string, signal: AbortSignal) {

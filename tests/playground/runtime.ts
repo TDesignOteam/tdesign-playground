@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import { COMPOSITION_API_VERSION, localRuntimeFiles, reactRuntimeFiles, RUNTIMES, vueRuntimeFiles } from '@playground/common';
 import { evaluateDemo } from '@playground/iframe/modules/runtime/evaluate';
 import { ModuleScope } from '@playground/iframe/modules/runtime/modules';
-import { fetchNpmFile, loadRuntime, loadRuntimeCatalog } from '@playground/main/modules/preview/services';
+import { fetchNpmFile, loadPreviewAssets, loadRuntime, loadRuntimeCatalog } from '@playground/main/modules/preview/services';
 
 import { createEnvironment } from '../helpers/environment';
 
@@ -37,6 +37,9 @@ describe('runtime', () => {
     ]);
     assert.deepEqual(vueRuntimeFiles('vue', '2.7.16'), [
       { file: 'dist/vue.runtime.min.js', name: 'vue', packageName: 'vue', version: '2.7.16' },
+    ]);
+    assert.deepEqual(vueRuntimeFiles('vue', '2.6.14'), [
+      { file: 'dist/vue.runtime.min.js', name: 'vue', packageName: 'vue', version: '2.6.14' },
       { file: 'dist/vue-composition-api.prod.js', name: '@vue/composition-api', packageName: '@vue/composition-api', version: COMPOSITION_API_VERSION },
     ]);
 
@@ -149,18 +152,33 @@ describe('runtime', () => {
     }
   });
 
-  test('运行时版本列表只保留下限以上的稳定版，Vue 按主版本区分', async (t) => {
+  test('运行时列表遵循环境版本上下限和框架主版本边界', async (t) => {
     const versions = {
-      vue: ['2.6.10', '2.7.16', '3.0.0', '3.2.0', '3.4.0-beta.1', '3.5.47', '4.0.0'],
+      vue: ['2.6.9', '2.6.10', '2.6.14', '2.7.0', '2.7.16', '3.0.0', '3.2.0', '3.4.0-beta.1', '3.5.47', '4.0.0'],
       react: ['15.6.2', '16.13.1', '16.14.0', '17.0.2', '19.3.1'],
     };
 
     t.mock.method(globalThis, 'fetch', async (url: string) => Response.json({
+      'dist-tags': { latest: '2.7.16' },
       versions: Object.fromEntries(versions[String(url).split('/').pop() as keyof typeof versions].map(version => [version, {}])),
     }));
 
-    assert.deepEqual((await loadRuntimeCatalog('vue-next', '3.2.0')).releases, ['3.5.47', '3.2.0']);
-    assert.deepEqual((await loadRuntimeCatalog('vue', '2.6.10')).releases, ['2.7.16', '2.6.10']);
-    assert.deepEqual((await loadRuntimeCatalog('react', '16.14.0')).releases, ['19.3.1', '17.0.2', '16.14.0']);
+    assert.deepEqual((await loadRuntimeCatalog(createEnvironment({ framework: 'vue-next', minRuntime: '3.2.0' }))).releases, ['3.5.47', '3.2.0']);
+    assert.deepEqual(await loadRuntimeCatalog(createEnvironment({ framework: 'vue', minRuntime: '2.6.10', maxRuntime: '2.7.0' })), { latest: '2.6.14', releases: ['2.6.14', '2.6.10'] });
+    assert.deepEqual((await loadRuntimeCatalog(createEnvironment({ framework: 'vue', minRuntime: '2.6.10' }))).releases, ['2.7.16', '2.7.0', '2.6.14', '2.6.10']);
+    assert.deepEqual((await loadRuntimeCatalog(createEnvironment({ minRuntime: '16.14.0' }))).releases, ['19.3.1', '17.0.2', '16.14.0']);
+  });
+
+  test('不支持的运行时在加载预览资源前拒绝', async (t) => {
+    const fetch = t.mock.method(globalThis, 'fetch', async () => {
+      throw new Error('不应请求资源');
+    });
+    const environment = createEnvironment({ framework: 'vue', minRuntime: '2.6.10', maxRuntime: '2.7.0' });
+
+    for (const version of ['2.6.9', '2.7.0', '3.2.0']) {
+      await assert.rejects(loadPreviewAssets(environment, '1.0.0', version, 0, 'test', new AbortController().signal), /运行时版本不在/);
+    }
+
+    assert.equal(fetch.mock.callCount(), 0);
   });
 });

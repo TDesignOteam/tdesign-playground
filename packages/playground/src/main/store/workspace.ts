@@ -3,9 +3,9 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
 import { createStore } from 'zustand/vanilla';
 
-import { extensionSource, resolveExtensions } from '../../common';
+import { extensionSource, resolveExtensions, RUNTIMES } from '../../common';
 import { ComparisonController } from '../modules/comparison';
-import { isPkg } from '../modules/preview/utils';
+import { isPkg, pairedRuntime, pairedVersion } from '../modules/preview/utils';
 import { MAX_PANELS } from '../modules/workspace/constants';
 
 import type { StoreApi } from 'zustand/vanilla';
@@ -140,7 +140,13 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
           return { catalogState: next };
         }
         // 只替换仍在等待解析的面板，保留用户在请求期间切换的版本
-        return { catalogState: next, panels: panels.map(panel => panel.version === 'latest' ? { ...panel, version: latest } : panel) };
+        return { catalogState: next, panels: panels.map((panel) => {
+          if (panel.version !== 'latest') return panel;
+
+          const runtime = panel.runtimeVersion ?? RUNTIMES[environment.framework].version;
+          const version = pairedVersion(latest, runtime, next.catalog!.releases, environment);
+          return version ? { ...panel, version } : panel;
+        }) };
       }),
 
       setLoaded: panel => set(state => ({ loaded: { ...state.loaded, [panel.id]: panel } })),
@@ -161,8 +167,14 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
         set((state) => {
           const loaded = { ...state.loaded };
           delete loaded[id];
-          const change = 'version' in patch ? { ...patch, prNumber: undefined } : patch;
-          return { loaded, panels: state.panels.map(panel => panel.id === id ? { ...panel, ...change } : panel) };
+          return { loaded, panels: state.panels.map((panel) => {
+            if (panel.id !== id) return panel;
+
+            if ('version' in patch && patch.version) {
+              return { ...panel, ...patch, prNumber: undefined, runtimeVersion: pairedRuntime(patch.version, 'runtimeVersion' in patch ? patch.runtimeVersion : panel.runtimeVersion, environment), version: patch.version };
+            }
+            return { ...panel, ...patch };
+          }) };
         });
         const state = get();
         if (!isPanelSyncEnabled(state)) return;

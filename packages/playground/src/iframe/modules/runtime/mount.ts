@@ -1,5 +1,6 @@
 import classNames from 'classnames';
 
+import { isVue27 } from '../../../common/framework';
 import { evaluateDemo } from './evaluate';
 import { loadProgram } from './load';
 import { ModuleScope } from './modules';
@@ -26,6 +27,7 @@ interface Vue2Instance {
 interface Vue2Runtime {
   new (options: { render: (createElement: (component: unknown) => unknown) => unknown }): Vue2Instance;
   config: VueConfig;
+  version: string;
   nextTick: (callback: () => void) => void;
   use: (plugin: unknown) => void;
 }
@@ -130,10 +132,12 @@ function mountReact(container: HTMLElement, message: Program, modules: ModuleSco
 
 function mountVue2(container: HTMLElement, message: Program, modules: ModuleScope, { context, onError, onReady }: PreviewCallbacks) {
   const runtime = modules.get('vue') as Vue2Runtime;
-  const compositionApi = modules.get('@vue/composition-api') as { default: unknown };
   modules.set('classnames', classNames);
   runtime.config.errorHandler = onError;
-  runtime.use(compositionApi.default);
+  if (!isVue27(runtime.version)) {
+    const compositionApi = modules.get('@vue/composition-api') as { default: unknown };
+    runtime.use(compositionApi.default);
+  }
 
   const { Demo, plugin } = evaluateDemo(message, modules, context);
   if (!Demo) throw new Error('请从 Demo.vue 默认导出一个 Vue 组件。');

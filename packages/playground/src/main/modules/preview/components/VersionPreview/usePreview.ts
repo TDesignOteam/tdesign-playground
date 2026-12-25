@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { isPreviewEvent, MAX_ERROR_LENGTH, MessageBridge, parseExtension, resolveExtensions } from '../../../../../common';
+import { isPreviewEvent, isVue27, MAX_ERROR_LENGTH, MessageBridge, parseExtension, resolveExtensions, RUNTIMES } from '../../../../../common';
 import { usePlayground } from '../../../../context';
 import { pinPanel } from '../../../../store/recording';
 import { useWorkspacePreview } from '../../../../store/workspace';
@@ -33,6 +33,8 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
 
   // 复现时固定本次挂载使用的版本，避免结束后重新加载
   const [panel] = useState(() => playbackPanel ?? { ...selectedPanel, id: previewId, version });
+  const vue27 = environment.framework === 'vue' && isVue27(panel.runtimeVersion ?? RUNTIMES.vue.version);
+  const compiled = vue27 ? artifact?.vue27 : artifact;
 
   const detach = useRef<() => void>();
   const frame = useRef<HTMLIFrameElement>(null);
@@ -72,7 +74,11 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   useEffect(() => {
     if (!artifact || panel.version === 'latest') return;
 
-    const { missing, selected } = resolveExtensions(panel.extensions ?? [], artifact.dependencies, environment);
+    const compileError = vue27 ? artifact.vue27Error : artifact.vue26Error;
+    if (compileError) return fail(compileError);
+    if (!compiled) return fail('缺少当前 Vue 运行时的编译产物，请刷新页面后重试。');
+
+    const { missing, selected } = resolveExtensions(panel.extensions ?? [], compiled.dependencies, environment);
     if (missing) return fail('缺失依赖 ' + missing + '，请在当前面板的版本列表中导入并选中。');
 
     const { refreshId } = artifact;
@@ -93,7 +99,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       return { loaded, loadedIcons, resolved };
     }
 
-    load(artifact.dependencies).then(({ loaded, loadedIcons, resolved }) => {
+    load(compiled.dependencies).then(({ loaded, loadedIcons, resolved }) => {
       if (controller.signal.aborted) return;
 
       // 未导入的动态依赖没有参与运行，不应写入录制快照
@@ -109,7 +115,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       fail('当前面板加载失败，请检查依赖版本或重新运行。\n' + message);
     });
     return () => controller.abort();
-  }, [artifact, panel, environment, storagePrefix, fail, setLoaded]);
+  }, [artifact, compiled, vue27, panel, environment, storagePrefix, fail, setLoaded]);
 
   useEffect(() => {
     if (!assets || status !== 'loading') return;
@@ -123,7 +129,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
 
   function runPreview() {
     const target = frame.current?.contentWindow;
-    if (!artifact || !assets || !target || phase.current === 'failed') return;
+    if (!compiled || !assets || !target || phase.current === 'failed') return;
     // 同一个预览只允许首次加载，文档被替换时撤销通道并卸载 iframe
     if (sent.current) return fail('预览页面发生跳转，已停止运行。');
 
@@ -132,9 +138,9 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       channel: 'playground-run',
       ...assets,
       framework: environment.framework,
-      javascript: artifact.javascript,
+      javascript: compiled.javascript,
       themeMode,
-      ...(artifact.css === undefined ? {} : { css: artifact.css }),
+      ...(compiled.css === undefined ? {} : { css: compiled.css }),
       ...(icons === undefined ? {} : { icons }),
     };
     // 生命周期与交互消息共用当前面板的私有端口，不接受全局窗口上报

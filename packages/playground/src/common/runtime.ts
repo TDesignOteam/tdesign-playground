@@ -1,6 +1,6 @@
 import scheduler from 'scheduler/package.json' with { type: 'json' };
 
-import { COMPOSITION_API_VERSION, RUNTIMES } from './framework.ts';
+import { COMPOSITION_API_VERSION, isVue27, RUNTIMES } from './framework.ts';
 
 import type { Framework } from './framework.ts';
 
@@ -20,7 +20,7 @@ export function vueRuntimeFiles(framework: Exclude<Framework, 'react'>, version:
   if (framework === 'vue') {
     return [
       { file: 'dist/vue.runtime.min.js', name: 'vue', packageName: 'vue', version },
-      { file: 'dist/vue-composition-api.prod.js', name: '@vue/composition-api', packageName: '@vue/composition-api', version: COMPOSITION_API_VERSION },
+      ...(isVue27(version) ? [] : [{ file: 'dist/vue-composition-api.prod.js', name: '@vue/composition-api', packageName: '@vue/composition-api', version: COMPOSITION_API_VERSION }]),
     ];
   }
   return [{ file: 'dist/vue.runtime.global.prod.js', name: 'vue', packageName: 'vue', version }];

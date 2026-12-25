@@ -1,8 +1,8 @@
 import { RUNTIMES } from '../../../../common';
-import { compareReleases, isRelease } from '../utils';
+import { compareReleases, isLibraryRelease, isSupportedRuntime } from '../utils';
 import { getFileText } from './resource';
 
-import type { Environment, Framework } from '../../../../common';
+import type { Environment } from '../../../../common';
 
 export interface VersionCatalog {
   latest: string;
@@ -25,7 +25,7 @@ async function releaseCatalog(packageName: string, accept: (version: string) => 
   if (!response.ok) throw new Error(`npm 返回 HTTP ${response.status}`);
 
   const metadata: NpmMetadata = JSON.parse(await getFileText(response, 'catalog.json', packageName));
-  const releases = Object.keys(metadata.versions ?? {}).filter(version => isRelease(version) && accept(version))
+  const releases = Object.keys(metadata.versions ?? {}).filter(accept)
     .sort((a, b) => compareReleases(b, a));
   const tagged = metadata['dist-tags']?.latest;
   const latest = typeof tagged === 'string' && releases.includes(tagged) ? tagged : releases[0];
@@ -35,20 +35,12 @@ async function releaseCatalog(packageName: string, accept: (version: string) => 
 
 export function loadCatalog(environment: Environment) {
   const { minRelease = '0.0.0', packageName } = environment;
-  return releaseCatalog(packageName, version => compareReleases(version, minRelease) >= 0);
+  return releaseCatalog(packageName, version => isLibraryRelease(version, environment) && compareReleases(version, minRelease) >= 0);
 }
 
 /**
- * 按框架的主版本边界和最低版本筛选运行时
+ * 读取环境支持范围内的稳定运行时版本
  */
-function runtimeReleaseFilter(framework: Framework, minRelease: string) {
-  const major = framework === 'react' ? '' : RUNTIMES[framework].version.split('.')[0] + '.';
-  return (version: string) => version.startsWith(major) && compareReleases(version, minRelease) >= 0;
-}
-
-/**
- * 读取运行时不低于下限的稳定版本
- */
-export function loadRuntimeCatalog(framework: Framework, minRelease = '0.0.0') {
-  return releaseCatalog(RUNTIMES[framework].package, runtimeReleaseFilter(framework, minRelease));
+export function loadRuntimeCatalog(environment: Environment) {
+  return releaseCatalog(RUNTIMES[environment.framework].package, version => isSupportedRuntime(version, environment));
 }

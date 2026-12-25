@@ -59,10 +59,36 @@ export async function compileExample(source: string, framework: Framework): Prom
     return { dependencies: findDependencies(javascript), framework, javascript, source };
   }
 
-  const { compileVue } = await import('./vue.ts');
-  const { css, render, script } = compileVue(source, framework);
-  const code = transpile(script, 'Demo.vue');
-  // Vue 2 的 with 渲染函数必须在 TypeScript 生成的严格模式之外
-  const javascript = render ? `(function(){\n${code}\n})();\n${render}` : code;
-  return { css, dependencies: findDependencies(javascript), framework, javascript, source };
+  const { compileVue, compileVue27 } = await import('./vue.ts');
+
+  function compile(result: ReturnType<typeof compileVue>) {
+    const { css, render, script } = result;
+    const code = transpile(script, 'Demo.vue');
+    // Vue 2 的 with 渲染函数必须在 TypeScript 生成的严格模式之外
+    const javascript = render ? `(function(){\n${code}\n})();\n${render}` : code;
+    return { css, dependencies: findDependencies(javascript), javascript };
+  }
+
+  if (framework !== 'vue') return { ...compile(compileVue(source, framework)), framework, source };
+
+  let vue26;
+  let vue26Error;
+  let vue27;
+  let vue27Error;
+
+  try {
+    vue26 = compile(compileVue(source, framework));
+  } catch (error) {
+    vue26Error = error instanceof Error ? error.message : String(error);
+  }
+
+  try {
+    vue27 = compile(compileVue27(source));
+  } catch (error) {
+    vue27Error = error instanceof Error ? error.message : String(error);
+  }
+
+  const result = vue26 ?? vue27;
+  if (!result) throw new Error(vue27Error ?? vue26Error);
+  return { ...result, framework, source, vue26Error, vue27, vue27Error };
 }
