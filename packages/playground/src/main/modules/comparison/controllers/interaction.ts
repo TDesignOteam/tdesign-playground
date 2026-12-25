@@ -348,7 +348,7 @@ export class InteractionController {
     let recordingError = error;
 
     if (!error && limited) {
-      recordingError = steps?.length ? `已达录制上限，已保存前 ${steps.length} 步完整操作` : '已达录制上限，未录到完整操作';
+      recordingError = steps?.length ? `到达录制时间上限，已保存前 ${steps.length} 步完整操作` : '到达录制时间上限，未录到完整操作';
     } else if (!error && steps && !steps.length) {
       recordingError = '未录到操作';
     }

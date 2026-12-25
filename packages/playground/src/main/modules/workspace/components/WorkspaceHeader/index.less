@@ -185,10 +185,7 @@
 
       min-width: var(--td-comp-size-m);
       padding-inline: var(--td-size-2);
-    }
 
-    &__tools > .t-button,
-    &__editor-actions > .t-button {
       @media (hover: none) {
         &:hover:where(:not(:active, :focus-visible, :disabled)) {
           color: var(--td-text-color-primary);
@@ -227,10 +224,6 @@
       > .t-button__text:not(:empty) {
         margin-inline: 0;
       }
-    }
-
-    &__editor-actions > .t-button {
-      border-color: transparent;
     }
 
     &__guide {
