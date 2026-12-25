@@ -79,7 +79,6 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
         extensions={panel.extensions}
         frozen={panel.frozen}
         prNumber={panel.prNumber}
-        recording={panel.recording}
         runtimeVersion={panel.runtimeVersion}
         version={panel.version}
         onSelect={panel.selectVersion}

@@ -1,12 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { CloseIcon, DeleteIcon, JumpIcon } from 'tdesign-icons-react';
-import { Button, Link, MessagePlugin, Select, Tooltip } from 'tdesign-react';
+import { Button, Link, MessagePlugin, Select } from 'tdesign-react';
 
 import { MAX_EXTENSIONS, parseExtension, RUNTIMES, toggleExtension } from '../../../../../../common';
 import { usePlayground } from '../../../../../context';
 import { useWorkspaceVersions } from '../../../../../store/workspace';
-import { compareReleases, formatPkgLabel, isPkg, isRelease, versionLink } from '../../../utils';
+import { loadCatalog } from '../../../services/catalog';
+import { compareReleases, formatPkgLabel, isLibraryRelease, isPkg, isRuntimePair, isSupportedRuntime, pairedVersion, runtimeVariant, versionLink } from '../../../utils';
 import { PkgInput } from './PkgInput';
 
 import type { FC } from 'react';
@@ -18,13 +19,12 @@ interface Props {
   extensions?: string[];
   frozen: boolean;
   prNumber?: number;
-  recording: boolean;
   runtimeVersion?: string;
   version: string;
   onSelect: (change: VersionChange) => void;
 }
 
-export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recording, runtimeVersion, version, onSelect }) => {
+export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtimeVersion, version, onSelect }) => {
   const { name } = usePlayground();
   const {
     catalog,
@@ -38,18 +38,21 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
     requestCatalog,
     requestRuntimeCatalog,
   } = useWorkspaceVersions();
+
   const mainLink = versionLink(version, environment, review, prNumber);
+
   const runtime = RUNTIMES[environment.framework];
+  const runtimeName = runtime.package[0].toUpperCase() + runtime.package.slice(1);
   const selectedRuntime = runtimeVersion ?? runtime.version;
-  const runtimeLink = {
-    href: `https://www.npmjs.com/package/${runtime.package}/v/${selectedRuntime}`,
-    label: runtime.package + ' ' + selectedRuntime,
-  };
+  const runtimeHref = `https://www.npmjs.com/package/${runtime.package}/v/${selectedRuntime}`;
 
   const [search, setSearch] = useState('');
   const [visible, setVisible] = useState(false);
 
+  const selectionId = useRef(0);
+
   const selectPackage = useCallback((value: unknown) => {
+    selectionId.current++;
     if (typeof value !== 'string' || value === version) return;
 
     const item = parseExtension(value, environment);
@@ -69,25 +72,12 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
     onSelect({ extensions: next });
   }, [extensions, environment, onSelect, version]);
 
-  const runtimeOptions = useMemo(() => {
-    const values = new Set(runtimeCatalog?.releases ?? []);
-    values.add(runtime.version);
-    values.add(selectedRuntime);
-    return [...values].sort((a, b) => compareReleases(b, a)).map(value => ({ label: value, value }));
-  }, [runtime, runtimeCatalog, selectedRuntime]);
-
-  function selectRuntime(value: unknown) {
-    if (typeof value !== 'string' || value === selectedRuntime) return;
-
-    onSelect({ runtimeVersion: value === runtime.version ? undefined : value });
-  }
-
-  const options = useMemo(() => {
+  const libraryOptions = useMemo(() => {
     const availablePackages = new Set([...packages, ...(extensions ?? [])]);
     if (isPkg(version, environment)) availablePackages.add(version);
     const selectedReleases = panels
       .map(panel => panel.version)
-      .filter(isRelease);
+      .filter(value => isLibraryRelease(value, environment));
     const releases = new Set([...(catalog?.releases ?? []), ...selectedReleases]);
 
     const pinned = new Set<string>();
@@ -152,13 +142,45 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
       };
     }
 
-    const versions = Array.from(main, value => option(value));
+    const versions = [...main]
+      .filter(value => !isLibraryRelease(value, environment) || isRuntimePair(value, selectedRuntime, environment))
+      .map(value => option(value));
     if (!groups.size) return versions;
     return [
       ...Array.from(groups, ([group, children]) => ({ children, group })),
       { children: versions, group: environment.packageName },
     ];
-  }, [catalog, extensions, environment, packages, panels, review, version, prNumber, removePkg, onSelect, selectPackage]);
+  }, [catalog, extensions, environment, packages, panels, review, selectedRuntime, version, prNumber, removePkg, onSelect, selectPackage]);
+
+  const runtimeOptions = useMemo(() => {
+    const values = new Set(runtimeCatalog?.releases ?? []);
+    values.add(runtime.version);
+    values.add(selectedRuntime);
+    return [...values].filter(value => isSupportedRuntime(value, environment)).sort((a, b) => compareReleases(b, a)).map(value => ({ label: value, value }));
+  }, [environment, runtime, runtimeCatalog, selectedRuntime]);
+
+  async function selectRuntime(value: unknown) {
+    const id = ++selectionId.current;
+    if (typeof value !== 'string' || value === selectedRuntime) return;
+
+    if (runtimeVariant(value, environment)?.suffix === runtimeVariant(selectedRuntime, environment)?.suffix) {
+      onSelect({ runtimeVersion: value === runtime.version ? undefined : value });
+      return;
+    }
+
+    try {
+      const available = catalog ?? await loadCatalog(environment);
+      if (id !== selectionId.current) return;
+
+      const paired = pairedVersion(version, value, available.releases, environment);
+      if (!paired) throw new Error('没有兼容的主库版本');
+      onSelect({ runtimeVersion: value === runtime.version ? undefined : value, version: paired });
+    } catch (error) {
+      if (id !== selectionId.current) return;
+
+      MessagePlugin.error(error instanceof Error ? error.message : String(error));
+    }
+  }
 
   function updateVisibility(next: boolean) {
     if (next) {
@@ -171,28 +193,27 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
   }
 
   return (
-    <div ref={(node) => { if (node) node.inert = frozen && !recording; }} className={classNames('version-select', { 'version-select--open': visible })}>
+    <div ref={(node) => { if (node) node.inert = frozen; }} className={classNames('version-select', { 'version-select--open': visible })}>
       <div className="version-select__fields">
         <div className="version-select__field">
           <label className="version-select__label">
             <span>{name}</span>
             <Select
               className="version-select__version"
-              disabled={frozen && !recording}
-              empty={recording ? '录制期间仅可导入，结束后可切换版本' : undefined}
+              disabled={frozen}
               filterable
               inputProps={{ inputClass: 'version-select__input' }}
               inputValue={search}
-              options={recording ? [] : options}
+              options={libraryOptions}
               panelTopContent={(
                 <PkgInput
                   key={version}
                   environment={environment}
+                  runtimeVersion={selectedRuntime}
                   onEscape={() => updateVisibility(false)}
                   onImport={(source) => {
                     addPkg(source);
                     setSearch('');
-                    if (recording) MessagePlugin.success('已导入，录制结束后可选用');
                   }}
                 />
               )}
@@ -200,24 +221,22 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
               popupVisible={visible}
               size="small"
               value={version}
-              onChange={frozen ? undefined : selectPackage}
+              onChange={selectPackage}
               onInputChange={setSearch}
               onPopupVisibleChange={updateVisibility}
             />
           </label>
           {mainLink
             ? (
-                <Tooltip content={mainLink.label}>
-                  <Link className="version-select__link" href={mainLink.href} size="small" target="_blank" theme="primary">
-                    <JumpIcon />
-                  </Link>
-                </Tooltip>
+                <Link className="version-select__link" hover="color" href={mainLink.href} size="small" target="_blank">
+                  <JumpIcon />
+                </Link>
               )
             : <span className="version-select__link" />}
         </div>
         <div className="version-select__field">
           <label className="version-select__label">
-            <span>{runtime.label}</span>
+            <span>{runtimeName}</span>
             <Select
               className="version-select__runtime"
               disabled={frozen}
@@ -231,11 +250,9 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
               onPopupVisibleChange={(next) => { if (next) requestRuntimeCatalog(); }}
             />
           </label>
-          <Tooltip content={runtimeLink.label}>
-            <Link className="version-select__link" href={runtimeLink.href} size="small" target="_blank" theme="primary">
-              <JumpIcon />
-            </Link>
-          </Tooltip>
+          <Link className="version-select__link" hover="color" href={runtimeHref} size="small" target="_blank">
+            <JumpIcon />
+          </Link>
         </div>
       </div>
       <div className="version-select__links">
@@ -249,7 +266,7 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, recordi
 
                     return item && (
                       <span key={item.name} className="version-select__extension">
-                        <Link className="min-w-0" href={item.href} size="small" suffixIcon={<JumpIcon />} target="_blank" theme="primary">
+                        <Link className="min-w-0" href={item.href} size="small" suffixIcon={<JumpIcon />} target="_blank">
                           <span className="truncate" title={item.name}>{item.title + ' ' + item.label}</span>
                         </Link>
                         <Button

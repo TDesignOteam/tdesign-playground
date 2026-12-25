@@ -117,7 +117,7 @@
     gap: var(--td-size-2);
     padding-block: var(--td-size-3) var(--td-size-4);
 
-    @media (width <= 384px) {
+    @media (width <= 420px) {
       &:has(.workspace-header__review-link) .workspace-header__guide > .t-button__text {
         display: none;
       }
@@ -159,6 +159,10 @@
     &__framework-field {
       gap: var(--td-size-4);
       min-width: 0;
+
+      @media (width <= 360px) {
+        gap: var(--td-size-2);
+      }
     }
 
     &__review-link {
@@ -169,6 +173,10 @@
 
       .t-link__suffix-icon {
         margin-inline-start: var(--td-comp-margin-xs);
+
+        @media (width <= 360px) {
+          display: none;
+        }
       }
     }
 

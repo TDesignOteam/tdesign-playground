@@ -171,15 +171,18 @@ describe('recording', () => {
     await rightButton.press('Space');
     await right.getByText('2-' + originalVersion).waitFor();
     await page.waitForFunction(() => globalThis.recordedClicks === 3);
-    await select.click();
-    await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@' + nextVersion);
-    await page.getByRole('button', { name: '导入', exact: true }).click();
-    await page.keyboard.press('Escape');
+    // 录制期间主库与运行时版本选择统一禁用
+    assert.ok(await select.isDisabled());
+    assert.ok(await page.locator('.version-select__runtime .t-select').last().isDisabled());
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText(source.replace('n++', 'n+=3'));
     await right.getByText('2-' + originalVersion).waitFor();
     await text('结束录制').click();
+    await select.click();
+    await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@' + nextVersion);
+    await page.getByRole('button', { name: '导入', exact: true }).click();
+    await page.keyboard.press('Escape');
     await select.click();
     await page.locator('.t-select-option:visible').filter({ hasText: nextVersion }).first().click();
     await right.getByText('0-' + nextVersion).waitFor();

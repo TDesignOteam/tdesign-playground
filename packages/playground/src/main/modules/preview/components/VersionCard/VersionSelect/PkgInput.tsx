@@ -1,19 +1,21 @@
 import { useState } from 'react';
-import { Button, Input, MessagePlugin } from 'tdesign-react';
+import { HelpCircleIcon } from 'tdesign-icons-react';
+import { Button, Input, MessagePlugin, Tooltip } from 'tdesign-react';
 
 import { extensionSource, parseExtension } from '../../../../../../common';
-import { isPkg, isRelease, parsePkg } from '../../../utils';
+import { isLibraryRelease, isPkg, isRuntimePair, parsePkg } from '../../../utils';
 
 import type { FC, FormEvent } from 'react';
 import type { Environment } from '../../../../../../common';
 
 interface Props {
   environment: Environment;
+  runtimeVersion: string;
   onEscape: () => void;
   onImport: (url: string) => void;
 }
 
-const INSTALL_COMMAND = /^(?:npm\s+(?:i|install)|pnpm\s+add)\s+/;
+const INSTALL_COMMAND = /^npm\s+i\s+/;
 const QUOTED_ARGUMENT = /^(['"])(.*)\1$/;
 
 function extractPkgLink(value: string, environment: Environment) {
@@ -22,8 +24,8 @@ function extractPkgLink(value: string, environment: Environment) {
   const argumentsToCheck = INSTALL_COMMAND.test(text) ? text.split(/\s+/).slice(2) : [text];
   const links = argumentsToCheck
     .map(argument => argument.replace(QUOTED_ARGUMENT, '$2').replace(/^https\\:/i, 'https:'))
-    .map(link => link.startsWith(prefix) && isRelease(link.slice(prefix.length)) ? link.slice(prefix.length) : link)
-    .filter(link => isPkg(link, environment) || parseExtension(link, environment) || isRelease(link));
+    .map(link => link.startsWith(prefix) && isLibraryRelease(link.slice(prefix.length), environment) ? link.slice(prefix.length) : link)
+    .filter(link => isPkg(link, environment) || parseExtension(link, environment) || isLibraryRelease(link, environment));
   if (links.length !== 1) return;
 
   const pkg = parsePkg(links[0], environment);
@@ -31,9 +33,10 @@ function extractPkgLink(value: string, environment: Environment) {
   return extensionSource(links[0], environment);
 }
 
-export const PkgInput: FC<Props> = ({ environment, onEscape, onImport }) => {
+export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onImport }) => {
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
+  const packages = [environment.packageName, ...(environment.icons ? [environment.icons.name] : []), ...(environment.optional ?? [])];
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,8 +44,13 @@ export const PkgInput: FC<Props> = ({ environment, onEscape, onImport }) => {
 
     if (!url) {
       setInvalid(true);
-      const packages = [environment.packageName, ...(environment.icons ? [environment.icons.name] : []), ...(environment.optional ?? [])];
       MessagePlugin.error({ closeBtn: true, content: '无法导入，请检查包名或链接。支持的依赖包括 ' + packages.join('、') });
+      return;
+    }
+
+    if (isLibraryRelease(url, environment) && !isRuntimePair(url, runtimeVersion, environment)) {
+      setInvalid(true);
+      MessagePlugin.error('主库版本与当前 Vue 运行时不兼容，请切换运行时后导入');
       return;
     }
 
@@ -60,7 +68,20 @@ export const PkgInput: FC<Props> = ({ environment, onEscape, onImport }) => {
         <Input
           borderless
           inputClass="version-select__package-input"
-          placeholder="包名@版本号、pkg 链接或安装命令"
+          placeholder="包名@版本、pkg.pr.new 链接或 npm i 包名"
+          prefixIcon={(
+            <Tooltip content={'支持的依赖：' + packages.join('、')} trigger="hover">
+              <span
+                className="version-select__package-help"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                }}
+              >
+                <HelpCircleIcon />
+              </span>
+            </Tooltip>
+          )}
           size="small"
           status={invalid ? 'error' : 'default'}
           value={input}

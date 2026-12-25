@@ -206,7 +206,7 @@ describe('workspace', () => {
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('<template><div></template>');
-    await page.getByLabel('自动换行').click();
+    await page.locator('.editor-panel__wrap').click();
     await run.click();
     await page.getByText('上次运行结果', { exact: true }).waitFor();
     assert.ok(await page.locator('.t-alert pre').evaluate(inViewport));
@@ -217,11 +217,35 @@ describe('workspace', () => {
     await page.getByText('暂无差异', { exact: true }).waitFor();
   });
 
+  test('依赖导入拒绝其它框架的主库、图标和 Chat', async (t) => {
+    for (const framework of ['vue-next', 'vue', 'react']) {
+      const page = await workspace(t, '?framework=' + framework);
+      await page.locator('.version-select__version .t-select').first().click();
+      const input = page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名');
+      const other = framework === 'react' ? 'vue-next' : 'react';
+
+      for (const source of [
+        `tdesign-${other}@1.0.0`,
+        `tdesign-icons-${other}@0.4.10`,
+        `@tdesign-${other}/chat@0.1.0`,
+        `https://pkg.pr.new/Tencent/tdesign-${other}/tdesign-${other}@123`,
+      ]) {
+        await input.fill(source);
+        await page.getByRole('button', { name: '导入', exact: true }).click();
+        await page.getByText(/无法导入，请检查包名或链接/).first().waitFor();
+        assert.equal(await input.inputValue(), source);
+        assert.equal(await page.locator('.t-select-option:visible').filter({ hasText: source }).count(), 0);
+      }
+
+      await page.close();
+    }
+  });
+
   test('导入扩展后从版本列表选用，不影响另一面板', async (t) => {
     const page = await example(t);
     await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({ json: { versions: { '1.21.1': {} } } }));
     await page.locator('.version-select__version .t-select').first().click();
-    await page.getByPlaceholder('包名@版本号、pkg 链接或安装命令').fill('@tdesign-vue-next/chat');
+    await page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名').fill('@tdesign-vue-next/chat');
     await page.getByText('导入', { exact: true }).click();
     const selected = page.locator('[data-preview-dependencies]').getByText('Chat latest');
     const option = page.locator('.t-select-option').getByTitle('@tdesign-vue-next/chat@latest');
@@ -231,6 +255,28 @@ describe('workspace', () => {
     await option.click();
     await page.locator('[data-preview-id="1"]').getByText('Chat latest').waitFor();
     assert.equal(await selected.count(), 1);
+    const dependencyHeight = await page.locator('[data-preview-id="1"] [data-preview-dependencies]').evaluate(element => element.getBoundingClientRect().height);
+    assert.ok(dependencyHeight < 64);
+  });
+
+  test('仅 npm i 命令可导入依赖', async (t) => {
+    const page = await example(t);
+    await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({ json: { versions: { '1.21.1': {} } } }));
+    await page.locator('.version-select__version .t-select').first().click();
+    const input = page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名');
+    const submit = page.getByRole('button', { name: '导入', exact: true });
+    const option = page.locator('.t-select-option').getByTitle('@tdesign-vue-next/chat@0.7.0');
+
+    for (const command of ['pnpm add @tdesign-vue-next/chat@0.7.0', 'yarn add @tdesign-vue-next/chat@0.7.0', 'npm install @tdesign-vue-next/chat@0.7.0']) {
+      await input.fill(command);
+      await submit.click();
+      await page.getByText('无法导入，请检查包名或链接').first().waitFor();
+      assert.equal(await option.count(), 0);
+    }
+
+    await input.fill('npm i @tdesign-vue-next/chat@0.7.0');
+    await submit.click();
+    await option.waitFor();
   });
 
   test('页头显示 PR 链接时保持框架选择器的尺寸和位置', async (t) => {
@@ -420,6 +466,8 @@ describe('workspace', () => {
   test('仅导入候选依赖时切换框架无需确认', async (t) => {
     const page = await workspace(t, '?framework=vue-next');
     await page.getByText('暂无差异').waitFor();
+    const runtimePrefix = page.locator('.version-select__label', { has: page.locator('.version-select__runtime') }).locator('> span').first();
+    assert.equal(await runtimePrefix.innerText(), 'Vue');
     await page.locator('.version-select__version .t-select').last().click();
     await page.locator('.version-select__package-input:visible').fill('@tdesign-vue-next/chat@0.7.0');
     await page.getByRole('button', { name: '导入', exact: true }).click();
@@ -428,6 +476,7 @@ describe('workspace', () => {
     await page.locator('.workspace-header__framework-field .t-select').click();
     await page.locator('.t-select-option:visible').filter({ hasText: 'React' }).click();
     await page.waitForURL('**/?framework=react');
+    assert.equal(await runtimePrefix.innerText(), 'React');
   });
 
   test('每次进入带录制的分享页提示一次，不自动运行', async (t) => {
