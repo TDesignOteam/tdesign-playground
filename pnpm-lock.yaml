@@ -191,6 +191,9 @@ importers:
       '@stylistic/eslint-plugin':
         specifier: 6.0.1
         version: 6.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))
+      '@stylistic/stylelint-config':
+        specifier: 5.0.0
+        version: 5.0.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
       '@types/less':
         specifier: 3.0.8
         version: 3.0.8
@@ -1117,6 +1120,17 @@ packages:
         optional: true
       oxlint:
         optional: true
+
+  '@stylistic/stylelint-config@5.0.0':
+    resolution: {integrity: sha512-AW6S27wEm4DzB+uOZMvRkONIu0ba50VRbFte7qYJgGP4dacS8kAuj8HZJ+s+8kE4GK3XXBcSKLb75a+NfJlbiQ==}
+    engines: {node: '>=20.19.0'}
+    peerDependencies:
+      stylelint: ^17.6.0
+
+  '@stylistic/stylelint-plugin@5.3.1':
+    resolution: {integrity: sha512-w6WFLYzQS6nhbcoq8pwYP+OJYYhsdGEiCxY+eINi2+ouDwRLXTucXZj6IrDzkY4di+vsGOPVvJ4/gXChSeOtlw==}
+    peerDependencies:
+      stylelint: ^17.6.0
 
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
@@ -2409,6 +2423,9 @@ packages:
   style-mod@4.1.5:
     resolution: {integrity: sha512-WQ2llCZa9sZSkJA+aOwpg5DkfbAXFKGh//t3MRTBeruFiSBC+GXUmbBzrw3bXyboCWAbtCW9InDfBsXrRD/rAg==}
 
+  style-search@0.1.0:
+    resolution: {integrity: sha512-Dj1Okke1C3uKKwQcetra4jSuk0DqbzbYtXipzFlFMZtowbF1x7BKJwB9AayVMyFARvU8EDrZdcax4At/452cAg==}
+
   stylelint-config-recess-order@7.10.2:
     resolution: {integrity: sha512-KZZTagoOcnqljXAeNeyFR7p+gs5axByiCbMdjx3KY2erCgSg79yZf/zL2DwVTfZwi6qS8t/mhlpxF+zo4Ru19A==}
     peerDependencies:
@@ -3380,6 +3397,22 @@ snapshots:
       picomatch: 4.0.7
     optionalDependencies:
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
+
+  '@stylistic/stylelint-config@5.0.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))':
+    dependencies:
+      '@stylistic/stylelint-plugin': 5.3.1(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
+      stylelint: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
+
+  '@stylistic/stylelint-plugin@5.3.1(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))':
+    dependencies:
+      '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
+      '@csstools/css-tokenizer': 4.0.3
+      '@csstools/media-query-list-parser': 5.0.3(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)
+      postcss: 8.5.34
+      postcss-selector-parser: 7.2.1
+      postcss-value-parser: 4.2.0
+      style-search: 0.1.0
+      stylelint: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
 
   '@tybys/wasm-util@0.10.5':
     dependencies:
@@ -4776,6 +4809,8 @@ snapshots:
       ansi-regex: 6.6.0
 
   style-mod@4.1.5: {}
+
+  style-search@0.1.0: {}
 
   stylelint-config-recess-order@7.10.2(stylelint-order@9.0.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3)))(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3)):
     dependencies:

@@ -2,6 +2,6 @@
   --playground-preview-background: #f8f9fc;
 }
 
-:root[theme-mode='dark'] {
+:root[theme-mode="dark"] {
   --playground-preview-background: var(--td-bg-color-page);
 }

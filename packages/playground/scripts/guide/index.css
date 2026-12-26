@@ -9,7 +9,7 @@
   background: var(--td-bg-color-page);
 }
 
-:root[theme-mode='dark'] {
+:root[theme-mode="dark"] {
   color-scheme: dark;
 }
 
@@ -145,7 +145,7 @@ summary:focus-visible {
       width: 7px;
       height: 7px;
       margin-inline-start: var(--td-size-2);
-      content: '';
+      content: "";
       border-right: 1.5px solid currentcolor;
       border-bottom: 1.5px solid currentcolor;
       transform: translateY(-2px) rotate(45deg);

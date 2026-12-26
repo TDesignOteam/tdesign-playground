@@ -238,8 +238,8 @@
   @container (width >= 800px) {
     // 普通状态共用固定宽度，差异导航和错误提示仍可使用额外空间
     &__summary:not(
-        :has(.comparison-toolbar__count, .comparison-toolbar__previous)
-      ) {
+      :has(.comparison-toolbar__count, .comparison-toolbar__previous)
+    ) {
       flex: none;
       justify-content: flex-start;
       inline-size: calc(9em + 22px);
@@ -295,7 +295,8 @@
     &__bar {
       --control-row: minmax(32px, auto);
       --sync-rows: "replay replay" var(--control-row) "sync sync" var(--control-row);
-      --comparison-rows: "markers markers" var(--control-row) "summary summary"
+      --comparison-rows:
+        "markers markers" var(--control-row) "summary summary"
         auto;
 
       grid-template: var(--sync-rows) / minmax(0, 1fr) auto;
@@ -308,7 +309,8 @@
       }
 
       &:has(.comparison-toolbar__equalize) {
-        --comparison-rows: "markers markers" var(--control-row)
+        --comparison-rows:
+          "markers markers" var(--control-row)
           "summary summary" auto "compare compare" var(--control-row);
       }
     }
@@ -378,8 +380,7 @@
       }
     }
 
-    &__replay:not(.comparison-toolbar__replay--extended)
-      > .t-button:first-child {
+    &__replay:not(.comparison-toolbar__replay--extended) > .t-button:first-child {
       inline-size: 64px;
     }
   }
