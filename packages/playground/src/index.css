@@ -1,7 +1,7 @@
-@import url('./common/preview.css');
+@import url("./common/preview.css");
 
 :root {
-  --mono: 'SFMono-Regular', consolas, 'Liberation Mono', monospace;
+  --mono: "SFMono-Regular", consolas, "Liberation Mono", monospace;
 
   font: var(--td-font-body-medium);
   color: var(--td-text-color-primary);
@@ -9,7 +9,7 @@
   background: var(--td-bg-color-page);
 }
 
-:root[theme-mode='dark'] {
+:root[theme-mode="dark"] {
   color-scheme: dark;
 }
 

@@ -1,7 +1,7 @@
 import type { Config } from 'stylelint';
 
 export default {
-  extends: ['stylelint-config-standard', 'stylelint-config-recess-order'],
+  extends: ['stylelint-config-standard', '@stylistic/stylelint-config', 'stylelint-config-recess-order'],
   ignoreFiles: ['.generated/**', '.vercel/**', 'dist/**'],
   overrides: [{ files: ['**/*.less'], customSyntax: 'postcss-less' }],
   rules: {

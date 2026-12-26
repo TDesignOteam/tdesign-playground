@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { cp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -9,11 +10,96 @@ import { watchGeneratedPages } from './dev.ts';
 import { buildGuide } from './guide/index.ts';
 import { buildPreviewPage, copyDependencies, examples } from './preview/index.ts';
 
-import type { UserConfig } from 'vite';
+import type { ConfigEnv, UserConfig } from 'vite';
 import type { PlaygroundConfig } from '../src/common/type';
 
-export async function playground(root: URL, project: Pick<PlaygroundConfig, 'environments' | 'name' | 'storagePrefix'>): Promise<UserConfig> {
-  const destination = new URL('.generated/public/', root);
+function getProcessCommand(pid: number) {
+  try {
+    return execFileSync('ps', ['-p', String(pid), '-o', 'command='], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
+function isProcessAlive(pid: number) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return !(error instanceof Error && 'code' in error && error.code === 'ESRCH');
+  }
+}
+
+/**
+ * 判断 PID 目录是否仍属于正在运行的开发服务
+ */
+function isDevServerAlive(pid: number) {
+  if (pid === process.pid) return true;
+  if (!isProcessAlive(pid)) return false;
+
+  const command = getProcessCommand(pid);
+  // 读不到命令行时保守保留目录，避免误删仍在运行的服务产物
+  if (!command) return true;
+  return command.includes('vite');
+}
+
+async function removeGeneratedEntry(generated: URL, name: string) {
+  await rm(new URL(name, generated), { recursive: true, force: true });
+}
+
+/**
+ * 清理已退出开发服务留下的 PID 目录
+ */
+async function removeDeadGeneratedRoots(generated: URL) {
+  if (!existsSync(generated)) return;
+
+  for (const name of readdirSync(generated)) {
+    if (!/^\d+$/.test(name)) continue;
+
+    const pid = Number(name);
+    if (isDevServerAlive(pid)) continue;
+
+    await removeGeneratedEntry(generated, name);
+  }
+}
+
+/**
+ * 为当前开发进程准备独立的生成目录，避免并行服务互相覆盖产物
+ */
+async function prepareServeGeneratedRoot(root: URL) {
+  const generated = new URL('.generated/', root);
+  await removeDeadGeneratedRoots(generated);
+
+  const generatedRoot = new URL(`${process.pid}/`, generated);
+
+  process.once('exit', () => {
+    rmSync(generatedRoot, { recursive: true, force: true });
+  });
+
+  return generatedRoot;
+}
+
+/**
+ * 为构建准备稳定的生成目录，并回收已退出开发服务留下的 PID 目录
+ */
+async function prepareBuildGeneratedRoot(root: URL) {
+  const generated = new URL('.generated/', root);
+  await removeDeadGeneratedRoots(generated);
+  return generated;
+}
+
+export async function playground(
+  root: URL,
+  project: Pick<PlaygroundConfig, 'environments' | 'name' | 'storagePrefix'>,
+  command: ConfigEnv['command'],
+): Promise<UserConfig> {
+  const generatedRoot = command === 'serve'
+    ? await prepareServeGeneratedRoot(root)
+    : await prepareBuildGeneratedRoot(root);
+  const destination = new URL('public/', generatedRoot);
 
   // 先复制应用静态资源，再生成沙盒和说明页，避免同名文件覆盖生成产物
   const assets = new URL('public/', root);
@@ -26,7 +112,7 @@ export async function playground(root: URL, project: Pick<PlaygroundConfig, 'env
     ...project.environments.map(env => copyDependencies(env, root, destination)),
   ]);
 
-  return {
+  const config: UserConfig = {
     root: fileURLToPath(root),
     plugins: [
       examples(root, project.environments),
@@ -44,4 +130,10 @@ export async function playground(root: URL, project: Pick<PlaygroundConfig, 'env
     publicDir: fileURLToPath(destination),
     worker: { format: 'es' },
   };
+
+  if (command === 'serve') {
+    // 并行开发服务使用独立缓存，避免依赖预构建互相干扰
+    config.cacheDir = fileURLToPath(new URL('vite/', generatedRoot));
+  }
+  return config;
 }

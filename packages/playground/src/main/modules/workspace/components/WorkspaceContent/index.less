@@ -1,11 +1,11 @@
 @property --workspace-source-progress {
-  syntax: '<number>';
+  syntax: "<number>";
   inherits: true;
   initial-value: 0;
 }
 
 @property --workspace-source-expanded {
-  syntax: '<number>';
+  syntax: "<number>";
   inherits: true;
   initial-value: 0;
 }
@@ -41,9 +41,12 @@
     display: grid;
     flex: 1;
     grid-template:
-      'source divider toolbar' auto
-      'source divider preview' minmax(0, 1fr) /
-      calc((1 - var(--workspace-source-expanded)) * var(--workspace-source-progress) * var(--source-width) + var(--workspace-source-expanded) * 100%)
+      "source divider toolbar" auto
+      "source divider preview" minmax(0, 1fr) /
+      calc(
+        (1 - var(--workspace-source-expanded)) * var(--workspace-source-progress) * var(--source-width)
+        + var(--workspace-source-expanded) * 100%
+      )
       calc((1 - var(--workspace-source-expanded)) * var(--workspace-source-progress) * var(--td-size-8))
       minmax(0, 1fr);
     row-gap: var(--td-size-7);
@@ -105,7 +108,7 @@
     }
 
     @media (width <= 1020px) {
-      grid-template: 'toolbar' 'source' 'preview' / minmax(0, 1fr);
+      grid-template: "toolbar" "source" "preview" / minmax(0, 1fr);
       gap: 0;
 
       > .workspace__comparison {

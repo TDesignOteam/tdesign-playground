@@ -15,8 +15,16 @@
 
 .framework-select {
   & &__input {
-    --td-bg-color-specialcomponent: light-dark(var(--td-bg-color-secondarycontainer-hover), var(--td-bg-color-container-active));
-    --td-bg-color-container-hover: light-dark(var(--td-bg-color-component), var(--td-bg-color-secondarycomponent-hover));
+    --td-bg-color-specialcomponent:
+      light-dark(
+        var(--td-bg-color-secondarycontainer-hover),
+        var(--td-bg-color-container-active)
+      );
+    --td-bg-color-container-hover:
+      light-dark(
+        var(--td-bg-color-component),
+        var(--td-bg-color-secondarycomponent-hover)
+      );
     --td-brand-color: var(--td-text-color-primary);
     --td-component-border: transparent;
     --td-text-color-placeholder: var(--td-text-color-primary);

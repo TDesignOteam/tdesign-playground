@@ -21,8 +21,8 @@ const hmrReconnect: Plugin = {
   },
 };
 
-export default defineConfig(async () => mergeConfig(
-  await playground(new URL('./', import.meta.url), project),
+export default defineConfig(async ({ command }) => mergeConfig(
+  await playground(new URL('./', import.meta.url), project, command),
   {
     plugins: [react(), hmrReconnect],
     build: { outDir: fileURLToPath(new URL('../../dist/', import.meta.url)), emptyOutDir: true },
