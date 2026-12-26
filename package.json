@@ -8,7 +8,7 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "dev": "vite --config apps/tdesign/vite.config.ts",
+    "dev": "vite --config apps/tdesign/vite.config.ts --bypass-lock",
     "build": "pnpm typecheck && vite build --config apps/tdesign/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "lint:fix": "pnpm lint:eslint && pnpm lint:css",
