@@ -6,9 +6,18 @@ import manifest from '../../package.json' with { type: 'json' };
 export const COMPOSITION_API_VERSION = manifest.devDependencies['@vue/composition-api'];
 
 export const RUNTIMES = {
-  react: { package: 'react', version: manifest.dependencies.react },
-  vue: { package: 'vue', version: vue26.version },
-  'vue-next': { package: 'vue', version: vue.version },
+  react: {
+    package: 'react',
+    version: manifest.dependencies.react,
+  },
+  vue: {
+    package: 'vue',
+    version: vue26.version,
+  },
+  'vue-next': {
+    package: 'vue',
+    version: vue.version,
+  },
 } as const;
 
 export type Framework = keyof typeof RUNTIMES;

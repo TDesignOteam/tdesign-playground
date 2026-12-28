@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-import { applyTheme, loadThemePreference, saveThemePreference } from '../common';
+import { applyTheme, loadThemePreference, saveThemePreference } from '../common/theme';
 import { usePlayground } from './context';
 import { WorkspaceContent } from './modules/workspace';
 import { createWorkspaceStore, WorkspaceContext } from './store/workspace';
 
 import type { FC } from 'react';
-import type { Environment, ThemeMode } from '../common';
+import type { Environment } from '../common/config';
+import type { ThemeMode } from '../common/theme';
 import type { ShareSnapshot } from './modules/share';
 
 interface Props {

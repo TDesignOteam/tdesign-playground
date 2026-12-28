@@ -1,4 +1,4 @@
-import type { CompiledExample } from '../../../../common/type';
+import type { CompiledExample } from '../../../../common/config';
 
 export interface CompileRequest extends Pick<CompiledExample, 'framework' | 'source'> {
   id: number;
@@ -7,7 +7,10 @@ export interface CompileRequest extends Pick<CompiledExample, 'framework' | 'sou
 
 type CompiledDemo = CompileRequest & CompiledExample;
 
-export type CompileResult = CompiledDemo | { error: string; id: number };
+export type CompileResult = CompiledDemo | {
+  error: string;
+  id: number;
+};
 
 export interface CompilationState {
   artifact: CompiledDemo | null;

@@ -8,7 +8,10 @@ describe('adapter', () => {
     const react = Object.freeze({ Button: {} });
     assert.equal(prepareLibrary(react, 'react', '1.2.3').exports.version, '1.2.3');
     for (const framework of ['vue', 'vue-next'] as const) {
-      const library = { Button: {}, default: {} };
+      const library = {
+        Button: {},
+        default: {},
+      };
       const result = prepareLibrary(library, framework, '1.2.3');
       assert.equal(result.exports, library);
       assert.equal(result.plugin, library.default);

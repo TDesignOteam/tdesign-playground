@@ -23,20 +23,38 @@ interface Props {
 const WRAPPING = new Compartment();
 
 const SOURCE_HIGHLIGHTING = syntaxHighlighting(HighlightStyle.define([
-  { color: 'light-dark(#708, #c9a3ff)', tag: [tags.keyword, tags.operatorKeyword] },
-  { color: 'light-dark(#219, #f8ba8c)', tag: [tags.atom, tags.bool, tags.number] },
-  { color: 'light-dark(#a11, #f3a5ab)', tag: [tags.string, tags.regexp, tags.escape] },
-  { color: 'light-dark(#085, #9bdeb9)', tag: [tags.typeName, tags.className, tags.tagName, tags.namespace] },
+  {
+    color: 'light-dark(#708, #c9a3ff)',
+    tag: [tags.keyword, tags.operatorKeyword],
+  },
+  {
+    color: 'light-dark(#219, #f8ba8c)',
+    tag: [tags.atom, tags.bool, tags.number],
+  },
+  {
+    color: 'light-dark(#a11, #f3a5ab)',
+    tag: [tags.string, tags.regexp, tags.escape],
+  },
+  {
+    color: 'light-dark(#085, #9bdeb9)',
+    tag: [tags.typeName, tags.className, tags.tagName, tags.namespace],
+  },
   {
     color: 'light-dark(var(--td-text-color-link), var(--td-brand-color-9))',
     tag: [tags.definition(tags.variableName), tags.function(tags.variableName), tags.propertyName],
   },
-  { color: 'var(--td-text-color-secondary)', tag: [tags.comment, tags.meta] },
+  {
+    color: 'var(--td-text-color-secondary)',
+    tag: [tags.comment, tags.meta],
+  },
 ]));
 
 const SOURCE_THEME = EditorView.theme({
   '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--td-bg-color-container-hover)' },
-  '.cm-content': { caretColor: 'var(--td-brand-color)', padding: 'var(--td-size-6) 0' },
+  '.cm-content': {
+    caretColor: 'var(--td-brand-color)',
+    padding: 'var(--td-size-6) 0',
+  },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--td-brand-color)' },
   '.cm-gutters': {
     backgroundColor: 'var(--td-bg-color-secondarycontainer)',
@@ -45,7 +63,10 @@ const SOURCE_THEME = EditorView.theme({
   },
   '.cm-line': { paddingLeft: 'var(--td-size-5)' },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 var(--td-size-4) 0 var(--td-size-5)' },
-  '.cm-panels': { backgroundColor: 'var(--td-bg-color-secondarycontainer)', color: 'var(--td-text-color-primary)' },
+  '.cm-panels': {
+    backgroundColor: 'var(--td-bg-color-secondarycontainer)',
+    color: 'var(--td-text-color-primary)',
+  },
   '.cm-panels-top, .cm-panels-bottom': { borderColor: 'var(--td-component-stroke)' },
   '.cm-panels :is(input, button):focus-visible': { outline: '2px solid var(--td-brand-color)' },
   '.cm-panels .cm-button:active': { background: 'var(--td-bg-color-container-active)' },
@@ -56,7 +77,11 @@ const SOURCE_THEME = EditorView.theme({
     borderRadius: 'var(--td-radius-default)',
   },
   '.cm-panels .cm-textfield::placeholder': { color: 'var(--td-text-color-placeholder)' },
-  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: 'var(--td-line-height-body-medium)', marginInlineEnd: 'var(--td-size-5)' },
+  '.cm-scroller': {
+    fontFamily: 'var(--mono)',
+    lineHeight: 'var(--td-line-height-body-medium)',
+    marginInlineEnd: 'var(--td-size-5)',
+  },
   '.cm-search input[type=checkbox]': { accentColor: 'var(--td-brand-color)' },
   '.cm-searchMatch': { backgroundColor: 'var(--td-warning-color-light)' },
   '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: 'var(--td-brand-color-focus)' },
@@ -86,7 +111,12 @@ export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, wrap
         WRAPPING.of(EditorView.lineWrapping),
         keymap.of([indentWithTab]),
         indentUnit.of('  '),
-        framework === 'react' ? javascript({ jsx: true, typescript: true }) : vue(),
+        framework === 'react'
+          ? javascript({
+              jsx: true,
+              typescript: true,
+            })
+          : vue(),
         SOURCE_HIGHLIGHTING,
         SOURCE_THEME,
         EditorView.editorAttributes.of(view => ({

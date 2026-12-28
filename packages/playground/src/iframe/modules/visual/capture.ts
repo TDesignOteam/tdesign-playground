@@ -1,10 +1,10 @@
-import { CHECK_INPUT_SELECTOR, MAX_VISUAL_NODES, SYNC_ID_ATTRIBUTE } from '../../../common';
-import { canvasOffset, followsCanvas } from '../canvas';
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
+import { MAX_VISUAL_NODES } from '../../../common/protocol';
+import { canvasOffset, createScanBudget, followsCanvas, MAX_SCANNED_ELEMENTS } from '../canvas';
 import { exampleClassNames, mirroredClasses } from '../interaction/styles';
 import { isSensitive, privateValues } from '../privacy';
-import { createScanBudget, MAX_SCANNED_ELEMENTS } from '../scanBudget';
 
-import type { VisualSnapshot } from '../../../common';
+import type { VisualSnapshot } from '../../../common/protocol';
 
 const SKIPPED_ELEMENTS_SELECTOR = 'style,script,template,playground-visual-diff';
 const VISUAL_ELEMENTS_SELECTOR = 'input,select,textarea,button,img,video,canvas,svg,path,circle,rect,line,ellipse,polyline,polygon,use,iframe';
@@ -188,20 +188,37 @@ function interactionRegions(root: Element) {
       ancestors.add(parent);
     }
   }
-  return { ancestors, hoverRegion: hoverRegion && regions.has(hoverRegion) ? hoverRegion : undefined, regions, transitions };
+  return {
+    ancestors,
+    hoverRegion: hoverRegion && regions.has(hoverRegion) ? hoverRegion : undefined,
+    regions,
+    transitions,
+  };
 }
 
 /**
  * 采集示例与独立弹层的可见节点，按快照顺序保留沙盒内的元素引用
  */
 export function capture(root: Element, canvas: HTMLElement) {
-  const snapshot: VisualSnapshot = { limited: false, nodes: [], width: document.documentElement.clientWidth };
+  const snapshot: VisualSnapshot = {
+    limited: false,
+    nodes: [],
+    width: document.documentElement.clientWidth,
+  };
   const elements: Element[] = [];
   const { ancestors, hoverRegion, regions, transitions } = interactionRegions(root);
   const offset = canvasOffset(canvas);
   const scopes = [
-    { children: root.children, name: 'demo', offset },
-    { children: document.body.children, name: 'portal', offset: 0 },
+    {
+      children: root.children,
+      name: 'demo',
+      offset,
+    },
+    {
+      children: document.body.children,
+      name: 'portal',
+      offset: 0,
+    },
   ];
   const containsPrivate = privateValues();
   const visit = createScanBudget(150);
@@ -321,5 +338,10 @@ export function capture(root: Element, canvas: HTMLElement) {
     visitChildren(children, name, name, counts, 0, offset);
     if (snapshot.limited) break;
   }
-  return { elements, hoverRegion, snapshot, transitions };
+  return {
+    elements,
+    hoverRegion,
+    snapshot,
+    transitions,
+  };
 }

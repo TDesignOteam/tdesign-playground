@@ -61,7 +61,10 @@ export const ComparisonToolbar: FC<Props> = ({ recordingIssue, onEqualize, onRev
   }, [hasMultiplePanels]);
 
   return (
-    <div ref={toolbar} className={classNames('comparison-toolbar', { 'comparison-toolbar--collapsed': comparisonCollapsed })}>
+    <div
+      ref={toolbar}
+      className={classNames('comparison-toolbar', { 'comparison-toolbar--collapsed': comparisonCollapsed })}
+    >
       <div className="comparison-toolbar__bar">
         <RecordingControls
           {...recording}
@@ -71,10 +74,18 @@ export const ComparisonToolbar: FC<Props> = ({ recordingIssue, onEqualize, onRev
         />
         {comparisonVisible && <SyncControls onRevealPanel={onRevealPanel} />}
         {comparisonVisible && <MarkerControls />}
-        {comparisonVisible && <DifferenceControls onEqualize={onEqualize} onRevealAll={onRevealAll} />}
+        {comparisonVisible && (
+          <DifferenceControls
+            onEqualize={onEqualize}
+            onRevealAll={onRevealAll}
+          />
+        )}
       </div>
       {!phase && recordingIssue && (
-        <div className="text-td-warning mt-td-3" role="status">
+        <div
+          className="text-td-warning mt-td-3"
+          role="status"
+        >
           {recordingIssue}
           ，请重新录制
         </div>

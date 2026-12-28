@@ -3,7 +3,8 @@ import classNames from 'classnames';
 import { CloseIcon, DeleteIcon, JumpIcon } from 'tdesign-icons-react';
 import { Button, Link, MessagePlugin, Select } from 'tdesign-react';
 
-import { MAX_EXTENSIONS, parseExtension, RUNTIMES, toggleExtension } from '../../../../../../common';
+import { MAX_EXTENSIONS, parseExtension, toggleExtension } from '../../../../../../common/extensions';
+import { RUNTIMES } from '../../../../../../common/framework';
 import { usePlayground } from '../../../../../context';
 import { useWorkspaceVersions } from '../../../../../store/workspace';
 import { loadCatalog } from '../../../services/catalog';
@@ -26,18 +27,7 @@ interface Props {
 
 export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtimeVersion, version, onSelect }) => {
   const { name } = usePlayground();
-  const {
-    catalog,
-    environment,
-    packages,
-    panels,
-    review,
-    runtimeCatalog,
-    addPkg,
-    removePkg,
-    requestCatalog,
-    requestRuntimeCatalog,
-  } = useWorkspaceVersions();
+  const { catalog, environment, packages, panels, review, runtimeCatalog, addPkg, removePkg, requestCatalog, requestRuntimeCatalog } = useWorkspaceVersions();
 
   const mainLink = versionLink(version, environment, review, prNumber);
 
@@ -90,7 +80,10 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
       if (catalog) pinned.add(catalog.latest);
     }
 
-    const groups = new Map<string, { label: string; value: string }[]>();
+    const groups = new Map<string, {
+      label: string;
+      value: string;
+    }[]>();
     const main = new Set(pinned);
 
     for (const value of availablePackages) {
@@ -110,7 +103,13 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
 
     function option(value: string, extension?: ReturnType<typeof parseExtension>) {
       const label = extension ? extension.name + ' · ' + extension.label : formatPkgLabel(value, environment, review, value === version ? prNumber : undefined);
-      if (pinned.has(value) || !availablePackages.has(value)) return { label, value };
+
+      if (pinned.has(value) || !availablePackages.has(value)) {
+        return {
+          label,
+          value,
+        };
+      }
 
       const active = extensions?.includes(value);
 
@@ -118,7 +117,12 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
         className: active ? 't-is-selected' : undefined,
         content: (
           <span className="flex gap-td-2 w-full items-center">
-            <span className="flex-1 truncate" title={value}>{extension?.label ?? label}</span>
+            <span
+              className="flex-1 truncate"
+              title={value}
+            >
+              {extension?.label ?? label}
+            </span>
             <Button
               icon={active ? <CloseIcon /> : <DeleteIcon />}
               shape="circle"
@@ -147,8 +151,14 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
       .map(value => option(value));
     if (!groups.size) return versions;
     return [
-      ...Array.from(groups, ([group, children]) => ({ children, group })),
-      { children: versions, group: environment.packageName },
+      ...Array.from(groups, ([group, children]) => ({
+        children,
+        group,
+      })),
+      {
+        children: versions,
+        group: environment.packageName,
+      },
     ];
   }, [catalog, extensions, environment, packages, panels, review, selectedRuntime, version, prNumber, removePkg, onSelect, selectPackage]);
 
@@ -156,7 +166,10 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
     const values = new Set(runtimeCatalog?.releases ?? []);
     values.add(runtime.version);
     values.add(selectedRuntime);
-    return [...values].filter(value => isSupportedRuntime(value, environment)).sort((a, b) => compareReleases(b, a)).map(value => ({ label: value, value }));
+    return [...values].filter(value => isSupportedRuntime(value, environment)).sort((a, b) => compareReleases(b, a)).map(value => ({
+      label: value,
+      value,
+    }));
   }, [environment, runtime, runtimeCatalog, selectedRuntime]);
 
   async function selectRuntime(value: unknown) {
@@ -174,7 +187,10 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
 
       const paired = pairedVersion(version, value, available.releases, environment);
       if (!paired) throw new Error('没有兼容的主库版本');
-      onSelect({ runtimeVersion: value === runtime.version ? undefined : value, version: paired });
+      onSelect({
+        runtimeVersion: value === runtime.version ? undefined : value,
+        version: paired,
+      });
     } catch (error) {
       if (id !== selectionId.current) return;
 
@@ -193,7 +209,10 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
   }
 
   return (
-    <div ref={(node) => { if (node) node.inert = frozen; }} className={classNames('version-select', { 'version-select--open': visible })}>
+    <div
+      ref={(node) => { if (node) node.inert = frozen; }}
+      className={classNames('version-select', { 'version-select--open': visible })}
+    >
       <div className="version-select__fields">
         <div className="version-select__field">
           <label className="version-select__label">
@@ -217,7 +236,11 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
                   }}
                 />
               )}
-              popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
+              popupProps={{
+                destroyOnClose: true,
+                overlayClassName: 'version-select__popup',
+                updateScrollTop: (content) => { content.scrollTop = 0; },
+              }}
               popupVisible={visible}
               size="small"
               value={version}
@@ -228,7 +251,13 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
           </label>
           {mainLink
             ? (
-                <Link className="version-select__link" hover="color" href={mainLink.href} size="small" target="_blank">
+                <Link
+                  className="version-select__link"
+                  hover="color"
+                  href={mainLink.href}
+                  size="small"
+                  target="_blank"
+                >
                   <JumpIcon />
                 </Link>
               )
@@ -243,14 +272,24 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
               filterable
               inputProps={{ inputClass: 'version-select__input' }}
               options={runtimeOptions}
-              popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
+              popupProps={{
+                destroyOnClose: true,
+                overlayClassName: 'version-select__popup',
+                updateScrollTop: (content) => { content.scrollTop = 0; },
+              }}
               size="small"
               value={selectedRuntime}
               onChange={selectRuntime}
               onPopupVisibleChange={(next) => { if (next) requestRuntimeCatalog(); }}
             />
           </label>
-          <Link className="version-select__link" hover="color" href={runtimeHref} size="small" target="_blank">
+          <Link
+            className="version-select__link"
+            hover="color"
+            href={runtimeHref}
+            size="small"
+            target="_blank"
+          >
             <JumpIcon />
           </Link>
         </div>
@@ -258,16 +297,33 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
       <div className="version-select__links">
         {extensions?.length
           ? (
-              <div className="version-select__dependencies" data-preview-dependencies>
+              <div
+                className="version-select__dependencies"
+                data-preview-dependencies
+              >
                 <span>扩展</span>
                 <div className="version-select__items">
                   {extensions.map((source) => {
                     const item = parseExtension(source, environment);
 
                     return item && (
-                      <span key={item.name} className="version-select__extension">
-                        <Link className="min-w-0" href={item.href} size="small" suffixIcon={<JumpIcon />} target="_blank">
-                          <span className="truncate" title={item.name}>{item.title + ' ' + item.label}</span>
+                      <span
+                        key={item.name}
+                        className="version-select__extension"
+                      >
+                        <Link
+                          className="min-w-0"
+                          href={item.href}
+                          size="small"
+                          suffixIcon={<JumpIcon />}
+                          target="_blank"
+                        >
+                          <span
+                            className="truncate"
+                            title={item.name}
+                          >
+                            {item.title + ' ' + item.label}
+                          </span>
                         </Link>
                         <Button
                           className="version-select__remove"

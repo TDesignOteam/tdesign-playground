@@ -1,14 +1,20 @@
 import manifest from '../package.json' with { type: 'json' };
 
-import type { Environment } from '@playground/common';
+import type { Environment } from '@playground/common/config';
 
 const dependency = /^\/((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@[~^]?\d+\.\d+\.\d+)\?target=es2022$/;
-const entry = { script: 'dist/tdesign.min.js', style: 'dist/tdesign.min.css' };
+const entry = {
+  script: 'dist/tdesign.min.js',
+  style: 'dist/tdesign.min.css',
+};
 
 function environment(framework: Environment['framework'], version: string, example: string, minRuntime: string, maxRuntime?: string): Environment {
   const packageName = 'tdesign-' + framework;
   const repository = 'Tencent/' + packageName;
-  const icons = { file: 'dist/index.min.js', name: 'tdesign-icons-' + framework };
+  const icons = {
+    file: 'dist/index.min.js',
+    name: 'tdesign-icons-' + framework,
+  };
   const chat = framework !== 'vue' ? '@tdesign-' + framework + '/chat' : undefined;
 
   return {
@@ -22,7 +28,14 @@ function environment(framework: Environment['framework'], version: string, examp
     optional: [...(chat ? [chat] : []), '@tdesign/*'],
     packageName,
     repository,
-    runtimeVariants: framework === 'vue' ? [{ maxRuntime: '3.0.0', minRuntime: '2.7.14', suffix: '-naruto', version: '2.7.16' }] : undefined,
+    runtimeVariants: framework === 'vue'
+      ? [{
+          maxRuntime: '3.0.0',
+          minRuntime: '2.7.14',
+          suffix: '-naruto',
+          version: '2.7.16',
+        }]
+      : undefined,
     version,
 
     bundleImport(path) {
@@ -31,11 +44,27 @@ function environment(framework: Environment['framework'], version: string, examp
 
     extension(name, repo) {
       if (repo && !/^(Tencent|TDesignOteam)\/tdesign-[a-z0-9-]+$/.test(repo)) return;
-      if (name === icons.name) return { repo: 'Tencent/tdesign-icons', title: 'Icons' };
+
+      if (name === icons.name) {
+        return {
+          repo: 'Tencent/tdesign-icons',
+          title: 'Icons',
+        };
+      }
 
       if (name === chat) {
-        const assets = framework === 'vue-next' ? { libraryImport: 'es/config-provider/hooks', style: 'es/style/index.css' } : {};
-        return { repo: repository, title: 'Chat', ...assets };
+        const assets = framework === 'vue-next'
+          ? {
+              libraryImport: 'es/config-provider/hooks',
+              style: 'es/style/index.css',
+            }
+          : {};
+
+        return {
+          repo: repository,
+          title: 'Chat',
+          ...assets,
+        };
       }
 
       if (!/^@tdesign\/[a-z0-9][a-z0-9_-]*$/.test(name)) return;
@@ -43,9 +72,16 @@ function environment(framework: Environment['framework'], version: string, examp
       const title = name.slice('@tdesign/'.length);
 
       if (/^web-components(?:-chat)?$/.test(title)) {
-        return { repo: 'TDesignOteam/tdesign-web-components', title };
+        return {
+          repo: 'TDesignOteam/tdesign-web-components',
+          title,
+        };
       }
-      return { repo, title, verifyRepository: true };
+      return {
+        repo,
+        title,
+        verifyRepository: true,
+      };
     },
   };
 }

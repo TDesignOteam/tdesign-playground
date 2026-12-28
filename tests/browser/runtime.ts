@@ -7,7 +7,10 @@ describe('runtime', () => {
   test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全局状态消息', async (t) => {
     const hash = shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.1' }],
+      panels: [{
+        id: 1,
+        version: '1.19.1',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -53,16 +56,32 @@ describe('runtime', () => {
     const sample = page.frameLocator('iframe').first().getByText('示例', { exact: true });
     const styles = await sample.evaluate((node) => {
       const { color, display, position, filter, boxShadow } = globalThis.getComputedStyle(node);
-      return { color, display, position, filter, boxShadow };
+
+      return {
+        color,
+        display,
+        position,
+        filter,
+        boxShadow,
+      };
     });
 
-    assert.deepEqual(styles, { color: 'rgb(18, 52, 86)', display: 'block', position: 'static', filter: 'none', boxShadow: 'none' });
+    assert.deepEqual(styles, {
+      color: 'rgb(18, 52, 86)',
+      display: 'block',
+      position: 'static',
+      filter: 'none',
+      boxShadow: 'none',
+    });
   });
 
   test('React 同步循环超时后卸载预览，保留源码并允许重新运行', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.1' }],
+      panels: [{
+        id: 1,
+        version: '1.19.1',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -117,7 +136,10 @@ describe('runtime', () => {
     await stalled.getByText('pending').waitFor();
     // 后台标签页可能暂停调度，恢复前台后应重新检测
     await page.evaluate(() => {
-      Object.defineProperty(globalThis.document, 'hidden', { configurable: true, value: true });
+      Object.defineProperty(globalThis.document, 'hidden', {
+        configurable: true,
+        value: true,
+      });
       globalThis.document.dispatchEvent(new globalThis.Event('visibilitychange'));
     });
     await page.clock.fastForward(20_000);
@@ -143,7 +165,10 @@ describe('runtime', () => {
 
   test('深层内容暂停画布测量，缩减内容后恢复，预览始终可以交互', async (t) => {
     const page = await runVue(t, `<template><button @click="n++">click {{ n }}</button></template>
-    <script setup>import {ref} from 'vue';const n = ref(0)</script>`, { panels: [{ id: 1, version: '1.21.1' }] });
+    <script setup>import {ref} from 'vue';const n = ref(0)</script>`, { panels: [{
+      id: 1,
+      version: '1.21.1',
+    }] });
     const button = page.frameLocator('iframe').getByRole('button');
     await button.waitFor();
     const frame = page.frames()[1];
@@ -173,7 +198,10 @@ describe('runtime', () => {
   test('编译超时后释放失去响应的 Worker，重新运行可恢复', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.1' }],
+      panels: [{
+        id: 1,
+        version: '1.19.1',
+      }],
       source: 'export default () => <div>Recovered</div>',
       primaryId: 1,
       syncEnabled: false,
@@ -182,7 +210,10 @@ describe('runtime', () => {
     }));
 
     await page.clock.install();
-    await page.route(/\/worker-[^/]+\.js$/, route => route.fulfill({ contentType: 'application/javascript', body: '/* idle */' }), { times: 1 });
+    await page.route(/\/worker-[^/]+\.js$/, route => route.fulfill({
+      contentType: 'application/javascript',
+      body: '/* idle */',
+    }), { times: 1 });
     const started = page.waitForEvent('worker');
     await page.getByText('运行示例', { exact: true }).click();
     const worker = await started;

@@ -14,7 +14,14 @@ let browser: Browser;
 let server: PreviewServer;
 
 before(async () => {
-  server = await preview({ configFile: false, base: process.env.BASE_PATH ?? '/', preview: { host: '127.0.0.1', port: 0 } });
+  server = await preview({
+    configFile: false,
+    base: process.env.BASE_PATH ?? '/',
+    preview: {
+      host: '127.0.0.1',
+      port: 0,
+    },
+  });
   browser = await chromium.launch();
 });
 
@@ -27,7 +34,10 @@ export function workspaceUrl(query = '') {
   return server.resolvedUrls!.local[0] + query;
 }
 
-export async function workspace(t: TestContext, query = '', viewport = { width: 1600, height: 940 }) {
+export async function workspace(t: TestContext, query = '', viewport = {
+  width: 1600,
+  height: 940,
+}) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   const errors: string[] = [];
@@ -58,7 +68,11 @@ export async function confirmRecording(page: Page) {
 export async function example(t: TestContext, syncEnabled = false, extensions?: string[]) {
   const snapshot = {
     framework: 'vue-next',
-    panels: [1, 2].map(id => ({ id, version: '1.21.1', extensions })),
+    panels: [1, 2].map(id => ({
+      id,
+      version: '1.21.1',
+      extensions,
+    })),
     primaryId: 1,
     syncEnabled,
     theme: 'light',
@@ -95,7 +109,10 @@ export async function resizePreviews(page: Page) {
 export async function runVue(t: TestContext, source: string, overrides: Partial<ShareSnapshot> = {}, beforeRun?: (page: Page) => Promise<unknown>) {
   const page = await workspace(t, shareHash({
     framework: 'vue-next',
-    panels: [1, 2].map(id => ({ id, version: '1.21.1' })),
+    panels: [1, 2].map(id => ({
+      id,
+      version: '1.21.1',
+    })),
     primaryId: 1,
     syncEnabled: false,
     theme: 'light',

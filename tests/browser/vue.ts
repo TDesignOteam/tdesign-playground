@@ -18,7 +18,14 @@ describe('vue', () => {
         }
         do __checkLoop_1++; while (__checkLoop_1 < 7)
         export default { data() { return { total: __checkLoop_1 } } }
-      </script>`, { framework, panels: [{ id: 1, version }], visualDiff: false });
+      </script>`, {
+        framework,
+        panels: [{
+          id: 1,
+          version,
+        }],
+        visualDiff: false,
+      });
 
       await page.frameLocator('iframe').getByText('total 7').waitFor();
     }
@@ -50,7 +57,14 @@ describe('vue', () => {
   test('Vue 2.7 编译 script setup 并隔离不支持该语法的面板', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'vue',
-      panels: [{ id: 1, version: '1.17.1' }, { id: 2, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }],
+      panels: [{
+        id: 1,
+        version: '1.17.1',
+      }, {
+        id: 2,
+        version: '1.17.1-naruto',
+        runtimeVersion: '2.7.16',
+      }],
       primaryId: 2,
       syncEnabled: false,
       theme: 'light',
@@ -75,7 +89,10 @@ const count = ref<number>(0);
   test('Vue 3 异步组件超时后提示未响应，禁止录制空白画面', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'vue-next',
-      panels: [{ id: 1, version: '1.21.1' }],
+      panels: [{
+        id: 1,
+        version: '1.21.1',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',

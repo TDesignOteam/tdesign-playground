@@ -1,4 +1,4 @@
-import type { Environment } from './type';
+import type { Environment } from './config';
 
 export const MAX_EXTENSIONS = 12;
 
@@ -75,5 +75,9 @@ export function resolveExtensions(sources: string[], dependencies: string[], env
 
   const missing = dependencies.find(name => name !== environment.icons?.name && environment.extension?.(name)
     && !selected.some(item => item.name === name));
-  return { missing, selected };
+
+  return {
+    missing,
+    selected,
+  };
 }

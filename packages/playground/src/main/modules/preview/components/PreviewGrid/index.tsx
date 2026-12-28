@@ -30,7 +30,10 @@ interface Props {
   };
   previews: { id: number }[];
   sectionRef: RefObject<HTMLElement | null>;
-  children: (preview: { id: number; position: number }) => ReactNode;
+  children: (preview: {
+    id: number;
+    position: number;
+  }) => ReactNode;
 }
 
 export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, children }) => {
@@ -41,7 +44,10 @@ export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, c
   const activeId = visible[Math.min(page, visible.length - 1)]?.id;
 
   return (
-    <section ref={sectionRef} className="preview-grid">
+    <section
+      ref={sectionRef}
+      className="preview-grid"
+    >
       {layout.hidden.length > 0 && (
         <div className="preview-grid__hidden">
           <span className="preview-grid__hidden-label">
@@ -50,11 +56,26 @@ export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, c
           </span>
           <div className="preview-grid__hidden-actions">
             {previews.map(({ id }, index) => layout.hidden.includes(id) && (
-              <Button key={id} disabled={frozen} size="small" variant="outline" onClick={() => layout.show(id)}>
+              <Button
+                key={id}
+                disabled={frozen}
+                size="small"
+                variant="outline"
+                onClick={() => layout.show(id)}
+              >
                 {`恢复面板 ${previewNumber(index + 1)}`}
               </Button>
             ))}
-            {layout.hidden.length > 1 && <Button disabled={frozen} size="small" variant="outline" onClick={layout.restore}>全部恢复</Button>}
+            {layout.hidden.length > 1 && (
+              <Button
+                disabled={frozen}
+                size="small"
+                variant="outline"
+                onClick={layout.restore}
+              >
+                全部恢复
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -88,7 +109,12 @@ export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, c
           className="preview-grid__track"
           style={{ minWidth: previewTrackWidth }}
         >
-          <Group className="preview-grid__group" disabled={frozen || narrowLayout} groupRef={layout.group} onLayoutChanged={layout.onLayoutChanged}>
+          <Group
+            className="preview-grid__group"
+            disabled={frozen || narrowLayout}
+            groupRef={layout.group}
+            onLayoutChanged={layout.onLayoutChanged}
+          >
             {previews.map(({ id }, index) => {
               const hidden = layout.hidden.includes(id);
               const collapsing = layout.collapsing.includes(id);
@@ -103,10 +129,18 @@ export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, c
                     disabled={hidden}
                     minSize={hidden || collapsing ? 0 : minPreviewWidth}
                   >
-                    {children({ id, position: index + 1 })}
+                    {children({
+                      id,
+                      position: index + 1,
+                    })}
                   </Panel>
                   {!hidden && id !== layout.lastVisibleId && (
-                    <Separator className="preview-grid__separator panel-divider" disableDoubleClick title="拖动调整预览宽度，双击恢复等宽" onDoubleClick={frozen ? undefined : layout.equalize} />
+                    <Separator
+                      className="preview-grid__separator"
+                      disableDoubleClick
+                      title="拖动调整预览宽度，双击恢复等宽"
+                      onDoubleClick={frozen ? undefined : layout.equalize}
+                    />
                   )}
                 </Fragment>
               );

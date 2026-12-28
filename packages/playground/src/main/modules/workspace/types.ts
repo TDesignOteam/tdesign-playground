@@ -9,7 +9,10 @@ export interface PanelConfig {
   version: string;
 }
 
-export type VersionChange = { runtimeVersion: string | undefined; version?: string } | { version: string } | { extensions: string[] };
+export type VersionChange = {
+  runtimeVersion: string | undefined;
+  version?: string;
+} | { version: string } | { extensions: string[] };
 
 export interface ReviewContext {
   base: string;

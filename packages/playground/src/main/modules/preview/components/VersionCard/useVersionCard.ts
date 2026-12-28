@@ -9,5 +9,11 @@ export function useVersionCard(previewId: number) {
   const previewKey = JSON.stringify([panel.version, panel.runtimeVersion, panel.extensions, artifactId, revision]);
   const selectVersion = useCallback((change: VersionChange) => updateVersion(previewId, change), [previewId, updateVersion]);
   const setPrimary = useCallback(() => controls.setPrimary(previewId), [controls, previewId]);
-  return { ...panel, previewKey, selectVersion, setPrimary };
+
+  return {
+    ...panel,
+    previewKey,
+    selectVersion,
+    setPrimary,
+  };
 }

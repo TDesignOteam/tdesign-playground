@@ -11,7 +11,12 @@ export interface VisualNode {
   content: number | null;
   // 是否脱离正常文档流
   detached?: boolean;
-  detail?: { markup: string; selector: string; styles: [string, string][]; text: string };
+  detail?: {
+    markup: string;
+    selector: string;
+    styles: [string, string][];
+    text: string;
+  };
   interacting: boolean;
   key: string;
 }
@@ -27,20 +32,39 @@ export interface VisualMark {
   active: boolean;
   gap?: 'above' | 'below' | 'inside';
   index: number;
-  text?: { ranges: [number, number][]; value: string };
+  text?: {
+    ranges: [number, number][];
+    value: string;
+  };
 }
 
-export type VisualCommand =
-  | { id: number; type: 'visual-sample' }
-  | { focus?: number; id: number; marks: VisualMark[]; side: 'before' | 'after'; type: 'visual-highlight'; watch?: boolean };
+interface VisualSampleCommand {
+  id: number;
+  type: 'visual-sample';
+}
 
-export type VisualEvent =
-  | { type: 'visual-dirty' }
-  | {
-    id: number;
-    snapshot: VisualSnapshot | null;
-    type: 'visual-snapshot';
-  };
+interface VisualHighlightCommand {
+  focus?: number;
+  id: number;
+  marks: VisualMark[];
+  side: 'before' | 'after';
+  type: 'visual-highlight';
+  watch?: boolean;
+}
+
+export type VisualCommand = VisualHighlightCommand | VisualSampleCommand;
+
+interface VisualDirtyEvent {
+  type: 'visual-dirty';
+}
+
+interface VisualSnapshotEvent {
+  id: number;
+  snapshot: VisualSnapshot | null;
+  type: 'visual-snapshot';
+}
+
+export type VisualEvent = VisualDirtyEvent | VisualSnapshotEvent;
 
 function isVisualSnapshot(value: unknown): value is VisualSnapshot {
   if (!value || typeof value !== 'object' || !('width' in value) || !Number.isFinite(value.width)

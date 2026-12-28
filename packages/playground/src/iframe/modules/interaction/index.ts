@@ -1,11 +1,12 @@
-import { isSyncCommand } from '../../../common';
+import { isSyncCommand } from '../../../common/protocol';
 import { InteractionCapture } from './capture';
 import { toSyncError } from './error';
 import { FocusMirror } from './focus';
 import { InteractionReplay } from './replay';
 import { InteractionTargets } from './targets';
 
-import type { MessageBridge, PlaybackState } from '../../../common';
+import type { MessageBridge } from '../../../common/bridge';
+import type { PlaybackState } from '../../../common/protocol';
 import type { IframeAdapter } from '../../type';
 
 type Role = 'disabled' | 'follower' | 'primary';
@@ -56,11 +57,20 @@ export class InteractionSession {
     const controller = new AbortController();
     this.current = controller;
     this.replay.apply(message.action, controller.signal).then(() => {
-      if (!controller.signal.aborted) this.bridge.send({ id: message.id, type: 'result' });
+      if (!controller.signal.aborted) {
+        this.bridge.send({
+          id: message.id,
+          type: 'result',
+        });
+      }
     }, (error: unknown) => {
       if (controller.signal.aborted) return;
 
-      this.bridge.send({ error: toSyncError(error), id: message.id, type: 'result' });
+      this.bridge.send({
+        error: toSyncError(error),
+        id: message.id,
+        type: 'result',
+      });
     });
   };
 

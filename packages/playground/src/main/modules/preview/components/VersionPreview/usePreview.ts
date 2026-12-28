@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { isPreviewEvent, isVue27, MAX_ERROR_LENGTH, MessageBridge, parseExtension, resolveExtensions, RUNTIMES } from '../../../../../common';
+import { MessageBridge } from '../../../../../common/bridge';
+import { parseExtension, resolveExtensions } from '../../../../../common/extensions';
+import { isVue27, RUNTIMES } from '../../../../../common/framework';
+import { isPreviewEvent, MAX_ERROR_LENGTH } from '../../../../../common/protocol';
 import { usePlayground } from '../../../../context';
 import { pinPanel } from '../../../../store/recording';
 import { useWorkspacePreview } from '../../../../store/workspace';
@@ -8,7 +11,7 @@ import { loadPreviewAssets, loadPreviewIcons } from '../../services';
 import { formatPkgLabel } from '../../utils';
 import { monitorPreview } from './heartbeat';
 
-import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common';
+import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common/protocol';
 
 export interface PreviewOptions {
   blocked: boolean;
@@ -32,7 +35,11 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const [status, setStatus] = useState<PreviewStatus>('loading');
 
   // 复现时固定本次挂载使用的版本，避免结束后重新加载
-  const [panel] = useState(() => playbackPanel ?? { ...selectedPanel, id: previewId, version });
+  const [panel] = useState(() => playbackPanel ?? {
+    ...selectedPanel,
+    id: previewId,
+    version,
+  });
   const vue27 = environment.framework === 'vue' && isVue27(panel.runtimeVersion ?? RUNTIMES.vue.version);
   const compiled = vue27 ? artifact?.vue27 : artifact;
 
@@ -59,7 +66,11 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   useLayoutEffect(() => {
     if (!sent.current) return;
 
-    const message: ThemeMessage = { channel: 'playground-theme', themeMode };
+    const message: ThemeMessage = {
+      channel: 'playground-theme',
+      themeMode,
+    };
+
     frame.current?.contentWindow?.postMessage(message, '*');
   }, [themeMode]);
 
@@ -92,11 +103,22 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
       ]);
 
       controller.signal.throwIfAborted();
-      if (!selected.length) return { loaded: base, loadedIcons, resolved: undefined };
+      if (!selected.length) {
+        return {
+          loaded: base,
+          loadedIcons,
+          resolved: undefined,
+        };
+      }
 
       const { loadExtensions } = await import('../../services/extensions');
       const { loaded, resolved } = await loadExtensions(selected, environment, base, refreshId, controller.signal);
-      return { loaded, loadedIcons, resolved };
+
+      return {
+        loaded,
+        loadedIcons,
+        resolved,
+      };
     }
 
     load(compiled.dependencies).then(({ loaded, loadedIcons, resolved }) => {
@@ -104,7 +126,14 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
 
       // 未导入的动态依赖没有参与运行，不应写入录制快照
       const extensions = panel.extensions?.filter(source => resolved?.has(source) || !parseExtension(source, environment)?.mutable);
-      setLoaded({ ...pinPanel({ ...panel, extensions }, loaded.pkgCommit, resolved), iconVersion: loadedIcons?.version });
+
+      setLoaded({
+        ...pinPanel({
+          ...panel,
+          extensions,
+        }, loaded.pkgCommit, resolved),
+        iconVersion: loadedIcons?.version,
+      });
       setIcons(loadedIcons?.script);
       setAssets(loaded);
     }).catch((error: unknown) => {

@@ -26,20 +26,36 @@ export async function routeReact(page: Page, majors: number[]) {
       manifests['object-assign'] = createRequire(reactManifest).resolve('object-assign/package.json');
     }
 
-    const files = reactRuntimeFiles(react.version, { objectAssign, scheduler: dom.dependencies.scheduler });
+    const files = reactRuntimeFiles(react.version, {
+      objectAssign,
+      scheduler: dom.dependencies.scheduler,
+    });
     const scripts = await Promise.all(files.map(async ({ file, packageName, version }) => {
       const manifest = manifests[packageName];
       const body = await readFile(join(dirname(manifest), file), 'utf8');
-      return [`${packageName}@${version}/${file}`, { body, version: resolve(manifest).version }] as const;
+
+      return [`${packageName}@${version}/${file}`, {
+        body,
+        version: resolve(manifest).version,
+      }] as const;
     }));
 
     return [
-      [`react@${react.version}/package.json`, { body: JSON.stringify(react), version: react.version }],
-      [`react-dom@${dom.version}/package.json`, { body: JSON.stringify(dom), version: dom.version }],
+      [`react@${react.version}/package.json`, {
+        body: JSON.stringify(react),
+        version: react.version,
+      }],
+      [`react-dom@${dom.version}/package.json`, {
+        body: JSON.stringify(dom),
+        version: dom.version,
+      }],
       ...scripts,
     ] as const;
   }));
-  const files = new Map<string, { body: string; version: string }>(entries.flat());
+  const files = new Map<string, {
+    body: string;
+    version: string;
+  }>(entries.flat());
 
   await page.route('https://cdn.jsdelivr.net/npm/**', (route) => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname).slice('/npm/'.length);
@@ -68,9 +84,18 @@ export async function routeVue27(page: Page) {
     const path = new URL(route.request().url()).pathname.slice('/npm/'.length);
     const body = files.get(path);
     if (body === undefined) return route.abort();
-    return route.fulfill({ body, contentType: path.endsWith('.css') ? 'text/css' : 'application/javascript' });
+    return route.fulfill({
+      body,
+      contentType: path.endsWith('.css') ? 'text/css' : 'application/javascript',
+    });
   });
   await page.route('https://registry.npmjs.org/tdesign-vue', route => route.fulfill({
-    json: { 'dist-tags': { latest: '1.17.1' }, versions: { '1.17.1': {}, '1.17.1-naruto': {} } },
+    json: {
+      'dist-tags': { latest: '1.17.1' },
+      versions: {
+        '1.17.1': {},
+        '1.17.1-naruto': {},
+      },
+    },
   }));
 }

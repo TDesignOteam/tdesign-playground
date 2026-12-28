@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Alert, Button } from 'tdesign-react';
 
-import { replayTargets } from '../../../../../common';
+import { replayTargets } from '../../../../../common/recording';
 import { unchangedTargets } from '../../../../store/recording';
 import { useWorkspaceHeader } from '../../../../store/workspace';
 import { ComparisonToolbar } from '../../../comparison/components/ComparisonToolbar';
@@ -12,7 +12,8 @@ import { WorkspaceHeader } from '../WorkspaceHeader';
 import { useWorkspacePanels, useWorkspaceSource } from './hooks';
 
 import type { CSSProperties, FC } from 'react';
-import type { Environment, ThemeMode } from '../../../../../common';
+import type { Environment } from '../../../../../common/config';
+import type { ThemeMode } from '../../../../../common/theme';
 
 import './index.less';
 
@@ -102,7 +103,14 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
-      {shareWarning && <Alert className="mx-td-5 mt-td-4 flex-none" closeBtn message={shareWarning} theme="warning" />}
+      {shareWarning && (
+        <Alert
+          className="mx-td-5 mt-td-4 flex-none"
+          closeBtn
+          message={shareWarning}
+          theme="warning"
+        />
+      )}
       {source.error && (
         <Alert
           ref={compileError}
@@ -120,7 +128,13 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             <>
               无法获取 npm 版本列表：
               {previews.error}
-              <Button size="small" variant="text" onClick={previews.retry}>重试</Button>
+              <Button
+                size="small"
+                variant="text"
+                onClick={previews.retry}
+              >
+                重试
+              </Button>
             </>
           )}
           theme="error"
@@ -144,7 +158,10 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             onRevealPanel={layout.revealPreview}
           />
         </div>
-        <section ref={(node) => { if (node) node.inert = layoutLocked || !layout.sourceVisible; }} className="workspace__source-panel">
+        <section
+          ref={(node) => { if (node) node.inert = layoutLocked || !layout.sourceVisible; }}
+          className="workspace__source-panel"
+        >
           <EditorPanel
             canReset={source.canReset}
             canRollback={source.canRollback}
@@ -162,7 +179,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
           />
         </section>
         <button
-          className="workspace__divider panel-divider"
+          className="workspace__divider"
           disabled={layoutLocked || !layout.sourceVisible || layout.sourceMaximized}
           title="拖动调整源码宽度，双击恢复默认宽度"
           type="button"
@@ -186,7 +203,12 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             layout.setSourceWidth(Math.max(240, event.clientX - left - divider.clientWidth / 2));
           }}
         />
-        <PreviewGrid frozen={layoutLocked} layout={layout} previews={previews.panels} sectionRef={previewSection}>
+        <PreviewGrid
+          frozen={layoutLocked}
+          layout={layout}
+          previews={previews.panels}
+          sectionRef={previewSection}
+        >
           {({ id, position }) => (
             <VersionCard
               position={previews.multiple ? position : undefined}

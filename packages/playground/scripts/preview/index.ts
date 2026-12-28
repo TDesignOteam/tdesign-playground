@@ -1,2 +1,2 @@
-export { copyDependencies, examples } from './examples.ts';
-export { buildPreviewPage } from './page.ts';
+export { copyDependencies, examples } from './examples';
+export { buildPreviewPage } from './page';

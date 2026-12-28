@@ -172,7 +172,10 @@ function mountReact(container: HTMLElement, message: Program, modules: ModuleSco
   const { Demo } = evaluateDemo(message, modules, context, createLibraryRequire(modules, client));
   if (!Demo) throw new Error('请从 Demo.tsx 默认导出一个 React 组件。');
 
-  const tree = createReactTree(React, Demo, { onError, onReady });
+  const tree = createReactTree(React, Demo, {
+    onError,
+    onReady,
+  });
   const root = client.createRoot?.(container);
 
   if (root) {

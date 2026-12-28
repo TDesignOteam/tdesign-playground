@@ -1,6 +1,7 @@
-import { PLAYBACK_COMPLETION_DELAY_MS } from '../../../../common';
+import { PLAYBACK_COMPLETION_DELAY_MS } from '../../../../common/recording';
 
-import type { Recording, SyncAction } from '../../../../common';
+import type { SyncAction } from '../../../../common/protocol';
+import type { Recording } from '../../../../common/recording';
 
 /**
  * 按录制时间推进操作和指针轨迹，仅操作需要等待面板确认

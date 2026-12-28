@@ -5,13 +5,17 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { buildGuide } from '../../packages/playground/scripts/guide/index';
+import { buildGuide } from '../../packages/playground/scripts/guide';
 import { createEnvironment } from '../helpers/environment';
 
 describe('guide', () => {
   test('从同一 Markdown 发布静态页面、章节目录和原文', async (t) => {
     const dir = await mkdtemp(join(tmpdir(), 'playground-guide-'));
-    t.after(() => rm(dir, { recursive: true, force: true }));
+
+    t.after(() => rm(dir, {
+      recursive: true,
+      force: true,
+    }));
     const source = pathToFileURL(join(dir, 'source.md'));
 
     await writeFile(source, [
@@ -33,7 +37,10 @@ describe('guide', () => {
 
     const env = createEnvironment();
     await writeFile(join(dir, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-    await buildGuide(source, { environments: [env], storagePrefix: 'guide-test' }, pathToFileURL(dir + '/'));
+    await buildGuide(source, {
+      environments: [env],
+      storagePrefix: 'guide-test',
+    }, pathToFileURL(dir + '/'));
     const [html, md, css, client] = await Promise.all([
       readFile(join(dir, 'guide/index.html'), 'utf8'),
       readFile(join(dir, 'guide.md'), 'utf8'),

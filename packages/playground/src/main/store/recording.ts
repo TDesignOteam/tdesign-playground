@@ -1,6 +1,8 @@
-import { parseExtension, replayTargets } from '../../common';
+import { parseExtension } from '../../common/extensions';
+import { replayTargets } from '../../common/recording';
 
-import type { Environment, Recording } from '../../common';
+import type { Environment } from '../../common/config';
+import type { Recording } from '../../common/recording';
 import type { PanelConfig } from '../modules/workspace/types';
 
 /**
@@ -37,7 +39,15 @@ export function resolvedPanels(panels: PanelConfig[], loaded: Record<number, Pan
       && !extensions?.some((source, index) => source !== panel.extensions?.[index])) return panel;
 
     const { prNumber, runtimeVersion } = actual;
-    return { ...panel, version: actual.version, ...(prNumber ? { prNumber } : {}), ...(runtimeVersion ? { runtimeVersion } : {}), extensions, iconVersion };
+
+    return {
+      ...panel,
+      version: actual.version,
+      ...(prNumber ? { prNumber } : {}),
+      ...(runtimeVersion ? { runtimeVersion } : {}),
+      extensions,
+      iconVersion,
+    };
   });
 }
 

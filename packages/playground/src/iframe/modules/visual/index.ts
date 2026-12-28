@@ -1,16 +1,25 @@
-import { isVisualCommand } from '../../../common';
+import { isVisualCommand } from '../../../common/protocol';
 import { exampleClassNames } from '../interaction/styles';
 import { capture } from './capture';
 import { PreviewHighlighter } from './highlight';
 
-import type { MessageBridge } from '../../../common';
+import type { MessageBridge } from '../../../common/bridge';
 
-type Sample = { elements: Element[]; id: number };
+type Sample = {
+  elements: Element[];
+  id: number;
+};
 
 // 输入时已收到 input，失焦时的 change 会误清刚完成的对比
 const EDIT_EVENTS = ['input', 'click', 'keydown', 'pointerdown', 'focusout'];
 
-const WATCH_OPTIONS = { attributeOldValue: true, attributes: true, characterData: true, childList: true, subtree: true };
+const WATCH_OPTIONS = {
+  attributeOldValue: true,
+  attributes: true,
+  characterData: true,
+  childList: true,
+  subtree: true,
+};
 
 export class VisualSession {
   private readonly changes = new MutationObserver((records) => {
@@ -91,12 +100,19 @@ export class VisualSession {
         const result = capture(this.root, this.canvas);
         this.watchInteractions(result);
         this.watchChanges();
-        this.sampled = { elements: result.elements, id: message.id };
+        this.sampled = {
+          elements: result.elements,
+          id: message.id,
+        };
         snapshot = result.snapshot;
       }
 
       this.scrolled = false;
-      this.bridge.send({ id: message.id, snapshot, type: 'visual-snapshot' });
+      this.bridge.send({
+        id: message.id,
+        snapshot,
+        type: 'visual-snapshot',
+      });
       return;
     }
 

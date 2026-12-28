@@ -61,17 +61,48 @@ describe('recording', () => {
       await request.promise;
       await route.fulfill({ status: 503 });
     });
-    const anchor = { by: 'text', value: 'Run', tag: 'button', count: 1, index: 0 };
-    const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: { scope: 'demo', path: [], anchor } };
+    const anchor = {
+      by: 'text',
+      value: 'Run',
+      tag: 'button',
+      count: 1,
+      index: 0,
+    };
+    const action = {
+      type: 'click',
+      button: 0,
+      buttons: 0,
+      detail: 1,
+      x: 0.5,
+      y: 0.5,
+      target: {
+        scope: 'demo',
+        path: [],
+        anchor,
+      },
+    };
     const hash = shareHash({
       framework: 'react',
       source: 'export default function Demo(){return <button onClick={e=>e.currentTarget.textContent="Done"}>Run</button>}',
-      panels: [{ id: 1, version: '1.19.1' }, { id: 2, version: 'latest' }],
+      panels: [{
+        id: 1,
+        version: '1.19.1',
+      }, {
+        id: 2,
+        version: 'latest',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
       visualDiff: true,
-      recording: { enabled: false, primaryId: 1, steps: [{ delay: 0, action }] },
+      recording: {
+        enabled: false,
+        primaryId: 1,
+        steps: [{
+          delay: 0,
+          action,
+        }],
+      },
     });
 
     await page.goto(workspaceUrl(hash));
@@ -88,7 +119,10 @@ describe('recording', () => {
     await replay.click();
     await done.waitFor();
     await replay.waitFor();
-    assert.ok(await page.getByRole('button', { name: '分享', exact: true }).isDisabled());
+    assert.ok(await page.getByRole('button', {
+      name: '分享',
+      exact: true,
+    }).isDisabled());
     await page.getByText('重新录制', { exact: true }).click();
     await page.getByText(/重置面板 01/).waitFor();
     await confirmRecording(page);
@@ -107,7 +141,10 @@ describe('recording', () => {
     const source = `<template><button @click="n++">Plus</button><output>{{n}}-{{fixtureVersion}}</output></template>
     <script setup>import {ref} from 'vue';import {fixtureVersion} from 'tdesign-vue-next';const n=ref(0)</script>`;
     const page = await runVue(t, source, {
-      panels: [1, 2].map(id => ({ id, version: originalVersion })),
+      panels: [1, 2].map(id => ({
+        id,
+        version: originalVersion,
+      })),
       visualDiff: false,
     }, async (page) => {
       await page.evaluate(() => {
@@ -126,7 +163,10 @@ describe('recording', () => {
         };
       });
       await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({
-        json: { versions: { [originalVersion]: {}, [nextVersion]: {} } },
+        json: { versions: {
+          [originalVersion]: {},
+          [nextVersion]: {},
+        } },
       }));
       await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/tdesign-vue-next@1\.0\.[01]\//, (route) => {
         const url = new URL(route.request().url());
@@ -170,7 +210,10 @@ describe('recording', () => {
     await text('结束录制').click();
     await select.click();
     await page.locator('.version-select__package-input:visible').fill('tdesign-vue-next@' + nextVersion);
-    await page.getByRole('button', { name: '导入', exact: true }).click();
+    await page.getByRole('button', {
+      name: '导入',
+      exact: true,
+    }).click();
     await page.keyboard.press('Escape');
     await select.click();
     await page.locator('.t-select-option:visible').filter({ hasText: nextVersion }).first().click();
@@ -241,7 +284,10 @@ describe('recording', () => {
     <div style="padding:20px;user-select:none" @mousedown="state='pressed'" @mouseup="state+='-released'">Drag</div>
     <output>{{state}}</output>
     </template><script setup>import {ref} from 'vue';const state=ref('idle')</script>`, {
-      panels: [{ id: 1, version: '1.21.1' }],
+      panels: [{
+        id: 1,
+        version: '1.21.1',
+      }],
       visualDiff: false,
     });
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import type { CompiledExample } from '../../../../common/type';
+import type { CompiledExample } from '../../../../common/config';
 import type { CompilationState, CompileRequest, CompileResult } from '../compiler';
 
 export function useCompiler(
@@ -22,11 +22,22 @@ export function useCompiler(
     clearTimeout(deadline.current);
 
     if (source === example.source) {
-      update({ artifact: { ...example, id, refreshId }, compiling: false, error: '' });
+      update({
+        artifact: {
+          ...example,
+          id,
+          refreshId,
+        },
+        compiling: false,
+        error: '',
+      });
       return;
     }
 
-    update({ compiling: true, error: '' });
+    update({
+      compiling: true,
+      error: '',
+    });
     if (!compiler.current) {
       const worker = new Worker(new URL('../compiler/worker.ts', import.meta.url), { type: 'module' });
       compiler.current = worker;
@@ -36,9 +47,15 @@ export function useCompiler(
 
         clearTimeout(deadline.current);
         if ('error' in data) {
-          update({ compiling: false, error: data.error });
+          update({
+            compiling: false,
+            error: data.error,
+          });
         } else {
-          update({ artifact: data, compiling: false });
+          update({
+            artifact: data,
+            compiling: false,
+          });
         }
       };
     }
@@ -50,12 +67,21 @@ export function useCompiler(
       clearTimeout(deadline.current);
       worker.terminate();
       compiler.current = null;
-      update({ compiling: false, error });
+      update({
+        compiling: false,
+        error,
+      });
     };
 
     worker.onerror = event => fail(event.message || '无法加载示例编译器，请重试。');
     deadline.current = setTimeout(() => fail('编译超时，请精简源码后重试。'), 30_000);
-    const request: CompileRequest = { framework: example.framework, id, refreshId, source };
+    const request: CompileRequest = {
+      framework: example.framework,
+      id,
+      refreshId,
+      source,
+    };
+
     worker.postMessage(request);
   }, [example, update]);
   return compile;

@@ -1,4 +1,4 @@
-import type { Environment } from '../../../../common/type';
+import type { Environment } from '../../../../common/config';
 import type { ReviewContext } from '../../workspace';
 
 export interface PkgSource {
@@ -28,7 +28,14 @@ export function parsePkg(source: unknown, environment: Environment): PkgSource |
   if (owner && owner.toLowerCase() !== expectedOwner) return;
   if (project && project.toLowerCase() !== expectedProject) return;
   // esm.sh 将七至四十位的十六进制引用视为提交标识，包括纯数字的短哈希
-  return { entry: environment.entry, isPr: ref.length < 7, name: packageName, ref: ref.toLowerCase(), repo, url: source };
+  return {
+    entry: environment.entry,
+    isPr: ref.length < 7,
+    name: packageName,
+    ref: ref.toLowerCase(),
+    repo,
+    url: source,
+  };
 }
 
 export function isRelease(version: unknown): version is string {
@@ -64,10 +71,19 @@ export function versionLink(version: string, environment: Environment, review?: 
   if (!pkg) return;
 
   const repo = `https://github.com/${pkg.repo}`;
-  if (pkg.isPr) return { href: `${repo}/pull/${pkg.ref}`, label: `PR #${pkg.ref}` };
+
+  if (pkg.isPr) {
+    return {
+      href: `${repo}/pull/${pkg.ref}`,
+      label: `PR #${pkg.ref}`,
+    };
+  }
 
   if (prNumber) {
-    return { href: `${repo}/pull/${prNumber}`, label: `PR #${prNumber} · ${pkg.ref.slice(0, 7)}` };
+    return {
+      href: `${repo}/pull/${prNumber}`,
+      label: `PR #${prNumber} · ${pkg.ref.slice(0, 7)}`,
+    };
   }
   return {
     href: `${repo}/commit/${pkg.ref}`,

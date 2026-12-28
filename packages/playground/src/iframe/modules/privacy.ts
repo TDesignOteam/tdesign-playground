@@ -122,7 +122,11 @@ export function installPrivateFields(adapter: IframeAdapter['controls']) {
     }
   });
 
-  observer.observe(document.body, { attributeFilter: ['type', 'name', 'placeholder', 'autocomplete', 'aria-label', 'id', 'readonly', 'data-sensitive'], childList: true, subtree: true });
+  observer.observe(document.body, {
+    attributeFilter: ['type', 'name', 'placeholder', 'autocomplete', 'aria-label', 'id', 'readonly', 'data-sensitive'],
+    childList: true,
+    subtree: true,
+  });
   document.querySelectorAll(fields).forEach(protect);
 
   function guard(event: Event) {
@@ -175,7 +179,10 @@ export function installPrivateFields(adapter: IframeAdapter['controls']) {
   }
 
   for (const type of ['click', 'keydown', 'keyup', 'keypress', 'beforeinput', 'paste', 'drop', 'input', 'change']) {
-    window.addEventListener(type, guard, { capture: true, signal: controller.signal });
+    window.addEventListener(type, guard, {
+      capture: true,
+      signal: controller.signal,
+    });
   }
   return () => {
     controls = undefined;

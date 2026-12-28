@@ -1,17 +1,22 @@
-import { CHECK_INPUT_SELECTOR, isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_SCALE } from '../../../common';
+import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
+import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_SCALE } from '../../../common/protocol';
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { isSensitive } from '../privacy';
 import { toSyncError } from './error';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '../../../common';
+import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 
 type Editable = NonNullable<ReturnType<typeof editableFrom>>;
 type ScrollAction = Extract<SyncAction, { type: 'scroll' }>;
 type DragAction = Extract<SyncAction, { type: 'drag' }>;
-type DragOrigin = { moved: boolean; x: number; y: number };
+type DragOrigin = {
+  moved: boolean;
+  x: number;
+  y: number;
+};
 
 const EVENTS = [...MOUSE_EVENTS, 'click', 'input', 'change', 'compositionend'] as const;
 const HOVER_EVENTS = ['mouseover', 'mouseout'] as const;
@@ -36,10 +41,22 @@ export class InteractionCapture {
   private labelControl: HTMLElement | null = null;
   private lastDrag?: DragAction;
   private lastInput: string | undefined;
-  private lastPointer?: { x: number; y: number };
-  private lastSelection: { field: Element; key: string } | undefined;
+  private lastPointer?: {
+    x: number;
+    y: number;
+  };
+
+  private lastSelection: {
+    field: Element;
+    key: string;
+  } | undefined;
+
   private pendingDrag: DragAction | undefined;
-  private pendingPointer?: { x: number; y: number };
+  private pendingPointer?: {
+    x: number;
+    y: number;
+  };
+
   private pointerFrame = 0;
   private pointerTarget: Element | null = null;
   private scrollTimer: ReturnType<typeof setTimeout> | undefined;
@@ -50,7 +67,10 @@ export class InteractionCapture {
     private readonly send: (event: SyncEvent) => void,
     private readonly focus: FocusMirror,
   ) {
-    const options = { capture: true, signal: this.listeners.signal };
+    const options = {
+      capture: true,
+      signal: this.listeners.signal,
+    };
 
     for (const name of EVENTS) {
       document.addEventListener(name, this.captureEvent, options);
@@ -106,9 +126,16 @@ export class InteractionCapture {
       }
 
       this.flushScroll();
-      this.send({ action, type: 'action' });
+      this.send({
+        action,
+        type: 'action',
+      });
     } catch (error) {
-      this.send({ error: toSyncError(error), event: event.type, type: 'sync-error' });
+      this.send({
+        error: toSyncError(error),
+        event: event.type,
+        type: 'sync-error',
+      });
     }
   };
 
@@ -122,12 +149,36 @@ export class InteractionCapture {
     if (!target) return;
 
     const value = this.getFieldValue(field);
-    if (event.type === 'change') return { target, type: 'change', value };
+
+    if (event.type === 'change') {
+      return {
+        target,
+        type: 'change',
+        value,
+      };
+    }
 
     const selection = this.getSelection(field);
-    const input = event instanceof InputEvent ? { data: event.data, inputType: event.inputType } : {};
-    if (selection) this.lastSelection = { field, key: JSON.stringify(selection) };
-    return { target, type: 'input', value, ...input, ...(selection && { selection }) };
+    const input = event instanceof InputEvent
+      ? {
+          data: event.data,
+          inputType: event.inputType,
+        }
+      : {};
+
+    if (selection) {
+      this.lastSelection = {
+        field,
+        key: JSON.stringify(selection),
+      };
+    }
+    return {
+      target,
+      type: 'input',
+      value,
+      ...input,
+      ...(selection && { selection }),
+    };
   }
 
   private readonly captureFocus = (event: FocusEvent) => {
@@ -152,9 +203,16 @@ export class InteractionCapture {
       if (!isSyncAction(action)) throw new Error('焦点目标超出长度限制。');
       this.flushScroll();
       this.hasCapturedFocus = Boolean(target);
-      this.send({ action, type: 'action' });
+      this.send({
+        action,
+        type: 'action',
+      });
     } catch (error) {
-      this.send({ error: toSyncError(error), event: event.type, type: 'sync-error' });
+      this.send({
+        error: toSyncError(error),
+        event: event.type,
+        type: 'sync-error',
+      });
     }
   };
 
@@ -193,9 +251,16 @@ export class InteractionCapture {
       if (target && target !== 'background' && next instanceof Element) this.pointerTarget = next;
 
       this.flushScroll();
-      this.send({ action, type: 'action' });
+      this.send({
+        action,
+        type: 'action',
+      });
     } catch (error) {
-      this.send({ error: toSyncError(error), event: event.type, type: 'sync-error' });
+      this.send({
+        error: toSyncError(error),
+        event: event.type,
+        type: 'sync-error',
+      });
     }
   };
 
@@ -221,7 +286,10 @@ export class InteractionCapture {
     if (!isSyncAction(action)) return;
 
     this.flushScroll();
-    this.send({ action, type: 'action' });
+    this.send({
+      action,
+      type: 'action',
+    });
   };
 
   private captureMouseAction(
@@ -259,12 +327,33 @@ export class InteractionCapture {
 
     if (event.type === 'mousedown' && event.button === 0) {
       this.lastDrag = undefined;
-      this.dragOrigin = { moved: false, x: event.clientX, y: event.clientY };
+      this.dragOrigin = {
+        moved: false,
+        x: event.clientX,
+        y: event.clientY,
+      };
       drag = getDragBounds(element, event);
     }
 
-    const details = { ...this.mousePosition(element, event), button: event.button, buttons: event.buttons, detail: event.detail, target };
-    return mouseEvent ? { ...details, event: mouseEvent, type: 'mouse', ...(drag && { drag }) } : { ...details, type: 'click' };
+    const details = {
+      ...this.mousePosition(element, event),
+      button: event.button,
+      buttons: event.buttons,
+      detail: event.detail,
+      target,
+    };
+
+    return mouseEvent
+      ? {
+          ...details,
+          event: mouseEvent,
+          type: 'mouse',
+          ...(drag && { drag }),
+        }
+      : {
+          ...details,
+          type: 'click',
+        };
   }
 
   private readonly captureMove = (event: MouseEvent) => {
@@ -275,7 +364,10 @@ export class InteractionCapture {
       // 未匹配到可同步元素时仅采集背景，敏感目标不产生轨迹
       if (event.target !== this.pointerTarget && !this.targets.isBackground(event.target)) return;
 
-      this.pendingPointer = { x, y };
+      this.pendingPointer = {
+        x,
+        y,
+      };
       // 跟随面板每帧取最新位置，分享数据由录制器单独降采样
       this.pointerFrame ||= requestAnimationFrame(this.flushPointer);
       return;
@@ -299,13 +391,23 @@ export class InteractionCapture {
       let action: ScrollAction;
 
       if (container instanceof Document || container === document.scrollingElement) {
-        action = { left: this.getViewportScrollLeft(), target: 'viewport', top: scrollY, type: 'scroll' };
+        action = {
+          left: this.getViewportScrollLeft(),
+          target: 'viewport',
+          top: scrollY,
+          type: 'scroll',
+        };
       } else {
         // 滚动容器和外层包装节点可能共享后代文本，不能用文本区分
         const target = this.pendingScroll.get(container)?.target ?? this.targets.capture(container, false);
         if (!target || target === 'viewport') return;
 
-        action = { left: container.scrollLeft, target, top: container.scrollTop, type: 'scroll' };
+        action = {
+          left: container.scrollLeft,
+          target,
+          top: container.scrollTop,
+          type: 'scroll',
+        };
       }
 
       if (!isSyncAction(action)) throw new Error('滚动目标超出长度限制。');
@@ -314,7 +416,11 @@ export class InteractionCapture {
       this.pendingScroll.set(source, action);
       this.scrollTimer ??= setTimeout(this.flushScroll, SCROLL_INTERVAL_MS);
     } catch (error) {
-      this.send({ error: toSyncError(error), event: event.type, type: 'sync-error' });
+      this.send({
+        error: toSyncError(error),
+        event: event.type,
+        type: 'sync-error',
+      });
     }
   };
 
@@ -337,11 +443,21 @@ export class InteractionCapture {
     const target = this.targets.capture(field);
     if (!target) return;
 
-    const action: SyncAction = { selection, target, type: 'selection' };
+    const action: SyncAction = {
+      selection,
+      target,
+      type: 'selection',
+    };
     if (!isSyncAction(action)) return;
 
-    this.lastSelection = { field, key };
-    this.send({ action, type: 'action' });
+    this.lastSelection = {
+      field,
+      key,
+    };
+    this.send({
+      action,
+      type: 'action',
+    });
   };
 
   private readonly clearClick = () => {
@@ -356,7 +472,11 @@ export class InteractionCapture {
   }
 
   private dragPosition(event: MouseEvent, origin: DragOrigin): DragAction {
-    return { type: 'drag', x: event.clientX - origin.x, y: event.clientY - origin.y };
+    return {
+      type: 'drag',
+      x: event.clientX - origin.x,
+      y: event.clientY - origin.y,
+    };
   }
 
   private readonly flushDrag = () => {
@@ -365,7 +485,10 @@ export class InteractionCapture {
     const action = this.pendingDrag;
 
     if (action && (action.x !== this.lastDrag?.x || action.y !== this.lastDrag.y)) {
-      this.send({ action, type: 'action' });
+      this.send({
+        action,
+        type: 'action',
+      });
       this.lastDrag = action;
     }
 
@@ -395,7 +518,10 @@ export class InteractionCapture {
 
   private readonly flushScroll = () => {
     for (const action of this.pendingScroll.values()) {
-      this.send({ action, type: 'action' });
+      this.send({
+        action,
+        type: 'action',
+      });
     }
 
     this.resetScroll();
@@ -421,7 +547,11 @@ export class InteractionCapture {
 
     const { selectionDirection, selectionEnd, selectionStart } = element;
     if (selectionStart === null || selectionEnd === null) return;
-    return { direction: selectionDirection ?? 'none', end: selectionEnd, start: selectionStart };
+    return {
+      direction: selectionDirection ?? 'none',
+      end: selectionEnd,
+      start: selectionStart,
+    };
   }
 
   private getViewportScrollLeft(): ViewportScrollLeft {
@@ -436,7 +566,11 @@ export class InteractionCapture {
 
   private mousePosition(element: Element, event: MouseEvent) {
     const { height, left, top, width } = element.getBoundingClientRect();
-    return { x: (event.clientX - left) / (width || 1), y: (event.clientY - top) / (height || 1) };
+
+    return {
+      x: (event.clientX - left) / (width || 1),
+      y: (event.clientY - top) / (height || 1),
+    };
   }
 
   private reset() {

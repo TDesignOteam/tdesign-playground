@@ -5,7 +5,7 @@ import { useWorkspaceCompilation } from '../../../../../store/workspace';
 import { checkpoint, previous, useCompiler } from '../../../../editor';
 
 import type { EditorView } from 'codemirror';
-import type { Environment } from '../../../../../../common/type';
+import type { Environment } from '../../../../../../common/config';
 
 export function useWorkspaceSource(environment: Environment, source: string | undefined, blocked: boolean) {
   const { examples } = usePlayground();
@@ -38,7 +38,11 @@ export function useWorkspaceSource(environment: Environment, source: string | un
 
     const saved = previous(history, view.state.doc.toString());
     setHistory(saved);
-    view.dispatch({ changes: { from: 0, insert: saved.at(-1)!, to: view.state.doc.length } });
+    view.dispatch({ changes: {
+      from: 0,
+      insert: saved.at(-1)!,
+      to: view.state.doc.length,
+    } });
   }
 
   function run() {
@@ -49,7 +53,15 @@ export function useWorkspaceSource(environment: Environment, source: string | un
 
   function reset(frozen: boolean) {
     const view = editor.current;
-    if (view) view.dispatch({ changes: { from: 0, insert: example, to: view.state.doc.length } });
+
+    if (view) {
+      view.dispatch({ changes: {
+        from: 0,
+        insert: example,
+        to: view.state.doc.length,
+      } });
+    }
+
     // 还原源码会保留分享者指定的依赖，首次执行仍需明确运行
     if (!frozen && (!blocked || artifact)) compile(example);
   }

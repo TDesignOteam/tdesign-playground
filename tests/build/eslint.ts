@@ -18,21 +18,72 @@ describe('eslint', () => {
       valid: [
         statement,
         'if (ready) proceed("' + argument + '");',
-        { code: statement, options: [{ maxLength: statement.length }] },
-        { code: statement + ' // 尾部说明不计入长度', options: [{ maxLength: statement.length }] },
-        { code: unicode, options: [{ maxLength: [...unicode].length }] },
-        { code: 'if (ready) { proceed(); }', options: [{ maxLength: 1 }] },
-        { code: 'if (ready)\n  proceed();', options: [{ maxLength: 1 }] },
-        { code: 'if (ready) proceed(); else stop();', options: [{ maxLength: 1 }] },
+        {
+          code: statement,
+          options: [{ maxLength: statement.length }],
+        },
+        {
+          code: statement + ' // 尾部说明不计入长度',
+          options: [{ maxLength: statement.length }],
+        },
+        {
+          code: unicode,
+          options: [{ maxLength: [...unicode].length }],
+        },
+        {
+          code: 'if (ready) { proceed(); }',
+          options: [{ maxLength: 1 }],
+        },
+        {
+          code: 'if (ready)\n  proceed();',
+          options: [{ maxLength: 1 }],
+        },
+        {
+          code: 'if (ready) proceed(); else stop();',
+          options: [{ maxLength: 1 }],
+        },
       ],
       invalid: [
-        { code: 'if (ready) proceed("' + argument + 'x");', output: 'if (ready) {\nproceed("' + argument + 'x");\n}', errors },
-        { code: statement, options: [{ maxLength: statement.length - 1 }], output: 'if (ready) {\nproceed();\n}', errors },
-        { code: '  ' + statement, options: [{ maxLength: statement.length }], output: '  if (ready) {\nproceed();\n}', errors },
-        { code: unicode, options: [{ maxLength: [...unicode].length - 1 }], output: 'if (ready) {\nact("😀");\n}', errors },
-        { code: 'if (ready) /* 保留 */ proceed(); // 保留', options: [{ maxLength: 20 }], output: 'if (ready) /* 保留 */ {\nproceed();\n} // 保留', errors },
-        { code: 'if (outer) if (inner) first(); else second();', options: [{ maxLength: 30 }], output: 'if (outer) {\nif (inner) first(); else second();\n}', errors },
-        { code: 'if (ready) proceed(' + 'argument, '.repeat(12) + 'last);', output: 'if (ready) {\nproceed(' + 'argument, '.repeat(12) + 'last);\n}', errors },
+        {
+          code: 'if (ready) proceed("' + argument + 'x");',
+          output: 'if (ready) {\nproceed("' + argument + 'x");\n}',
+          errors,
+        },
+        {
+          code: statement,
+          options: [{ maxLength: statement.length - 1 }],
+          output: 'if (ready) {\nproceed();\n}',
+          errors,
+        },
+        {
+          code: '  ' + statement,
+          options: [{ maxLength: statement.length }],
+          output: '  if (ready) {\nproceed();\n}',
+          errors,
+        },
+        {
+          code: unicode,
+          options: [{ maxLength: [...unicode].length - 1 }],
+          output: 'if (ready) {\nact("😀");\n}',
+          errors,
+        },
+        {
+          code: 'if (ready) /* 保留 */ proceed(); // 保留',
+          options: [{ maxLength: 20 }],
+          output: 'if (ready) /* 保留 */ {\nproceed();\n} // 保留',
+          errors,
+        },
+        {
+          code: 'if (outer) if (inner) first(); else second();',
+          options: [{ maxLength: 30 }],
+          output: 'if (outer) {\nif (inner) first(); else second();\n}',
+          errors,
+        },
+        {
+          code: 'if (ready) proceed(' + 'argument, '.repeat(12) + 'last);',
+          output: 'if (ready) {\nproceed(' + 'argument, '.repeat(12) + 'last);\n}',
+          errors,
+        },
       ],
     });
   });
@@ -49,7 +100,10 @@ describe('eslint', () => {
         '({ run() {\ndone();\n},\n\nnext: true })',
         '({ run() {\ndone();\n}, // 尾注\n\n/** 后一成员 */\nnext: true })',
         'const { first, second = () => {\ndone();\n} } = value;',
-        { code: '({ read: <T>(value: T) => {\nreturn value;\n},\n\ncount: 1 })', languageOptions: { parser: tseslint.parser } },
+        {
+          code: '({ read: <T>(value: T) => {\nreturn value;\n},\n\ncount: 1 })',
+          languageOptions: { parser: tseslint.parser },
+        },
       ],
       invalid: [
         {

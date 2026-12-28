@@ -1,4 +1,4 @@
-import type { Environment } from '../common/type';
+import type { Environment } from '../common/config';
 
 export interface IframeAdapter {
   controls?: {
@@ -8,7 +8,10 @@ export interface IframeAdapter {
     select?: string;
     formLabel?: (element: Element) => string | null | undefined;
   };
-  prepareLibrary: (value: unknown, framework: Environment['framework'], version: string) => { exports: unknown; plugin?: unknown };
+  prepareLibrary: (value: unknown, framework: Environment['framework'], version: string) => {
+    exports: unknown;
+    plugin?: unknown;
+  };
 }
 
 export interface IframeContext {

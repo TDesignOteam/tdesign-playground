@@ -7,7 +7,8 @@ import { PlaygroundContext } from './context';
 import { parseShare } from './modules/share';
 import { resolveEnvironment } from './navigation';
 
-import type { Framework, PlaygroundConfig } from '../common';
+import type { PlaygroundConfig } from '../common/config';
+import type { Framework } from '../common/framework';
 
 import './index.less';
 
@@ -53,7 +54,12 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
               <h1 className="text-td-title-xl font-semibold text-td-primary">无法打开工作区</h1>
               <p className="text-td-body-lg text-td-secondary">{message}</p>
             </div>
-            <Button href={url.pathname} size="large">打开默认工作区</Button>
+            <Button
+              href={url.pathname}
+              size="large"
+            >
+              打开默认工作区
+            </Button>
           </section>
         </main>,
       );
@@ -91,8 +97,18 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
     };
 
     root.render(
-      <PlaygroundContext.Provider value={{ ...project, switchFramework }}>
-        <App key={key} environment={environment} packages={hash ? undefined : imports.get(environment.framework)} snapshot={result?.snapshot} warning={result?.warning} />
+      <PlaygroundContext.Provider value={{
+        ...project,
+        switchFramework,
+      }}
+      >
+        <App
+          key={key}
+          environment={environment}
+          packages={hash ? undefined : imports.get(environment.framework)}
+          snapshot={result?.snapshot}
+          warning={result?.warning}
+        />
       </PlaygroundContext.Provider>,
     );
   }

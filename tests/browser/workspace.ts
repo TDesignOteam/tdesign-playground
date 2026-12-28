@@ -10,7 +10,10 @@ describe('workspace', () => {
   test('切换运行时仅更新当前面板，分享恢复所选版本', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [1, 2].map(id => ({ id, version: '1.19.1' })),
+      panels: [1, 2].map(id => ({
+        id,
+        version: '1.19.1',
+      })),
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -46,7 +49,15 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
 
     await page.getByText('分享').click();
     const url = await page.locator('.t-dialog textarea').inputValue();
-    assert.deepEqual(readShare(url).panels, [{ id: 1, runtimeVersion: '18.3.1', version: '1.19.1' }, { id: 2, version: '1.19.1' }]);
+
+    assert.deepEqual(readShare(url).panels, [{
+      id: 1,
+      runtimeVersion: '18.3.1',
+      version: '1.19.1',
+    }, {
+      id: 2,
+      version: '1.19.1',
+    }]);
 
     await page.goto(workspaceUrl(new URL(url).hash));
     await page.getByText('运行示例', { exact: true }).click();
@@ -85,7 +96,10 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
     await page.locator('.t-select-option:visible').filter({ hasText: /^1\.17\.1-naruto$/ }).waitFor();
     assert.deepEqual(await page.locator('.t-select-option:visible').allInnerTexts(), ['1.17.1-naruto']);
     await page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名').fill('tdesign-vue@1.17.1');
-    await page.getByRole('button', { name: '导入', exact: true }).click();
+    await page.getByRole('button', {
+      name: '导入',
+      exact: true,
+    }).click();
     await page.getByText('主库版本与当前 Vue 运行时不兼容，请切换运行时后导入', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
 
@@ -188,7 +202,11 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
   for (const enabled of [true, false]) {
     test(`单面板收起对比控件，分享和添加面板保留${enabled ? '同步' : '独立'}设置`, async (t) => {
       const page = await example(t, enabled);
-      await page.setViewportSize({ width: 390, height: 844 });
+
+      await page.setViewportSize({
+        width: 390,
+        height: 844,
+      });
       const sync = page.getByRole('switch', { name: '同步操作' });
       const markers = page.getByRole('switch', { name: '标记差异' });
       await markers.waitFor();
@@ -200,7 +218,10 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
       assert.ok(await page.getByRole('button', { name: '开始录制' }).isVisible());
       await page.locator('.version-card__title').filter({ hasText: '主面板' }).waitFor();
 
-      await page.getByRole('button', { name: '分享', exact: true }).click();
+      await page.getByRole('button', {
+        name: '分享',
+        exact: true,
+      }).click();
       const url = await page.locator('.t-dialog textarea').inputValue();
       assert.equal(readShare(url).syncEnabled, enabled);
       await page.goto(url);
@@ -236,7 +257,10 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
         `https://pkg.pr.new/Tencent/tdesign-${other}/tdesign-${other}@123`,
       ]) {
         await input.fill(source);
-        await page.getByRole('button', { name: '导入', exact: true }).click();
+        await page.getByRole('button', {
+          name: '导入',
+          exact: true,
+        }).click();
         await page.getByText(/无法导入，请检查包名或链接/).first().waitFor();
         assert.equal(await input.inputValue(), source);
         assert.equal(await page.locator('.t-select-option:visible').filter({ hasText: source }).count(), 0);
@@ -267,7 +291,10 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
     await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({ json: { versions: { '1.21.1': {} } } }));
     await page.locator('.version-select__version .t-select').first().click();
     const input = page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名');
-    const submit = page.getByRole('button', { name: '导入', exact: true });
+    const submit = page.getByRole('button', {
+      name: '导入',
+      exact: true,
+    });
     const option = page.locator('.t-select-option').getByTitle('@tdesign-vue-next/chat@0.7.0');
 
     for (const command of ['pnpm add @tdesign-vue-next/chat@0.7.0', 'yarn add @tdesign-vue-next/chat@0.7.0', 'npm install @tdesign-vue-next/chat@0.7.0']) {
@@ -283,11 +310,18 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
   });
 
   test('窄屏可切换同步与差异标记，并写入分享', async (t) => {
-    const page = await workspace(t, '?framework=vue-next', { width: 390, height: 844 });
+    const page = await workspace(t, '?framework=vue-next', {
+      width: 390,
+      height: 844,
+    });
+
     await page.getByText('暂无差异', { exact: true }).waitFor();
     await page.getByRole('switch', { name: '同步操作' }).click();
     await page.getByRole('switch', { name: '标记差异' }).click();
-    await page.getByRole('button', { name: '分享', exact: true }).click();
+    await page.getByRole('button', {
+      name: '分享',
+      exact: true,
+    }).click();
     const snapshot = readShare(await page.locator('.t-dialog textarea').inputValue());
     assert.equal(snapshot.syncEnabled, false);
     assert.equal(snapshot.visualDiff, false);
@@ -311,7 +345,10 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
     await page.getByText('暂无差异').waitFor();
     await page.locator('.version-select__version .t-select').last().click();
     await page.locator('.version-select__package-input:visible').fill('@tdesign-vue-next/chat@0.7.0');
-    await page.getByRole('button', { name: '导入', exact: true }).click();
+    await page.getByRole('button', {
+      name: '导入',
+      exact: true,
+    }).click();
     await page.getByText('0.7.0', { exact: true }).first().waitFor();
     await page.keyboard.press('Escape');
     await page.locator('.workspace-header__framework-field .t-select').click();
@@ -321,16 +358,34 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
   });
 
   test('每次进入带录制的分享页提示一次，不自动运行', async (t) => {
-    const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: 'background' };
+    const action = {
+      type: 'click',
+      button: 0,
+      buttons: 0,
+      detail: 1,
+      x: 0.5,
+      y: 0.5,
+      target: 'background',
+    };
     const snapshot = {
       framework: 'vue-next',
       source: '<template>shared</template>',
-      panels: [{ id: 1, version: '1.21.1' }],
+      panels: [{
+        id: 1,
+        version: '1.21.1',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
       visualDiff: false,
-      recording: { enabled: false, primaryId: 1, steps: [{ delay: 10, action }] },
+      recording: {
+        enabled: false,
+        primaryId: 1,
+        steps: [{
+          delay: 10,
+          action,
+        }],
+      },
     };
     const page = await workspace(t, shareHash(snapshot));
     const tip = page.getByText('此示例包含操作录制');
@@ -342,7 +397,10 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
     await tip.waitFor();
     await page.getByText('跳过').click();
     await tip.waitFor({ state: 'hidden' });
-    await page.goto(workspaceUrl('') + shareHash({ ...snapshot, source: '<template>another</template>' }));
+    await page.goto(workspaceUrl('') + shareHash({
+      ...snapshot,
+      source: '<template>another</template>',
+    }));
     await tip.waitFor();
     assert.equal(await page.locator('iframe').count(), 0);
     await page.getByText('运行并复现', { exact: true }).click();

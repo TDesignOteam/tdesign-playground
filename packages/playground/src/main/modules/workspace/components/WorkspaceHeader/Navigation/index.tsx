@@ -53,7 +53,13 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
     <>
       <div className="workspace-header__context">
         <div className="workspace-header__brand">
-          <img className="flex-none block" alt={name} height={28} src={logo} width={28} />
+          <img
+            className="flex-none block"
+            alt={name}
+            height={28}
+            src={logo}
+            width={28}
+          />
           <h1 className="text-td-title-xl font-semibold text-td-primary">
             {name}
             {' '}
@@ -67,8 +73,14 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
                 <Select
                   className="framework-select"
                   disabled={Boolean(phase)}
-                  inputProps={{ borderless: true, inputClass: 'framework-select__input' }}
-                  options={environments.map(env => ({ label: env.framework, value: env.framework }))}
+                  inputProps={{
+                    borderless: true,
+                    inputClass: 'framework-select__input',
+                  }}
+                  options={environments.map(env => ({
+                    label: env.framework,
+                    value: env.framework,
+                  }))}
                   popupProps={{
                     overlayInnerClassName: 'framework-select__options',
                     overlayInnerStyle: trigger => ({ width: trigger.getBoundingClientRect().width }),
@@ -119,7 +131,15 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
           {!limit && snapshot?.recording && <p>链接包含录制的操作和普通输入内容。</p>}
           {snapshot && (
             <div className="mt-td-4">
-              {limit ?? <Button size="small" variant="outline" onClick={copy}>复制分享链接</Button>}
+              {limit ?? (
+                <Button
+                  size="small"
+                  variant="outline"
+                  onClick={copy}
+                >
+                  复制分享链接
+                </Button>
+              )}
             </div>
           )}
         </Dialog>

@@ -1,8 +1,11 @@
-import { isSyncEvent, MAX_DURATION, Recorder, replayTargets } from '../../../../common';
+import { isSyncEvent } from '../../../../common/protocol';
+import { MAX_DURATION, Recorder, replayTargets } from '../../../../common/recording';
 import { Playback } from './playback';
 import { SyncQueue } from './syncQueue';
 
-import type { MessageBridge, Recording, SyncAction, SyncCommand } from '../../../../common';
+import type { MessageBridge } from '../../../../common/bridge';
+import type { SyncAction, SyncCommand } from '../../../../common/protocol';
+import type { Recording } from '../../../../common/recording';
 
 export interface InteractionState {
   enabled: boolean;
@@ -108,7 +111,11 @@ export class InteractionController {
     }
 
     this.links.get(previewId)?.bridge.close();
-    const link = { bridge, ready: false };
+    const link = {
+      bridge,
+      ready: false,
+    };
+
     this.links.set(previewId, link);
     this.refreshConnections();
 
@@ -186,7 +193,10 @@ export class InteractionController {
   }
 
   clearRecording() {
-    this.update({ recording: undefined, recordingError: undefined });
+    this.update({
+      recording: undefined,
+      recordingError: undefined,
+    });
   }
 
   dispose() {
@@ -235,7 +245,10 @@ export class InteractionController {
       primaryId,
       // 只迁移同步来源，临时只剩一个面板时仍保留广播语义
       recording: recording?.enabled && recording.primaryId === previewId
-        ? { ...recording, primaryId }
+        ? {
+            ...recording,
+            primaryId,
+          }
         : recording,
     });
     // 主面板变更且仍有暂停记录时，重新建立同步
@@ -261,7 +274,11 @@ export class InteractionController {
       revisions[id] = (revisions[id] ?? 0) + 1;
     }
 
-    this.update({ failedIds: this.state.failedIds.filter(id => !ids.includes(id)), pausedIds: [], revisions });
+    this.update({
+      failedIds: this.state.failedIds.filter(id => !ids.includes(id)),
+      pausedIds: [],
+      revisions,
+    });
     this.refreshConnections();
   }
 
@@ -272,7 +289,10 @@ export class InteractionController {
   setEnabled(enabled: boolean) {
     if (this.state.phase || enabled === this.state.enabled) return;
 
-    this.update({ enabled, pausedIds: [] });
+    this.update({
+      enabled,
+      pausedIds: [],
+    });
     if (enabled) {
       this.restart();
     } else {
@@ -286,7 +306,11 @@ export class InteractionController {
     }
 
     const { enabled, pausedIds } = this.state;
-    this.update({ pausedIds: enabled ? pausedIds : [], primaryId: previewId });
+
+    this.update({
+      pausedIds: enabled ? pausedIds : [],
+      primaryId: previewId,
+    });
     if (enabled && pausedIds.length) {
       this.restart();
     } else {
@@ -309,7 +333,11 @@ export class InteractionController {
 
       const enabled = recording.enabled;
       const primaryId = enabled && this.previews.has(recording.primaryId) ? recording.primaryId : this.state.primaryId;
-      this.update({ enabled, primaryId });
+
+      this.update({
+        enabled,
+        primaryId,
+      });
     } else {
       // 录制开始后不再接纳迟到的面板，避免用户操作未被记录
       this.targets = this.state.recordableIds;
@@ -319,7 +347,10 @@ export class InteractionController {
     }
 
     this.restart(this.targets);
-    this.update({ phase: play ? 'loading' : 'arming', recordingError: undefined });
+    this.update({
+      phase: play ? 'loading' : 'arming',
+      recordingError: undefined,
+    });
     // 编译和资源加载各自报告失败，整体超时仅兜底未响应的预览
     this.deadline = setTimeout(() => this.stopRecording('预览加载超时，请重试'), 120_000);
   }
@@ -342,7 +373,12 @@ export class InteractionController {
     this.recorder = undefined;
     const { enabled, primaryId } = this.state;
     const recording = steps?.length && !error
-      ? { enabled, primaryId: steps[0].panelId ?? primaryId, steps, ...(trail?.length && { trail }) }
+      ? {
+          enabled,
+          primaryId: steps[0].panelId ?? primaryId,
+          steps,
+          ...(trail?.length && { trail }),
+        }
       : this.state.recording;
 
     let recordingError = error;
@@ -353,7 +389,11 @@ export class InteractionController {
       recordingError = '未录到操作';
     }
 
-    this.update({ phase: undefined, recording, recordingError });
+    this.update({
+      phase: undefined,
+      recording,
+      recordingError,
+    });
     this.refreshConnections();
   }
 
@@ -400,7 +440,12 @@ export class InteractionController {
       return;
     }
 
-    this.send(previewId, { enabled: false, playback: 'idle', primary: false, type: 'sync' });
+    this.send(previewId, {
+      enabled: false,
+      playback: 'idle',
+      primary: false,
+      type: 'sync',
+    });
     this.update({ pausedIds });
   }
 
@@ -453,12 +498,19 @@ export class InteractionController {
 
   private showPointer(ids: number[], x: number, y: number) {
     for (const id of ids) {
-      this.send(id, { type: 'pointer', x, y });
+      this.send(id, {
+        type: 'pointer',
+        x,
+        y,
+      });
     }
   }
 
   private update(patch: Partial<InteractionState>) {
-    this.state = { ...this.state, ...patch };
+    this.state = {
+      ...this.state,
+      ...patch,
+    };
     this.notifyStateChange(this.state);
   }
 
@@ -470,6 +522,10 @@ export class InteractionController {
     const phase = this.state.phase;
     const readyIds = [...this.previews].filter(id => this.links.get(id)?.ready);
     this.notifyConnectionsChange([...this.previews], readyIds, this.state.primaryId);
-    this.update({ failedIds, recordableIds: phase === 'recording' || phase === 'arming' ? this.targets : readyIds, waiting });
+    this.update({
+      failedIds,
+      recordableIds: phase === 'recording' || phase === 'arming' ? this.targets : readyIds,
+      waiting,
+    });
   }
 }

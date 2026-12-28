@@ -1,4 +1,4 @@
-import type { Environment } from '../common/type';
+import type { Environment } from '../common/config';
 import type { WorkspaceSettings } from './modules/workspace';
 
 export function resolveEnvironment(environments: Environment[], requested: string | null, preference: string | null) {

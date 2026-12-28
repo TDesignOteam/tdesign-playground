@@ -83,7 +83,12 @@ function compileVue2(source: string) {
       ${renderOptions.join('\n  ')}
     }
   `;
-  return { css: compileStyles(styles), render: compiled, script: script?.content ?? '' };
+
+  return {
+    css: compileStyles(styles),
+    render: compiled,
+    script: script?.content ?? '',
+  };
 }
 
 function checkVue27Script(source: string) {
@@ -127,7 +132,10 @@ export function compileVue27(source: string) {
       })
     : undefined;
   if (compiled) checkVue27Script(compiled.content);
-  const options = { bindings: compiled?.bindings, preserveWhitespace: true };
+  const options = {
+    bindings: compiled?.bindings,
+    preserveWhitespace: true,
+  };
   const result = template?.content.trim() ? compile27(template.content, options) : undefined;
   if (result) checkErrors(result.errors);
   const assignments = result
@@ -183,7 +191,11 @@ function compileVue3(source: string) {
 
   if (scoped) parts.push(`${COMPONENT}.__scopeId = ${JSON.stringify(SCOPE_ID)};`);
   parts.push(`export default ${COMPONENT};`);
-  return { css: compileStyles(styles), render: '', script: parts.join('\n') };
+  return {
+    css: compileStyles(styles),
+    render: '',
+    script: parts.join('\n'),
+  };
 }
 
 export function compileVue(source: string, framework: Exclude<Framework, 'react'>) {

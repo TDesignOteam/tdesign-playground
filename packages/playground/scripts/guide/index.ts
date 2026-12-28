@@ -5,10 +5,10 @@ import { build } from 'esbuild';
 import less from 'less';
 import { Marked } from 'marked';
 
-import { RUNTIMES } from '../../src/common/framework.ts';
-import { MAX_DURATION } from '../../src/common/recording.ts';
+import { RUNTIMES } from '../../src/common/framework';
+import { MAX_DURATION } from '../../src/common/recording';
 
-import type { PlaygroundConfig } from '../../src/common/type';
+import type { PlaygroundConfig } from '../../src/common/config';
 
 function escapeHtml(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -40,7 +40,12 @@ function renderGuide(markdown: string) {
   if (title?.type !== 'heading' || title.depth !== 1) throw new Error('使用说明须以一级标题开头。');
 
   const content = parser.parser(tokens);
-  return { title: escapeHtml(title.text), navigation: links, content };
+
+  return {
+    title: escapeHtml(title.text),
+    navigation: links,
+    content,
+  };
 }
 
 /**

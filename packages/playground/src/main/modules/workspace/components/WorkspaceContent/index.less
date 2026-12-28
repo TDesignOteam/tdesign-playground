@@ -103,7 +103,7 @@
     }
 
     // 跨过预览时，仍让外层分隔条接收拖拽事件
-    &:has(.panel-divider:active, [data-resizing]) iframe {
+    &:has(.workspace__divider:active, [data-resizing]) iframe {
       pointer-events: none;
     }
 
@@ -126,13 +126,54 @@
   }
 
   &__divider {
+    position: relative;
     grid-area: divider;
     width: 100%;
     padding: 0;
     touch-action: none;
+    cursor: col-resize;
     background: transparent;
     border: none;
     opacity: var(--workspace-source-progress);
+
+    &::before,
+    &::after {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      content: "";
+      transform: translate(-50%, -50%);
+    }
+
+    &::before {
+      width: 12px;
+      height: 42px;
+      background: var(--td-bg-color-container);
+      border: 1px solid var(--td-component-stroke);
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+    }
+
+    &::after {
+      width: 2px;
+      height: 2px;
+      background: var(--td-text-color-placeholder);
+      border-radius: 50%;
+      box-shadow: 0 -6px var(--td-text-color-placeholder), 0 6px var(--td-text-color-placeholder);
+    }
+
+    &:hover,
+    &:focus-visible {
+      &::before {
+        background: var(--td-brand-color-light);
+        border-color: var(--td-brand-color);
+      }
+
+      &::after {
+        background: var(--td-brand-color);
+        box-shadow: 0 -6px var(--td-brand-color), 0 6px var(--td-brand-color);
+      }
+    }
 
     &:disabled {
       visibility: hidden;

@@ -19,14 +19,23 @@ describe('share', () => {
     assert.ok(await add.isEnabled());
     await add.click();
     assert.ok(await add.isDisabled());
-    await page.getByRole('button', { name: '分享', exact: true }).click();
+    await page.getByRole('button', {
+      name: '分享',
+      exact: true,
+    }).click();
     assert.match(await page.locator('.t-dialog textarea').inputValue(), /#share=/);
   });
 
   test('缺少框架的分享由源码识别，重新分享补全框架', async (t) => {
     const snapshot = {
       source: 'import React from \'react\'; export default () => <div>Example</div>',
-      panels: [{ id: 1, version: '1.0.0' }, { id: 2, version: '1.0.1' }],
+      panels: [{
+        id: 1,
+        version: '1.0.0',
+      }, {
+        id: 2,
+        version: '1.0.1',
+      }],
       primaryId: 2,
       syncEnabled: false,
       visualDiff: false,
@@ -41,7 +50,11 @@ describe('share', () => {
     assert.equal(await page.locator('.cm-content').innerText(), snapshot.source);
     await page.getByText('分享', { exact: true }).click();
     const shared = readShare(await page.locator('.t-dialog textarea').inputValue());
-    assert.deepEqual(shared, { ...snapshot, framework: 'react' });
+
+    assert.deepEqual(shared, {
+      ...snapshot,
+      framework: 'react',
+    });
   });
 
   test('无效链接提供恢复入口，不运行默认示例', async (t) => {
@@ -62,11 +75,20 @@ describe('share', () => {
 
     await page.route('https://registry.npmjs.org/tdesign-react', route => ++attempts === 1
       ? route.fulfill({ status: 503 })
-      : route.fulfill({ json: { versions: { '1.19.1': {} }, 'dist-tags': { latest: '1.19.1' } } }));
+      : route.fulfill({ json: {
+          versions: { '1.19.1': {} },
+          'dist-tags': { latest: '1.19.1' },
+        } }));
     const hash = shareHash({
       framework: 'react',
       source: 'export default function Demo(){return <div>Ready</div>}',
-      panels: [{ id: 1, version: '1.19.1' }, { id: 2, version: 'latest' }],
+      panels: [{
+        id: 1,
+        version: '1.19.1',
+      }, {
+        id: 2,
+        version: 'latest',
+      }],
       primaryId: 1,
       syncEnabled: true,
       theme: 'light',
@@ -96,16 +118,33 @@ describe('share', () => {
       const url = route.request().url();
       requests.push(url);
       if (url.includes('package.json')) {
-        return route.fulfill({ json: { name: 'tdesign-react', version: '1.19.1' } });
+        return route.fulfill({ json: {
+          name: 'tdesign-react',
+          version: '1.19.1',
+        } });
       }
 
-      if (url.includes('.css')) return route.fulfill({ contentType: 'text/css', body: 'body{}' });
-      return route.fulfill({ contentType: 'application/javascript', body: 'throw new Error("预览包异常" + "x".repeat(5000))' });
+      if (url.includes('.css')) {
+        return route.fulfill({
+          contentType: 'text/css',
+          body: 'body{}',
+        });
+      }
+      return route.fulfill({
+        contentType: 'application/javascript',
+        body: 'throw new Error("预览包异常" + "x".repeat(5000))',
+      });
     });
     const hash = shareHash({
       framework: 'react',
       source: 'export default () => <div>Shared</div>',
-      panels: [{ id: 1, version: 'https://pkg.pr.new/Tencent/tdesign-react/tdesign-react@abcdef1' }, { id: 2, version: '1.19.1' }],
+      panels: [{
+        id: 1,
+        version: 'https://pkg.pr.new/Tencent/tdesign-react/tdesign-react@abcdef1',
+      }, {
+        id: 2,
+        version: '1.19.1',
+      }],
       primaryId: 1,
       syncEnabled: true,
       theme: 'light',
@@ -130,15 +169,39 @@ describe('share', () => {
     const page = await workspace(t, '?pr=123');
 
     await page.route('https://registry.npmjs.org/tdesign-react', route => route.fulfill({
-      json: { versions: { '1.19.1': {} }, 'dist-tags': { latest: '1.19.1' } },
+      json: {
+        versions: { '1.19.1': {} },
+        'dist-tags': { latest: '1.19.1' },
+      },
     }));
-    const action = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: 'background' };
-    const recording = { enabled: false, primaryId: 1, steps: [{ delay: 0, action }] };
+    const action = {
+      type: 'click',
+      button: 0,
+      buttons: 0,
+      detail: 1,
+      x: 0.5,
+      y: 0.5,
+      target: 'background',
+    };
+    const recording = {
+      enabled: false,
+      primaryId: 1,
+      steps: [{
+        delay: 0,
+        action,
+      }],
+    };
 
     await page.goto(workspaceUrl(shareHash({
       framework: 'react',
       source: 'export default () => <div>Example</div>',
-      panels: [{ id: 1, version: '1.19.1' }, { id: 2, version: 'latest' }],
+      panels: [{
+        id: 1,
+        version: '1.19.1',
+      }, {
+        id: 2,
+        version: 'latest',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -154,7 +217,11 @@ describe('share', () => {
   });
 
   test('打开固定 PR 的分享链接可以回到原 PR，再次分享会保留编号', async (t) => {
-    const panels = [{ id: 1, version: 'https://pkg.pr.new/tdesign-react@abcdef1', prNumber: 123456 }];
+    const panels = [{
+      id: 1,
+      version: 'https://pkg.pr.new/tdesign-react@abcdef1',
+      prNumber: 123456,
+    }];
     const page = await workspace(t, shareHash({
       framework: 'react',
       source: 'export default () => <div>Shared</div>',
@@ -166,7 +233,10 @@ describe('share', () => {
     }));
     const pr = page.locator('[data-preview-id="1"] a[href="https://github.com/Tencent/tdesign-react/pull/123456"]');
     assert.equal((await pr.getAttribute('href'))!, 'https://github.com/Tencent/tdesign-react/pull/123456');
-    await page.getByRole('button', { name: '分享', exact: true }).click();
+    await page.getByRole('button', {
+      name: '分享',
+      exact: true,
+    }).click();
     assert.deepEqual(readShare(await page.locator('.t-dialog textarea').inputValue()).panels, panels);
   });
 
@@ -176,7 +246,10 @@ describe('share', () => {
 
     await page.route('https://registry.npmjs.org/tdesign-icons-react/latest', async (route) => {
       await request.promise;
-      await route.fulfill({ json: { name: 'tdesign-icons-react', version: '0.6.12' } });
+      await route.fulfill({ json: {
+        name: 'tdesign-icons-react',
+        version: '0.6.12',
+      } });
     });
     await page.route('https://cdn.jsdelivr.net/npm/tdesign-icons-react@0.6.12/dist/index.min.js', route => route.fulfill({
       contentType: 'application/javascript',
@@ -185,7 +258,10 @@ describe('share', () => {
     await page.goto(workspaceUrl(shareHash({
       framework: 'react',
       source: 'import {label} from \'tdesign-icons-react\';export default () => <div>{label}</div>',
-      panels: [{ id: 1, version: '1.19.1' }],
+      panels: [{
+        id: 1,
+        version: '1.19.1',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',

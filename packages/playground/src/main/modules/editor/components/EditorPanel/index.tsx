@@ -7,7 +7,7 @@ import { SourceEditor } from '../SourceEditor';
 
 import type { FC, MutableRefObject } from 'react';
 import type { EditorView } from 'codemirror';
-import type { Environment } from '../../../../../common';
+import type { Environment } from '../../../../../common/config';
 
 import './index.less';
 
@@ -27,21 +27,7 @@ interface Props {
   onToggleMaximize: () => void;
 }
 
-export const EditorPanel: FC<Props> = ({
-  canReset,
-  canRollback,
-  compiling,
-  edited,
-  editor,
-  environment,
-  initialSource,
-  maximized,
-  onChange,
-  onReset,
-  onRollback,
-  onRun,
-  onToggleMaximize,
-}) => {
+export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edited, editor, environment, initialSource, maximized, onChange, onReset, onRollback, onRun, onToggleMaximize }) => {
   const { framework } = environment;
   const isReact = framework === 'react';
 
@@ -51,7 +37,15 @@ export const EditorPanel: FC<Props> = ({
     <div className="editor-panel">
       <div className="editor-panel__bar editor-panel__bar--header">
         <span>{isReact ? 'Demo.tsx' : 'Demo.vue'}</span>
-        {edited && <Tag size="small" theme="warning" variant="light">改动未运行</Tag>}
+        {edited && (
+          <Tag
+            size="small"
+            theme="warning"
+            variant="light"
+          >
+            改动未运行
+          </Tag>
+        )}
         <TooltipIcon
           className="editor-panel__rollback"
           disabled={compiling || !canRollback}
@@ -71,7 +65,14 @@ export const EditorPanel: FC<Props> = ({
           onClick={onToggleMaximize}
         />
       </div>
-      <SourceEditor editor={editor} framework={framework} initialSource={initialSource} wrap={wrap} onChange={onChange} onRun={onRun} />
+      <SourceEditor
+        editor={editor}
+        framework={framework}
+        initialSource={initialSource}
+        wrap={wrap}
+        onChange={onChange}
+        onRun={onRun}
+      />
       <div className="editor-panel__bar editor-panel__bar--footer">
         <span className="editor-panel__shortcut">
           <kbd className="editor-panel__shortcut-key">⌘</kbd>

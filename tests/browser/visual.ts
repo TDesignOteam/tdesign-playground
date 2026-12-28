@@ -11,7 +11,10 @@ async function trackComparison(page: Page) {
     globalThis.comparisonMessages = [];
     globalThis.MessagePort.prototype.postMessage = function (message, ...args) {
       if (message?.type === 'visual-sample' || message?.type === 'visual-highlight') {
-        globalThis.comparisonMessages.push({ type: message.type, id: message.id });
+        globalThis.comparisonMessages.push({
+          type: message.type,
+          id: message.id,
+        });
       }
       return Reflect.apply(send, this, [message, ...args]);
     };
@@ -104,11 +107,24 @@ describe('visual', () => {
       detail: 1,
       x: 0.5,
       y: 0.5,
-      target: { scope: 'demo', path: [], anchor: { by: 'text', value: 'Plus', tag: 'button', count: 1, index: 0 } },
+      target: {
+        scope: 'demo',
+        path: [],
+        anchor: {
+          by: 'text',
+          value: 'Plus',
+          tag: 'button',
+          count: 1,
+          index: 0,
+        },
+      },
     };
     const page = await workspace(t, shareHash({
       framework: 'vue-next',
-      panels: [1, 2].map(id => ({ id, version: '1.21.1' })),
+      panels: [1, 2].map(id => ({
+        id,
+        version: '1.21.1',
+      })),
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -118,7 +134,15 @@ describe('visual', () => {
       recording: {
         enabled: false,
         primaryId: 1,
-        steps: [{ action, delay: 0, panelId: 1 }, { action, delay: 1500, panelId: 2 }],
+        steps: [{
+          action,
+          delay: 0,
+          panelId: 1,
+        }, {
+          action,
+          delay: 1500,
+          panelId: 2,
+        }],
       },
     }));
     const left = page.frameLocator('iframe').first();

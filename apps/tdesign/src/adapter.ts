@@ -1,4 +1,4 @@
-import type { Environment } from '@playground/common';
+import type { Environment } from '@playground/common/config';
 
 export const controls = {
   disabled: '.t-is-disabled',
@@ -12,7 +12,12 @@ export function prepareLibrary(value: unknown, framework: Environment['framework
   if (!library?.Button) throw new Error('CDN 文件未导出 TDesign 组件。');
   // Vue 插件的默认导入依赖产物原有的模块标识
   return {
-    exports: framework === 'react' ? { ...library, version } : Object.assign(library, { version }),
+    exports: framework === 'react'
+      ? {
+          ...library,
+          version,
+        }
+      : Object.assign(library, { version }),
     plugin: library.default,
   };
 }

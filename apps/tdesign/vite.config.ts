@@ -4,7 +4,7 @@ import { playground } from 'tdesign-playground/vite';
 import { defineConfig, mergeConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-import { project } from './src/config.ts';
+import { project } from './src/config';
 
 import type { Plugin } from 'vite';
 
@@ -25,6 +25,9 @@ export default defineConfig(async ({ command }) => mergeConfig(
   await playground(new URL('./', import.meta.url), project, command),
   {
     plugins: [react(), hmrReconnect],
-    build: { outDir: fileURLToPath(new URL('../../dist/', import.meta.url)), emptyOutDir: true },
+    build: {
+      outDir: fileURLToPath(new URL('../../dist/', import.meta.url)),
+      emptyOutDir: true,
+    },
   },
 ));

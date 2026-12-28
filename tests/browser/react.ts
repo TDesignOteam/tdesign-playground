@@ -10,7 +10,14 @@ describe('react', () => {
   test('React 19 插件关闭后释放内容，保留示例的事件批处理', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.1' }, { id: 2, runtimeVersion: '19.0.0', version: '1.19.1' }],
+      panels: [{
+        id: 1,
+        version: '1.19.1',
+      }, {
+        id: 2,
+        runtimeVersion: '19.0.0',
+        version: '1.19.1',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',

@@ -41,7 +41,7 @@ export default defineConfig(
   },
   {
     files: ['apps/*/{src/**/*,vite.config}.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/main/*', '@playground/common/*', '@playground/iframe/*', '**/packages/playground/src/**'] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/main/*', '@playground/iframe/*', '**/packages/playground/src/**'] }] },
   },
   globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
   {
@@ -65,7 +65,10 @@ export default defineConfig(
       },
     },
     plugins: {
-      'react-hooks': { meta: reactHooks.meta, rules: reactHooks.rules },
+      'react-hooks': {
+        meta: reactHooks.meta,
+        rules: reactHooks.rules,
+      },
     },
     rules: {
       'perfectionist/sort-classes': ['error', {
@@ -97,8 +100,14 @@ export default defineConfig(
         ignoreCase: true,
         groups: ['key', 'ref', 'id', 'className', 'unknown', 'callbacks'],
         customGroups: [
-          ...['key', 'ref', 'id', 'className'].map(name => ({ groupName: name, elementNamePattern: `^${name}$` })),
-          { groupName: 'callbacks', elementNamePattern: '^on[A-Z]' },
+          ...['key', 'ref', 'id', 'className'].map(name => ({
+            groupName: name,
+            elementNamePattern: `^${name}$`,
+          })),
+          {
+            groupName: 'callbacks',
+            elementNamePattern: '^on[A-Z]',
+          },
         ],
       }],
       'perfectionist/sort-interfaces': ['error', typeMemberOrder],
@@ -127,9 +136,30 @@ export default defineConfig(
       braceStyle: '1tbs',
       quoteProps: 'as-needed',
     })],
-    plugins: { jsdoc, perfectionist, 'simple-import-sort': simpleImportSort },
+    plugins: {
+      jsdoc,
+      perfectionist,
+      'simple-import-sort': simpleImportSort,
+    },
     rules: {
       curly: ['error', 'multi-line'],
+      // 多个属性的 JSX 标签按属性换行
+      '@stylistic/jsx-first-prop-new-line': ['error', 'multiprop'],
+      '@stylistic/jsx-max-props-per-line': ['error', { maximum: 1 }],
+      // 多个成员的花括号列表按成员换行，导入、导出和解构除外
+      '@stylistic/list-style': ['error', {
+        overrides: {
+          '{}': {
+            singleLine: {
+              maxItems: 1,
+              spacing: 'always',
+            },
+          },
+          ExportNamedDeclaration: 'off',
+          ImportDeclaration: 'off',
+          ObjectPattern: 'off',
+        },
+      }],
       'local/long-if-curly': ['error', { maxLength: 100 }],
       'local/object-function-spacing': 'error',
       // if-else 的各分支和 for 循环使用花括号，单独的单行 if 由长度规则控制
@@ -154,31 +184,114 @@ export default defineConfig(
       }],
       '@stylistic/padding-line-between-statements': [
         'error',
-        { blankLine: 'always', prev: '*', next: ['function', 'class'] },
-        { blankLine: 'always', prev: ['function', 'class', 'block-like'], next: '*' },
-        { blankLine: 'never', prev: ['function', 'class', 'block-like'], next: 'return' },
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: ['function', 'class'],
+        },
+        {
+          blankLine: 'always',
+          prev: ['function', 'class', 'block-like'],
+          next: '*',
+        },
+        {
+          blankLine: 'never',
+          prev: ['function', 'class', 'block-like'],
+          next: 'return',
+        },
         // 函数声明和后续渲染之间空行
-        { blankLine: 'always', prev: 'function', next: 'return' },
+        {
+          blankLine: 'always',
+          prev: 'function',
+          next: 'return',
+        },
         // 提前 return 与后续逻辑之间空行，连续的提前退出和随后的 return 保持紧挨
-        { blankLine: 'always', prev: { selector: 'IfStatement[consequent.type="ReturnStatement"]' }, next: '*' },
-        { blankLine: 'never', prev: earlyExit, next: earlyExit },
-        { blankLine: 'never', prev: earlyExit, next: 'return' },
-        { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
-        { blankLine: 'any', prev: ['const', 'let', 'var'], next: ['const', 'let', 'var'] },
+        {
+          blankLine: 'always',
+          prev: { selector: 'IfStatement[consequent.type="ReturnStatement"]' },
+          next: '*',
+        },
+        {
+          blankLine: 'never',
+          prev: earlyExit,
+          next: earlyExit,
+        },
+        {
+          blankLine: 'never',
+          prev: earlyExit,
+          next: 'return',
+        },
+        {
+          blankLine: 'always',
+          prev: ['const', 'let', 'var'],
+          next: '*',
+        },
+        {
+          blankLine: 'any',
+          prev: ['const', 'let', 'var'],
+          next: ['const', 'let', 'var'],
+        },
         { blankLine: 'never', prev: ['const', 'let', 'var'], next: [
-          { selector: 'IfStatement', lineMode: 'singleline' },
-          { selector: 'ReturnStatement', lineMode: 'singleline' },
+          {
+            selector: 'IfStatement',
+            lineMode: 'singleline',
+          },
+          {
+            selector: 'ReturnStatement',
+            lineMode: 'singleline',
+          },
         ] },
-        { blankLine: 'never', prev: { selector: 'VariableDeclaration', lineMode: 'singleline' }, next: { selector: 'ExpressionStatement', lineMode: 'singleline' } },
-        { blankLine: 'always', prev: '*', next: ['export', 'interface', 'type', 'enum'] },
-        { blankLine: 'always', prev: ['export', 'interface', 'type', 'enum'], next: '*' },
-        { blankLine: 'any', prev: ['export', 'interface', 'type', 'enum'], next: ['export', 'interface', 'type', 'enum'] },
-        { blankLine: 'always', prev: 'import', next: '*' },
-        { blankLine: 'any', prev: 'import', next: 'import' },
-        { blankLine: 'always', prev: 'directive', next: '*' },
-        { blankLine: 'any', prev: 'directive', next: 'directive' },
+        {
+          blankLine: 'never',
+          prev: {
+            selector: 'VariableDeclaration',
+            lineMode: 'singleline',
+          },
+          next: {
+            selector: 'ExpressionStatement',
+            lineMode: 'singleline',
+          },
+        },
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: ['export', 'interface', 'type', 'enum'],
+        },
+        {
+          blankLine: 'always',
+          prev: ['export', 'interface', 'type', 'enum'],
+          next: '*',
+        },
+        {
+          blankLine: 'any',
+          prev: ['export', 'interface', 'type', 'enum'],
+          next: ['export', 'interface', 'type', 'enum'],
+        },
+        {
+          blankLine: 'always',
+          prev: 'import',
+          next: '*',
+        },
+        {
+          blankLine: 'any',
+          prev: 'import',
+          next: 'import',
+        },
+        {
+          blankLine: 'always',
+          prev: 'directive',
+          next: '*',
+        },
+        {
+          blankLine: 'any',
+          prev: 'directive',
+          next: 'directive',
+        },
       ],
-      'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
+      'jsdoc/multiline-blocks': ['error', {
+        noSingleLineBlocks: true,
+        singleLineTags: [],
+      }],
       'no-nested-ternary': 'error',
       'perfectionist/sort-exports': ['error', {
         type: 'natural',

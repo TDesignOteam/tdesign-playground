@@ -63,8 +63,14 @@ describe('extensions', () => {
     const resolve = (sources: string[]) => resolveExtensions(sources, [CHAT_PACKAGE], environments['vue-next']);
     assert.equal(resolve(first).selected[0].label, '0.7.0');
     assert.equal(resolve(second).selected[0].label, 'PR #7179');
-    assert.deepEqual(resolve(toggleExtension(second, preview, environments['vue-next'])), { selected: [], missing: CHAT_PACKAGE });
-    assert.deepEqual(resolveExtensions([], ['tdesign-icons-react'], environments['react']), { selected: [], missing: undefined });
+    assert.deepEqual(resolve(toggleExtension(second, preview, environments['vue-next'])), {
+      selected: [],
+      missing: CHAT_PACKAGE,
+    });
+    assert.deepEqual(resolveExtensions([], ['tdesign-icons-react'], environments['react']), {
+      selected: [],
+      missing: undefined,
+    });
     for (const name of ['@tdesign-react/chat', '@tdesign/web-components']) {
       assert.equal(resolveExtensions([], [name], environments['react']).missing, name);
     }

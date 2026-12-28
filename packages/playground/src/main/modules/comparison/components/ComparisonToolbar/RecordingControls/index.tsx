@@ -56,26 +56,27 @@ const GuideContent: FC<GuideContentProps> = ({ onReplay, onSkip }) => (
     <strong>此示例包含操作录制</strong>
     <p className="recording-guide__description">确认源码可信后，点击按钮即可回放操作</p>
     <div className="recording-guide__actions">
-      <Button size="small" theme="default" variant="base" onClick={onSkip}>跳过</Button>
-      <Button size="small" theme="primary" onClick={onReplay}>运行并复现</Button>
+      <Button
+        size="small"
+        theme="default"
+        variant="base"
+        onClick={onSkip}
+      >
+        跳过
+      </Button>
+      <Button
+        size="small"
+        theme="primary"
+        onClick={onReplay}
+      >
+        运行并复现
+      </Button>
     </div>
   </div>
 );
 
 export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
-  const {
-    compiled,
-    compiling,
-    controls,
-    enabled,
-    failedIds,
-    panels,
-    phase,
-    primaryId,
-    recordableIds,
-    recording,
-    recordingError,
-  } = useWorkspaceRecording();
+  const { compiled, compiling, controls, enabled, failedIds, panels, phase, primaryId, recordableIds, recording, recordingError } = useWorkspaceRecording();
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
   const name = (id: number) => labels.get(id);
@@ -126,27 +127,49 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
   return (
     <div className={classNames('comparison-toolbar__replay', { 'comparison-toolbar__replay--extended': phase || recording })}>
       {phase && phase !== 'recording' && (
-        <span className="comparison-toolbar__phase" role="status">
+        <span
+          className="comparison-toolbar__phase"
+          role="status"
+        >
           {replaying && <Loading size="1em" />}
           {phaseLabels[phase][1]}
         </span>
       )}
       {phase === 'recording' && <RecordingCountdown />}
       {phase && (
-        <Button disabled={phase === 'finishing'} size="small" theme="danger" variant="outline" onClick={() => controls.stopRecording()}>
+        <Button
+          disabled={phase === 'finishing'}
+          size="small"
+          theme="danger"
+          variant="outline"
+          onClick={() => controls.stopRecording()}
+        >
           {phaseLabels[phase][0]}
         </Button>
       )}
       {!phase && recording && (
         <>
-          <Button className="comparison-toolbar__replay-button" disabled={!canReplay} size="small" tag="button" theme="primary" variant="outline" onClick={replayRecording}>
+          <Button
+            className="comparison-toolbar__replay-button"
+            disabled={!canReplay}
+            size="small"
+            tag="button"
+            theme="primary"
+            variant="outline"
+            onClick={replayRecording}
+          >
             一键复现
           </Button>
           {showGuide && (
             <Guide
               current={0}
               steps={[{
-                content: <GuideContent onReplay={replayRecording} onSkip={() => setGuideRecording(undefined)} />,
+                content: (
+                  <GuideContent
+                    onReplay={replayRecording}
+                    onSkip={() => setGuideRecording(undefined)}
+                  />
+                ),
                 element: '.comparison-toolbar__replay-button',
                 placement: 'bottom-left',
                 popupProps: { showArrow: true },
@@ -156,7 +179,14 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
         </>
       )}
       {!phase && !(compileForReplay && recording && !edited) && (
-        <Button disabled={!canRecord} size="small" tag="button" theme={recording ? 'default' : 'primary'} variant="outline" onClick={() => setConfirming('record')}>
+        <Button
+          disabled={!canRecord}
+          size="small"
+          tag="button"
+          theme={recording ? 'default' : 'primary'}
+          variant="outline"
+          onClick={() => setConfirming('record')}
+        >
           {recording ? '重新录制' : '开始录制'}
         </Button>
       )}
@@ -168,11 +198,21 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
         />
       )}
       {!phase && recording && (
-        <Button size="small" theme="danger" variant="text" onClick={() => setConfirming('delete')}>删除录制</Button>
+        <Button
+          size="small"
+          theme="danger"
+          variant="text"
+          onClick={() => setConfirming('delete')}
+        >
+          删除录制
+        </Button>
       )}
       {confirming === 'delete' && (
         <Dialog
-          confirmBtn={{ content: '确认删除', theme: 'danger' }}
+          confirmBtn={{
+            content: '确认删除',
+            theme: 'danger',
+          }}
           header="删除录制？"
           placement="center"
           theme="warning"
@@ -189,7 +229,10 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
       )}
       {confirming === 'record' && (
         <Dialog
-          confirmBtn={{ content: '开始录制', disabled: !canRecord }}
+          confirmBtn={{
+            content: '开始录制',
+            disabled: !canRecord,
+          }}
           header="录制预览操作"
           placement="center"
           visible

@@ -1,4 +1,6 @@
-import type { Environment, Framework, ThemeMode } from '../../../common';
+import type { Environment } from '../../../common/config';
+import type { Framework } from '../../../common/framework';
+import type { ThemeMode } from '../../../common/theme';
 import type { WorkspaceSettings } from '../workspace/types';
 
 export interface ShareContent {

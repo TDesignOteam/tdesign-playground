@@ -55,7 +55,11 @@ export async function loadProgram(message: RunMessage): Promise<Program> {
       document.head.append(script);
     });
     if (!script.program) throw new Error('请检查预览脚本语法。');
-    return { framework, version, ...script.program };
+    return {
+      framework,
+      version,
+      ...script.program,
+    };
   } finally {
     URL.revokeObjectURL(url);
     script.remove();

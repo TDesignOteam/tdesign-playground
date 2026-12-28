@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 
 import { normalizePath } from 'vite';
 
-import { buildGuide } from './guide/index.ts';
-import { buildPreviewPage } from './preview/index.ts';
+import { buildGuide } from './guide';
+import { buildPreviewPage } from './preview';
 
 import type { Plugin } from 'vite';
-import type { PlaygroundConfig } from '../src/common/type';
+import type { PlaygroundConfig } from '../src/common/config';
 
 const GUIDE_INDEX = '/guide/index.html';
 
@@ -64,7 +64,10 @@ export function watchGeneratedPages(
       const rebuild = pendingBuild.then(async () => {
         if (guideChanged) {
           await buildGuide(guideSource, project, destination);
-          this.environment.hot.send({ type: 'full-reload', path: GUIDE_INDEX });
+          this.environment.hot.send({
+            type: 'full-reload',
+            path: GUIDE_INDEX,
+          });
         }
 
         if (previewChanged) {

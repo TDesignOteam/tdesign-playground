@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { HelpCircleIcon } from 'tdesign-icons-react';
 import { Button, Input, MessagePlugin, Tooltip } from 'tdesign-react';
 
-import { extensionSource, parseExtension } from '../../../../../../common';
+import { extensionSource, parseExtension } from '../../../../../../common/extensions';
 import { isLibraryRelease, isPkg, isRuntimePair, parsePkg } from '../../../utils';
 
 import type { FC, FormEvent } from 'react';
-import type { Environment } from '../../../../../../common';
+import type { Environment } from '../../../../../../common/config';
 
 interface Props {
   environment: Environment;
@@ -44,7 +44,10 @@ export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onI
 
     if (!url) {
       setInvalid(true);
-      MessagePlugin.error({ closeBtn: true, content: '无法导入，请检查包名或链接。支持的依赖包括 ' + packages.join('、') });
+      MessagePlugin.error({
+        closeBtn: true,
+        content: '无法导入，请检查包名或链接。支持的依赖包括 ' + packages.join('、'),
+      });
       return;
     }
 
@@ -70,7 +73,10 @@ export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onI
           inputClass="version-select__package-input"
           placeholder="包名@版本、pkg.pr.new 链接或 npm i 包名"
           prefixIcon={(
-            <Tooltip content={'支持的依赖：' + packages.join('、')} trigger="hover">
+            <Tooltip
+              content={'支持的依赖：' + packages.join('、')}
+              trigger="hover"
+            >
               <span
                 className="version-select__package-help"
                 onClick={(event) => {
@@ -99,7 +105,14 @@ export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onI
           }}
         />
       </label>
-      <Button className="flex-none" disabled={!input.trim()} size="small" tag="button" type="submit" variant="text">
+      <Button
+        className="flex-none"
+        disabled={!input.trim()}
+        size="small"
+        tag="button"
+        type="submit"
+        variant="text"
+      >
         导入
       </Button>
     </form>

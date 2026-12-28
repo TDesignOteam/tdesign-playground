@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { isRecording, isSyncCommand, isSyncEvent, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common';
+import { isSyncCommand, isSyncEvent } from '@playground/common/protocol';
+import { isRecording, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common/recording';
 import { InteractionController } from '@playground/main/modules/comparison/controllers/interaction';
 import { createShareUrl, parseShare } from '@playground/main/modules/share';
 import { pinPanel, sharePanels } from '@playground/main/store/recording';
@@ -9,7 +10,9 @@ import { pinPanel, sharePanels } from '@playground/main/store/recording';
 import { createEnvironment } from '../helpers/environment';
 import { mockGlobals } from './helpers/globals';
 
-import type { MessageBridge, Recording, SyncAction, SyncCommand } from '@playground/common';
+import type { MessageBridge } from '@playground/common/bridge';
+import type { SyncAction, SyncCommand } from '@playground/common/protocol';
+import type { Recording } from '@playground/common/recording';
 import type { InteractionState } from '@playground/main/modules/comparison/controllers/interaction';
 
 interface SelectionBox {
@@ -20,7 +23,15 @@ interface SelectionBox {
   remove(): void;
 }
 
-const action: SyncAction = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
+const action: SyncAction = {
+  type: 'click',
+  button: 0,
+  buttons: 0,
+  detail: 1,
+  x: 0.5,
+  y: 0.25,
+  target: 'background',
+};
 
 function recordingFrom(state: InteractionState) {
   assert.ok(state.recording);
@@ -52,16 +63,37 @@ describe('recording', () => {
     recorder.append(action, 2000);
     recorder.append(action, 2050);
     recorder.append(action, 9000);
-    recorder.append({ type: 'focus', target: null, visible: false }, 9100);
+    recorder.append({
+      type: 'focus',
+      target: null,
+      visible: false,
+    }, 9100);
     const steps = recorder.finish();
     assert.deepEqual(steps.map(step => step.delay), [2000, 50, 6950]);
     const ids = new Set([1, 3]);
-    const recording: Recording = { primaryId: 3, enabled: false, steps };
+    const recording: Recording = {
+      primaryId: 3,
+      enabled: false,
+      steps,
+    };
+
     assert.ok(isRecording(JSON.parse(JSON.stringify(recording)), ids));
-    assert.ok(isRecording({ ...recording, enabled: true }, ids));
-    assert.equal(isRecording({ ...recording, primaryId: 2 }, ids), false);
-    assert.equal(isRecording({ ...recording, enabled: 'false' }, ids), false);
-    assert.equal(isRecording({ ...recording, enabled: true }, new Set([3])), true);
+    assert.ok(isRecording({
+      ...recording,
+      enabled: true,
+    }, ids));
+    assert.equal(isRecording({
+      ...recording,
+      primaryId: 2,
+    }, ids), false);
+    assert.equal(isRecording({
+      ...recording,
+      enabled: 'false',
+    }, ids), false);
+    assert.equal(isRecording({
+      ...recording,
+      enabled: true,
+    }, new Set([3])), true);
   });
 
   test('轨迹独立限长，不占用操作步数或改变操作间隔，拒绝非法时间、坐标和面板', () => {
@@ -72,38 +104,86 @@ describe('recording', () => {
     }
 
     assert.ok(recorder.append(action, MAX_DURATION, 1));
-    const recording: Recording = { enabled: false, primaryId: 1, trail: recorder.trail, steps: recorder.finish() };
+    const recording: Recording = {
+      enabled: false,
+      primaryId: 1,
+      trail: recorder.trail,
+      steps: recorder.finish(),
+    };
+
     assert.deepEqual(recording.steps.map(step => step.delay), [100, MAX_DURATION - 100]);
     assert.equal(recording.trail!.length, 1201);
-    assert.equal(isRecording({ ...recording, trail: [[50, 1, 1, 2]] }, new Set([1, 2])), false);
+    assert.equal(isRecording({
+      ...recording,
+      trail: [[50, 1, 1, 2]],
+    }, new Set([1, 2])), false);
     const ids = new Set([1]);
     assert.ok(isRecording(recording, ids));
     for (const trail of [null, [null], [...recorder.trail, [60000, 1, 1, 1]], [[2, 0, 0, 1], [-1, 0, 0, 1]], [[60000, 0, 0, 1], [1, 0, 0, 1]], [[0, 0, 0]], [[1, 1, 1, 3]], [[60001, 0, 0, 1]]]) {
-      assert.equal(isRecording({ ...recording, trail }, ids), false);
+      assert.equal(isRecording({
+        ...recording,
+        trail,
+      }, ids), false);
     }
 
     for (const x of [NaN, -1, 1.2, 4097, '0']) {
-      const message = { type: 'pointer', x, y: 0 };
+      const message = {
+        type: 'pointer',
+        x,
+        y: 0,
+      };
+
       assert.equal(isSyncEvent(message), false);
       assert.equal(isSyncCommand(message), false);
-      assert.equal(isRecording({ ...recording, trail: [[0, x, 0, 1]] }, ids), false);
+      assert.equal(isRecording({
+        ...recording,
+        trail: [[0, x, 0, 1]],
+      }, ids), false);
     }
   });
 
   test('分享拒绝未知动作、无效定位、异常延时及超限录制', () => {
-    const step = { delay: 80, action };
+    const step = {
+      delay: 80,
+      action,
+    };
 
     for (const value of [
       null,
       [],
       [null],
-      [{ ...step, action: { type: 'script' } }],
-      [{ ...step, action: { ...action, target: {} } }],
-      [{ ...step, action: { ...action, x: Infinity } }],
-      ...[-1, 1.5, 60001].map(delay => [{ ...step, delay }]),
-      Array(21).fill({ ...step, delay: 3000 }),
+      [{
+        ...step,
+        action: { type: 'script' },
+      }],
+      [{
+        ...step,
+        action: {
+          ...action,
+          target: {},
+        },
+      }],
+      [{
+        ...step,
+        action: {
+          ...action,
+          x: Infinity,
+        },
+      }],
+      ...[-1, 1.5, 60001].map(delay => [{
+        ...step,
+        delay,
+      }]),
+      Array(21).fill({
+        ...step,
+        delay: 3000,
+      }),
     ]) {
-      assert.equal(isRecording({ primaryId: 1, enabled: false, steps: value }, new Set([1])), false);
+      assert.equal(isRecording({
+        primaryId: 1,
+        enabled: false,
+        steps: value,
+      }, new Set([1])), false);
     }
 
     const recorder = new Recorder(0);
@@ -112,7 +192,12 @@ describe('recording', () => {
       assert.ok(recorder.append(action, i));
     }
 
-    const recording = { primaryId: 1, enabled: false, steps: recorder.finish() };
+    const recording = {
+      primaryId: 1,
+      enabled: false,
+      steps: recorder.finish(),
+    };
+
     assert.equal(recording.steps.length, 400);
     assert.ok(isRecording(recording, new Set([1])));
 
@@ -129,10 +214,17 @@ describe('recording', () => {
       recorder.append(action, i, 1);
     }
 
-    const recording: Recording = { enabled: false, primaryId: 1, steps: recorder.finish() };
+    const recording: Recording = {
+      enabled: false,
+      primaryId: 1,
+      steps: recorder.finish(),
+    };
     const snapshot = {
       framework: environment.framework,
-      panels: [{ id: 1, version: '1.0.0' }],
+      panels: [{
+        id: 1,
+        version: '1.0.0',
+      }],
       primaryId: 1,
       recording,
       source: 'example',
@@ -148,7 +240,15 @@ describe('recording', () => {
 
   test('可录制面板按面板顺序排列，不受就绪顺序影响', (t) => {
     const receive: Record<number, (message: unknown) => void> = {};
-    let state: InteractionState = { recordableIds: [], waiting: false, enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: false,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const controller = new InteractionController([1, 2, 3], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -172,7 +272,15 @@ describe('recording', () => {
       const targets = enabled ? [1, 3] : [3];
       const applied: number[] = [];
       const receive: Record<number, (message: unknown) => void> = {};
-      let state: InteractionState = { recordableIds: [], waiting: false, enabled, primaryId: 3, failedIds: [], pausedIds: [], revisions: {} };
+      let state: InteractionState = {
+        recordableIds: [],
+        waiting: false,
+        enabled,
+        primaryId: 3,
+        failedIds: [],
+        pausedIds: [],
+        revisions: {},
+      };
       const controller = new InteractionController([1, 3], state, () => {}, () => {}, (next) => {
         state = next;
       });
@@ -187,14 +295,31 @@ describe('recording', () => {
       controller.setEnabled(!enabled);
       controller.setPrimary(1);
       now = 50;
-      receive[1]({ type: 'pointer', x: 50, y: 70 });
-      receive[3]({ type: 'pointer', x: 10, y: 20 });
+      receive[1]({
+        type: 'pointer',
+        x: 50,
+        y: 70,
+      });
+      receive[3]({
+        type: 'pointer',
+        x: 10,
+        y: 20,
+      });
       assert.equal(controller.busy, false);
       assert.deepEqual(pointers.splice(0), enabled ? [1] : []);
       now = 100;
-      receive[3]({ type: 'action', action });
+      receive[3]({
+        type: 'action',
+        action,
+      });
       assert.deepEqual(applied.splice(0), enabled ? [1] : []);
-      if (enabled) receive[1]({ type: 'result', id: 1 });
+      if (enabled) {
+        receive[1]({
+          type: 'result',
+          id: 1,
+        });
+      }
+
       controller.stopRecording();
       assert.equal(recordingFrom(state).trail!.length, 1);
       assert.equal(recordingFrom(state).primaryId, 3);
@@ -222,8 +347,25 @@ describe('recording', () => {
     t.mock.method(performance, 'now', () => now);
     const receive: Record<number, (message: unknown) => void> = {};
     const points: number[] = [];
-    const recording: Recording = { enabled: true, primaryId: 1, steps: [{ action, delay: 10 }], trail: Array.from({ length: 6 }, (_, i) => [50, i, i]) };
-    const state: InteractionState = { recordableIds: [], waiting: false, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {}, recording };
+    const recording: Recording = {
+      enabled: true,
+      primaryId: 1,
+      steps: [{
+        action,
+        delay: 10,
+      }],
+      trail: Array.from({ length: 6 }, (_, i) => [50, i, i]),
+    };
+    const state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: true,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+      recording,
+    };
     let actions = 0;
     const controller = new InteractionController([1, 2], state, () => actions++, () => {}, () => {});
     t.after(() => controller.dispose());
@@ -247,8 +389,25 @@ describe('recording', () => {
     t.mock.method(performance, 'now', () => now);
     const receive: Record<number, (message: unknown) => void> = {};
     const points: number[] = [];
-    const recording: Recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 10 }], trail: [[800, 1, 2, 1]] };
-    let state: InteractionState = { recordableIds: [], waiting: false, enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {}, recording };
+    const recording: Recording = {
+      enabled: false,
+      primaryId: 1,
+      steps: [{
+        action,
+        delay: 10,
+      }],
+      trail: [[800, 1, 2, 1]],
+    };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: false,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+      recording,
+    };
     const controller = new InteractionController([1], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -258,7 +417,10 @@ describe('recording', () => {
     previewConnection(controller, receive, undefined, id => points.push(id))(1);
     now = 10;
     t.mock.timers.tick(10);
-    receive[1]({ type: 'result', id: 1 });
+    receive[1]({
+      type: 'result',
+      id: 1,
+    });
     now = 800;
     t.mock.timers.tick(790);
     assert.equal(state.phase, 'playing');
@@ -289,7 +451,15 @@ describe('recording', () => {
 
   test('录制到时自动保留已录操作并恢复工作区', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
-    let state: InteractionState = { recordableIds: [], waiting: false, enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: false,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const receive: Record<number, (message: unknown) => void> = {};
     const controller = new InteractionController([1], state, () => {}, () => {}, (next) => {
       state = next;
@@ -300,7 +470,10 @@ describe('recording', () => {
     connect(1);
     controller.startRecording();
     connect(1);
-    receive[1]({ type: 'action', action });
+    receive[1]({
+      type: 'action',
+      action,
+    });
     t.mock.timers.tick(MAX_DURATION);
     assert.equal(state.phase, undefined);
     assert.equal(recordingFrom(state).steps.length, 1);
@@ -311,7 +484,15 @@ describe('recording', () => {
     t.mock.method(performance, 'now', () => 0);
     const applied: number[] = [];
     const receive: Record<number, (message: unknown) => void> = {};
-    let state: InteractionState = { recordableIds: [], waiting: false, enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: false,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const controller = new InteractionController([1, 3, 5], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -324,17 +505,27 @@ describe('recording', () => {
     const order = [5, 3, 5];
 
     for (const id of order) {
-      receive[id]({ type: 'action', action });
+      receive[id]({
+        type: 'action',
+        action,
+      });
     }
 
     controller.stopRecording();
     assert.deepEqual(recordingFrom(state).steps.map(step => step.panelId), order);
     controller.startRecording(true);
-    assert.deepEqual(state.revisions, { 1: 1, 3: 2, 5: 2 });
+    assert.deepEqual(state.revisions, {
+      1: 1,
+      3: 2,
+      5: 2,
+    });
     [3, 5].forEach(connect);
     order.forEach((panelId, index) => {
       t.mock.timers.tick(1);
-      receive[panelId]({ type: 'result', id: index + 1 });
+      receive[panelId]({
+        type: 'result',
+        id: index + 1,
+      });
     });
     assert.deepEqual(applied, order);
     t.mock.timers.tick(PLAYBACK_COMPLETION_DELAY_MS);
@@ -347,10 +538,36 @@ describe('recording', () => {
   test('分享操作随当前面板更新依赖，切换时不沿用旧包', async (t) => {
     const { createWorkspaceStore } = await import('@playground/main/store/workspace');
     const chat = 'https://pkg.pr.new/tdesign-vue-next@7179';
-    const panel = { id: 1, version: chat };
-    const recording: Recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 0, panelId: 1 }] };
-    const snapshot = { panels: [panel], primaryId: 1, recording, source: '', syncEnabled: false, visualDiff: true };
-    const store = createWorkspaceStore({ environment: createEnvironment({ framework: 'vue-next', repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' }), snapshot, themeMode: 'light' });
+    const panel = {
+      id: 1,
+      version: chat,
+    };
+    const recording: Recording = {
+      enabled: false,
+      primaryId: 1,
+      steps: [{
+        action,
+        delay: 0,
+        panelId: 1,
+      }],
+    };
+    const snapshot = {
+      panels: [panel],
+      primaryId: 1,
+      recording,
+      source: '',
+      syncEnabled: false,
+      visualDiff: true,
+    };
+    const store = createWorkspaceStore({
+      environment: createEnvironment({
+        framework: 'vue-next',
+        repository: 'Tencent/tdesign-vue-next',
+        packageName: 'tdesign-vue-next',
+      }),
+      snapshot,
+      themeMode: 'light',
+    });
     const { controls, setLoaded, updateVersion, updateCompilation } = store.getState();
     t.after(() => controls.dispose());
     const share = () => {
@@ -362,7 +579,14 @@ describe('recording', () => {
     assert.equal(share().version, chat.replace('7179', 'abc1234'));
     updateVersion(1, { version: '1.21.1' });
     assert.equal(share().version, '1.21.1');
-    updateCompilation({ artifact: { source: 'changed', framework: 'vue-next', id: 1, refreshId: 0, dependencies: [], javascript: '' } });
+    updateCompilation({ artifact: {
+      source: 'changed',
+      framework: 'vue-next',
+      id: 1,
+      refreshId: 0,
+      dependencies: [],
+      javascript: '',
+    } });
     assert.equal(store.getState().comparison.recording, recording);
   });
 
@@ -371,7 +595,15 @@ describe('recording', () => {
       t.mock.timers.enable({ apis: ['setTimeout'] });
       t.mock.method(console, 'error', () => {});
       const receive: Record<number, (message: unknown) => void> = {};
-      let state: InteractionState = { recordableIds: [], waiting: false, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+      let state: InteractionState = {
+        recordableIds: [],
+        waiting: false,
+        enabled: true,
+        primaryId: 1,
+        failedIds: [],
+        pausedIds: [],
+        revisions: {},
+      };
       const controller = new InteractionController([1, 2], state, () => {}, () => {}, (next) => {
         state = next;
       });
@@ -379,13 +611,22 @@ describe('recording', () => {
       t.after(() => controller.dispose());
       const connect = previewConnection(controller, receive);
       [1, 2].forEach(connect);
-      receive[1]({ type: 'action', action });
+      receive[1]({
+        type: 'action',
+        action,
+      });
       t.mock.timers.tick(9000);
       receive[2]('pong');
       assert.deepEqual(state.pausedIds, []);
       t.mock.timers.tick(2000);
       assert.deepEqual(state.pausedIds, []);
-      if (outcome === 'late-result') receive[2]({ type: 'result', id: 1 });
+      if (outcome === 'late-result') {
+        receive[2]({
+          type: 'result',
+          id: 1,
+        });
+      }
+
       receive[2]('pong');
       assert.deepEqual(state.pausedIds, outcome === 'late-result' ? [] : [2]);
     });
@@ -396,7 +637,15 @@ describe('recording', () => {
       t.mock.timers.enable({ apis: ['setTimeout'] });
       const receive: Record<number, (message: unknown) => void> = {};
       const applied: SyncAction[] = [];
-      let state: InteractionState = { recordableIds: [], waiting: false, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+      let state: InteractionState = {
+        recordableIds: [],
+        waiting: false,
+        enabled: true,
+        primaryId: 1,
+        failedIds: [],
+        pausedIds: [],
+        revisions: {},
+      };
       const controller = new InteractionController([1, 2], state, () => {}, () => {}, (next) => {
         state = next;
       });
@@ -406,24 +655,52 @@ describe('recording', () => {
       [1, 2].forEach(connect);
       controller.startRecording();
       [1, 2].forEach(connect);
-      const events = [action, { type: 'drag', x: 0.1, y: 0.2 }, { type: 'drag', x: 0.3, y: 0.4 }];
-      events.forEach(action => receive[1]({ type: 'action', action }));
+      const events = [action, {
+        type: 'drag',
+        x: 0.1,
+        y: 0.2,
+      }, {
+        type: 'drag',
+        x: 0.3,
+        y: 0.4,
+      }];
+
+      events.forEach(action => receive[1]({
+        type: 'action',
+        action,
+      }));
       controller.stopRecording();
       assert.equal(state.phase, 'finishing');
-      receive[1]({ type: 'action', action });
-      receive[2]({ type: 'result', id: 1 });
-      receive[2]({ type: 'result', id: 2 });
+      receive[1]({
+        type: 'action',
+        action,
+      });
+      receive[2]({
+        type: 'result',
+        id: 1,
+      });
+      receive[2]({
+        type: 'result',
+        id: 2,
+      });
       assert.deepEqual(applied, events);
       assert.equal(state.recording, undefined);
       if (outcome === 'success') {
-        receive[2]({ type: 'result', id: 3 });
+        receive[2]({
+          type: 'result',
+          id: 3,
+        });
         assert.deepEqual(recordingFrom(state).steps.map(step => step.action), events);
       } else {
         if (outcome === 'timeout') {
           t.mock.timers.tick(10_000);
           receive[2]('pong');
         } else {
-          receive[2]({ type: 'result', id: 3, error: new Error('late') });
+          receive[2]({
+            type: 'result',
+            id: 3,
+            error: new Error('late'),
+          });
         }
 
         assert.ok(state.recordingError);
@@ -438,11 +715,26 @@ describe('recording', () => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let now = 0;
     t.mock.method(performance, 'now', () => now);
-    const recording: Recording = { enabled: false, primaryId: 1, steps: [2000, 5000].map(delay => ({ action, delay })) };
+    const recording: Recording = {
+      enabled: false,
+      primaryId: 1,
+      steps: [2000, 5000].map(delay => ({
+        action,
+        delay,
+      })),
+    };
     const applied: number[] = [];
     const playback: string[] = [];
     let receive!: (message: unknown) => void;
-    const state: InteractionState = { recordableIds: [], waiting: false, ...recording, recording, revisions: {}, failedIds: [], pausedIds: [] };
+    const state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      ...recording,
+      recording,
+      revisions: {},
+      failedIds: [],
+      pausedIds: [],
+    };
     const controller = new InteractionController([1], state, () => {}, () => {}, () => {});
     t.after(() => controller.dispose());
     controller.startRecording(true);
@@ -474,27 +766,57 @@ describe('recording', () => {
     assert.deepEqual(applied, [1]);
     assert.equal(controller.busy, true);
     advance(800);
-    receive({ type: 'result', id: 1 });
+    receive({
+      type: 'result',
+      id: 1,
+    });
     assert.equal(controller.busy, false);
     advance(4199);
     assert.deepEqual(applied, [1]);
     advance(1);
     assert.deepEqual(applied, [1, 2]);
-    receive({ type: 'result', id: 2 });
+    receive({
+      type: 'result',
+      id: 2,
+    });
     advance(PLAYBACK_COMPLETION_DELAY_MS);
     assert.deepEqual(playback.slice(-2), ['playing', 'completed']);
   });
 
   test('分享编译失败立即退出准备状态，保留编译错误和原录制', async (t) => {
     const { createWorkspaceStore } = await import('@playground/main/store/workspace');
-    const recording: Recording = { enabled: false, primaryId: 1, steps: [{ action, delay: 100 }] };
-    const snapshot = { recording, source: 'invalid', primaryId: 1, panels: [{ id: 1, version: '1.0.0' }], syncEnabled: false, visualDiff: true };
-    const store = createWorkspaceStore({ environment: createEnvironment(), snapshot, themeMode: 'light' });
+    const recording: Recording = {
+      enabled: false,
+      primaryId: 1,
+      steps: [{
+        action,
+        delay: 100,
+      }],
+    };
+    const snapshot = {
+      recording,
+      source: 'invalid',
+      primaryId: 1,
+      panels: [{
+        id: 1,
+        version: '1.0.0',
+      }],
+      syncEnabled: false,
+      visualDiff: true,
+    };
+    const store = createWorkspaceStore({
+      environment: createEnvironment(),
+      snapshot,
+      themeMode: 'light',
+    });
     const { controls, updateCompilation } = store.getState();
     t.after(() => controls.dispose());
     controls.playRecording();
     assert.equal(store.getState().comparison.phase, 'loading');
-    updateCompilation({ error: 'syntax error', compiling: false });
+    updateCompilation({
+      error: 'syntax error',
+      compiling: false,
+    });
     const { comparison, compilation } = store.getState();
     assert.equal(comparison.phase, undefined);
     assert.equal(comparison.recording, recording);
@@ -503,7 +825,10 @@ describe('recording', () => {
 
   test('录制固定的默认图标走原始脚本入口且不再请求 latest', async (t) => {
     const { loadPreviewIcons } = await import('@playground/main/modules/preview/services/icons');
-    const icons = { name: 'tdesign-icons-vue-next', file: 'dist/index.min.js' };
+    const icons = {
+      name: 'tdesign-icons-vue-next',
+      file: 'dist/index.min.js',
+    };
     const urls: string[] = [];
 
     t.mock.method(globalThis, 'fetch', async (url: string) => {
@@ -511,7 +836,11 @@ describe('recording', () => {
       return new Response('demo', { headers: { 'content-type': 'text/javascript' } });
     });
     const result = await loadPreviewIcons(createEnvironment({ icons }), [icons.name], '0.4.12');
-    assert.deepEqual(result, { script: 'demo', version: '0.4.12' });
+
+    assert.deepEqual(result, {
+      script: 'demo',
+      version: '0.4.12',
+    });
     assert.deepEqual(urls, ['https://cdn.jsdelivr.net/npm/tdesign-icons-vue-next@0.4.12/dist/index.min.js']);
   });
 
@@ -542,7 +871,17 @@ describe('recording', () => {
       },
     });
     const hints = new ReplayIndicators();
-    const select = { selectedOptions: [{ label: '80 ms' }], getBoundingClientRect: () => ({ left: 8, top: 40, width: 80, height: 30 }) } as unknown as HTMLSelectElement;
+    const select = {
+      selectedOptions: [{ label: '80 ms' }],
+
+      getBoundingClientRect: () => ({
+        left: 8,
+        top: 40,
+        width: 80,
+        height: 30,
+      }),
+    } as unknown as HTMLSelectElement;
+
     hints.showSelection(select, '280 ms');
     assert.equal(boxes.size, 0);
     hints.reset('playing', true);
@@ -562,7 +901,15 @@ describe('recording', () => {
 
   test('跟随面板未响应时限制积压操作，重复就绪不能重置队列', (t) => {
     t.mock.method(console, 'error', () => {});
-    let state: InteractionState = { recordableIds: [], waiting: false, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: true,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const receive: Record<number, (message: unknown) => void> = {};
     const controller = new InteractionController([1, 2], state, () => {}, () => {}, (next) => {
       state = next;
@@ -583,19 +930,41 @@ describe('recording', () => {
     }
 
     for (let i = 0; i <= 300; i++) {
-      receive[1]({ type: 'action', action });
+      receive[1]({
+        type: 'action',
+        action,
+      });
     }
 
     assert.deepEqual(state.pausedIds, []);
     receive[1]({ type: 'ready' });
-    receive[1]({ type: 'action', action });
+    receive[1]({
+      type: 'action',
+      action,
+    });
     assert.deepEqual(state.pausedIds, [1]);
     assert.equal(controller.busy, false);
   });
 
   test('同步录制删至单面板后仍可分享，再加面板时恢复同步回放', (t) => {
-    const recording: Recording = { enabled: true, primaryId: 1, steps: [{ delay: 0, action }] };
-    let state: InteractionState = { recordableIds: [], waiting: false, recording, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    const recording: Recording = {
+      enabled: true,
+      primaryId: 1,
+      steps: [{
+        delay: 0,
+        action,
+      }],
+    };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      recording,
+      enabled: true,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const controller = new InteractionController([1, 2], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -603,19 +972,44 @@ describe('recording', () => {
     t.after(() => controller.dispose());
     controller.removePreview(1);
     assert.equal(state.enabled, true);
-    assert.deepEqual(state.recording, { ...recording, primaryId: 2 });
+    assert.deepEqual(state.recording, {
+      ...recording,
+      primaryId: 2,
+    });
     assert.ok(isRecording(state.recording, new Set([2])));
     controller.addPreview(3);
-    assert.deepEqual(state.revisions, { 2: 1, 3: 1 });
+    assert.deepEqual(state.revisions, {
+      2: 1,
+      3: 1,
+    });
     controller.startRecording(true);
     assert.equal(state.enabled, true);
-    assert.deepEqual(state.revisions, { 2: 2, 3: 2 });
+    assert.deepEqual(state.revisions, {
+      2: 2,
+      3: 2,
+    });
   });
 
   for (const enabled of [true, false]) {
     test(`面板数量变化和回放启动保留同步${enabled ? '开启' : '关闭'}状态`, (t) => {
-      const recording: Recording = { enabled, primaryId: 1, steps: [{ delay: 0, action }] };
-      let state: InteractionState = { recordableIds: [], waiting: false, recording, enabled, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+      const recording: Recording = {
+        enabled,
+        primaryId: 1,
+        steps: [{
+          delay: 0,
+          action,
+        }],
+      };
+      let state: InteractionState = {
+        recordableIds: [],
+        waiting: false,
+        recording,
+        enabled,
+        primaryId: 1,
+        failedIds: [],
+        pausedIds: [],
+        revisions: {},
+      };
       const controller = new InteractionController([1, 2], state, () => {}, () => {}, (next) => {
         state = next;
       });
@@ -635,8 +1029,20 @@ describe('recording', () => {
   for (const confirmed of [2, 3]) {
     test(`面板 ${confirmed} 已确认时删除面板 3，保留剩余面板的操作顺序和未完成任务`, (t) => {
       const receive: Record<number, (message: unknown) => void> = {};
-      const sent: Record<number, Extract<SyncCommand, { type: 'apply' }>[]> = { 1: [], 2: [], 3: [] };
-      let state: InteractionState = { recordableIds: [], waiting: false, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+      const sent: Record<number, Extract<SyncCommand, { type: 'apply' }>[]> = {
+        1: [],
+        2: [],
+        3: [],
+      };
+      let state: InteractionState = {
+        recordableIds: [],
+        waiting: false,
+        enabled: true,
+        primaryId: 1,
+        failedIds: [],
+        pausedIds: [],
+        revisions: {},
+      };
       const controller = new InteractionController([1, 2, 3], state, () => {}, () => {}, (next) => {
         state = next;
       });
@@ -663,24 +1069,45 @@ describe('recording', () => {
       sent[2].length = 0;
       sent[3].length = 0;
       const actions = [
-        { ...action, type: 'mouse', event: 'mousedown', buttons: 1 },
-        { ...action, type: 'mouse', event: 'mouseup' },
+        {
+          ...action,
+          type: 'mouse',
+          event: 'mousedown',
+          buttons: 1,
+        },
+        {
+          ...action,
+          type: 'mouse',
+          event: 'mouseup',
+        },
         action,
       ];
 
       for (const event of actions) {
-        receive[1]({ type: 'action', action: event });
+        receive[1]({
+          type: 'action',
+          action: event,
+        });
       }
 
-      receive[confirmed]({ type: 'result', id: sent[confirmed][0].id });
+      receive[confirmed]({
+        type: 'result',
+        id: sent[confirmed][0].id,
+      });
       controller.removePreview(3);
       assert.deepEqual(state.recordableIds, [1, 2]);
       assert.equal(controller.busy, true);
       assert.equal(sent[2].length, confirmed === 2 ? 2 : 1);
-      receive[3]({ type: 'result', id: sent[3][0].id });
+      receive[3]({
+        type: 'result',
+        id: sent[3][0].id,
+      });
       for (const message of sent[2]) {
         assert.equal(message.type, 'apply');
-        receive[2]({ type: 'result', id: message.id });
+        receive[2]({
+          type: 'result',
+          id: message.id,
+        });
       }
 
       assert.deepEqual(sent[2].map(message => message.action), actions);
@@ -693,7 +1120,11 @@ describe('recording', () => {
 
   test('连续拖动按时间降采样，保留首尾、方向变化和总时长', () => {
     const recorder = new Recorder(0);
-    const drag = (x: number, y: number): SyncAction => ({ type: 'drag', x, y });
+    const drag = (x: number, y: number): SyncAction => ({
+      type: 'drag',
+      x,
+      y,
+    });
     const points = [[1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [3, 1]];
     points.forEach(([x, y], index) => recorder.append(drag(x, y), index * 5, 1));
     recorder.append(drag(3, 0), 30, 2);
@@ -715,7 +1146,15 @@ describe('recording', () => {
     let now = 0;
     t.mock.method(performance, 'now', () => now);
     const receive: Record<number, (message: unknown) => void> = {};
-    let state: InteractionState = { recordableIds: [], waiting: false, enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: false,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const controller = new InteractionController([1], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -726,17 +1165,53 @@ describe('recording', () => {
     controller.startRecording();
     connect(1);
     for (let i = 0; i < 400; i++) {
-      receive[1]({ type: 'action', action });
+      receive[1]({
+        type: 'action',
+        action,
+      });
     }
 
     now = 100;
-    receive[1]({ type: 'pointer', x: 2, y: 4 });
-    receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mousedown', buttons: 1 } });
-    receive[1]({ type: 'action', action: { type: 'drag', x: 10, y: 10 } });
-    const target = { scope: 'demo', path: [{ tag: 'input', count: 1, index: 0 }] };
+    receive[1]({
+      type: 'pointer',
+      x: 2,
+      y: 4,
+    });
+    receive[1]({
+      type: 'action',
+      action: {
+        ...action,
+        type: 'mouse',
+        event: 'mousedown',
+        buttons: 1,
+      },
+    });
+    receive[1]({
+      type: 'action',
+      action: {
+        type: 'drag',
+        x: 10,
+        y: 10,
+      },
+    });
+    const target = {
+      scope: 'demo',
+      path: [{
+        tag: 'input',
+        count: 1,
+        index: 0,
+      }],
+    };
 
     for (let i = 0; i < 8 && state.phase; i++) {
-      receive[1]({ type: 'action', action: { type: 'input', target, value: 'x'.repeat(20_000) } });
+      receive[1]({
+        type: 'action',
+        action: {
+          type: 'input',
+          target,
+          value: 'x'.repeat(20_000),
+        },
+      });
     }
 
     assert.equal(state.phase, undefined);
@@ -748,7 +1223,15 @@ describe('recording', () => {
 
   test('输入体积超限时仍同步最后一次输入，收到确认后保存此前的完整步骤', (t) => {
     const receive: Record<number, (message: unknown) => void> = {};
-    let state: InteractionState = { recordableIds: [], waiting: false, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: true,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const controller = new InteractionController([1, 2], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -760,17 +1243,39 @@ describe('recording', () => {
     controller.startRecording();
     [1, 2].forEach(connect);
 
-    const target = { scope: 'demo', path: [{ tag: 'input', count: 1, index: 0 }] };
+    const target = {
+      scope: 'demo',
+      path: [{
+        tag: 'input',
+        count: 1,
+        index: 0,
+      }],
+    };
 
     for (let i = 0; i < 8; i++) {
-      receive[1]({ type: 'action', action: { type: 'input', target, value: String(i).repeat(20_000) } });
-      if (i < 7) receive[2]({ type: 'result', id: sent });
+      receive[1]({
+        type: 'action',
+        action: {
+          type: 'input',
+          target,
+          value: String(i).repeat(20_000),
+        },
+      });
+      if (i < 7) {
+        receive[2]({
+          type: 'result',
+          id: sent,
+        });
+      }
     }
 
     assert.equal(sent, 8);
     assert.equal(state.phase, 'finishing');
     assert.equal(state.recording, undefined);
-    receive[2]({ type: 'result', id: sent });
+    receive[2]({
+      type: 'result',
+      id: sent,
+    });
     assert.equal(state.phase, undefined);
     assert.equal(recordingFrom(state).steps.length, 7);
     assert.ok(isRecording(state.recording, new Set([1, 2])));
@@ -781,7 +1286,15 @@ describe('recording', () => {
     t.mock.method(performance, 'now', () => now);
     const receive: Record<number, (message: unknown) => void> = {};
     const applied: SyncAction[] = [];
-    let state: InteractionState = { recordableIds: [], waiting: false, enabled: true, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      enabled: true,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const controller = new InteractionController([1, 2], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -791,17 +1304,42 @@ describe('recording', () => {
     [1, 2].forEach(connect);
     controller.startRecording();
     [1, 2].forEach(connect);
-    receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mousedown', buttons: 1 } });
+    receive[1]({
+      type: 'action',
+      action: {
+        ...action,
+        type: 'mouse',
+        event: 'mousedown',
+        buttons: 1,
+      },
+    });
     for (let i = 1; i <= 400; i++) {
       now += 10;
-      receive[1]({ type: 'action', action: { type: 'drag', x: Math.abs(i - 201), y: 0 } });
+      receive[1]({
+        type: 'action',
+        action: {
+          type: 'drag',
+          x: Math.abs(i - 201),
+          y: 0,
+        },
+      });
     }
 
-    receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mouseup' } });
+    receive[1]({
+      type: 'action',
+      action: {
+        ...action,
+        type: 'mouse',
+        event: 'mouseup',
+      },
+    });
     controller.stopRecording();
     assert.equal(state.phase, 'finishing');
     for (let id = 1; id <= applied.length; id++) {
-      receive[2]({ type: 'result', id });
+      receive[2]({
+        type: 'result',
+        id,
+      });
     }
 
     assert.equal(state.phase, undefined);
@@ -811,9 +1349,25 @@ describe('recording', () => {
   });
 
   test('重新录制在首次拖动中达到上限时保留上一次可复现的录制', (t) => {
-    const recording: Recording = { enabled: false, primaryId: 1, steps: [{ delay: 0, action }] };
+    const recording: Recording = {
+      enabled: false,
+      primaryId: 1,
+      steps: [{
+        delay: 0,
+        action,
+      }],
+    };
     const receive: Record<number, (message: unknown) => void> = {};
-    let state: InteractionState = { recordableIds: [], waiting: false, recording, enabled: false, primaryId: 1, failedIds: [], pausedIds: [], revisions: {} };
+    let state: InteractionState = {
+      recordableIds: [],
+      waiting: false,
+      recording,
+      enabled: false,
+      primaryId: 1,
+      failedIds: [],
+      pausedIds: [],
+      revisions: {},
+    };
     const controller = new InteractionController([1], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -823,11 +1377,33 @@ describe('recording', () => {
     connect(1);
     controller.startRecording();
     connect(1);
-    receive[1]({ type: 'action', action: { ...action, type: 'mouse', event: 'mousedown', buttons: 1 } });
-    const target = { scope: 'demo', path: [{ tag: 'input', count: 1, index: 0 }] };
+    receive[1]({
+      type: 'action',
+      action: {
+        ...action,
+        type: 'mouse',
+        event: 'mousedown',
+        buttons: 1,
+      },
+    });
+    const target = {
+      scope: 'demo',
+      path: [{
+        tag: 'input',
+        count: 1,
+        index: 0,
+      }],
+    };
 
     for (let i = 0; i < 8 && state.phase; i++) {
-      receive[1]({ type: 'action', action: { type: 'input', target, value: 'x'.repeat(20_000) } });
+      receive[1]({
+        type: 'action',
+        action: {
+          type: 'input',
+          target,
+          value: 'x'.repeat(20_000),
+        },
+      });
     }
 
     assert.equal(state.phase, undefined);

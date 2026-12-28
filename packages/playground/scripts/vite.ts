@@ -5,13 +5,12 @@ import { fileURLToPath } from 'node:url';
 
 import UnoCSS from 'unocss/vite';
 
-// 构建脚本由 Node.js 直接加载，运行时相对导入按 ESM 规则保留 .ts 后缀
-import { watchGeneratedPages } from './dev.ts';
-import { buildGuide } from './guide/index.ts';
-import { buildPreviewPage, copyDependencies, examples } from './preview/index.ts';
+import { watchGeneratedPages } from './dev';
+import { buildGuide } from './guide';
+import { buildPreviewPage, copyDependencies, examples } from './preview';
 
 import type { ConfigEnv, UserConfig } from 'vite';
-import type { PlaygroundConfig } from '../src/common/type';
+import type { PlaygroundConfig } from '../src/common/config';
 
 function getProcessCommand(pid: number) {
   try {
@@ -47,7 +46,10 @@ function isDevServerAlive(pid: number) {
 }
 
 async function removeGeneratedEntry(generated: URL, name: string) {
-  await rm(new URL(name, generated), { recursive: true, force: true });
+  await rm(new URL(name, generated), {
+    recursive: true,
+    force: true,
+  });
 }
 
 /**
@@ -76,7 +78,10 @@ async function prepareServeGeneratedRoot(root: URL) {
   const generatedRoot = new URL(`${process.pid}/`, generated);
 
   process.once('exit', () => {
-    rmSync(generatedRoot, { recursive: true, force: true });
+    rmSync(generatedRoot, {
+      recursive: true,
+      force: true,
+    });
   });
 
   return generatedRoot;
@@ -103,7 +108,11 @@ export async function playground(
 
   // 先复制应用静态资源，再生成沙盒和说明页，避免同名文件覆盖生成产物
   const assets = new URL('public/', root);
-  await rm(destination, { recursive: true, force: true });
+
+  await rm(destination, {
+    recursive: true,
+    force: true,
+  });
   if (existsSync(assets)) await cp(assets, destination, { recursive: true });
 
   const [previewSources] = await Promise.all([
@@ -126,7 +135,10 @@ export async function playground(
         fileURLToPath(new URL('../src/main/modules/**/*worker.ts', import.meta.url)),
       ],
     },
-    resolve: { tsconfigPaths: true, dedupe: ['react', 'react-dom'] },
+    resolve: {
+      tsconfigPaths: true,
+      dedupe: ['react', 'react-dom'],
+    },
     publicDir: fileURLToPath(destination),
     worker: { format: 'es' },
   };

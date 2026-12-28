@@ -1,13 +1,16 @@
 import './index.css';
 
-import { applyTheme, isRunMessage, isThemeMessage, MAX_ERROR_LENGTH, MessageBridge } from '../common';
+import { MessageBridge } from '../common/bridge';
+import { isRunMessage, isThemeMessage, MAX_ERROR_LENGTH } from '../common/protocol';
+import { applyTheme } from '../common/theme';
 import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
 import { installPrivateFields } from './modules/privacy';
 import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
-import type { Environment, RunMessage } from '../common';
+import type { Environment } from '../common/config';
+import type { RunMessage } from '../common/protocol';
 import type { IframeAdapter } from './type';
 
 export type { IframeAdapter, IframeContext } from './type';
@@ -84,7 +87,10 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
         data = '预览运行失败。';
       }
 
-      bridge.send({ data, type: 'error' });
+      bridge.send({
+        data,
+        type: 'error',
+      });
       dispose();
     }
 
@@ -130,7 +136,10 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
       };
 
       const unmount = await mountDemo(container, message, {
-        context: { environment, prepareLibrary: adapter.prepareLibrary },
+        context: {
+          environment,
+          prepareLibrary: adapter.prepareLibrary,
+        },
         onError: reportError,
 
         onReady() {

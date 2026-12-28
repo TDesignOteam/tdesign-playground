@@ -4,7 +4,9 @@ import { assetEntry, createAssetCache } from '../assets';
 import { resolvePreviewPackage } from '../esm';
 import { getFileText } from '../resource';
 
-import type { Environment, parseExtension, PreviewAssets } from '../../../../../common';
+import type { Environment } from '../../../../../common/config';
+import type { parseExtension } from '../../../../../common/extensions';
+import type { PreviewAssets } from '../../../../../common/protocol';
 
 type Extension = NonNullable<ReturnType<typeof parseExtension>>;
 type Scripts = Record<string, string>;
@@ -138,12 +140,20 @@ export function prepareExtension(sources: Scripts, css: string, transform: (scri
       sources = await pending('modules', 0, async shared => assetEntry(await transform(sources, shared), false), signal);
       compiled = true;
     }
-    return { css, modules: sources, total };
+    return {
+      css,
+      modules: sources,
+      total,
+    };
   };
 }
 
 async function download(path: string, signal: AbortSignal, file: 'extension.bundle.mjs' | 'extension.css' | 'entry.mjs' = 'extension.bundle.mjs') {
-  const response = await fetch(CDN + path, { credentials: 'omit', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]) });
+  const response = await fetch(CDN + path, {
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
+  });
   return getFileText(response, file, path);
 }
 
@@ -161,7 +171,12 @@ async function bundle(path: string, external: string, signal: AbortSignal) {
   }
 
   const pathRoot = resolved.slice(1, resolved.indexOf('/', resolved.lastIndexOf('@')));
-  return { entry: await getFileText(response, 'entry.mjs', path), path: resolved.slice(1), root: pathRoot };
+
+  return {
+    entry: await getFileText(response, 'entry.mjs', path),
+    path: resolved.slice(1),
+    root: pathRoot,
+  };
 }
 
 function loadLibraryImport(path: string, runtime: string, signal: AbortSignal) {
@@ -225,7 +240,10 @@ async function transform(sources: Record<string, string>, signal: AbortSignal) {
 
   try {
     return await new Promise<Record<string, string>>((resolve, reject) => {
-      timeout.addEventListener('abort', () => reject(timeout.reason), { once: true, signal: cleanup.signal });
+      timeout.addEventListener('abort', () => reject(timeout.reason), {
+        once: true,
+        signal: cleanup.signal,
+      });
       worker.onmessage = (event: MessageEvent<Record<string, string>>) => resolve(event.data);
       worker.onerror = event => reject(new Error(event.message));
       worker.postMessage(sources);
@@ -272,5 +290,12 @@ export async function loadExtensions(selected: Extension[], environment: Environ
     Object.assign(extensions, loaded.modules);
     if (loaded.css) libraryCss += '\n' + loaded.css;
   }
-  return { loaded: { ...base, extensions, libraryCss }, resolved };
+  return {
+    loaded: {
+      ...base,
+      extensions,
+      libraryCss,
+    },
+    resolved,
+  };
 }

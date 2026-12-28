@@ -25,7 +25,15 @@ describe('config', () => {
       }
 
       const headSha = 'a'.repeat(40);
-      const link = versionLink(`https://pkg.pr.new/${name}@${headSha}`, environment, { headSha, number: 42, base: 'main', baseSha: 'b'.repeat(40), repo, title: '' });
+      const link = versionLink(`https://pkg.pr.new/${name}@${headSha}`, environment, {
+        headSha,
+        number: 42,
+        base: 'main',
+        baseSha: 'b'.repeat(40),
+        repo,
+        title: '',
+      });
+
       assert.equal(link!.label, 'PR #42 · aaaaaaa');
       assert.equal(link!.href, 'https://github.com/' + repo + '/commit/' + headSha);
       for (const prefix of ['other/', 'Tencent/other/', 'other/' + name + '/']) {
@@ -67,12 +75,19 @@ describe('config', () => {
     assert.equal(isRuntimePair('1.0.0-naruto', '2.6.14', environment), false);
     assert.equal(isRuntimePair('1.0.0', '2.7.16', environment), false);
 
-    const store = createWorkspaceStore({ environment, themeMode: 'light' });
+    const store = createWorkspaceStore({
+      environment,
+      themeMode: 'light',
+    });
+
     store.getState().updateVersion(1, { version: '1.0.0-naruto' });
     assert.equal(store.getState().panels[0].runtimeVersion, '2.7.16');
     store.getState().updateVersion(1, { version: '1.0.0' });
     assert.equal(store.getState().panels[0].runtimeVersion, undefined);
-    store.getState().updateVersion(1, { version: 'latest', runtimeVersion: '2.7.16' });
+    store.getState().updateVersion(1, {
+      version: 'latest',
+      runtimeVersion: '2.7.16',
+    });
     store.getState().setCatalog({ catalog });
     assert.equal(store.getState().panels[0].version, '1.2.0-naruto');
     assert.equal(store.getState().panels[0].runtimeVersion, '2.7.16');

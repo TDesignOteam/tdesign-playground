@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
-import type { Framework, PlaygroundConfig } from '../common';
+import type { PlaygroundConfig } from '../common/config';
+import type { Framework } from '../common/framework';
 
 export const PlaygroundContext = createContext<PlaygroundConfig & {
   switchFramework: (framework: Framework, packages: string[]) => void;

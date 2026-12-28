@@ -15,7 +15,12 @@ export function useVersionCatalog() {
     let active = true;
 
     loadCatalog(environment).then((catalog) => {
-      if (active) setCatalog({ catalog, error: null });
+      if (active) {
+        setCatalog({
+          catalog,
+          error: null,
+        });
+      }
     }).catch((error: unknown) => {
       if (!active) return;
 
@@ -44,7 +49,11 @@ export function useVersionCatalog() {
   }, [attempt, environment, runtime, runtimeRequest, setCatalog]);
 
   return () => {
-    setCatalog({ catalog: null, error: null, runtime: null });
+    setCatalog({
+      catalog: null,
+      error: null,
+      runtime: null,
+    });
     setAttempt(current => current + 1);
   };
 }

@@ -1,9 +1,14 @@
-import { SYNC_ID_ATTRIBUTE } from '../dom.ts';
-
-const ANCHOR_FIELDS = [SYNC_ID_ATTRIBUTE, 'id', 'label', 'name', 'placeholder', 'text'] as const;
+import { SYNC_ID_ATTRIBUTE } from '../dom';
 
 export const MOUSE_EVENTS = ['mousedown', 'mouseup', 'contextmenu', 'dblclick'] as const;
 export const NAVIGATION_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Enter', 'Escape', 'Home', 'PageDown', 'PageUp'] as const;
+
+// 悬停元素或视口的相对坐标量化成整数，轨迹不派发鼠标移动事件，仅在复合控件内更新悬停目标
+export const POINTER_SCALE = 4096;
+export const POINTER_INTERVAL = 50;
+
+const ANCHOR_FIELDS = [SYNC_ID_ATTRIBUTE, 'id', 'label', 'name', 'placeholder', 'text'] as const;
+
 export type AnchorField = (typeof ANCHOR_FIELDS)[number];
 
 export interface ElementStep {
@@ -58,41 +63,150 @@ export interface TextSelection {
   start: number;
 }
 
+interface ClickAction extends MouseDetails {
+  target: MouseTarget;
+  type: 'click';
+}
+
+interface MouseAction extends MouseDetails {
+  drag?: DragBounds;
+  event: (typeof MOUSE_EVENTS)[number];
+  target: MouseTarget;
+  type: 'mouse';
+}
+
+interface DragAction extends Point {
+  type: 'drag';
+}
+
+interface HoverAction extends Point {
+  buttons: number;
+  from: MouseTarget | null;
+  target: MouseTarget | null;
+  type: 'hover';
+}
+
+interface KeyAction {
+  code: string;
+  event: 'keydown' | 'keyup';
+  key: (typeof NAVIGATION_KEYS)[number];
+  repeat: boolean;
+  shiftKey: boolean;
+  target: MouseTarget;
+  type: 'key';
+}
+
+interface InputAction {
+  data?: string | null;
+  inputType?: string;
+  selection?: TextSelection;
+  target: SyncTarget;
+  type: 'input';
+  value: FieldValue;
+}
+
+interface ChangeAction {
+  target: SyncTarget;
+  type: 'change';
+  value: FieldValue;
+}
+
+interface SelectionAction {
+  selection: TextSelection;
+  target: SyncTarget;
+  type: 'selection';
+}
+
+interface FocusAction {
+  target: SyncTarget | null;
+  type: 'focus';
+  visible: boolean;
+}
+
+interface ViewportScrollAction {
+  left: ViewportScrollLeft;
+  target: 'viewport';
+  top: number;
+  type: 'scroll';
+}
+
+interface ElementScrollAction {
+  left: number;
+  target: SyncTarget;
+  top: number;
+  type: 'scroll';
+}
+
 export type SyncAction =
-  | (MouseDetails & { target: MouseTarget; type: 'click' })
-  | (MouseDetails & { drag?: DragBounds; event: (typeof MOUSE_EVENTS)[number]; target: MouseTarget; type: 'mouse' })
-  | (Point & { type: 'drag' })
-  | (Point & { buttons: number; from: MouseTarget | null; target: MouseTarget | null; type: 'hover' })
-  | { code: string; event: 'keydown' | 'keyup'; key: (typeof NAVIGATION_KEYS)[number]; repeat: boolean; shiftKey: boolean; target: MouseTarget; type: 'key' }
-  | { data?: string | null; inputType?: string; selection?: TextSelection; target: SyncTarget; type: 'input'; value: FieldValue }
-  | { target: SyncTarget; type: 'change'; value: FieldValue }
-  | { selection: TextSelection; target: SyncTarget; type: 'selection' }
-  | { target: SyncTarget | null; type: 'focus'; visible: boolean }
-  | { left: ViewportScrollLeft; target: 'viewport'; top: number; type: 'scroll' }
-  | { left: number; target: SyncTarget; top: number; type: 'scroll' };
+  | ChangeAction
+  | ClickAction
+  | DragAction
+  | ElementScrollAction
+  | FocusAction
+  | HoverAction
+  | InputAction
+  | KeyAction
+  | MouseAction
+  | SelectionAction
+  | ViewportScrollAction;
 
-// 悬停元素或视口的相对坐标量化成整数，轨迹不派发鼠标移动事件，仅在复合控件内更新悬停目标
-export const POINTER_SCALE = 4096;
-export const POINTER_INTERVAL = 50;
-type PointerMessage = { type: 'pointer'; x: number; y: number };
-
-export function isPointerCoordinate(value: unknown) {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= POINTER_SCALE;
+interface PointerMessage {
+  type: 'pointer';
+  x: number;
+  y: number;
 }
 
 export type PlaybackState = 'playing' | 'completed' | 'idle';
 
+interface SyncStateCommand {
+  enabled: boolean;
+  playback: PlaybackState;
+  primary: boolean;
+  type: 'sync';
+}
+
+interface ApplyCommand {
+  action: SyncAction;
+  id: number;
+  type: 'apply';
+}
+
 export type SyncCommand =
+  | ApplyCommand
   | PointerMessage
-  | { enabled: boolean; playback: PlaybackState; primary: boolean; type: 'sync' }
-  | { action: SyncAction; id: number; type: 'apply' };
+  | SyncStateCommand;
+
+interface ReadyEvent {
+  type: 'ready';
+}
+
+interface ActionEvent {
+  action: SyncAction;
+  type: 'action';
+}
+
+interface SyncErrorEvent {
+  error: Error;
+  event: string;
+  type: 'sync-error';
+}
+
+interface ResultEvent {
+  error?: Error;
+  id: number;
+  type: 'result';
+}
 
 export type SyncEvent =
+  | ActionEvent
   | PointerMessage
-  | { type: 'ready' }
-  | { action: SyncAction; type: 'action' }
-  | { error: Error; event: string; type: 'sync-error' }
-  | { error?: Error; id: number; type: 'result' };
+  | ReadyEvent
+  | ResultEvent
+  | SyncErrorEvent;
+
+export function isPointerCoordinate(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= POINTER_SCALE;
+}
 
 function isElementStep(value: unknown): value is ElementStep {
   return Boolean(value && typeof value === 'object'
