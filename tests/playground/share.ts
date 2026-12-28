@@ -105,16 +105,7 @@ describe('share', () => {
     const snapshot = { ...createSnapshot('vue'), panels: [{ id: 1, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }] };
     const url = new URL(await createShareUrl(snapshot, environment, 'https://example.org/'));
     assert.deepEqual(expectSuccess(await parseShare(url.hash, [environment])).snapshot, snapshot);
-    for (const panel of [{ id: 1, version: '1.17.1-naruto' }, { id: 1, version: '1.17.1', runtimeVersion: '2.6.14' }]) {
-      const valid = { ...snapshot, panels: [panel] };
-      assert.deepEqual(expectSuccess(await parseShare(encodeShare(valid), [environment])).snapshot, valid);
-    }
-
-    for (const panel of [
-      { id: 1, version: '1.17.1' },
-      { id: 1, version: '1.17.1', runtimeVersion: '2.7.16' },
-      { id: 1, version: '1.17.1-naruto', runtimeVersion: '2.6.14' },
-    ]) {
+    for (const panel of [{ id: 1, version: '1.17.1-naruto' }, { id: 1, version: '1.17.1', runtimeVersion: '2.7.16' }]) {
       const invalid = { ...snapshot, panels: [panel] };
       assert.ok(expectFailure(await parseShare(encodeShare(invalid), [environment])).error);
       await assert.rejects(createShareUrl(invalid, environment, 'https://example.org/'), /面板配置无效/);

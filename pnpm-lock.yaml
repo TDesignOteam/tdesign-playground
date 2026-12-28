@@ -289,8 +289,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       tdesign-vue:
-        specifier: 1.17.1-naruto
-        version: 1.17.1-naruto(vue@3.5.48(typescript@6.0.3))
+        specifier: 1.17.1
+        version: 1.17.1
       tdesign-vue-next:
         specifier: 1.21.1
         version: 1.21.1
@@ -367,9 +367,6 @@ importers:
       marked:
         specifier: 18.4.2
         version: 18.4.2
-      tdesign-vue26:
-        specifier: npm:tdesign-vue@1.17.1
-        version: tdesign-vue@1.17.1(vue@3.5.48(typescript@6.0.3))
       tdesign-vue27:
         specifier: npm:tdesign-vue@1.17.1-naruto
         version: tdesign-vue@1.17.1-naruto(vue@3.5.48(typescript@6.0.3))
@@ -4944,7 +4941,7 @@ snapshots:
       tinycolor2: 1.6.0
       validator: 13.15.35
 
-  tdesign-vue@1.17.1(vue@3.5.48(typescript@6.0.3)):
+  tdesign-vue@1.17.1:
     dependencies:
       '@babel/runtime': 7.26.10
       '@popperjs/core': 2.11.8
@@ -4963,7 +4960,6 @@ snapshots:
       tdesign-icons-vue: 0.4.12(vue@3.5.48(typescript@6.0.3))
       tinycolor2: 1.6.0
       validator: 13.15.35
-      vue: 3.5.48(typescript@6.0.3)
 
   tdesign-vue@1.17.1-naruto(vue@3.5.48(typescript@6.0.3)):
     dependencies:

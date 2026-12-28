@@ -11,13 +11,9 @@ import type { Page } from 'playwright-core';
 
 const runtimeRequire = createRequire(new URL('../../packages/playground/package.json', import.meta.url));
 
-async function routeVue(page: Page) {
+async function routeVue27(page: Page) {
   const files = new Map(await Promise.all([
-    ['vue@2.6.14/dist/vue.runtime.min.js', 'vue26/dist/vue.runtime.min.js'],
     ['vue@2.7.16/dist/vue.runtime.min.js', 'vue27/dist/vue.runtime.min.js'],
-    ['@vue/composition-api@1.7.2/dist/vue-composition-api.prod.js', '@vue/composition-api/dist/vue-composition-api.prod.js'],
-    ['tdesign-vue@1.17.1/dist/tdesign.min.js', 'tdesign-vue26/dist/tdesign.min.js'],
-    ['tdesign-vue@1.17.1/dist/tdesign.min.css', 'tdesign-vue26/dist/tdesign.min.css'],
     ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.js', 'tdesign-vue27/dist/tdesign.min.js'],
     ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.css', 'tdesign-vue27/dist/tdesign.min.css'],
   ].map(async ([path, local]) => [path, await readFile(runtimeRequire.resolve(local), 'utf8')] as const)));
@@ -115,7 +111,7 @@ describe('runtime', () => {
   });
 
   test('两个 Vue 版本保留嵌套循环、标签和单语句循环的行为', async (t) => {
-    for (const [framework, version] of [['vue', '1.17.1-naruto'], ['vue-next', '1.21.1']] as const) {
+    for (const [framework, version] of [['vue', '1.17.1'], ['vue-next', '1.21.1']] as const) {
       const page = await runVue(t, `<template><div>total {{ total }}</div></template>
       <script>
         let __checkLoop_1 = 0
@@ -347,7 +343,7 @@ describe('runtime', () => {
 
   test('Vue 2 运行时选择仅展示主库支持范围内的版本', async (t) => {
     const page = await workspace(t, '?framework=vue');
-    await routeVue(page);
+    await routeVue27(page);
 
     await page.route('https://registry.npmjs.org/vue', route => route.fulfill({
       json: {
@@ -358,6 +354,17 @@ describe('runtime', () => {
 
     const panel = page.locator('[data-preview-id="1"]');
     const preview = panel.frameLocator('iframe');
+    await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1"]').waitFor();
+    await preview.getByText('打开 Demo', { exact: true }).click();
+    await preview.getByText('Hello, TDesign 1.17.1!', { exact: true }).waitFor();
+
+    await panel.locator('.version-select__runtime .t-select').click();
+    const options = page.locator('.t-select-option:visible');
+    await options.filter({ hasText: /^2\.6\.14$/ }).waitFor();
+    await options.filter({ hasText: /^2\.7\.16$/ }).waitFor();
+    await options.filter({ hasText: /^2\.6\.10$/ }).waitFor();
+    assert.deepEqual(await options.allInnerTexts(), ['2.7.16', '2.6.14', '2.6.10']);
+    await options.filter({ hasText: /^2\.7\.16$/ }).click();
     await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1-naruto"]').waitFor();
     await preview.getByText('打开 Demo', { exact: true }).click();
     await preview.getByText('Hello, TDesign 1.17.1-naruto!', { exact: true }).waitFor();
@@ -370,11 +377,7 @@ describe('runtime', () => {
     await page.keyboard.press('Escape');
 
     await panel.locator('.version-select__runtime .t-select').click();
-    const options = page.locator('.t-select-option:visible');
-    await options.filter({ hasText: /^2\.7\.16$/ }).waitFor();
-    await options.filter({ hasText: /^2\.6\.10$/ }).waitFor();
-    assert.deepEqual(await options.allInnerTexts(), ['2.7.16', '2.6.14', '2.6.10']);
-    await options.filter({ hasText: /^2\.6\.14$/ }).click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^2\.6\.14$/ }).click();
     await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1"]').waitFor();
     await preview.getByText('打开 Demo', { exact: true }).click();
     await preview.getByText('Hello, TDesign 1.17.1!', { exact: true }).waitFor();
@@ -386,7 +389,7 @@ describe('runtime', () => {
   test('Vue 2.7 编译 script setup 并隔离不支持该语法的面板', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'vue',
-      panels: [{ id: 1, version: '1.17.1', runtimeVersion: '2.6.14' }, { id: 2, version: '1.17.1-naruto' }],
+      panels: [{ id: 1, version: '1.17.1' }, { id: 2, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }],
       primaryId: 2,
       syncEnabled: false,
       theme: 'light',
@@ -400,7 +403,7 @@ const count = ref<number>(0);
 </script>`,
     }));
 
-    await routeVue(page);
+    await routeVue27(page);
     await page.getByText('运行示例', { exact: true }).click();
     await page.locator('[data-preview-id="1"]').getByText(/script setup 需要 Vue 2.7/).waitFor();
     const frame = page.locator('[data-preview-id="2"]').frameLocator('iframe');
