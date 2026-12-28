@@ -5,8 +5,8 @@ import { build } from 'esbuild';
 import less from 'less';
 import { Marked } from 'marked';
 
-import { RUNTIMES } from '../../src/common/framework.ts';
-import { MAX_DURATION } from '../../src/common/recording.ts';
+import { RUNTIMES } from '../../src/common/framework';
+import { MAX_DURATION } from '../../src/common/recording';
 
 import type { PlaygroundConfig } from '../../src/common/type';
 

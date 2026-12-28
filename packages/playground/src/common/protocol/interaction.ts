@@ -1,4 +1,4 @@
-import { SYNC_ID_ATTRIBUTE } from '../dom.ts';
+import { SYNC_ID_ATTRIBUTE } from '../dom';
 
 const ANCHOR_FIELDS = [SYNC_ID_ATTRIBUTE, 'id', 'label', 'name', 'placeholder', 'text'] as const;
 

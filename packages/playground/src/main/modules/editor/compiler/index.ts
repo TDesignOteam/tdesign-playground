@@ -1,6 +1,6 @@
 import { createSourceFile, DiagnosticCategory, flattenDiagnosticMessageText, forEachChild, isCallExpression, isIdentifier, isStringLiteralLike, JsxEmit, ModuleKind, ScriptKind, ScriptTarget, transpileModule } from 'typescript';
 
-import { guardLoops } from './guard.ts';
+import { guardLoops } from './guard';
 
 import type { Node } from 'typescript';
 import type { CompiledExample, Framework } from '../../../../common';
@@ -59,7 +59,7 @@ export async function compileExample(source: string, framework: Framework): Prom
     return { dependencies: findDependencies(javascript), framework, javascript, source };
   }
 
-  const { compileVue, compileVue27 } = await import('./vue.ts');
+  const { compileVue, compileVue27 } = await import('./vue');
 
   function compile(result: ReturnType<typeof compileVue>) {
     const { css, render, script } = result;

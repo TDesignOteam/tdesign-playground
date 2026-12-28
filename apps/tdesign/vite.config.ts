@@ -4,7 +4,7 @@ import { playground } from 'tdesign-playground/vite';
 import { defineConfig, mergeConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-import { project } from './src/config.ts';
+import { project } from './src/config';
 
 import type { Plugin } from 'vite';
 

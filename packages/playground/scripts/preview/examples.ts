@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 import { normalizePath } from 'vite';
 
-import { localRuntimeFiles } from '../../src/common/runtime.ts';
-import { compileExample } from '../../src/main/modules/editor/compiler/index.ts';
+import { localRuntimeFiles } from '../../src/common/runtime';
+import { compileExample } from '../../src/main/modules/editor/compiler/index';
 
 import type { Plugin } from 'vite';
 import type { Environment } from '../../src/common/type';

@@ -5,10 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 import UnoCSS from 'unocss/vite';
 
-// 构建脚本由 Node.js 直接加载，运行时相对导入按 ESM 规则保留 .ts 后缀
-import { watchGeneratedPages } from './dev.ts';
-import { buildGuide } from './guide/index.ts';
-import { buildPreviewPage, copyDependencies, examples } from './preview/index.ts';
+import { watchGeneratedPages } from './dev';
+import { buildGuide } from './guide/index';
+import { buildPreviewPage, copyDependencies, examples } from './preview/index';
 
 import type { ConfigEnv, UserConfig } from 'vite';
 import type { PlaygroundConfig } from '../src/common/type';

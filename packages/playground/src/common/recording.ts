@@ -1,4 +1,4 @@
-import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from './protocol/interaction.ts';
+import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from './protocol/interaction';
 
 import type { SyncAction } from './protocol/interaction';
 

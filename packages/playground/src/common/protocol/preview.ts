@@ -1,5 +1,5 @@
-import { isFramework } from '../framework.ts';
-import { isThemeMode } from '../theme.ts';
+import { isFramework } from '../framework';
+import { isThemeMode } from '../theme';
 
 import type { Framework } from '../framework';
 import type { ThemeMode } from '../theme';

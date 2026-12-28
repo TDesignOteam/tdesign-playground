@@ -1,8 +1,8 @@
 import scheduler from 'scheduler/package.json' with { type: 'json' };
 
-import { COMPOSITION_API_VERSION, isVue27, RUNTIMES } from './framework.ts';
+import { COMPOSITION_API_VERSION, isVue27, RUNTIMES } from './framework';
 
-import type { Framework } from './framework.ts';
+import type { Framework } from './framework';
 
 export interface RuntimeFile {
   file: string;
