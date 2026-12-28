@@ -45,22 +45,24 @@ export function vueRuntimeFiles(framework: Exclude<Framework, 'react'>, version:
 
 export function reactRuntimeFiles(version: string, { objectAssign, scheduler: schedulerVersion }: ReactRuntimeVersions): RuntimeFile[] {
   const major = Number(version.split('.')[0]);
+  // React 19 及之后的包只提供未压缩后缀的 production 产物
+  const production = major >= 19 ? 'production.js' : 'production.min.js';
 
   return [
     {
-      file: 'cjs/react.production.min.js',
+      file: `cjs/react.${production}`,
       name: 'react',
       packageName: 'react',
       version,
     },
     {
-      file: 'cjs/react-jsx-runtime.production.min.js',
+      file: `cjs/react-jsx-runtime.${production}`,
       name: 'react/jsx-runtime',
       packageName: 'react',
       version,
     },
     {
-      file: 'cjs/scheduler.production.min.js',
+      file: `cjs/scheduler.${production}`,
       name: 'scheduler',
       packageName: 'scheduler',
       version: schedulerVersion,
@@ -74,14 +76,14 @@ export function reactRuntimeFiles(version: string, { objectAssign, scheduler: sc
         }]
       : []),
     {
-      file: 'cjs/react-dom.production.min.js',
+      file: `cjs/react-dom.${production}`,
       name: 'react-dom',
       packageName: 'react-dom',
       version,
     },
     ...(major >= 19
       ? [{
-          file: 'cjs/react-dom-client.production.min.js',
+          file: `cjs/react-dom-client.${production}`,
           name: 'react-dom/client',
           packageName: 'react-dom',
           version,

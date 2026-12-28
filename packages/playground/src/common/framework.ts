@@ -1,5 +1,5 @@
-import vue from 'vue-template-compiler/package.json' with { type: 'json' };
-import vueNext from '@vue/compiler-sfc/package.json' with { type: 'json' };
+import vue from 'vue/package.json' with { type: 'json' };
+import vue26 from 'vue26/package.json' with { type: 'json' };
 
 import manifest from '../../package.json' with { type: 'json' };
 
@@ -12,11 +12,11 @@ export const RUNTIMES = {
   },
   vue: {
     package: 'vue',
-    version: vue.version,
+    version: vue26.version,
   },
   'vue-next': {
     package: 'vue',
-    version: vueNext.version,
+    version: vue.version,
   },
 } as const;
 

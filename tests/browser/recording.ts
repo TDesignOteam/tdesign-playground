@@ -86,7 +86,7 @@ describe('recording', () => {
       source: 'export default function Demo(){return <button onClick={e=>e.currentTarget.textContent="Done"}>Run</button>}',
       panels: [{
         id: 1,
-        version: '1.19.0',
+        version: '1.19.1',
       }, {
         id: 2,
         version: 'latest',

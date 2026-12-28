@@ -53,7 +53,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
   const pendingArrange = useRef<{
     hidden: number[];
     ids: number[];
-  }>();
+  } | undefined>(undefined);
   const pendingEqualize = useRef(false);
 
   useEffect(() => {

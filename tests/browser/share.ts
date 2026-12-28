@@ -76,15 +76,15 @@ describe('share', () => {
     await page.route('https://registry.npmjs.org/tdesign-react', route => ++attempts === 1
       ? route.fulfill({ status: 503 })
       : route.fulfill({ json: {
-          versions: { '1.19.0': {} },
-          'dist-tags': { latest: '1.19.0' },
+          versions: { '1.19.1': {} },
+          'dist-tags': { latest: '1.19.1' },
         } }));
     const hash = shareHash({
       framework: 'react',
       source: 'export default function Demo(){return <div>Ready</div>}',
       panels: [{
         id: 1,
-        version: '1.19.0',
+        version: '1.19.1',
       }, {
         id: 2,
         version: 'latest',
@@ -107,7 +107,7 @@ describe('share', () => {
     assert.equal(url.search, '');
     const data = readShare(url);
     assert.equal(data.framework, 'react');
-    assert.deepEqual(data.panels.map(panel => panel.version), ['1.19.0', '1.19.0']);
+    assert.deepEqual(data.panels.map(panel => panel.version), ['1.19.1', '1.19.1']);
   });
 
   test('分享页还原源码不会加载预览包，主动运行后异常仅影响对应面板', async (t) => {
@@ -120,7 +120,7 @@ describe('share', () => {
       if (url.includes('package.json')) {
         return route.fulfill({ json: {
           name: 'tdesign-react',
-          version: '1.19.0',
+          version: '1.19.1',
         } });
       }
 
@@ -143,7 +143,7 @@ describe('share', () => {
         version: 'https://pkg.pr.new/Tencent/tdesign-react/tdesign-react@abcdef1',
       }, {
         id: 2,
-        version: '1.19.0',
+        version: '1.19.1',
       }],
       primaryId: 1,
       syncEnabled: true,
@@ -170,8 +170,8 @@ describe('share', () => {
 
     await page.route('https://registry.npmjs.org/tdesign-react', route => route.fulfill({
       json: {
-        versions: { '1.19.0': {} },
-        'dist-tags': { latest: '1.19.0' },
+        versions: { '1.19.1': {} },
+        'dist-tags': { latest: '1.19.1' },
       },
     }));
     const action = {
@@ -197,7 +197,7 @@ describe('share', () => {
       source: 'export default () => <div>Example</div>',
       panels: [{
         id: 1,
-        version: '1.19.0',
+        version: '1.19.1',
       }, {
         id: 2,
         version: 'latest',
@@ -211,7 +211,7 @@ describe('share', () => {
     await page.getByText('跳过').click();
     await page.getByText('分享', { exact: true }).click();
     const data = readShare(await page.locator('.t-dialog textarea').inputValue());
-    assert.equal(data.panels[1].version, '1.19.0');
+    assert.equal(data.panels[1].version, '1.19.1');
     assert.deepEqual(data.recording, recording);
     assert.equal(await page.locator('iframe').count(), 0);
   });
@@ -260,7 +260,7 @@ describe('share', () => {
       source: 'import {label} from \'tdesign-icons-react\';export default () => <div>{label}</div>',
       panels: [{
         id: 1,
-        version: '1.19.0',
+        version: '1.19.1',
       }],
       primaryId: 1,
       syncEnabled: false,

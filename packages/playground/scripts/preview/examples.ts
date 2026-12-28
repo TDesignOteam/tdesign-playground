@@ -62,8 +62,8 @@ async function vendor(destination: URL, name: string, version: string, file: str
 export async function copyDependencies(environment: Environment, root: URL, destination: URL) {
   const project = createRequire(new URL('package.json', root));
   const { framework, packageName, version, entry } = environment;
-  // Vue 3 与 Vue 2 共存，使用独立别名加载
-  const alias = (name: string) => framework === 'vue-next' && name === 'vue' ? 'vue3' : name;
+  // Vue 2 与 Vue 3 共存，按框架选择默认运行时
+  const alias = (name: string) => framework === 'vue' && name === 'vue' ? 'vue26' : name;
 
   await Promise.all([
     vendor(destination, packageName, version, entry.script, packageName, project),

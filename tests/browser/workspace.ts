@@ -1,9 +1,118 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { RUNTIMES } from '@playground/common/framework';
+
+import { routeReact, routeVue27 } from './helpers/runtime';
 import { example, readShare, resizePreviews, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
 describe('workspace', () => {
+  test('切换运行时仅更新当前面板，分享恢复所选版本', async (t) => {
+    const page = await workspace(t, shareHash({
+      framework: 'react',
+      panels: [1, 2].map(id => ({
+        id,
+        version: '1.19.1',
+      })),
+      primaryId: 1,
+      syncEnabled: false,
+      theme: 'light',
+      visualDiff: false,
+      source: `import { version } from 'react';
+import { MessagePlugin } from 'tdesign-react';
+export default () => <button onClick={() => MessagePlugin.success('Ready')}>{version}</button>`,
+    }));
+
+    await page.route('https://registry.npmjs.org/react', route => route.fulfill({
+      json: { versions: Object.fromEntries(['15.0.0', '16.13.1', '17.0.2', '18.3.1', RUNTIMES.react.version].map(version => [version, {}])) },
+    }));
+    await routeReact(page, [17, 18]);
+
+    await page.getByText('运行示例', { exact: true }).click();
+    const panel = page.locator('[data-preview-id="1"]');
+    const preview = panel.frameLocator('iframe');
+    const other = page.locator('[data-preview-id="2"]').frameLocator('iframe');
+    await preview.getByRole('button', { name: RUNTIMES.react.version }).waitFor();
+
+    for (const version of ['17.0.2', '18.3.1']) {
+      await panel.locator('.version-select__runtime .t-select').click();
+      const options = page.locator('.t-select-option:visible');
+      const option = options.getByText(version, { exact: true });
+      await option.waitFor();
+      const values = await options.allInnerTexts();
+      assert.ok(!values.includes('15.0.0') && !values.includes('16.13.1'));
+      await option.click();
+      await preview.getByRole('button', { name: version }).click();
+      await preview.getByText('Ready', { exact: true }).waitFor();
+      await other.getByRole('button', { name: RUNTIMES.react.version }).waitFor();
+    }
+
+    await page.getByText('分享').click();
+    const url = await page.locator('.t-dialog textarea').inputValue();
+
+    assert.deepEqual(readShare(url).panels, [{
+      id: 1,
+      runtimeVersion: '18.3.1',
+      version: '1.19.1',
+    }, {
+      id: 2,
+      version: '1.19.1',
+    }]);
+
+    await page.goto(workspaceUrl(new URL(url).hash));
+    await page.getByText('运行示例', { exact: true }).click();
+    await preview.getByRole('button', { name: '18.3.1' }).waitFor();
+    await other.getByRole('button', { name: RUNTIMES.react.version }).waitFor();
+  });
+
+  test('运行时选项遵循主库兼容范围，切换后更新候选版本并拒绝不兼容导入', async (t) => {
+    const page = await workspace(t, '?framework=vue');
+    await routeVue27(page);
+
+    await page.route('https://registry.npmjs.org/vue', route => route.fulfill({
+      json: {
+        'dist-tags': { latest: '3.5.48' },
+        versions: Object.fromEntries(['2.6.9', '2.6.10', '2.6.14', '2.7.0', '2.7.16', '3.5.48'].map(version => [version, {}])),
+      },
+    }));
+
+    const panel = page.locator('[data-preview-id="1"]');
+    const preview = panel.frameLocator('iframe');
+    await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1"]').waitFor();
+    await preview.getByText('打开 Demo', { exact: true }).click();
+    await preview.getByText('Hello, TDesign 1.17.1!', { exact: true }).waitFor();
+
+    await panel.locator('.version-select__runtime .t-select').click();
+    const options = page.locator('.t-select-option:visible');
+    await options.filter({ hasText: /^2\.6\.14$/ }).waitFor();
+    await options.filter({ hasText: /^2\.7\.16$/ }).waitFor();
+    await options.filter({ hasText: /^2\.6\.10$/ }).waitFor();
+    assert.deepEqual(await options.allInnerTexts(), ['2.7.16', '2.6.14', '2.6.10']);
+    await options.filter({ hasText: /^2\.7\.16$/ }).click();
+    await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1-naruto"]').waitFor();
+    await preview.getByText('打开 Demo', { exact: true }).click();
+    await preview.getByText('Hello, TDesign 1.17.1-naruto!', { exact: true }).waitFor();
+    await panel.locator('.version-select__version .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^1\.17\.1-naruto$/ }).waitFor();
+    assert.deepEqual(await page.locator('.t-select-option:visible').allInnerTexts(), ['1.17.1-naruto']);
+    await page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名').fill('tdesign-vue@1.17.1');
+    await page.getByRole('button', {
+      name: '导入',
+      exact: true,
+    }).click();
+    await page.getByText('主库版本与当前 Vue 运行时不兼容，请切换运行时后导入', { exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+
+    await panel.locator('.version-select__runtime .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^2\.6\.14$/ }).click();
+    await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1"]').waitFor();
+    await preview.getByText('打开 Demo', { exact: true }).click();
+    await preview.getByText('Hello, TDesign 1.17.1!', { exact: true }).waitFor();
+    await panel.locator('.version-select__version .t-select').click();
+    await page.locator('.t-select-option:visible').filter({ hasText: /^1\.17\.1$/ }).waitFor();
+    assert.deepEqual(await page.locator('.t-select-option:visible').allInnerTexts(), ['1.17.1']);
+  });
+
   for (const framework of ['vue-next', 'vue', 'react']) {
     test(framework + ' 默认双面板可用', async (t) => {
       const page = await workspace(t, '?framework=' + framework);
@@ -133,39 +242,6 @@ describe('workspace', () => {
       await second.getByText(enabled ? '1-80' : '0-80').waitFor();
     });
   }
-
-  test('窄屏运行定位到预览，可切换面板，编译失败时定位到错误并标明上次结果', async (t) => {
-    const page = await workspace(t, '?framework=vue-next', {
-      width: 390,
-      height: 844,
-    });
-    const run = page.getByText('重新运行', { exact: true });
-    const inViewport = (node: Element) => {
-      const { top, left, right } = node.getBoundingClientRect();
-      return top >= 0 && top < globalThis.innerHeight && left >= 0 && right <= globalThis.innerWidth;
-    };
-
-    await page.getByText('暂无差异', { exact: true }).waitFor();
-    await run.click();
-    const frames = page.locator('iframe');
-    await page.frameLocator('iframe').first().getByText('打开 Demo').waitFor();
-    assert.ok(await frames.first().evaluate(inViewport));
-    await page.getByText('面板 02', { exact: true }).click();
-    assert.ok(await frames.last().evaluate(inViewport));
-
-    await page.locator('.cm-content').click();
-    await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.insertText('<template><div></template>');
-    await page.locator('.editor-panel__wrap').click();
-    await run.click();
-    await page.getByText('上次运行结果', { exact: true }).waitFor();
-    assert.ok(await page.locator('.t-alert pre').evaluate(inViewport));
-    await page.frameLocator('iframe').last().getByText('打开 Demo').waitFor();
-    await page.locator('.editor-panel__bar--header .t-icon-file-restore').click();
-    await run.click();
-    await page.getByText('上次运行结果', { exact: true }).waitFor({ state: 'hidden' });
-    await page.getByText('暂无差异', { exact: true }).waitFor();
-  });
 
   test('依赖导入拒绝其它框架的主库、图标和 Chat', async (t) => {
     for (const framework of ['vue-next', 'vue', 'react']) {

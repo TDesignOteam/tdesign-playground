@@ -37,17 +37,17 @@ function evaluateModule(runModule: Factory, require: ModuleRequire, checkLoop?: 
   return module.exports;
 }
 
-export function evaluateDemo({ extensions, framework, version, icons, javascript, library }: Program, modules: ModuleScope, { environment, prepareLibrary }: IframeContext) {
-  const target = prepareLibrary(evaluateModule(library, modules.require), framework, version);
+export function evaluateDemo({ extensions, framework, version, icons, javascript, library }: Program, modules: ModuleScope, { environment, prepareLibrary }: IframeContext, requireLibrary: ModuleRequire = modules.require) {
+  const target = prepareLibrary(evaluateModule(library, requireLibrary), framework, version);
   modules.set(environment.packageName, target.exports);
   if (icons !== undefined && environment.icons) {
-    modules.set(environment.icons.name, evaluateModule(icons, modules.require));
+    modules.set(environment.icons.name, evaluateModule(icons, requireLibrary));
   }
 
   if (extensions) {
     // 仅环境允许的扩展可被示例引用，兼容模块只在扩展之间可见
     const dependencies = new Map<string, unknown>();
-    const require: ModuleRequire = name => dependencies.has(name) ? dependencies.get(name) : modules.require(name);
+    const require: ModuleRequire = name => dependencies.has(name) ? dependencies.get(name) : requireLibrary(name);
 
     for (const [name, script] of Object.entries(extensions)) {
       const exports = evaluateModule(script, require);

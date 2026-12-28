@@ -43,7 +43,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const vue27 = environment.framework === 'vue' && isVue27(panel.runtimeVersion ?? RUNTIMES.vue.version);
   const compiled = vue27 ? artifact?.vue27 : artifact;
 
-  const detach = useRef<() => void>();
+  const detach = useRef<(() => void) | undefined>(undefined);
   const frame = useRef<HTMLIFrameElement>(null);
   const phase = useRef<'loading' | 'ready' | 'failed'>('loading');
   const sent = useRef(false);
