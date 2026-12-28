@@ -47,6 +47,12 @@ interface Vue3Runtime {
 }
 
 type ReactElement = unknown;
+type ReactContainer = HTMLElement | DocumentFragment;
+
+interface ReactRoot {
+  render: (element: ReactElement) => void;
+  unmount: () => void;
+}
 
 interface ReactWrapperProps {
   children?: ReactElement;
@@ -65,9 +71,59 @@ interface ReactRuntime {
 }
 
 interface ReactDomRuntime {
-  createRoot?: (container: HTMLElement) => { render: (element: ReactElement) => void; unmount: () => void };
-  render: (element: ReactElement, container?: HTMLElement | null) => unknown;
-  unmountComponentAtNode: (container: HTMLElement) => boolean;
+  createRoot?: (container: ReactContainer) => ReactRoot;
+  render?: (element: ReactElement, container: ReactContainer) => unknown;
+  unmountComponentAtNode?: (container: ReactContainer) => boolean;
+}
+
+/**
+ * 为第三方库提供独立的 React 挂载接口，保留示例可见的运行时导出
+ */
+function createLibraryRequire(modules: ModuleScope, client: ReactDomRuntime) {
+  const reactDom = modules.get('react-dom') as ReactDomRuntime;
+  const { createRoot } = client;
+  if (reactDom.render) return modules.require;
+  if (!createRoot) throw new Error('React 运行时未提供 createRoot');
+
+  const roots = new WeakMap<ReactContainer, ReactRoot>();
+  const pendingUnmounts = new WeakSet<ReactRoot>();
+
+  function unmount(container: ReactContainer) {
+    const root = roots.get(container);
+    if (!root) return false;
+    if (pendingUnmounts.has(root)) return true;
+
+    pendingUnmounts.add(root);
+    // 同步卸载会刷新当前事件中其他根节点的待处理更新
+    queueMicrotask(() => {
+      if (!pendingUnmounts.delete(root)) return;
+
+      roots.delete(container);
+      root.unmount();
+    });
+    return true;
+  }
+
+  const renderer = {
+    ...reactDom,
+
+    render(element: ReactElement, container: ReactContainer) {
+      let root = roots.get(container);
+
+      if (!root) {
+        if (element === null) return;
+
+        root = createRoot(container);
+        roots.set(container, root);
+      }
+
+      pendingUnmounts.delete(root);
+      root.render(element);
+    },
+
+    unmountComponentAtNode: unmount,
+  };
+  return (name: string) => name === 'react-dom' ? renderer : modules.require(name);
 }
 
 function createReactTree(React: ReactRuntime, Demo: unknown, { onError, onReady }: Pick<PreviewCallbacks, 'onError' | 'onReady'>) {
@@ -113,7 +169,7 @@ function mountReact(container: HTMLElement, message: Program, modules: ModuleSco
 
   const client = (modules.has('react-dom/client') ? modules.get('react-dom/client') : reactDom) as ReactDomRuntime;
 
-  const { Demo } = evaluateDemo(message, modules, context);
+  const { Demo } = evaluateDemo(message, modules, context, createLibraryRequire(modules, client));
   if (!Demo) throw new Error('请从 Demo.tsx 默认导出一个 React 组件。');
 
   const tree = createReactTree(React, Demo, { onError, onReady });
@@ -124,9 +180,12 @@ function mountReact(container: HTMLElement, message: Program, modules: ModuleSco
     return () => root.unmount();
   }
 
-  reactDom.render(tree, container);
+  const { render, unmountComponentAtNode } = reactDom;
+  if (!render || !unmountComponentAtNode) throw new Error('React 运行时缺少挂载或卸载接口');
+
+  render(tree, container);
   return () => {
-    reactDom.unmountComponentAtNode(container);
+    unmountComponentAtNode(container);
   };
 }
 

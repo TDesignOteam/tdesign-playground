@@ -1,15 +1,66 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { localRuntimeFiles } from '@playground/common';
+import { RUNTIMES } from '@playground/common/framework';
+import { reactRuntimeFiles } from '@playground/common/runtime';
 
 import { readShare, runVue, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
 import type { Page } from 'playwright-core';
 
 const runtimeRequire = createRequire(new URL('../../packages/playground/package.json', import.meta.url));
+
+async function routeReact(page: Page, majors: number[]) {
+  const entries = await Promise.all(majors.map(async (major) => {
+    const resolve = createRequire(new URL(`./fixtures/react/${major}/package.json`, import.meta.url));
+    const reactManifest = resolve.resolve('react/package.json');
+    const domManifest = resolve.resolve('react-dom/package.json');
+    const react = resolve(reactManifest);
+    const dom = resolve(domManifest);
+    const objectAssign = react.dependencies?.['object-assign'];
+    const manifests: Record<string, string> = {
+      react: reactManifest,
+      'react-dom': domManifest,
+      scheduler: createRequire(domManifest).resolve('scheduler/package.json'),
+    };
+
+    if (objectAssign) {
+      manifests['object-assign'] = createRequire(reactManifest).resolve('object-assign/package.json');
+    }
+
+    const files = reactRuntimeFiles(react.version, { objectAssign, scheduler: dom.dependencies.scheduler });
+    const scripts = await Promise.all(files.map(async ({ file, packageName, version }) => {
+      const manifest = manifests[packageName];
+      const body = await readFile(join(dirname(manifest), file), 'utf8');
+      return [`${packageName}@${version}/${file}`, { body, version: resolve(manifest).version }] as const;
+    }));
+
+    return [
+      [`react@${react.version}/package.json`, { body: JSON.stringify(react), version: react.version }],
+      [`react-dom@${dom.version}/package.json`, { body: JSON.stringify(dom), version: dom.version }],
+      ...scripts,
+    ] as const;
+  }));
+  const files = new Map<string, { body: string; version: string }>(entries.flat());
+
+  await page.route('https://cdn.jsdelivr.net/npm/**', (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname).slice('/npm/'.length);
+    const file = files.get(path);
+    if (!file) return route.abort();
+    return route.fulfill({
+      body: file.body,
+      contentType: path.endsWith('.json') ? 'application/json' : 'application/javascript',
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'x-jsd-version',
+        'x-jsd-version': file.version,
+      },
+    });
+  });
+}
 
 async function routeVue27(page: Page) {
   const files = new Map(await Promise.all([
@@ -30,6 +81,88 @@ async function routeVue27(page: Page) {
 }
 
 describe('runtime', () => {
+  test('React 19 插件关闭后释放内容，保留示例的事件批处理', async (t) => {
+    const page = await workspace(t, shareHash({
+      framework: 'react',
+      panels: [{ id: 1, version: '1.19.1' }, { id: 2, runtimeVersion: '19.0.0', version: '1.19.1' }],
+      primaryId: 1,
+      syncEnabled: false,
+      theme: 'light',
+      visualDiff: false,
+      source: `import { useLayoutEffect, useRef, useState, version } from 'react';
+import * as ReactDOM from 'react-dom';
+import { DialogPlugin, LoadingPlugin, MessagePlugin } from 'tdesign-react';
+
+function PluginContent({ children }) {
+  useLayoutEffect(() => () => {
+    const output = document.querySelector('#cleanups');
+    output.textContent = String(Number(output.textContent) + 1);
+  }, []);
+  return <span>{children}</span>;
+}
+
+export default function Demo() {
+  const [count, setCount] = useState(0);
+  const loading = useRef(null);
+  useLayoutEffect(() => {
+    const output = document.querySelector('#commits');
+    output.textContent += count + ' ';
+  }, [count]);
+  return <>
+    <output>{version} {typeof ReactDOM.render}</output>
+    <output id="commits" />
+    <output id="cleanups">0</output>
+    <button onClick={() => {
+      const dialog = DialogPlugin.alert({ body: 'Plugin dialog', confirmBtn: 'Close dialog', onConfirm: () => dialog.destroy() });
+    }}>Open dialog</button>
+    <button onClick={() => MessagePlugin.success({ content: <PluginContent>Plugin message</PluginContent>, duration: 0 })}>Show message</button>
+    <button onClick={() => {
+      setCount(count + 1);
+      MessagePlugin.closeAll();
+      setCount(count + 2);
+    }}>Close messages</button>
+    <button onClick={() => {
+      loading.current = LoadingPlugin({ attach: '#loading-target', text: <PluginContent>Plugin loading</PluginContent> });
+    }}>Show loading</button>
+    <button onClick={() => {
+      setCount(count + 1);
+      loading.current.hide();
+      setCount(count + 2);
+    }}>Hide loading</button>
+    <div id="loading-target" style={{ position: 'relative', height: 80 }} />
+  </>;
+}`,
+    }));
+
+    await routeReact(page, [19]);
+    await page.getByText('运行示例', { exact: true }).click();
+
+    for (const [id, version] of [[1, RUNTIMES.react.version], [2, '19.0.0']]) {
+      const preview = page.locator(`[data-preview-id="${id}"]`).frameLocator('iframe');
+      await preview.getByText(version + ' undefined', { exact: true }).waitFor();
+      await preview.getByRole('button', { name: 'Open dialog' }).click();
+      await preview.getByText('Plugin dialog', { exact: true }).waitFor();
+      await preview.getByRole('button', { name: 'Close dialog' }).click();
+      await preview.getByText('Plugin dialog', { exact: true }).waitFor({ state: 'hidden' });
+
+      for (const count of [1, 2]) {
+        await preview.getByRole('button', { name: 'Show message' }).click();
+        await preview.getByText('Plugin message', { exact: true }).waitFor();
+        await preview.getByRole('button', { name: 'Close messages' }).click();
+        await preview.locator('#cleanups').filter({ hasText: new RegExp('^' + count + '$') }).waitFor();
+        await preview.getByText('Plugin message', { exact: true }).waitFor({ state: 'hidden' });
+      }
+
+      await preview.getByRole('button', { name: 'Show loading' }).click();
+      await preview.getByText('Plugin loading', { exact: true }).waitFor();
+      await preview.getByRole('button', { name: 'Hide loading' }).click();
+      await preview.locator('#cleanups').filter({ hasText: /^3$/ }).waitFor();
+      const commits = preview.locator('#commits');
+      await commits.filter({ hasText: /6\s*$/ }).waitFor();
+      assert.equal((await commits.innerText()).trim(), '0 2 4 6');
+    }
+  });
+
   test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全局状态消息', async (t) => {
     const hash = shareHash({
       framework: 'react',
@@ -262,22 +395,7 @@ describe('runtime', () => {
     assert.equal(await failed.getByText('暂无差异', { exact: true }).count(), 0);
   });
 
-  test('面板可切换运行时版本，按所选版本加载并保留到分享链接', async (t) => {
-    const vendor = new URL('../../dist/vendor/', import.meta.url);
-    const local = new Map<string, string>();
-
-    for (const { file, name, packageName, version } of localRuntimeFiles('react')) {
-      local.set(name, await readFile(new URL(`${packageName}@${version}/${file}`, vendor), 'utf8'));
-    }
-
-    const files: Record<string, string | undefined> = {
-      'react.production.min.js': local.get('react'),
-      'react-jsx-runtime.production.min.js': local.get('react/jsx-runtime'),
-      'react-dom.production.min.js': local.get('react-dom'),
-      'scheduler.production.min.js': local.get('scheduler'),
-      'index.js': 'module.exports = Object.assign;',
-    };
-
+  test('切换 React 主版本后使用所选运行时，分享保留面板配置', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
       panels: [1, 2].map(id => ({ id, version: '1.19.1' })),
@@ -285,60 +403,43 @@ describe('runtime', () => {
       syncEnabled: false,
       theme: 'light',
       visualDiff: false,
-      source: 'import { version } from \'react\'; import { createRoot } from \'react-dom/client\'; export default () => <div>R-{version}-{typeof createRoot}</div>',
+      source: `import { version } from 'react';
+import { MessagePlugin } from 'tdesign-react';
+export default () => <button onClick={() => MessagePlugin.success('Ready')}>{version}</button>`,
     }));
 
     await page.route('https://registry.npmjs.org/react', route => route.fulfill({
-      json: { versions: Object.fromEntries(['15.0.0', '16.13.1', '17.0.2', '18.3.1', '19.3.1'].map(version => [version, {}])) },
+      json: { versions: Object.fromEntries(['15.0.0', '16.13.1', '17.0.2', '18.3.1', RUNTIMES.react.version].map(version => [version, {}])) },
     }));
-    await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\//, (route) => {
-      const path = decodeURIComponent(new URL(route.request().url()).pathname);
-      const [spec, ...rest] = path.slice('/npm/'.length).split('/');
-      const ref = spec.slice(spec.lastIndexOf('@') + 1);
-      const resolved = ({ '^0.20.2': '0.20.2', '^4.1.1': '4.1.1' } as Record<string, string>)[ref] ?? ref;
-      const file = rest.join('/');
-      const body = file === 'package.json'
-        ? JSON.stringify({ dependencies: spec.startsWith('react@') ? { 'object-assign': '^4.1.1' } : { scheduler: '^0.20.2' } })
-        : files[rest.at(-1)!];
-
-      return route.fulfill({
-        body,
-        contentType: file === 'package.json' ? 'application/json' : 'application/javascript',
-        headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-jsd-version', 'x-jsd-version': resolved },
-      });
-    });
+    await routeReact(page, [17, 18]);
 
     await page.getByText('运行示例', { exact: true }).click();
-    const first = page.frameLocator('iframe').first();
-    await first.getByText('R-19.3.1-function').waitFor();
+    const panel = page.locator('[data-preview-id="1"]');
+    const preview = panel.frameLocator('iframe');
+    const other = page.locator('[data-preview-id="2"]').frameLocator('iframe');
+    await preview.getByRole('button', { name: RUNTIMES.react.version }).waitFor();
 
-    await page.locator('.version-select__runtime .t-select').first().click();
-    const options = page.locator('.t-select-option:visible');
-    await options.filter({ hasText: /^19\.3\.1$/ }).waitFor();
-    await options.filter({ hasText: /^17\.0\.2$/ }).waitFor();
-    const values = await options.allInnerTexts();
-    assert.ok(values.includes('19.3.1'));
-    assert.ok(!values.includes('15.0.0'));
-    assert.ok(!values.includes('16.13.1'));
-
-    const compiled = page.waitForResponse(response => decodeURIComponent(new URL(response.url()).pathname).endsWith('/react-dom@17.0.2/cjs/react-dom.production.min.js'));
-    await options.filter({ hasText: /^17\.0\.2$/ }).click();
-    await compiled;
-    await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
-    await page.locator('[data-preview-id="1"] iframe').waitFor();
-    await page.locator('[data-preview-id="2"]').frameLocator('iframe').getByText('R-19.3.1-function').waitFor();
-    assert.equal(await page.locator('[data-preview-id="2"] a[href="https://www.npmjs.com/package/react/v/19.3.1"]').count(), 1);
+    for (const version of ['17.0.2', '18.3.1']) {
+      await panel.locator('.version-select__runtime .t-select').click();
+      const options = page.locator('.t-select-option:visible');
+      const option = options.getByText(version, { exact: true });
+      await option.waitFor();
+      const values = await options.allInnerTexts();
+      assert.ok(!values.includes('15.0.0') && !values.includes('16.13.1'));
+      await option.click();
+      await preview.getByRole('button', { name: version }).click();
+      await preview.getByText('Ready', { exact: true }).waitFor();
+      await other.getByRole('button', { name: RUNTIMES.react.version }).waitFor();
+    }
 
     await page.getByText('分享').click();
     const url = await page.locator('.t-dialog textarea').inputValue();
-    const saved = readShare(url);
-    assert.deepEqual(saved.panels, [{ id: 1, runtimeVersion: '17.0.2', version: '1.19.1' }, { id: 2, version: '1.19.1' }]);
+    assert.deepEqual(readShare(url).panels, [{ id: 1, runtimeVersion: '18.3.1', version: '1.19.1' }, { id: 2, version: '1.19.1' }]);
 
     await page.goto(workspaceUrl(new URL(url).hash));
     await page.getByText('运行示例', { exact: true }).click();
-    await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
-    await page.locator('[data-preview-id="1"] iframe').waitFor();
-    await page.locator('[data-preview-id="2"]').frameLocator('iframe').getByText('R-19.3.1-function').waitFor();
+    await preview.getByRole('button', { name: '18.3.1' }).waitFor();
+    await other.getByRole('button', { name: RUNTIMES.react.version }).waitFor();
   });
 
   test('Vue 2 运行时选择仅展示主库支持范围内的版本', async (t) => {
