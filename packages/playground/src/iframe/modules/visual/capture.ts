@@ -1,8 +1,7 @@
 import { CHECK_INPUT_SELECTOR, MAX_VISUAL_NODES, SYNC_ID_ATTRIBUTE } from '../../../common';
-import { canvasOffset, followsCanvas } from '../canvas';
+import { canvasOffset, createScanBudget, followsCanvas, MAX_SCANNED_ELEMENTS } from '../canvas';
 import { exampleClassNames, mirroredClasses } from '../interaction/styles';
 import { isSensitive, privateValues } from '../privacy';
-import { createScanBudget, MAX_SCANNED_ELEMENTS } from '../scanBudget';
 
 import type { VisualSnapshot } from '../../../common';
 
