@@ -51,7 +51,15 @@ export const EditorPanel: FC<Props> = ({
     <div className="editor-panel">
       <div className="editor-panel__bar editor-panel__bar--header">
         <span>{isReact ? 'Demo.tsx' : 'Demo.vue'}</span>
-        {edited && <Tag size="small" theme="warning" variant="light">改动未运行</Tag>}
+        {edited && (
+          <Tag
+            size="small"
+            theme="warning"
+            variant="light"
+          >
+            改动未运行
+          </Tag>
+        )}
         <TooltipIcon
           className="editor-panel__rollback"
           disabled={compiling || !canRollback}
@@ -71,7 +79,14 @@ export const EditorPanel: FC<Props> = ({
           onClick={onToggleMaximize}
         />
       </div>
-      <SourceEditor editor={editor} framework={framework} initialSource={initialSource} wrap={wrap} onChange={onChange} onRun={onRun} />
+      <SourceEditor
+        editor={editor}
+        framework={framework}
+        initialSource={initialSource}
+        wrap={wrap}
+        onChange={onChange}
+        onRun={onRun}
+      />
       <div className="editor-panel__bar editor-panel__bar--footer">
         <span className="editor-panel__shortcut">
           <kbd className="editor-panel__shortcut-key">⌘</kbd>

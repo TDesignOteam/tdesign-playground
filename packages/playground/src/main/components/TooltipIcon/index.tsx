@@ -22,7 +22,11 @@ export const TooltipIcon: FC<Props> = ({ className, disabled, icon, loading, the
   const inactive = Boolean(disabled || loading);
 
   return (
-    <Tooltip key={inactive ? 'inactive' : 'active'} content={tooltip} disabled={inactive}>
+    <Tooltip
+      key={inactive ? 'inactive' : 'active'}
+      content={tooltip}
+      disabled={inactive}
+    >
       <Button
         className={classNames('tooltip-icon', { 'tooltip-icon--read-only': readOnly }, className)}
         disabled={inactive}

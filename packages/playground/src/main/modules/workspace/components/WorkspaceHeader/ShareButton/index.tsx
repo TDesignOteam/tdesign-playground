@@ -96,7 +96,15 @@ export const ShareButton: FC<Props> = (props) => {
   return (
     <>
       <Tooltip content={limit}>
-        <Button disabled={!props.snapshot || preparing || Boolean(limit)} icon={<ShareIcon />} tag="button" variant="outline" onClick={() => share(props)}>分享</Button>
+        <Button
+          disabled={!props.snapshot || preparing || Boolean(limit)}
+          icon={<ShareIcon />}
+          tag="button"
+          variant="outline"
+          onClick={() => share(props)}
+        >
+          分享
+        </Button>
       </Tooltip>
       <Dialog
         destroyOnClose
@@ -113,8 +121,17 @@ export const ShareButton: FC<Props> = (props) => {
           <div className="flex flex-col gap-td-5">
             {!badgeMissing && (
               <div className="share-dialog__badge">
-                <a href={dialog.content.url} rel="noreferrer" target="_blank">
-                  <img className="max-w-full block" alt={dialog.content.label} src={dialog.content.badgeUrl} onError={() => setBadgeMissing(true)} />
+                <a
+                  href={dialog.content.url}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <img
+                    className="max-w-full block"
+                    alt={dialog.content.label}
+                    src={dialog.content.badgeUrl}
+                    onError={() => setBadgeMissing(true)}
+                  />
                 </a>
               </div>
             )}
@@ -125,12 +142,18 @@ export const ShareButton: FC<Props> = (props) => {
               </p>
             )}
             {dialog.options.snapshot?.recording && (
-              <Checkbox checked={dialog.includeSteps} onChange={checked => share(dialog.options, Boolean(checked))}>
+              <Checkbox
+                checked={dialog.includeSteps}
+                onChange={checked => share(dialog.options, Boolean(checked))}
+              >
                 附带录制
               </Checkbox>
             )}
             {dialog.options.selected && !dialog.includeSteps && (
-              <Checkbox checked={dialog.pinVersions} onChange={checked => share(dialog.options, false, Boolean(checked))}>
+              <Checkbox
+                checked={dialog.pinVersions}
+                onChange={checked => share(dialog.options, false, Boolean(checked))}
+              >
                 固定实际运行版本
               </Checkbox>
             )}
@@ -138,8 +161,14 @@ export const ShareButton: FC<Props> = (props) => {
               value={format}
               onChange={value => setFormat(value === 'markdown' ? 'markdown' : 'link')}
             >
-              <Tabs.TabPanel label="链接" value="link" />
-              <Tabs.TabPanel label={badgeMissing ? 'Markdown' : 'Markdown 徽章'} value="markdown" />
+              <Tabs.TabPanel
+                label="链接"
+                value="link"
+              />
+              <Tabs.TabPanel
+                label={badgeMissing ? 'Markdown' : 'Markdown 徽章'}
+                value="markdown"
+              />
             </Tabs>
             <Textarea
               autosize={{ maxRows: 6, minRows: 4 }}
@@ -147,7 +176,11 @@ export const ShareButton: FC<Props> = (props) => {
               value={text}
               onFocus={(_, { e }) => e.currentTarget.select()}
             />
-            <Button className="self-end" disabled={preparing} onClick={copy}>
+            <Button
+              className="self-end"
+              disabled={preparing}
+              onClick={copy}
+            >
               {format === 'markdown' ? '复制 Markdown' : '复制链接'}
             </Button>
           </div>

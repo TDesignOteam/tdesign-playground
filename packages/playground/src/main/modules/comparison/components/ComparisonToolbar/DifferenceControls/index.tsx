@@ -124,7 +124,10 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
     <>
       {visualDiff && (
         <div className="comparison-toolbar__diff">
-          <div className="comparison-toolbar__summary" role="status">
+          <div
+            className="comparison-toolbar__summary"
+            role="status"
+          >
             {previousResult && <span className="comparison-toolbar__previous text-td-warning">上次运行结果</span>}
             {result && count > 0 && (
               <>
@@ -145,8 +148,22 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
                               {differenceLabel(change)}
                             </strong>
                             {change.selector && <code>{change.selector}</code>}
-                            <DiffLine dom={change.beforeDOM} panel={name(primaryId)} peerDOM={change.afterDOM} peerValue={change.afterText} side="before" value={change.beforeText} />
-                            <DiffLine dom={change.afterDOM} panel={name(change.peerPanelId)} peerDOM={change.beforeDOM} peerValue={change.beforeText} side="after" value={change.afterText} />
+                            <DiffLine
+                              dom={change.beforeDOM}
+                              panel={name(primaryId)}
+                              peerDOM={change.afterDOM}
+                              peerValue={change.afterText}
+                              side="before"
+                              value={change.beforeText}
+                            />
+                            <DiffLine
+                              dom={change.afterDOM}
+                              panel={name(change.peerPanelId)}
+                              peerDOM={change.beforeDOM}
+                              peerValue={change.beforeText}
+                              side="after"
+                              value={change.afterText}
+                            />
                           </button>
                           {change.layoutImpacts && (
                             <details className="comparison-toolbar__impacts">
@@ -167,7 +184,11 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
                   trigger="click"
                   onVisibleChange={(visible) => { if (!visible) controls.hoverDifference(-1); }}
                 >
-                  <Button className="comparison-toolbar__count" size="small" variant="text">
+                  <Button
+                    className="comparison-toolbar__count"
+                    size="small"
+                    variant="text"
+                  >
                     画面差异
                     {' '}
                     <span className="comparison-toolbar__count-value">{count}</span>
@@ -175,14 +196,31 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
                   </Button>
                 </Popup>
                 <div className="comparison-toolbar__navigation">
-                  <Button icon={<ChevronLeftIcon />} shape="square" size="small" title="上一处" variant="text" onClick={() => navigate(-1)} />
+                  <Button
+                    icon={<ChevronLeftIcon />}
+                    shape="square"
+                    size="small"
+                    title="上一处"
+                    variant="text"
+                    onClick={() => navigate(-1)}
+                  />
                   <span className="comparison-toolbar__position">{position || '全部'}</span>
-                  <Button icon={<ChevronRightIcon />} shape="square" size="small" title="下一处" variant="text" onClick={() => navigate(1)} />
+                  <Button
+                    icon={<ChevronRightIcon />}
+                    shape="square"
+                    size="small"
+                    title="下一处"
+                    variant="text"
+                    onClick={() => navigate(1)}
+                  />
                 </div>
               </>
             )}
             {!count && summary && (
-              <div key={result ? 'result' : visualStatus} className="comparison-toolbar__status">
+              <div
+                key={result ? 'result' : visualStatus}
+                className="comparison-toolbar__status"
+              >
                 <div className="comparison-toolbar__status-icon">
                   {awaiting
                     ? <Loading size="1em" />
@@ -191,7 +229,14 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
                 <span title={limitedHint}>{summary}</span>
               </div>
             )}
-            {count > 0 && limitedHint && <span className="comparison-toolbar__limited" title={limitedHint}>部分</span>}
+            {count > 0 && limitedHint && (
+              <span
+                className="comparison-toolbar__limited"
+                title={limitedHint}
+              >
+                部分
+              </span>
+            )}
           </div>
           {result?.layoutSkipped && (
             <div className="comparison-toolbar__actions">

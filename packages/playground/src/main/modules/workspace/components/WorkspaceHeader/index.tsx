@@ -61,7 +61,10 @@ export const WorkspaceHeader: FC<Props> = ({
 
   return (
     <header className="workspace-header">
-      <Navigation blocked={blocked} snapshot={snapshot} />
+      <Navigation
+        blocked={blocked}
+        snapshot={snapshot}
+      />
       <div className="workspace-header__tools">
         <Button
           disabled={Boolean(phase)}

@@ -35,7 +35,13 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, onRetr
                   <>
                     无法解析 latest：
                     {catalogError}
-                    <Button size="small" variant="text" onClick={onRetry}>重试</Button>
+                    <Button
+                      size="small"
+                      variant="text"
+                      onClick={onRetry}
+                    >
+                      重试
+                    </Button>
                   </>
                 )}
                 theme="error"
@@ -64,18 +70,24 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, onRetr
     message = (
       <div className="flex flex-wrap gap-td-4 items-center">
         <span>预览暂时无响应，可继续等待或</span>
-        <Button icon={<StopCircleStrokeFilledIcon />} size="small" variant="outline" onClick={stopPreview}>停止预览</Button>
+        <Button
+          icon={<StopCircleStrokeFilledIcon />}
+          size="small"
+          variant="outline"
+          onClick={stopPreview}
+        >
+          停止预览
+        </Button>
       </div>
     );
   } else if (status === 'timeout') {
     message = '预览未响应，请点击右上角的 “重新运行” 按钮';
   }
   return (
-    <div
-      className={classNames(
-        'version-preview',
-        { 'version-preview--locked': locked && !waiting && status === 'ready' },
-      )}
+    <div className={classNames(
+      'version-preview',
+      { 'version-preview--locked': locked && !waiting && status === 'ready' },
+    )}
     >
       {assets && status !== 'error' && status !== 'timeout' && (
         <iframe

@@ -103,7 +103,14 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
         onToggleSource={layout.toggleSource}
         onToggleTheme={onToggleTheme}
       />
-      {shareWarning && <Alert className="mx-td-5 mt-td-4 flex-none" closeBtn message={shareWarning} theme="warning" />}
+      {shareWarning && (
+        <Alert
+          className="mx-td-5 mt-td-4 flex-none"
+          closeBtn
+          message={shareWarning}
+          theme="warning"
+        />
+      )}
       {source.error && (
         <Alert
           ref={compileError}
@@ -121,7 +128,13 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             <>
               无法获取 npm 版本列表：
               {previews.error}
-              <Button size="small" variant="text" onClick={previews.retry}>重试</Button>
+              <Button
+                size="small"
+                variant="text"
+                onClick={previews.retry}
+              >
+                重试
+              </Button>
             </>
           )}
           theme="error"
@@ -145,7 +158,10 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             onRevealPanel={layout.revealPreview}
           />
         </div>
-        <section ref={(node) => { if (node) node.inert = layoutLocked || !layout.sourceVisible; }} className="workspace__source-panel">
+        <section
+          ref={(node) => { if (node) node.inert = layoutLocked || !layout.sourceVisible; }}
+          className="workspace__source-panel"
+        >
           <EditorPanel
             canReset={source.canReset}
             canRollback={source.canRollback}
@@ -187,7 +203,12 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             layout.setSourceWidth(Math.max(240, event.clientX - left - divider.clientWidth / 2));
           }}
         />
-        <PreviewGrid frozen={layoutLocked} layout={layout} previews={previews.panels} sectionRef={previewSection}>
+        <PreviewGrid
+          frozen={layoutLocked}
+          layout={layout}
+          previews={previews.panels}
+          sectionRef={previewSection}
+        >
           {({ id, position }) => (
             <VersionCard
               position={previews.multiple ? position : undefined}

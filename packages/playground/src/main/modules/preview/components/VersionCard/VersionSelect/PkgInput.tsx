@@ -70,7 +70,10 @@ export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onI
           inputClass="version-select__package-input"
           placeholder="包名@版本、pkg.pr.new 链接或 npm i 包名"
           prefixIcon={(
-            <Tooltip content={'支持的依赖：' + packages.join('、')} trigger="hover">
+            <Tooltip
+              content={'支持的依赖：' + packages.join('、')}
+              trigger="hover"
+            >
               <span
                 className="version-select__package-help"
                 onClick={(event) => {
@@ -99,7 +102,14 @@ export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onI
           }}
         />
       </label>
-      <Button className="flex-none" disabled={!input.trim()} size="small" tag="button" type="submit" variant="text">
+      <Button
+        className="flex-none"
+        disabled={!input.trim()}
+        size="small"
+        tag="button"
+        type="submit"
+        variant="text"
+      >
         导入
       </Button>
     </form>

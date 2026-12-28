@@ -50,7 +50,10 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
             tooltip={syncPaused ? '此面板已暂停同步' : lockHint}
           />
         )}
-        <div ref={(node) => { if (node) node.inert = panel.frozen; }} className="version-card__actions inert:opacity-40">
+        <div
+          ref={(node) => { if (node) node.inert = panel.frozen; }}
+          className="version-card__actions inert:opacity-40"
+        >
           {number && (
             <>
               <TooltipIcon
@@ -69,7 +72,13 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
                 placement="bottom-right"
                 trigger="click"
               >
-                <Button icon={<EllipsisIcon />} shape="circle" size="small" title="更多面板操作" variant="text" />
+                <Button
+                  icon={<EllipsisIcon />}
+                  shape="circle"
+                  size="small"
+                  title="更多面板操作"
+                  variant="text"
+                />
               </Dropdown>
             </>
           )}

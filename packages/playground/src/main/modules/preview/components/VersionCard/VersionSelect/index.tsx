@@ -119,7 +119,12 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
         className: active ? 't-is-selected' : undefined,
         content: (
           <span className="flex gap-td-2 w-full items-center">
-            <span className="flex-1 truncate" title={value}>{extension?.label ?? label}</span>
+            <span
+              className="flex-1 truncate"
+              title={value}
+            >
+              {extension?.label ?? label}
+            </span>
             <Button
               icon={active ? <CloseIcon /> : <DeleteIcon />}
               shape="circle"
@@ -194,7 +199,10 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
   }
 
   return (
-    <div ref={(node) => { if (node) node.inert = frozen; }} className={classNames('version-select', { 'version-select--open': visible })}>
+    <div
+      ref={(node) => { if (node) node.inert = frozen; }}
+      className={classNames('version-select', { 'version-select--open': visible })}
+    >
       <div className="version-select__fields">
         <div className="version-select__field">
           <label className="version-select__label">
@@ -229,7 +237,13 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
           </label>
           {mainLink
             ? (
-                <Link className="version-select__link" hover="color" href={mainLink.href} size="small" target="_blank">
+                <Link
+                  className="version-select__link"
+                  hover="color"
+                  href={mainLink.href}
+                  size="small"
+                  target="_blank"
+                >
                   <JumpIcon />
                 </Link>
               )
@@ -251,7 +265,13 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
               onPopupVisibleChange={(next) => { if (next) requestRuntimeCatalog(); }}
             />
           </label>
-          <Link className="version-select__link" hover="color" href={runtimeHref} size="small" target="_blank">
+          <Link
+            className="version-select__link"
+            hover="color"
+            href={runtimeHref}
+            size="small"
+            target="_blank"
+          >
             <JumpIcon />
           </Link>
         </div>
@@ -259,16 +279,33 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
       <div className="version-select__links">
         {extensions?.length
           ? (
-              <div className="version-select__dependencies" data-preview-dependencies>
+              <div
+                className="version-select__dependencies"
+                data-preview-dependencies
+              >
                 <span>扩展</span>
                 <div className="version-select__items">
                   {extensions.map((source) => {
                     const item = parseExtension(source, environment);
 
                     return item && (
-                      <span key={item.name} className="version-select__extension">
-                        <Link className="min-w-0" href={item.href} size="small" suffixIcon={<JumpIcon />} target="_blank">
-                          <span className="truncate" title={item.name}>{item.title + ' ' + item.label}</span>
+                      <span
+                        key={item.name}
+                        className="version-select__extension"
+                      >
+                        <Link
+                          className="min-w-0"
+                          href={item.href}
+                          size="small"
+                          suffixIcon={<JumpIcon />}
+                          target="_blank"
+                        >
+                          <span
+                            className="truncate"
+                            title={item.name}
+                          >
+                            {item.title + ' ' + item.label}
+                          </span>
                         </Link>
                         <Button
                           className="version-select__remove"

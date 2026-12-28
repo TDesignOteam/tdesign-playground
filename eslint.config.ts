@@ -130,6 +130,9 @@ export default defineConfig(
     plugins: { jsdoc, perfectionist, 'simple-import-sort': simpleImportSort },
     rules: {
       curly: ['error', 'multi-line'],
+      // 多个属性的 JSX 标签按属性换行
+      '@stylistic/jsx-first-prop-new-line': ['error', 'multiprop'],
+      '@stylistic/jsx-max-props-per-line': ['error', { maximum: 1 }],
       'local/long-if-curly': ['error', { maxLength: 100 }],
       'local/object-function-spacing': 'error',
       // if-else 的各分支和 for 循环使用花括号，单独的单行 if 由长度规则控制
