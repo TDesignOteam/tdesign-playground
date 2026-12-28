@@ -62,16 +62,17 @@ describe('config', () => {
     assert.equal(pairedVersion('1.0.0', '2.7.16', catalog.releases, environment), '1.0.0-naruto');
     assert.equal(pairedVersion('1.1.0', '2.7.16', catalog.releases, environment), '1.2.0-naruto');
     assert.equal(pairedVersion('1.2.0-naruto', '2.6.14', catalog.releases, environment), '1.1.0');
-    assert.equal(pairedRuntime('1.0.0-naruto', undefined, environment), '2.7.16');
-    assert.equal(pairedRuntime('1.0.0', '2.7.16', environment), undefined);
+    assert.equal(pairedRuntime('1.0.0-naruto', undefined, environment), undefined);
+    assert.equal(pairedRuntime('1.0.0', undefined, environment), '2.6.14');
+    assert.equal(pairedRuntime('1.0.0', '2.7.16', environment), '2.6.14');
     assert.equal(isRuntimePair('1.0.0-naruto', '2.6.14', environment), false);
     assert.equal(isRuntimePair('1.0.0', '2.7.16', environment), false);
 
     const store = createWorkspaceStore({ environment, themeMode: 'light' });
     store.getState().updateVersion(1, { version: '1.0.0-naruto' });
-    assert.equal(store.getState().panels[0].runtimeVersion, '2.7.16');
-    store.getState().updateVersion(1, { version: '1.0.0' });
     assert.equal(store.getState().panels[0].runtimeVersion, undefined);
+    store.getState().updateVersion(1, { version: '1.0.0' });
+    assert.equal(store.getState().panels[0].runtimeVersion, '2.6.14');
     store.getState().updateVersion(1, { version: 'latest', runtimeVersion: '2.7.16' });
     store.getState().setCatalog({ catalog });
     assert.equal(store.getState().panels[0].version, '1.2.0-naruto');

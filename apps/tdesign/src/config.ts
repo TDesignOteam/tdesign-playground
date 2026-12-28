@@ -22,7 +22,12 @@ function environment(framework: Environment['framework'], version: string, examp
     optional: [...(chat ? [chat] : []), '@tdesign/*'],
     packageName,
     repository,
-    runtimeVariants: framework === 'vue' ? [{ maxRuntime: '3.0.0', minRuntime: '2.7.14', suffix: '-naruto', version: '2.7.16' }] : undefined,
+    runtimeVariants: framework === 'vue'
+      ? [
+          { maxRuntime: '3.0.0', minRuntime: '2.7.14', suffix: '-naruto', version: '2.7.16' },
+          { maxRuntime: '2.7.0', minRuntime: '2.6.10', suffix: '', version: '2.6.14' },
+        ]
+      : undefined,
     version,
 
     bundleImport(path) {

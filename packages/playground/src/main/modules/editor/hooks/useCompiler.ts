@@ -8,7 +8,7 @@ export function useCompiler(
   update: (patch: Partial<CompilationState>) => void,
 ) {
   const compiler = useRef<Worker | null>(null);
-  const deadline = useRef<ReturnType<typeof setTimeout>>();
+  const deadline = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const requestId = useRef(0);
 
   useEffect(() => () => {

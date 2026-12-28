@@ -30,12 +30,15 @@ export function isSupportedRuntime(version: unknown, environment: Environment): 
   return inRange(version, environment) || Boolean(runtimeVariant(version, environment));
 }
 
+function releaseVariant(version: string, environment: Environment) {
+  return environment.runtimeVariants?.find(item => item.suffix && version.endsWith(item.suffix));
+}
+
 /**
  * 校验主库与运行时是否属于同一发布分支
  */
 export function isRuntimePair(version: string, runtime: string, environment: Environment) {
-  const variant = environment.runtimeVariants?.find(item => version.endsWith(item.suffix));
-  return inRange(runtime, variant ?? environment);
+  return inRange(runtime, releaseVariant(version, environment) ?? environment);
 }
 
 /**
@@ -46,7 +49,10 @@ export function pairedRuntime(version: string, runtime: string | undefined, envi
 
   const current = runtime ?? RUNTIMES[environment.framework].version;
   if (isRuntimePair(version, current, environment)) return runtime;
-  return environment.runtimeVariants?.find(item => version.endsWith(item.suffix))?.version;
+
+  const variant = releaseVariant(version, environment);
+  if (variant) return variant.version;
+  return environment.runtimeVariants?.find(item => !item.suffix)?.version;
 }
 
 /**
@@ -54,7 +60,7 @@ export function pairedRuntime(version: string, runtime: string | undefined, envi
  */
 export function pairedVersion(version: string, runtime: string, releases: string[], environment: Environment) {
   const suffix = runtimeVariant(runtime, environment)?.suffix ?? '';
-  const previous = environment.runtimeVariants?.find(item => version.endsWith(item.suffix));
+  const previous = releaseVariant(version, environment);
   const base = previous ? version.slice(0, -previous.suffix.length) : version;
   const paired = base + suffix;
   if (releases.includes(paired)) return paired;

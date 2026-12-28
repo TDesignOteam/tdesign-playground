@@ -1,4 +1,4 @@
-import vue from 'vue-template-compiler/package.json' with { type: 'json' };
+import vue from 'vue/package.json' with { type: 'json' };
 import vueNext from '@vue/compiler-sfc/package.json' with { type: 'json' };
 
 import manifest from '../../package.json' with { type: 'json' };

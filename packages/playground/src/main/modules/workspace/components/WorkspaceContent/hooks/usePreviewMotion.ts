@@ -23,12 +23,12 @@ function measureLayout(grid: HTMLElement) {
 
 type Layout = ReturnType<typeof measureLayout>;
 
-export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount: number) {
+export function usePreviewMotion(gridRef: RefObject<HTMLDivElement | null>, panelCount: number) {
   const addedPreviews = useRef(new Set<number>());
   const frame = useRef(0);
   const leaving = useRef(new Map<HTMLElement, Animation>());
   const moving = useRef<Animation[]>([]);
-  const previousLayout = useRef<Layout>();
+  const previousLayout = useRef<Layout | undefined>(undefined);
 
   useEffect(() => {
     const departures = leaving.current;

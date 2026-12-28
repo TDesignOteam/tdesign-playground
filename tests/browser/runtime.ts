@@ -11,11 +11,12 @@ import type { Page } from 'playwright-core';
 
 const runtimeRequire = createRequire(new URL('../../packages/playground/package.json', import.meta.url));
 
-async function routeVue27(page: Page) {
+async function routeVue26(page: Page) {
   const files = new Map(await Promise.all([
-    ['vue@2.7.16/dist/vue.runtime.min.js', 'vue27/dist/vue.runtime.min.js'],
-    ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.js', 'tdesign-vue27/dist/tdesign.min.js'],
-    ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.css', 'tdesign-vue27/dist/tdesign.min.css'],
+    ['vue@2.6.14/dist/vue.runtime.min.js', 'vue26/dist/vue.runtime.min.js'],
+    ['@vue/composition-api@1.7.2/dist/vue-composition-api.prod.js', '@vue/composition-api/dist/vue-composition-api.prod.js'],
+    ['tdesign-vue@1.17.1/dist/tdesign.min.js', 'tdesign-vue26/dist/tdesign.min.js'],
+    ['tdesign-vue@1.17.1/dist/tdesign.min.css', 'tdesign-vue26/dist/tdesign.min.css'],
   ].map(async ([path, local]) => [path, await readFile(runtimeRequire.resolve(local), 'utf8')] as const)));
 
   await page.route('https://cdn.jsdelivr.net/npm/**', (route) => {
@@ -33,7 +34,7 @@ describe('runtime', () => {
   test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全局状态消息', async (t) => {
     const hash = shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.0' }],
+      panels: [{ id: 1, version: '1.19.1' }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -88,7 +89,7 @@ describe('runtime', () => {
   test('React 同步循环超时后卸载预览，保留源码并允许重新运行', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.0' }],
+      panels: [{ id: 1, version: '1.19.1' }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -111,7 +112,7 @@ describe('runtime', () => {
   });
 
   test('两个 Vue 版本保留嵌套循环、标签和单语句循环的行为', async (t) => {
-    for (const [framework, version] of [['vue', '1.17.1'], ['vue-next', '1.21.1']] as const) {
+    for (const [framework, version] of [['vue', '1.17.1-naruto'], ['vue-next', '1.21.1']] as const) {
       const page = await runVue(t, `<template><div>total {{ total }}</div></template>
       <script>
         let __checkLoop_1 = 0
@@ -218,7 +219,7 @@ describe('runtime', () => {
   test('编译超时后释放失去响应的 Worker，重新运行可恢复', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.0' }],
+      panels: [{ id: 1, version: '1.19.1' }],
       source: 'export default () => <div>Recovered</div>',
       primaryId: 1,
       syncEnabled: false,
@@ -280,7 +281,7 @@ describe('runtime', () => {
 
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [1, 2].map(id => ({ id, version: '1.19.0' })),
+      panels: [1, 2].map(id => ({ id, version: '1.19.1' })),
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -310,10 +311,11 @@ describe('runtime', () => {
 
     await page.getByText('运行示例', { exact: true }).click();
     const first = page.frameLocator('iframe').first();
-    await first.getByText('R-18.3.1-function').waitFor();
+    await first.getByText('R-19.3.1-function').waitFor();
 
     await page.locator('.version-select__runtime .t-select').first().click();
     const options = page.locator('.t-select-option:visible');
+    await options.filter({ hasText: /^19\.3\.1$/ }).waitFor();
     await options.filter({ hasText: /^17\.0\.2$/ }).waitFor();
     const values = await options.allInnerTexts();
     assert.ok(values.includes('19.3.1'));
@@ -325,37 +327,32 @@ describe('runtime', () => {
     await compiled;
     await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
     await page.locator('[data-preview-id="1"] iframe').waitFor();
-    await page.locator('[data-preview-id="2"]').frameLocator('iframe').getByText('R-18.3.1-function').waitFor();
-    assert.equal(await page.locator('[data-preview-id="2"] a[href="https://www.npmjs.com/package/react/v/18.3.1"]').count(), 1);
+    await page.locator('[data-preview-id="2"]').frameLocator('iframe').getByText('R-19.3.1-function').waitFor();
+    assert.equal(await page.locator('[data-preview-id="2"] a[href="https://www.npmjs.com/package/react/v/19.3.1"]').count(), 1);
 
     await page.getByText('分享').click();
     const url = await page.locator('.t-dialog textarea').inputValue();
     const saved = readShare(url);
-    assert.deepEqual(saved.panels, [{ id: 1, runtimeVersion: '17.0.2', version: '1.19.0' }, { id: 2, version: '1.19.0' }]);
+    assert.deepEqual(saved.panels, [{ id: 1, runtimeVersion: '17.0.2', version: '1.19.1' }, { id: 2, version: '1.19.1' }]);
 
     await page.goto(workspaceUrl(new URL(url).hash));
     await page.getByText('运行示例', { exact: true }).click();
     await page.locator('[data-preview-id="1"] a[href="https://www.npmjs.com/package/react/v/17.0.2"]').waitFor();
     await page.locator('[data-preview-id="1"] iframe').waitFor();
-    await page.locator('[data-preview-id="2"]').frameLocator('iframe').getByText('R-18.3.1-function').waitFor();
+    await page.locator('[data-preview-id="2"]').frameLocator('iframe').getByText('R-19.3.1-function').waitFor();
   });
 
   test('Vue 2 运行时选择仅展示主库支持范围内的版本', async (t) => {
     const page = await workspace(t, '?framework=vue');
-    await routeVue27(page);
+    await routeVue26(page);
 
     await page.route('https://registry.npmjs.org/vue', route => route.fulfill({
       json: {
-        'dist-tags': { latest: '3.5.47' },
-        versions: Object.fromEntries(['2.6.9', '2.6.10', '2.6.14', '2.7.0', '2.7.16', '3.5.47'].map(version => [version, {}])),
+        'dist-tags': { latest: '3.5.48' },
+        versions: Object.fromEntries(['2.6.9', '2.6.10', '2.6.14', '2.7.0', '2.7.16', '3.5.48'].map(version => [version, {}])),
       },
     }));
 
-    await page.locator('.version-select__runtime .t-select').first().click();
-    const options = page.locator('.t-select-option:visible');
-    await options.filter({ hasText: /^2\.6\.10$/ }).waitFor();
-    assert.deepEqual(await options.allInnerTexts(), ['2.7.16', '2.6.14', '2.6.10']);
-    await options.filter({ hasText: /^2\.7\.16$/ }).click();
     const panel = page.locator('[data-preview-id="1"]');
     const preview = panel.frameLocator('iframe');
     await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1-naruto"]').waitFor();
@@ -368,8 +365,13 @@ describe('runtime', () => {
     await page.getByRole('button', { name: '导入', exact: true }).click();
     await page.getByText('主库版本与当前 Vue 运行时不兼容，请切换运行时后导入', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
+
     await panel.locator('.version-select__runtime .t-select').click();
-    await page.locator('.t-select-option:visible').filter({ hasText: /^2\.6\.14$/ }).click();
+    const options = page.locator('.t-select-option:visible');
+    await options.filter({ hasText: /^2\.7\.16$/ }).waitFor();
+    await options.filter({ hasText: /^2\.6\.10$/ }).waitFor();
+    assert.deepEqual(await options.allInnerTexts(), ['2.7.16', '2.6.14', '2.6.10']);
+    await options.filter({ hasText: /^2\.6\.14$/ }).click();
     await panel.locator('a[href="https://www.npmjs.com/package/tdesign-vue/v/1.17.1"]').waitFor();
     await preview.getByText('打开 Demo', { exact: true }).click();
     await preview.getByText('Hello, TDesign 1.17.1!', { exact: true }).waitFor();
@@ -381,7 +383,7 @@ describe('runtime', () => {
   test('Vue 2.7 编译 script setup 并隔离不支持该语法的面板', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'vue',
-      panels: [{ id: 1, version: '1.17.1' }, { id: 2, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }],
+      panels: [{ id: 1, version: '1.17.1', runtimeVersion: '2.6.14' }, { id: 2, version: '1.17.1-naruto' }],
       primaryId: 2,
       syncEnabled: false,
       theme: 'light',
@@ -395,7 +397,7 @@ const count = ref<number>(0);
 </script>`,
     }));
 
-    await routeVue27(page);
+    await routeVue26(page);
     await page.getByText('运行示例', { exact: true }).click();
     await page.locator('[data-preview-id="1"]').getByText(/script setup 需要 Vue 2.7/).waitFor();
     const frame = page.locator('[data-preview-id="2"]').frameLocator('iframe');
