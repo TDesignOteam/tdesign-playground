@@ -11,12 +11,15 @@ import type { Page } from 'playwright-core';
 
 const runtimeRequire = createRequire(new URL('../../packages/playground/package.json', import.meta.url));
 
-async function routeVue26(page: Page) {
+async function routeVue(page: Page) {
   const files = new Map(await Promise.all([
     ['vue@2.6.14/dist/vue.runtime.min.js', 'vue26/dist/vue.runtime.min.js'],
+    ['vue@2.7.16/dist/vue.runtime.min.js', 'vue27/dist/vue.runtime.min.js'],
     ['@vue/composition-api@1.7.2/dist/vue-composition-api.prod.js', '@vue/composition-api/dist/vue-composition-api.prod.js'],
     ['tdesign-vue@1.17.1/dist/tdesign.min.js', 'tdesign-vue26/dist/tdesign.min.js'],
     ['tdesign-vue@1.17.1/dist/tdesign.min.css', 'tdesign-vue26/dist/tdesign.min.css'],
+    ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.js', 'tdesign-vue27/dist/tdesign.min.js'],
+    ['tdesign-vue@1.17.1-naruto/dist/tdesign.min.css', 'tdesign-vue27/dist/tdesign.min.css'],
   ].map(async ([path, local]) => [path, await readFile(runtimeRequire.resolve(local), 'utf8')] as const)));
 
   await page.route('https://cdn.jsdelivr.net/npm/**', (route) => {
@@ -344,7 +347,7 @@ describe('runtime', () => {
 
   test('Vue 2 运行时选择仅展示主库支持范围内的版本', async (t) => {
     const page = await workspace(t, '?framework=vue');
-    await routeVue26(page);
+    await routeVue(page);
 
     await page.route('https://registry.npmjs.org/vue', route => route.fulfill({
       json: {
@@ -397,7 +400,7 @@ const count = ref<number>(0);
 </script>`,
     }));
 
-    await routeVue26(page);
+    await routeVue(page);
     await page.getByText('运行示例', { exact: true }).click();
     await page.locator('[data-preview-id="1"]').getByText(/script setup 需要 Vue 2.7/).waitFor();
     const frame = page.locator('[data-preview-id="2"]').frameLocator('iframe');
