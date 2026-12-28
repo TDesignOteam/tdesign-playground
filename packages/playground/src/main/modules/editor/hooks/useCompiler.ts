@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import type { CompiledExample } from '../../../../common/type';
+import type { CompiledExample } from '../../../../common/config';
 import type { CompilationState, CompileRequest, CompileResult } from '../compiler';
 
 export function useCompiler(

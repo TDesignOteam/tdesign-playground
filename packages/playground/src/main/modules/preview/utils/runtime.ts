@@ -1,7 +1,7 @@
 import { RUNTIMES } from '../../../../common/framework';
 import { compareReleases, isLibraryRelease, isRelease } from './versions';
 
-import type { Environment } from '../../../../common/type';
+import type { Environment } from '../../../../common/config';
 
 function inRange(version: string, { maxRuntime, minRuntime }: Pick<Environment, 'minRuntime' | 'maxRuntime'>) {
   if (minRuntime && compareReleases(version, minRuntime) < 0) return false;

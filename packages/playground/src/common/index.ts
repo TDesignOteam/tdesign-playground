@@ -7,4 +7,4 @@ export * from './recording';
 export * from './runtime';
 export * from './theme';
 
-export type { CompiledExample, Environment, PlaygroundConfig } from './type';
+export type { CompiledExample, Environment, PlaygroundConfig } from './config';

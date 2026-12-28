@@ -2,7 +2,7 @@ import { assetEntry, createAssetCache } from './assets';
 import { fetchNpmFile } from './npm';
 import { getFileText } from './resource';
 
-import type { Environment } from '../../../../common/type';
+import type { Environment } from '../../../../common/config';
 
 type Icons = { script: string; version: string };
 

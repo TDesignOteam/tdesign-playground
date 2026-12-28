@@ -9,7 +9,7 @@ import { localRuntimeFiles } from '../../src/common/runtime';
 import { compileExample } from '../../src/main/modules/editor/compiler/index';
 
 import type { Plugin } from 'vite';
-import type { Environment } from '../../src/common/type';
+import type { Environment } from '../../src/common/config';
 
 const runtime = createRequire(import.meta.url);
 

@@ -6,7 +6,7 @@ import { usePlayground } from '../../../../../context';
 import { createShareContent, panelLimitMessage, ShareSizeError } from '../../../../share';
 
 import type { FC } from 'react';
-import type { Environment } from '../../../../../../common/type';
+import type { Environment } from '../../../../../../common/config';
 import type { ShareContent, ShareSnapshot } from '../../../../share';
 
 import './index.less';

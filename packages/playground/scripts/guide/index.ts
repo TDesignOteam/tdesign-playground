@@ -8,7 +8,7 @@ import { Marked } from 'marked';
 import { RUNTIMES } from '../../src/common/framework';
 import { MAX_DURATION } from '../../src/common/recording';
 
-import type { PlaygroundConfig } from '../../src/common/type';
+import type { PlaygroundConfig } from '../../src/common/config';
 
 function escapeHtml(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');

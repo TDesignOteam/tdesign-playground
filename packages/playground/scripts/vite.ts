@@ -10,7 +10,7 @@ import { buildGuide } from './guide/index';
 import { buildPreviewPage, copyDependencies, examples } from './preview/index';
 
 import type { ConfigEnv, UserConfig } from 'vite';
-import type { PlaygroundConfig } from '../src/common/type';
+import type { PlaygroundConfig } from '../src/common/config';
 
 function getProcessCommand(pid: number) {
   try {

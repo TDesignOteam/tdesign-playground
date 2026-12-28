@@ -1,4 +1,4 @@
-import type { CompiledExample } from '../../../../common/type';
+import type { CompiledExample } from '../../../../common/config';
 
 export interface CompileRequest extends Pick<CompiledExample, 'framework' | 'source'> {
   id: number;

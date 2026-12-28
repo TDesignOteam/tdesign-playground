@@ -5,7 +5,7 @@ import { useWorkspaceCompilation } from '../../../../../store/workspace';
 import { checkpoint, previous, useCompiler } from '../../../../editor';
 
 import type { EditorView } from 'codemirror';
-import type { Environment } from '../../../../../../common/type';
+import type { Environment } from '../../../../../../common/config';
 
 export function useWorkspaceSource(environment: Environment, source: string | undefined, blocked: boolean) {
   const { examples } = usePlayground();
