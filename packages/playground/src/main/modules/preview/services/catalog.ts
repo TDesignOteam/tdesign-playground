@@ -1,8 +1,8 @@
-import { RUNTIMES } from '../../../../common';
+import { RUNTIMES } from '../../../../common/framework';
 import { compareReleases, isLibraryRelease, isSupportedRuntime } from '../utils';
 import { getFileText } from './resource';
 
-import type { Environment } from '../../../../common';
+import type { Environment } from '../../../../common/config';
 
 export interface VersionCatalog {
   latest: string;

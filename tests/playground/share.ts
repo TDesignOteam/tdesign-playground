@@ -8,7 +8,9 @@ import { pinPanel, resolvedPanels } from '@playground/main/store/recording';
 
 import { createEnvironment } from '../helpers/environment';
 
-import type { Framework, Recording, SyncAction, SyncTarget } from '@playground/common';
+import type { Framework } from '@playground/common/framework';
+import type { SyncAction, SyncTarget } from '@playground/common/protocol';
+import type { Recording } from '@playground/common/recording';
 import type { ShareResult, ShareSnapshot } from '@playground/main/modules/share';
 
 const environments = (['react', 'vue', 'vue-next'] as const).map(framework => createEnvironment({ framework }));

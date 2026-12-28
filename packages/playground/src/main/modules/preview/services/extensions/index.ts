@@ -4,7 +4,9 @@ import { assetEntry, createAssetCache } from '../assets';
 import { resolvePreviewPackage } from '../esm';
 import { getFileText } from '../resource';
 
-import type { Environment, parseExtension, PreviewAssets } from '../../../../../common';
+import type { Environment } from '../../../../../common/config';
+import type { parseExtension } from '../../../../../common/extensions';
+import type { PreviewAssets } from '../../../../../common/protocol';
 
 type Extension = NonNullable<ReturnType<typeof parseExtension>>;
 type Scripts = Record<string, string>;

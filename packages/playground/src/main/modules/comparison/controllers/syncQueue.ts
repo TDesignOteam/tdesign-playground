@@ -1,6 +1,6 @@
-import { PREVIEW_RESPONSE_TIMEOUT } from '../../../../common';
+import { PREVIEW_RESPONSE_TIMEOUT } from '../../../../common/protocol';
 
-import type { SyncAction, SyncCommand } from '../../../../common';
+import type { SyncAction, SyncCommand } from '../../../../common/protocol';
 
 const MAX_PENDING_ACTIONS = 300;
 

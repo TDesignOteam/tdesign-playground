@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { COMPOSITION_API_VERSION, localRuntimeFiles, reactRuntimeFiles, RUNTIMES, vueRuntimeFiles } from '@playground/common';
+import { COMPOSITION_API_VERSION, RUNTIMES } from '@playground/common/framework';
+import { localRuntimeFiles, reactRuntimeFiles, vueRuntimeFiles } from '@playground/common/runtime';
 import { evaluateDemo } from '@playground/iframe/modules/runtime/evaluate';
 import { ModuleScope } from '@playground/iframe/modules/runtime/modules';
 import { fetchNpmFile, loadPreviewAssets, loadRuntime, loadRuntimeCatalog } from '@playground/main/modules/preview/services';
 
 import { createEnvironment } from '../helpers/environment';
 
-import type { ReactRuntimeVersions } from '@playground/common';
+import type { ReactRuntimeVersions } from '@playground/common/runtime';
 import type { Program } from '@playground/iframe/modules/runtime/load';
 import type { Factory } from '@playground/iframe/modules/runtime/modules';
 import type { IframeContext } from '@playground/iframe/type';

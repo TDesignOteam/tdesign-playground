@@ -1,7 +1,7 @@
-import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common';
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
 import { isSensitive, privateValues } from '../privacy';
 
-import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common';
+import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common/protocol';
 import type { IframeAdapter } from '../../type';
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;

@@ -1,6 +1,6 @@
-import { PREVIEW_RESPONSE_TIMEOUT } from '../../../../../common';
+import { PREVIEW_RESPONSE_TIMEOUT } from '../../../../../common/protocol';
 
-import type { MessageBridge } from '../../../../../common';
+import type { MessageBridge } from '../../../../../common/bridge';
 
 /**
  * 仅在前台轮询已挂载的预览，最多保留一个待响应请求。

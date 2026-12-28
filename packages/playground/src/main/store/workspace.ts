@@ -3,13 +3,15 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
 import { createStore } from 'zustand/vanilla';
 
-import { extensionSource, resolveExtensions, RUNTIMES } from '../../common';
+import { extensionSource, resolveExtensions } from '../../common/extensions';
+import { RUNTIMES } from '../../common/framework';
 import { ComparisonController } from '../modules/comparison';
 import { isPkg, pairedRuntime, pairedVersion } from '../modules/preview/utils';
 import { MAX_PANELS } from '../modules/workspace/constants';
 
 import type { StoreApi } from 'zustand/vanilla';
-import type { Environment, ThemeMode } from '../../common';
+import type { Environment } from '../../common/config';
+import type { ThemeMode } from '../../common/theme';
 import type { ComparisonState } from '../modules/comparison';
 import type { CompilationState } from '../modules/editor';
 import type { VersionCatalog } from '../modules/preview/services/catalog';

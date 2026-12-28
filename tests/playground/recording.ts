@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { isRecording, isSyncCommand, isSyncEvent, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common';
+import { isSyncCommand, isSyncEvent } from '@playground/common/protocol';
+import { isRecording, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common/recording';
 import { InteractionController } from '@playground/main/modules/comparison/controllers/interaction';
 import { createShareUrl, parseShare } from '@playground/main/modules/share';
 import { pinPanel, sharePanels } from '@playground/main/store/recording';
@@ -9,7 +10,9 @@ import { pinPanel, sharePanels } from '@playground/main/store/recording';
 import { createEnvironment } from '../helpers/environment';
 import { mockGlobals } from './helpers/globals';
 
-import type { MessageBridge, Recording, SyncAction, SyncCommand } from '@playground/common';
+import type { MessageBridge } from '@playground/common/bridge';
+import type { SyncAction, SyncCommand } from '@playground/common/protocol';
+import type { Recording } from '@playground/common/recording';
 import type { InteractionState } from '@playground/main/modules/comparison/controllers/interaction';
 
 interface SelectionBox {

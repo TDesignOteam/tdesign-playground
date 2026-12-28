@@ -7,7 +7,8 @@ import { PlaygroundContext } from './context';
 import { parseShare } from './modules/share';
 import { resolveEnvironment } from './navigation';
 
-import type { Framework, PlaygroundConfig } from '../common';
+import type { PlaygroundConfig } from '../common/config';
+import type { Framework } from '../common/framework';
 
 import './index.less';
 

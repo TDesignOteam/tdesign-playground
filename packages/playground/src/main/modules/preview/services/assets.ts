@@ -1,9 +1,13 @@
-import { localRuntimeFiles, reactRuntimeFiles, RUNTIMES, vueRuntimeFiles } from '../../../../common';
+import { RUNTIMES } from '../../../../common/framework';
+import { localRuntimeFiles, reactRuntimeFiles, vueRuntimeFiles } from '../../../../common/runtime';
 import { isLibraryRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../utils';
 import { fetchPkgAssets } from './esm';
 import { fetchNpmFile } from './npm';
 
-import type { Environment, Framework, PreviewAssets, PreviewLibrary, RuntimeFile } from '../../../../common';
+import type { Environment } from '../../../../common/config';
+import type { Framework } from '../../../../common/framework';
+import type { PreviewAssets, PreviewLibrary } from '../../../../common/protocol';
+import type { RuntimeFile } from '../../../../common/runtime';
 import type { PkgSource } from '../utils';
 
 interface AssetEntry<T> {

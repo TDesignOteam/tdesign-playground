@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { isPreviewEvent, isVue27, MAX_ERROR_LENGTH, MessageBridge, parseExtension, resolveExtensions, RUNTIMES } from '../../../../../common';
+import { MessageBridge } from '../../../../../common/bridge';
+import { parseExtension, resolveExtensions } from '../../../../../common/extensions';
+import { isVue27, RUNTIMES } from '../../../../../common/framework';
+import { isPreviewEvent, MAX_ERROR_LENGTH } from '../../../../../common/protocol';
 import { usePlayground } from '../../../../context';
 import { pinPanel } from '../../../../store/recording';
 import { useWorkspacePreview } from '../../../../store/workspace';
@@ -8,7 +11,7 @@ import { loadPreviewAssets, loadPreviewIcons } from '../../services';
 import { formatPkgLabel } from '../../utils';
 import { monitorPreview } from './heartbeat';
 
-import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common';
+import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common/protocol';
 
 export interface PreviewOptions {
   blocked: boolean;

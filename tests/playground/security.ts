@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { isPreviewEvent, MAX_ERROR_LENGTH } from '@playground/common/protocol/preview';
+import { isPreviewEvent, MAX_ERROR_LENGTH } from '@playground/common/protocol';
 import { fetchNpmFile, getFileText, loadPreviewIcons } from '@playground/main/modules/preview/services';
 
 import { createEnvironment } from '../helpers/environment';

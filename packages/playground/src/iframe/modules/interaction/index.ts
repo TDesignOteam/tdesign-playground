@@ -1,11 +1,12 @@
-import { isSyncCommand } from '../../../common';
+import { isSyncCommand } from '../../../common/protocol';
 import { InteractionCapture } from './capture';
 import { toSyncError } from './error';
 import { FocusMirror } from './focus';
 import { InteractionReplay } from './replay';
 import { InteractionTargets } from './targets';
 
-import type { MessageBridge, PlaybackState } from '../../../common';
+import type { MessageBridge } from '../../../common/bridge';
+import type { PlaybackState } from '../../../common/protocol';
 import type { IframeAdapter } from '../../type';
 
 type Role = 'disabled' | 'follower' | 'primary';

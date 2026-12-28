@@ -1,9 +1,9 @@
-import { isVisualCommand } from '../../../common';
+import { isVisualCommand } from '../../../common/protocol';
 import { exampleClassNames } from '../interaction/styles';
 import { capture } from './capture';
 import { PreviewHighlighter } from './highlight';
 
-import type { MessageBridge } from '../../../common';
+import type { MessageBridge } from '../../../common/bridge';
 
 type Sample = { elements: Element[]; id: number };
 

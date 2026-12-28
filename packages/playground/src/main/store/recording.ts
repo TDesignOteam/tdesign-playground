@@ -1,6 +1,8 @@
-import { parseExtension, replayTargets } from '../../common';
+import { parseExtension } from '../../common/extensions';
+import { replayTargets } from '../../common/recording';
 
-import type { Environment, Recording } from '../../common';
+import type { Environment } from '../../common/config';
+import type { Recording } from '../../common/recording';
 import type { PanelConfig } from '../modules/workspace/types';
 
 /**

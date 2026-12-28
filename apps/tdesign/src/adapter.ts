@@ -1,4 +1,4 @@
-import type { Environment } from '@playground/common';
+import type { Environment } from '@playground/common/config';
 
 export const controls = {
   disabled: '.t-is-disabled',

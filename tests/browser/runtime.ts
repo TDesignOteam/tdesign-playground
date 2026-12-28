@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { describe, test } from 'node:test';
 
-import { localRuntimeFiles } from '@playground/common';
+import { localRuntimeFiles } from '@playground/common/runtime';
 
 import { readShare, runVue, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 

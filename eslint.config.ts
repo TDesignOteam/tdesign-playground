@@ -41,7 +41,7 @@ export default defineConfig(
   },
   {
     files: ['apps/*/{src/**/*,vite.config}.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/main/*', '@playground/common/*', '@playground/iframe/*', '**/packages/playground/src/**'] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/main/*', '@playground/iframe/*', '**/packages/playground/src/**'] }] },
   },
   globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
   {

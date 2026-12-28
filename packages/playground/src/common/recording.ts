@@ -1,6 +1,6 @@
-import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from './protocol/interaction';
+import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from './protocol';
 
-import type { SyncAction } from './protocol/interaction';
+import type { SyncAction } from './protocol';
 
 /**
  * 分享链接保存的操作序列及录制时的目标面板配置

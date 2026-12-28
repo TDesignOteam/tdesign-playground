@@ -1,9 +1,10 @@
-import { CHECK_INPUT_SELECTOR, MAX_VISUAL_NODES, SYNC_ID_ATTRIBUTE } from '../../../common';
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
+import { MAX_VISUAL_NODES } from '../../../common/protocol';
 import { canvasOffset, createScanBudget, followsCanvas, MAX_SCANNED_ELEMENTS } from '../canvas';
 import { exampleClassNames, mirroredClasses } from '../interaction/styles';
 import { isSensitive, privateValues } from '../privacy';
 
-import type { VisualSnapshot } from '../../../common';
+import type { VisualSnapshot } from '../../../common/protocol';
 
 const SKIPPED_ELEMENTS_SELECTOR = 'style,script,template,playground-visual-diff';
 const VISUAL_ELEMENTS_SELECTOR = 'input,select,textarea,button,img,video,canvas,svg,path,circle,rect,line,ellipse,polyline,polygon,use,iframe';

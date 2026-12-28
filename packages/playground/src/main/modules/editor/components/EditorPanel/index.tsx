@@ -7,7 +7,7 @@ import { SourceEditor } from '../SourceEditor';
 
 import type { FC, MutableRefObject } from 'react';
 import type { EditorView } from 'codemirror';
-import type { Environment } from '../../../../../common';
+import type { Environment } from '../../../../../common/config';
 
 import './index.less';
 

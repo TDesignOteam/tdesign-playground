@@ -2,7 +2,7 @@ import { createPlayground } from '@playground/main';
 
 import { project } from './config';
 
-import type { CompiledExample } from '@playground/common';
+import type { CompiledExample } from '@playground/common/config';
 
 const examples = import.meta.glob<CompiledExample>('./assets/examples/*', { eager: true, import: 'default', query: '?playground-example' });
 

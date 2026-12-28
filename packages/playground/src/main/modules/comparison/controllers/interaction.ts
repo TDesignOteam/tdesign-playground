@@ -1,8 +1,11 @@
-import { isSyncEvent, MAX_DURATION, Recorder, replayTargets } from '../../../../common';
+import { isSyncEvent } from '../../../../common/protocol';
+import { MAX_DURATION, Recorder, replayTargets } from '../../../../common/recording';
 import { Playback } from './playback';
 import { SyncQueue } from './syncQueue';
 
-import type { MessageBridge, Recording, SyncAction, SyncCommand } from '../../../../common';
+import type { MessageBridge } from '../../../../common/bridge';
+import type { SyncAction, SyncCommand } from '../../../../common/protocol';
+import type { Recording } from '../../../../common/recording';
 
 export interface InteractionState {
   enabled: boolean;

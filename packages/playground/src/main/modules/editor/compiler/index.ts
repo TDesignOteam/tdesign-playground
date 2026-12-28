@@ -3,7 +3,8 @@ import { createSourceFile, DiagnosticCategory, flattenDiagnosticMessageText, for
 import { guardLoops } from './guard';
 
 import type { Node } from 'typescript';
-import type { CompiledExample, Framework } from '../../../../common';
+import type { CompiledExample } from '../../../../common/config';
+import type { Framework } from '../../../../common/framework';
 
 export type { CompilationState, CompileRequest, CompileResult } from './types';
 

@@ -1,4 +1,4 @@
-import type { Environment } from '@playground/common';
+import type { Environment } from '@playground/common/config';
 
 export function createEnvironment(overrides: Partial<Environment> = {}): Environment {
   return {

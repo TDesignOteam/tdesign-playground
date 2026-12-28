@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Alert, Button } from 'tdesign-react';
 
-import { replayTargets } from '../../../../../common';
+import { replayTargets } from '../../../../../common/recording';
 import { unchangedTargets } from '../../../../store/recording';
 import { useWorkspaceHeader } from '../../../../store/workspace';
 import { ComparisonToolbar } from '../../../comparison/components/ComparisonToolbar';
@@ -12,7 +12,8 @@ import { WorkspaceHeader } from '../WorkspaceHeader';
 import { useWorkspacePanels, useWorkspaceSource } from './hooks';
 
 import type { CSSProperties, FC } from 'react';
-import type { Environment, ThemeMode } from '../../../../../common';
+import type { Environment } from '../../../../../common/config';
+import type { ThemeMode } from '../../../../../common/theme';
 
 import './index.less';
 

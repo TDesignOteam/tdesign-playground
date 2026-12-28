@@ -3,7 +3,8 @@ import classNames from 'classnames';
 import { CloseIcon, DeleteIcon, JumpIcon } from 'tdesign-icons-react';
 import { Button, Link, MessagePlugin, Select } from 'tdesign-react';
 
-import { MAX_EXTENSIONS, parseExtension, RUNTIMES, toggleExtension } from '../../../../../../common';
+import { MAX_EXTENSIONS, parseExtension, toggleExtension } from '../../../../../../common/extensions';
+import { RUNTIMES } from '../../../../../../common/framework';
 import { usePlayground } from '../../../../../context';
 import { useWorkspaceVersions } from '../../../../../store/workspace';
 import { loadCatalog } from '../../../services/catalog';

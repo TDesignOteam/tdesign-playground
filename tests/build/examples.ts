@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, test } from 'node:test';
 
 import { project } from '@apps/tdesign';
-import { localRuntimeFiles } from '@playground/common';
+import { localRuntimeFiles } from '@playground/common/runtime';
 
 const vendor = new URL('../../dist/vendor/', import.meta.url);
 
