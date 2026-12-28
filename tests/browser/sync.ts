@@ -104,7 +104,7 @@ describe('sync', () => {
       syncEnabled: true,
       visualDiff: false,
       theme: 'light',
-      panels: [1, 2].map(id => ({ id, version: '1.19.0' })),
+      panels: [1, 2].map(id => ({ id, version: '1.19.1' })),
       source: `import { TreeSelect, Tooltip } from 'tdesign-react';
       export default () => <TreeSelect filterable data={[{value:'a',label:'A'}]} defaultValue="a"
         valueDisplay={() => <Tooltip content="选中项提示"><button>选中项</button></Tooltip>} />`,

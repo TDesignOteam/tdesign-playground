@@ -25,12 +25,13 @@ describe('runtime', () => {
     const local = localRuntimeFiles('react');
 
     assert.deepEqual(local.map(({ file, name, packageName }) => `${name}:${packageName}/${file}`), [
-      'react:react/cjs/react.production.min.js',
-      'react/jsx-runtime:react/cjs/react-jsx-runtime.production.min.js',
-      'scheduler:scheduler/cjs/scheduler.production.min.js',
-      'react-dom:react-dom/cjs/react-dom.production.min.js',
+      'react:react/cjs/react.production.js',
+      'react/jsx-runtime:react/cjs/react-jsx-runtime.production.js',
+      'scheduler:scheduler/cjs/scheduler.production.js',
+      'react-dom:react-dom/cjs/react-dom.production.js',
+      'react-dom/client:react-dom/cjs/react-dom-client.production.js',
     ]);
-    assert.deepEqual(local.filter(item => item.name !== 'scheduler').map(item => item.version), Array(3).fill(RUNTIMES.react.version));
+    assert.deepEqual(local.filter(item => !['scheduler', 'react-dom/client'].includes(item.name)).map(item => item.version), Array(3).fill(RUNTIMES.react.version));
 
     assert.deepEqual(vueRuntimeFiles('vue-next', '3.4.21'), [
       { file: 'dist/vue.runtime.global.prod.js', name: 'vue', packageName: 'vue', version: '3.4.21' },
@@ -47,6 +48,8 @@ describe('runtime', () => {
     assert.deepEqual(names('16.14.0', { objectAssign: '^4.1.1', scheduler: '^0.19.1' }), ['react', 'react/jsx-runtime', 'scheduler', 'object-assign', 'react-dom']);
     assert.deepEqual(names('18.3.1', { scheduler: '^0.23.2' }), ['react', 'react/jsx-runtime', 'scheduler', 'react-dom']);
     assert.deepEqual(names('19.3.1', { scheduler: '^0.28.0' }), ['react', 'react/jsx-runtime', 'scheduler', 'react-dom', 'react-dom/client']);
+    assert.equal(reactRuntimeFiles('18.3.1', { scheduler: '^0.23.2' })[0].file, 'cjs/react.production.min.js');
+    assert.equal(reactRuntimeFiles('19.3.1', { scheduler: '^0.28.0' })[0].file, 'cjs/react.production.js');
   });
 
   test('非默认运行时从 CDN 加载，React 依赖版本按包清单的范围查询', async (t) => {

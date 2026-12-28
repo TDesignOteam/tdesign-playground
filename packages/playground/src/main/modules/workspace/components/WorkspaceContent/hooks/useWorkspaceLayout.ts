@@ -50,7 +50,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
 
   const panelCount = useRef(previews.length);
   const saved = useRef<Record<string, number>>({});
-  const pendingArrange = useRef<{ hidden: number[]; ids: number[] }>();
+  const pendingArrange = useRef<{ hidden: number[]; ids: number[] } | undefined>(undefined);
   const pendingEqualize = useRef(false);
 
   useEffect(() => {

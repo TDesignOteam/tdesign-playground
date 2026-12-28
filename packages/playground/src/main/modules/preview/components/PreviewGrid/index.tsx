@@ -20,7 +20,7 @@ interface Props {
     minPreviewWidth: number;
     narrowLayout: boolean;
     paged: boolean;
-    previewGrid: RefObject<HTMLDivElement>;
+    previewGrid: RefObject<HTMLDivElement | null>;
     previewTrackWidth: number;
     equalize: () => void;
     onLayoutChanged: (sizes: Record<string, number>) => void;
@@ -29,7 +29,7 @@ interface Props {
     show: (id: number) => void;
   };
   previews: { id: number }[];
-  sectionRef: RefObject<HTMLElement>;
+  sectionRef: RefObject<HTMLElement | null>;
   children: (preview: { id: number; position: number }) => ReactNode;
 }
 
