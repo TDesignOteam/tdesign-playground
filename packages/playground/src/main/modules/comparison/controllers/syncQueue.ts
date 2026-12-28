@@ -11,7 +11,12 @@ type ApplyCommand = Extract<SyncCommand, { type: 'apply' }>;
  */
 export class SyncQueue {
   private readonly pending: SyncAction[] = [];
-  private active?: { awaiting: Set<number>; command: ApplyCommand; timedOut: boolean };
+  private active?: {
+    awaiting: Set<number>;
+    command: ApplyCommand;
+    timedOut: boolean;
+  };
+
   private serial = 0;
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -53,8 +58,17 @@ export class SyncQueue {
   }
 
   dispatch(action: SyncAction, targets: number[]) {
-    const command: ApplyCommand = { action, id: ++this.serial, type: 'apply' };
-    const active = { awaiting: new Set(targets), command, timedOut: false };
+    const command: ApplyCommand = {
+      action,
+      id: ++this.serial,
+      type: 'apply',
+    };
+    const active = {
+      awaiting: new Set(targets),
+      command,
+      timedOut: false,
+    };
+
     this.active = active;
     this.timer = setTimeout(() => {
       // 面板繁忙时保留队列，先由心跳提示无响应。恢复回应后再确认是否丢失操作结果。

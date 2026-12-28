@@ -66,13 +66,21 @@ export const ShareButton: FC<Props> = (props) => {
       }
 
       // 弹窗内切换选项沿用打开时的快照，防止加载中的依赖改变链接含义
-      setDialog({ content: nextContent, includeSteps: include, options, pinVersions: pin });
+      setDialog({
+        content: nextContent,
+        includeSteps: include,
+        options,
+        pinVersions: pin,
+      });
       if (!visible) {
         setFormat('link');
         setVisible(true);
       }
     } catch (error) {
-      MessagePlugin.error({ closeBtn: true, content: error instanceof Error ? error.message : '无法生成链接。' });
+      MessagePlugin.error({
+        closeBtn: true,
+        content: error instanceof Error ? error.message : '无法生成链接。',
+      });
     } finally {
       setPreparing(false);
     }
@@ -85,9 +93,15 @@ export const ShareButton: FC<Props> = (props) => {
     copying.current = true;
     try {
       await navigator.clipboard.writeText(text);
-      MessagePlugin.success({ closeBtn: true, content: format === 'markdown' ? 'Markdown 已复制' : '链接已复制' });
+      MessagePlugin.success({
+        closeBtn: true,
+        content: format === 'markdown' ? 'Markdown 已复制' : '链接已复制',
+      });
     } catch {
-      MessagePlugin.warning({ closeBtn: true, content: '复制失败，请手动复制' });
+      MessagePlugin.warning({
+        closeBtn: true,
+        content: '复制失败，请手动复制',
+      });
     } finally {
       copying.current = false;
     }
@@ -171,7 +185,10 @@ export const ShareButton: FC<Props> = (props) => {
               />
             </Tabs>
             <Textarea
-              autosize={{ maxRows: 6, minRows: 4 }}
+              autosize={{
+                maxRows: 6,
+                minRows: 4,
+              }}
               readOnly
               value={text}
               onFocus={(_, { e }) => e.currentTarget.select()}

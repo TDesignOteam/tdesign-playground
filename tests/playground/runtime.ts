@@ -17,7 +17,10 @@ import type { IframeContext } from '@playground/iframe/type';
 function scriptResponse(url: string, body = 'script') {
   const spec = decodeURIComponent(new URL(url).pathname).split('/')[2];
   const version = spec.slice(spec.lastIndexOf('@') + 1).replace(/^\^/, '');
-  const headers = { 'content-type': 'application/javascript', 'x-jsd-version': version };
+  const headers = {
+    'content-type': 'application/javascript',
+    'x-jsd-version': version,
+  };
   return new Response(body, { headers });
 }
 
@@ -34,18 +37,42 @@ describe('runtime', () => {
     assert.deepEqual(local.filter(item => item.name !== 'scheduler').map(item => item.version), Array(3).fill(RUNTIMES.react.version));
 
     assert.deepEqual(vueRuntimeFiles('vue-next', '3.4.21'), [
-      { file: 'dist/vue.runtime.global.prod.js', name: 'vue', packageName: 'vue', version: '3.4.21' },
+      {
+        file: 'dist/vue.runtime.global.prod.js',
+        name: 'vue',
+        packageName: 'vue',
+        version: '3.4.21',
+      },
     ]);
     assert.deepEqual(vueRuntimeFiles('vue', '2.7.16'), [
-      { file: 'dist/vue.runtime.min.js', name: 'vue', packageName: 'vue', version: '2.7.16' },
+      {
+        file: 'dist/vue.runtime.min.js',
+        name: 'vue',
+        packageName: 'vue',
+        version: '2.7.16',
+      },
     ]);
     assert.deepEqual(vueRuntimeFiles('vue', '2.6.14'), [
-      { file: 'dist/vue.runtime.min.js', name: 'vue', packageName: 'vue', version: '2.6.14' },
-      { file: 'dist/vue-composition-api.prod.js', name: '@vue/composition-api', packageName: '@vue/composition-api', version: COMPOSITION_API_VERSION },
+      {
+        file: 'dist/vue.runtime.min.js',
+        name: 'vue',
+        packageName: 'vue',
+        version: '2.6.14',
+      },
+      {
+        file: 'dist/vue-composition-api.prod.js',
+        name: '@vue/composition-api',
+        packageName: '@vue/composition-api',
+        version: COMPOSITION_API_VERSION,
+      },
     ]);
 
     const names = (version: string, versions: ReactRuntimeVersions) => reactRuntimeFiles(version, versions).map(item => item.name);
-    assert.deepEqual(names('16.14.0', { objectAssign: '^4.1.1', scheduler: '^0.19.1' }), ['react', 'react/jsx-runtime', 'scheduler', 'object-assign', 'react-dom']);
+
+    assert.deepEqual(names('16.14.0', {
+      objectAssign: '^4.1.1',
+      scheduler: '^0.19.1',
+    }), ['react', 'react/jsx-runtime', 'scheduler', 'object-assign', 'react-dom']);
     assert.deepEqual(names('18.3.1', { scheduler: '^0.23.2' }), ['react', 'react/jsx-runtime', 'scheduler', 'react-dom']);
     assert.deepEqual(names('19.3.1', { scheduler: '^0.28.0' }), ['react', 'react/jsx-runtime', 'scheduler', 'react-dom', 'react-dom/client']);
   });
@@ -84,7 +111,10 @@ describe('runtime', () => {
     let servedVersion = '0.23.9';
 
     t.mock.method(globalThis, 'fetch', async () => new Response('asset', {
-      headers: { 'content-type': 'application/javascript', ...(servedVersion ? { 'x-jsd-version': servedVersion } : {}) },
+      headers: {
+        'content-type': 'application/javascript',
+        ...(servedVersion ? { 'x-jsd-version': servedVersion } : {}),
+      },
     }));
     const load = (version = '^0.23.2') => fetchNpmFile('scheduler', version, 'cjs/scheduler.production.min.js');
     assert.equal(await load(), 'asset');
@@ -124,7 +154,10 @@ describe('runtime', () => {
         },
 
         'chat@1.0.0': (require, module) => {
-          module.exports = { hook: require('library/es/hooks'), process: require('/node/process.mjs') };
+          module.exports = {
+            hook: require('library/es/hooks'),
+            process: require('/node/process.mjs'),
+          };
         },
       },
       framework: 'vue-next',
@@ -136,14 +169,23 @@ describe('runtime', () => {
       runtimes: {},
       version: '1.0.0',
     };
-    const options: IframeContext = { environment, prepareLibrary: exports => ({ exports }) };
-    const run = (javascript: Factory) => evaluateDemo({ ...program, javascript }, new ModuleScope({}), options);
+    const options: IframeContext = {
+      environment,
+      prepareLibrary: exports => ({ exports }),
+    };
+    const run = (javascript: Factory) => evaluateDemo({
+      ...program,
+      javascript,
+    }, new ModuleScope({}), options);
 
     const allowed = run((require, module) => {
       module.exports = { default: require('chat@1.0.0') };
     });
 
-    assert.deepEqual(allowed.Demo, { hook: { hook: true }, process: { env: {} } });
+    assert.deepEqual(allowed.Demo, {
+      hook: { hook: true },
+      process: { env: {} },
+    });
     assert.equal(allowed.plugin, undefined);
 
     for (const name of ['/node/process.mjs', 'library/es/hooks']) {
@@ -164,9 +206,22 @@ describe('runtime', () => {
       versions: Object.fromEntries(versions[String(url).split('/').pop() as keyof typeof versions].map(version => [version, {}])),
     }));
 
-    assert.deepEqual((await loadRuntimeCatalog(createEnvironment({ framework: 'vue-next', minRuntime: '3.2.0' }))).releases, ['3.5.47', '3.2.0']);
-    assert.deepEqual(await loadRuntimeCatalog(createEnvironment({ framework: 'vue', minRuntime: '2.6.10', maxRuntime: '2.7.0' })), { latest: '2.6.14', releases: ['2.6.14', '2.6.10'] });
-    assert.deepEqual((await loadRuntimeCatalog(createEnvironment({ framework: 'vue', minRuntime: '2.6.10' }))).releases, ['2.7.16', '2.7.0', '2.6.14', '2.6.10']);
+    assert.deepEqual((await loadRuntimeCatalog(createEnvironment({
+      framework: 'vue-next',
+      minRuntime: '3.2.0',
+    }))).releases, ['3.5.47', '3.2.0']);
+    assert.deepEqual(await loadRuntimeCatalog(createEnvironment({
+      framework: 'vue',
+      minRuntime: '2.6.10',
+      maxRuntime: '2.7.0',
+    })), {
+      latest: '2.6.14',
+      releases: ['2.6.14', '2.6.10'],
+    });
+    assert.deepEqual((await loadRuntimeCatalog(createEnvironment({
+      framework: 'vue',
+      minRuntime: '2.6.10',
+    }))).releases, ['2.7.16', '2.7.0', '2.6.14', '2.6.10']);
     assert.deepEqual((await loadRuntimeCatalog(createEnvironment({ minRuntime: '16.14.0' }))).releases, ['19.3.1', '17.0.2', '16.14.0']);
   });
 
@@ -174,7 +229,11 @@ describe('runtime', () => {
     const fetch = t.mock.method(globalThis, 'fetch', async () => {
       throw new Error('不应请求资源');
     });
-    const environment = createEnvironment({ framework: 'vue', minRuntime: '2.6.10', maxRuntime: '2.7.0' });
+    const environment = createEnvironment({
+      framework: 'vue',
+      minRuntime: '2.6.10',
+      maxRuntime: '2.7.0',
+    });
 
     for (const version of ['2.6.9', '2.7.0', '3.2.0']) {
       await assert.rejects(loadPreviewAssets(environment, '1.0.0', version, 0, 'test', new AbortController().signal), /运行时版本不在/);

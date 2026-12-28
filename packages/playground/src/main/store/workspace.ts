@@ -62,7 +62,10 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
     ...panel,
     extensions: panel.extensions?.map(source => extensionSource(source, environment)),
   }));
-  const panels: PanelConfig[] = shared ?? [1, 2].map(id => ({ id, version: environment.version }));
+  const panels: PanelConfig[] = shared ?? [1, 2].map(id => ({
+    id,
+    version: environment.version,
+  }));
   const enabled = snapshot?.syncEnabled ?? true;
   // 已有面板编号可能不连续，后续编号从当前最大值继续
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
@@ -82,14 +85,25 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
 
   return createStore<WorkspaceState>()((set, get) => {
     const controls = new ComparisonController(panels.map(panel => panel.id), initialComparison, patch => (
-      set(state => ({ comparison: { ...state.comparison, ...patch } }))
+      set(state => ({ comparison: {
+        ...state.comparison,
+        ...patch,
+      } }))
     ));
 
     return {
       catalogRequested: panels.some(panel => panel.version === 'latest'),
-      catalogState: { catalog: null, error: null, runtime: null },
+      catalogState: {
+        catalog: null,
+        error: null,
+        runtime: null,
+      },
       comparison: initialComparison,
-      compilation: { artifact: null, compiling: false, error: '' },
+      compilation: {
+        artifact: null,
+        compiling: false,
+        error: '',
+      },
       controls,
       environment,
       loaded: {},
@@ -111,7 +125,11 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
         if (get().panels.length >= MAX_PANELS) return;
 
         const id = nextId++;
-        set(state => ({ panels: [...state.panels, { id, version: state.catalogState.catalog?.latest ?? environment.version }] }));
+
+        set(state => ({ panels: [...state.panels, {
+          id,
+          version: state.catalogState.catalog?.latest ?? environment.version,
+        }] }));
         controls.addPreview(id);
         return id;
       },
@@ -126,7 +144,10 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
         set((state) => {
           const loaded = { ...state.loaded };
           delete loaded[id];
-          return { loaded, panels: state.panels.filter(panel => panel.id !== id) };
+          return {
+            loaded,
+            panels: state.panels.filter(panel => panel.id !== id),
+          };
         });
       },
 
@@ -135,7 +156,10 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
       requestRuntimeCatalog: () => set(state => ({ runtimeRequest: state.runtimeRequest + 1 })),
 
       setCatalog: patch => set(({ catalogState, panels }) => {
-        const next = { ...catalogState, ...patch };
+        const next = {
+          ...catalogState,
+          ...patch,
+        };
         const latest = next.catalog?.latest;
 
         if (!latest || !panels.some(panel => panel.version === 'latest')) {
@@ -147,18 +171,30 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
 
           const runtime = panel.runtimeVersion ?? RUNTIMES[environment.framework].version;
           const version = pairedVersion(latest, runtime, next.catalog!.releases, environment);
-          return version ? { ...panel, version } : panel;
+
+          return version
+            ? {
+                ...panel,
+                version,
+              }
+            : panel;
         }) };
       }),
 
-      setLoaded: panel => set(state => ({ loaded: { ...state.loaded, [panel.id]: panel } })),
+      setLoaded: panel => set(state => ({ loaded: {
+        ...state.loaded,
+        [panel.id]: panel,
+      } })),
 
       updateCompilation(patch) {
         if (patch.error && get().comparison.phase === 'loading') controls.stopRecording();
         // 新产物将重新挂载所有预览，先重置旧通道和暂停记录
         if (patch.artifact && get().compilation.artifact) controls.restart();
         set(state => ({
-          compilation: { ...state.compilation, ...patch },
+          compilation: {
+            ...state.compilation,
+            ...patch,
+          },
           loaded: 'artifact' in patch ? {} : state.loaded,
         }));
       },
@@ -173,9 +209,18 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
             if (panel.id !== id) return panel;
 
             if ('version' in patch && patch.version) {
-              return { ...panel, ...patch, prNumber: undefined, runtimeVersion: pairedRuntime(patch.version, 'runtimeVersion' in patch ? patch.runtimeVersion : panel.runtimeVersion, environment), version: patch.version };
+              return {
+                ...panel,
+                ...patch,
+                prNumber: undefined,
+                runtimeVersion: pairedRuntime(patch.version, 'runtimeVersion' in patch ? patch.runtimeVersion : panel.runtimeVersion, environment),
+                version: patch.version,
+              };
             }
-            return { ...panel, ...patch };
+            return {
+              ...panel,
+              ...patch,
+            };
           }) };
         });
         const state = get();
@@ -224,7 +269,10 @@ export function useWorkspaceHeader() {
 }
 
 export function useWorkspaceCompilation() {
-  return useWorkspaceStore(({ compilation, updateCompilation }) => ({ ...compilation, updateCompilation }));
+  return useWorkspaceStore(({ compilation, updateCompilation }) => ({
+    ...compilation,
+    updateCompilation,
+  }));
 }
 
 export function useWorkspaceCatalog() {

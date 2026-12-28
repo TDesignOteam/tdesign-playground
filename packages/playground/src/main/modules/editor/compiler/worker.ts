@@ -9,8 +9,16 @@ self.onmessage = async ({ data }: MessageEvent<CompileRequest>) => {
 
   try {
     const example = await compileExample(source, framework);
-    self.postMessage({ ...example, id, refreshId } satisfies CompileResult);
+
+    self.postMessage({
+      ...example,
+      id,
+      refreshId,
+    } satisfies CompileResult);
   } catch (error) {
-    self.postMessage({ error: error instanceof Error ? error.message : String(error), id } satisfies CompileResult);
+    self.postMessage({
+      error: error instanceof Error ? error.message : String(error),
+      id,
+    } satisfies CompileResult);
   }
 };

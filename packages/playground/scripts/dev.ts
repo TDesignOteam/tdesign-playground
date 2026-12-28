@@ -64,7 +64,10 @@ export function watchGeneratedPages(
       const rebuild = pendingBuild.then(async () => {
         if (guideChanged) {
           await buildGuide(guideSource, project, destination);
-          this.environment.hot.send({ type: 'full-reload', path: GUIDE_INDEX });
+          this.environment.hot.send({
+            type: 'full-reload',
+            path: GUIDE_INDEX,
+          });
         }
 
         if (previewChanged) {

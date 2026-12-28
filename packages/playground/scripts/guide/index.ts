@@ -40,7 +40,12 @@ function renderGuide(markdown: string) {
   if (title?.type !== 'heading' || title.depth !== 1) throw new Error('使用说明须以一级标题开头。');
 
   const content = parser.parser(tokens);
-  return { title: escapeHtml(title.text), navigation: links, content };
+
+  return {
+    title: escapeHtml(title.text),
+    navigation: links,
+    content,
+  };
 }
 
 /**

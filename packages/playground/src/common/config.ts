@@ -12,10 +12,16 @@ interface ExtensionPolicy {
  * 由应用声明单个框架的资源入口、可选依赖和导入策略
  */
 export interface Environment {
-  entry: { script: string; style: string };
+  entry: {
+    script: string;
+    style: string;
+  };
   exampleFile: string;
   framework: Framework;
-  icons?: { file: string; name: string };
+  icons?: {
+    file: string;
+    name: string;
+  };
   // 运行时版本上限，不包含该版本
   maxRuntime?: string;
   minRelease?: string;

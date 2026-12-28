@@ -97,7 +97,11 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
     };
 
     root.render(
-      <PlaygroundContext.Provider value={{ ...project, switchFramework }}>
+      <PlaygroundContext.Provider value={{
+        ...project,
+        switchFramework,
+      }}
+      >
         <App
           key={key}
           environment={environment}

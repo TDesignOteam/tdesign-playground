@@ -112,14 +112,31 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   }
 
   if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(JSON_TOO_LARGE);
-  const panels = snapshot.panels.map(({ extensions, iconVersion, id, prNumber, runtimeVersion, version }) => ({ extensions, iconVersion, id, prNumber, runtimeVersion, version }));
+  const panels = snapshot.panels.map(({ extensions, iconVersion, id, prNumber, runtimeVersion, version }) => ({
+    extensions,
+    iconVersion,
+    id,
+    prNumber,
+    runtimeVersion,
+    version,
+  }));
 
   try {
-    return await encodeShareUrl({ ...snapshot, panels }, pageUrl);
+    return await encodeShareUrl({
+      ...snapshot,
+      panels,
+    }, pageUrl);
   } catch (error) {
     // 链接接近上限时优先保留操作，省略可选的指针轨迹
     if (!(error instanceof ShareSizeError) || !snapshot.recording?.trail?.length) throw error;
-    return encodeShareUrl({ ...snapshot, panels, recording: { ...snapshot.recording, trail: undefined } }, pageUrl);
+    return encodeShareUrl({
+      ...snapshot,
+      panels,
+      recording: {
+        ...snapshot.recording,
+        trail: undefined,
+      },
+    }, pageUrl);
   }
 }
 
@@ -147,7 +164,13 @@ export async function createShareContent(snapshot: ShareSnapshot, environment: E
   const badgeUrl = new URL('badge.svg', pageUrl).href;
   const label = `Open in ${projectName} Playground`;
   const alt = label.replace(/[\\[\]]/g, '\\$&');
-  return { badgeUrl, label, markdown: `[![${alt}](${badgeUrl})](${url})`, url };
+
+  return {
+    badgeUrl,
+    label,
+    markdown: `[![${alt}](${badgeUrl})](${url})`,
+    url,
+  };
 }
 
 async function decompressJson(bytes: Uint8Array<ArrayBuffer>) {
@@ -222,9 +245,22 @@ export async function parseShare(hash: string, environments: Environment[], requ
 
   if (recording !== undefined) {
     if (!canReplay(recording, snapshot.panels, environment)) {
-      return { environment, snapshot, warning: '录制无效或版本未固定，无法自动复现，请手动运行。' };
+      return {
+        environment,
+        snapshot,
+        warning: '录制无效或版本未固定，无法自动复现，请手动运行。',
+      };
     }
-    return { environment, snapshot: { ...snapshot, recording } };
+    return {
+      environment,
+      snapshot: {
+        ...snapshot,
+        recording,
+      },
+    };
   }
-  return { environment, snapshot };
+  return {
+    environment,
+    snapshot,
+  };
 }

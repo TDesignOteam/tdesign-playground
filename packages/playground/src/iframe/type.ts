@@ -8,7 +8,10 @@ export interface IframeAdapter {
     select?: string;
     formLabel?: (element: Element) => string | null | undefined;
   };
-  prepareLibrary: (value: unknown, framework: Environment['framework'], version: string) => { exports: unknown; plugin?: unknown };
+  prepareLibrary: (value: unknown, framework: Environment['framework'], version: string) => {
+    exports: unknown;
+    plugin?: unknown;
+  };
 }
 
 export interface IframeContext {

@@ -31,32 +31,37 @@ interface Props {
   onToggleTheme: () => void;
 }
 
-export const WorkspaceHeader: FC<Props> = ({
-  blocked,
-  compiling,
-  draft,
-  pendingShare,
-  recordingIssue,
-  sourceMaximized,
-  sourceVisible,
-  themeMode,
-  useLoadedVersions,
-  versions,
-  onAddPreview,
-  onRun,
-  onToggleSource,
-  onToggleTheme,
-}) => {
+export const WorkspaceHeader: FC<Props> = ({ blocked, compiling, draft, pendingShare, recordingIssue, sourceMaximized, sourceVisible, themeMode, useLoadedVersions, versions, onAddPreview, onRun, onToggleSource, onToggleTheme }) => {
   const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
 
   const { environment, loaded, panelCount, phase, primaryId, recordableIds, recording, review, syncEnabled, visualDiff } = useWorkspaceHeader();
 
-  const settings = { framework: environment.framework, primaryId, review, source: draft, syncEnabled, theme: themeMode, visualDiff };
+  const settings = {
+    framework: environment.framework,
+    primaryId,
+    review,
+    source: draft,
+    syncEnabled,
+    theme: themeMode,
+    visualDiff,
+  };
   const panels = useLoadedVersions && versions ? resolvedPanels(versions, loaded, recordableIds, environment) : versions;
-  const current = panels && { ...settings, panels };
-  const selected = versions && panels?.some((panel, index) => panel !== versions[index]) ? { ...settings, panels: versions } : undefined;
+  const current = panels && {
+    ...settings,
+    panels,
+  };
+  const selected = versions && panels?.some((panel, index) => panel !== versions[index])
+    ? {
+        ...settings,
+        panels: versions,
+      }
+    : undefined;
   const snapshot = panels && recording && !recordingIssue
-    ? { ...settings, panels: sharePanels(panels, loaded, recording), recording }
+    ? {
+        ...settings,
+        panels: sharePanels(panels, loaded, recording),
+        recording,
+      }
     : current;
 
   return (

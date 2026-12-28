@@ -65,7 +65,10 @@ interface ReactRuntime {
 }
 
 interface ReactDomRuntime {
-  createRoot?: (container: HTMLElement) => { render: (element: ReactElement) => void; unmount: () => void };
+  createRoot?: (container: HTMLElement) => {
+    render: (element: ReactElement) => void;
+    unmount: () => void;
+  };
   render: (element: ReactElement, container?: HTMLElement | null) => unknown;
   unmountComponentAtNode: (container: HTMLElement) => boolean;
 }
@@ -116,7 +119,10 @@ function mountReact(container: HTMLElement, message: Program, modules: ModuleSco
   const { Demo } = evaluateDemo(message, modules, context);
   if (!Demo) throw new Error('请从 Demo.tsx 默认导出一个 React 组件。');
 
-  const tree = createReactTree(React, Demo, { onError, onReady });
+  const tree = createReactTree(React, Demo, {
+    onError,
+    onReady,
+  });
   const root = client.createRoot?.(container);
 
   if (root) {

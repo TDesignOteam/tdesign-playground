@@ -73,8 +73,14 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
                 <Select
                   className="framework-select"
                   disabled={Boolean(phase)}
-                  inputProps={{ borderless: true, inputClass: 'framework-select__input' }}
-                  options={environments.map(env => ({ label: env.framework, value: env.framework }))}
+                  inputProps={{
+                    borderless: true,
+                    inputClass: 'framework-select__input',
+                  }}
+                  options={environments.map(env => ({
+                    label: env.framework,
+                    value: env.framework,
+                  }))}
                   popupProps={{
                     overlayInnerClassName: 'framework-select__options',
                     overlayInnerStyle: trigger => ({ width: trigger.getBoundingClientRect().width }),

@@ -50,7 +50,10 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
 
   const panelCount = useRef(previews.length);
   const saved = useRef<Record<string, number>>({});
-  const pendingArrange = useRef<{ hidden: number[]; ids: number[] }>();
+  const pendingArrange = useRef<{
+    hidden: number[];
+    ids: number[];
+  }>();
   const pendingEqualize = useRef(false);
 
   useEffect(() => {
@@ -158,7 +161,10 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
       return;
     }
 
-    pendingArrange.current = { hidden: nextHidden, ids };
+    pendingArrange.current = {
+      hidden: nextHidden,
+      ids,
+    };
 
     // 收起前先放开零宽度约束，恢复前先解除隐藏锁定并保持零宽度约束
     if (hiding) {

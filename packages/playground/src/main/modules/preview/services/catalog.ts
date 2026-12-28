@@ -30,7 +30,10 @@ async function releaseCatalog(packageName: string, accept: (version: string) => 
   const tagged = metadata['dist-tags']?.latest;
   const latest = typeof tagged === 'string' && releases.includes(tagged) ? tagged : releases[0];
   if (!latest) throw new Error(`npm 未返回 ${packageName} 的可用稳定版本。`);
-  return { latest, releases };
+  return {
+    latest,
+    releases,
+  };
 }
 
 export function loadCatalog(environment: Environment) {

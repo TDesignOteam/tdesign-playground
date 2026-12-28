@@ -36,14 +36,21 @@ describe('privacy', () => {
     const field = new Input() as Input & HTMLInputElement;
     const mocks = {
       HTMLInputElement: Input,
-      document: { body: {}, querySelectorAll: () => [field] },
+      document: {
+        body: {},
+        querySelectorAll: () => [field],
+      },
       window: new EventTarget(),
       MutationObserver: class { observe() {} disconnect() {} },
     };
 
     for (const [key, value] of Object.entries(mocks)) {
       const previous = Object.getOwnPropertyDescriptor(globalThis, key);
-      Object.defineProperty(globalThis, key, { value, configurable: true });
+
+      Object.defineProperty(globalThis, key, {
+        value,
+        configurable: true,
+      });
       t.after(() => {
         if (previous) {
           Object.defineProperty(globalThis, key, previous);

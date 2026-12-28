@@ -1,8 +1,4 @@
-import {
-  Button,
-  Popup,
-  version,
-} from 'tdesign-react';
+import { Button, Popup, version } from 'tdesign-react';
 
 import type { FC } from 'react';
 

@@ -57,7 +57,13 @@ function findDependencies(script: string) {
 export async function compileExample(source: string, framework: Framework): Promise<CompiledExample> {
   if (framework === 'react') {
     const javascript = transpile(source, 'Demo.tsx');
-    return { dependencies: findDependencies(javascript), framework, javascript, source };
+
+    return {
+      dependencies: findDependencies(javascript),
+      framework,
+      javascript,
+      source,
+    };
   }
 
   const { compileVue, compileVue27 } = await import('./vue');
@@ -67,10 +73,21 @@ export async function compileExample(source: string, framework: Framework): Prom
     const code = transpile(script, 'Demo.vue');
     // Vue 2 的 with 渲染函数必须在 TypeScript 生成的严格模式之外
     const javascript = render ? `(function(){\n${code}\n})();\n${render}` : code;
-    return { css, dependencies: findDependencies(javascript), javascript };
+
+    return {
+      css,
+      dependencies: findDependencies(javascript),
+      javascript,
+    };
   }
 
-  if (framework !== 'vue') return { ...compile(compileVue(source, framework)), framework, source };
+  if (framework !== 'vue') {
+    return {
+      ...compile(compileVue(source, framework)),
+      framework,
+      source,
+    };
+  }
 
   let vue26;
   let vue26Error;
@@ -91,5 +108,12 @@ export async function compileExample(source: string, framework: Framework): Prom
 
   const result = vue26 ?? vue27;
   if (!result) throw new Error(vue27Error ?? vue26Error);
-  return { ...result, framework, source, vue26Error, vue27, vue27Error };
+  return {
+    ...result,
+    framework,
+    source,
+    vue26Error,
+    vue27,
+    vue27Error,
+  };
 }

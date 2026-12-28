@@ -29,7 +29,14 @@ describe('assets', () => {
   });
 
   test('重跑 PR 时，最后一个面板离开后停止旧脚本和样式下载，新请求使用最新提交', async (t) => {
-    const environment = createEnvironment({ packageName: 'library', repository: 'org/library', entry: { script: 'demo.js', style: 'demo.css' } });
+    const environment = createEnvironment({
+      packageName: 'library',
+      repository: 'org/library',
+      entry: {
+        script: 'demo.js',
+        style: 'demo.css',
+      },
+    });
     const pkg = parsePkg('https://pkg.pr.new/org/library/library@123', environment);
     assert.ok(pkg);
     const started = Promise.withResolvers<void>();
@@ -38,7 +45,10 @@ describe('assets', () => {
 
     t.mock.method(globalThis, 'fetch', async (url: string, { signal }: { signal: AbortSignal }) => {
       if (url.includes('package.json')) {
-        const response = Response.json({ name: pkg.name, version: '1.0.0' });
+        const response = Response.json({
+          name: pkg.name,
+          version: '1.0.0',
+        });
         return Object.defineProperty(response, 'url', { value: url.replace('@123/', '@' + commit + '/') });
       }
 
@@ -67,11 +77,19 @@ describe('assets', () => {
   });
 
   test('重新运行刷新默认图标，固定版本的图标继续复用', async (t) => {
-    const icons = { name: 'tdesign-icons-react', file: 'dist/index.min.js' };
+    const icons = {
+      name: 'tdesign-icons-react',
+      file: 'dist/index.min.js',
+    };
     const load = (id: number, version?: string) => loadPreviewIcons(createEnvironment({ icons }), [icons.name], version, id, new AbortController().signal);
     let latest = '1.0.0';
     const requests = t.mock.method(globalThis, 'fetch', async (url: string) => {
-      if (url.endsWith('/latest')) return Response.json({ name: icons.name, version: latest });
+      if (url.endsWith('/latest')) {
+        return Response.json({
+          name: icons.name,
+          version: latest,
+        });
+      }
       return new Response('icons', { headers: { 'content-type': 'application/javascript' } });
     });
 
@@ -145,7 +163,10 @@ describe('assets', () => {
     const limit = 24 * 1024 * 1024;
     const { signal } = new AbortController();
     let calls = 0;
-    const prepare = prepareExtension({ main: '图', shim: 'x' }, 'ab', async () => {
+    const prepare = prepareExtension({
+      main: '图',
+      shim: 'x',
+    }, 'ab', async () => {
       calls++;
       return { main: 'compiled' };
     });

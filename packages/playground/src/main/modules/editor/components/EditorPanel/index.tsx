@@ -27,21 +27,7 @@ interface Props {
   onToggleMaximize: () => void;
 }
 
-export const EditorPanel: FC<Props> = ({
-  canReset,
-  canRollback,
-  compiling,
-  edited,
-  editor,
-  environment,
-  initialSource,
-  maximized,
-  onChange,
-  onReset,
-  onRollback,
-  onRun,
-  onToggleMaximize,
-}) => {
+export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edited, editor, environment, initialSource, maximized, onChange, onReset, onRollback, onRun, onToggleMaximize }) => {
   const { framework } = environment;
   const isReact = framework === 'react';
 

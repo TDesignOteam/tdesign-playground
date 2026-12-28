@@ -11,7 +11,10 @@ describe('sync', () => {
       syncEnabled: true,
       theme: 'light',
       visualDiff: true,
-      panels: [1, 2].map(id => ({ id, version: '1.21.1' })),
+      panels: [1, 2].map(id => ({
+        id,
+        version: '1.21.1',
+      })),
       source: `<template><button data-sync-id="move" style="width:300px;height:100px" @mousemove="moves++" @click="clicked=true">
       {{ clicked ? '完成' : '开始' }}-{{ moves }}
     </button><output style="display:block;width:120px;height:80px">{{ moves }}</output></template>
@@ -80,7 +83,10 @@ describe('sync', () => {
     const button = right.getByText('Plus');
     const pointer = right.locator('.playground-replay-pointer');
     await page.locator('.version-preview--locked').waitFor();
-    await page.getByRole('button', { name: '开始录制', disabled: false }).waitFor();
+    await page.getByRole('button', {
+      name: '开始录制',
+      disabled: false,
+    }).waitFor();
     // 模拟另一版本新增一个同类按钮
     await button.evaluate((el) => {
       const extra = el.ownerDocument.createElement('button');
@@ -92,7 +98,10 @@ describe('sync', () => {
     await pointer.waitFor();
     await right.locator('output').evaluate(el => el.remove());
     await left.locator('output').hover();
-    await pointer.waitFor({ state: 'detached', timeout: 600 });
+    await pointer.waitFor({
+      state: 'detached',
+      timeout: 600,
+    });
     await left.getByText('Plus').hover();
     await pointer.waitFor();
   });
@@ -104,7 +113,10 @@ describe('sync', () => {
       syncEnabled: true,
       visualDiff: false,
       theme: 'light',
-      panels: [1, 2].map(id => ({ id, version: '1.19.0' })),
+      panels: [1, 2].map(id => ({
+        id,
+        version: '1.19.0',
+      })),
       source: `import { TreeSelect, Tooltip } from 'tdesign-react';
       export default () => <TreeSelect filterable data={[{value:'a',label:'A'}]} defaultValue="a"
         valueDisplay={() => <Tooltip content="选中项提示"><button>选中项</button></Tooltip>} />`,
@@ -150,7 +162,10 @@ describe('sync', () => {
       else window.release = () => { open.value = true }
     }
     </script>`, {
-      panels: [1, 2, 3].map(id => ({ id, version: '1.21.1' })),
+      panels: [1, 2, 3].map(id => ({
+        id,
+        version: '1.21.1',
+      })),
       syncEnabled: true,
     });
 

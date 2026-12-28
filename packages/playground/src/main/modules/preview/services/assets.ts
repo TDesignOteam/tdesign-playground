@@ -26,12 +26,21 @@ const runtimeCache = createAssetCache<Record<string, string>>(6);
 export function assetEntry<T>(assets: T, mutable: boolean): AssetEntry<T> {
   // PR 和 latest 可能随时更新，固定版本和提交保留七天
   const ttl = mutable ? 5 * 60_000 : 7 * 86_400_000;
-  return { assets, expiresAt: Date.now() + ttl };
+
+  return {
+    assets,
+    expiresAt: Date.now() + ttl,
+  };
 }
 
 export function createAssetCache<T>(limit: number) {
   const entries = new Map<string, AssetEntry<T> & { refresh: number }>();
-  const pending = new Map<string, { controller: AbortController; refresh: number; result: Promise<T>; users: number }>();
+  const pending = new Map<string, {
+    controller: AbortController;
+    refresh: number;
+    result: Promise<T>;
+    users: number;
+  }>();
 
   return async (key: string, refresh: number, load: (signal: AbortSignal) => Promise<AssetEntry<T>>, signal?: AbortSignal) => {
     signal?.throwIfAborted();
@@ -52,7 +61,10 @@ export function createAssetCache<T>(limit: number) {
         const entry = await load(controller.signal);
         controller.signal.throwIfAborted();
         entries.delete(key);
-        entries.set(key, { ...entry, refresh });
+        entries.set(key, {
+          ...entry,
+          refresh,
+        });
         const oldest = entries.keys().next().value;
         if (entries.size > limit && oldest !== undefined) entries.delete(oldest);
         return entry.assets;
@@ -64,7 +76,12 @@ export function createAssetCache<T>(limit: number) {
         if (pending.get(key)?.controller === controller) pending.delete(key);
       });
 
-      task = { controller, refresh, result, users: 0 };
+      task = {
+        controller,
+        refresh,
+        result,
+        users: 0,
+      };
       pending.set(key, task);
     }
 
@@ -185,7 +202,11 @@ async function remoteRuntimeFiles(framework: Framework, version: string, signal:
     dependencyRange('react-dom', version, 'scheduler', signal),
     major <= 17 ? dependencyRange('react', version, 'object-assign', signal) : undefined,
   ]);
-  return reactRuntimeFiles(version, { objectAssign, scheduler });
+
+  return reactRuntimeFiles(version, {
+    objectAssign,
+    scheduler,
+  });
 }
 
 /**
@@ -238,7 +259,10 @@ export function loadPreviewAssets(
     if (!isRuntimePair(assets.version, selectedRuntime, environment)) {
       throw new Error('主库与 Vue 运行时版本不兼容，请选择对应的发布版本。');
     }
-    return { ...assets, runtimes: files };
+    return {
+      ...assets,
+      runtimes: files,
+    };
   });
 }
 
@@ -254,7 +278,12 @@ function loadRelease(environment: Environment, version: string, signal: AbortSig
         fetchNpmFile(packageName, version, entry.script, shared, local),
         fetchNpmFile(packageName, version, entry.style, shared, local),
       ]);
-      return assetEntry({ library, libraryCss, version }, false);
+
+      return assetEntry({
+        library,
+        libraryCss,
+        version,
+      }, false);
     } catch (error) {
       shared.throwIfAborted();
       if (version.startsWith('0.')) {

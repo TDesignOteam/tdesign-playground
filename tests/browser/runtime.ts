@@ -22,10 +22,19 @@ async function routeVue27(page: Page) {
     const path = new URL(route.request().url()).pathname.slice('/npm/'.length);
     const body = files.get(path);
     if (body === undefined) return route.abort();
-    return route.fulfill({ body, contentType: path.endsWith('.css') ? 'text/css' : 'application/javascript' });
+    return route.fulfill({
+      body,
+      contentType: path.endsWith('.css') ? 'text/css' : 'application/javascript',
+    });
   });
   await page.route('https://registry.npmjs.org/tdesign-vue', route => route.fulfill({
-    json: { 'dist-tags': { latest: '1.17.1' }, versions: { '1.17.1': {}, '1.17.1-naruto': {} } },
+    json: {
+      'dist-tags': { latest: '1.17.1' },
+      versions: {
+        '1.17.1': {},
+        '1.17.1-naruto': {},
+      },
+    },
   }));
 }
 
@@ -33,7 +42,10 @@ describe('runtime', () => {
   test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全局状态消息', async (t) => {
     const hash = shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.0' }],
+      panels: [{
+        id: 1,
+        version: '1.19.0',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -79,16 +91,32 @@ describe('runtime', () => {
     const sample = page.frameLocator('iframe').first().getByText('示例', { exact: true });
     const styles = await sample.evaluate((node) => {
       const { color, display, position, filter, boxShadow } = globalThis.getComputedStyle(node);
-      return { color, display, position, filter, boxShadow };
+
+      return {
+        color,
+        display,
+        position,
+        filter,
+        boxShadow,
+      };
     });
 
-    assert.deepEqual(styles, { color: 'rgb(18, 52, 86)', display: 'block', position: 'static', filter: 'none', boxShadow: 'none' });
+    assert.deepEqual(styles, {
+      color: 'rgb(18, 52, 86)',
+      display: 'block',
+      position: 'static',
+      filter: 'none',
+      boxShadow: 'none',
+    });
   });
 
   test('React 同步循环超时后卸载预览，保留源码并允许重新运行', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.0' }],
+      panels: [{
+        id: 1,
+        version: '1.19.0',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -123,7 +151,14 @@ describe('runtime', () => {
         }
         do __checkLoop_1++; while (__checkLoop_1 < 7)
         export default { data() { return { total: __checkLoop_1 } } }
-      </script>`, { framework, panels: [{ id: 1, version }], visualDiff: false });
+      </script>`, {
+        framework,
+        panels: [{
+          id: 1,
+          version,
+        }],
+        visualDiff: false,
+      });
 
       await page.frameLocator('iframe').getByText('total 7').waitFor();
     }
@@ -162,7 +197,10 @@ describe('runtime', () => {
     await stalled.getByText('pending').waitFor();
     // 后台标签页可能暂停调度，恢复前台后应重新检测
     await page.evaluate(() => {
-      Object.defineProperty(globalThis.document, 'hidden', { configurable: true, value: true });
+      Object.defineProperty(globalThis.document, 'hidden', {
+        configurable: true,
+        value: true,
+      });
       globalThis.document.dispatchEvent(new globalThis.Event('visibilitychange'));
     });
     await page.clock.fastForward(20_000);
@@ -188,7 +226,10 @@ describe('runtime', () => {
 
   test('深层内容暂停画布测量，缩减内容后恢复，预览始终可以交互', async (t) => {
     const page = await runVue(t, `<template><button @click="n++">click {{ n }}</button></template>
-    <script setup>import {ref} from 'vue';const n = ref(0)</script>`, { panels: [{ id: 1, version: '1.21.1' }] });
+    <script setup>import {ref} from 'vue';const n = ref(0)</script>`, { panels: [{
+      id: 1,
+      version: '1.21.1',
+    }] });
     const button = page.frameLocator('iframe').getByRole('button');
     await button.waitFor();
     const frame = page.frames()[1];
@@ -218,7 +259,10 @@ describe('runtime', () => {
   test('编译超时后释放失去响应的 Worker，重新运行可恢复', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [{ id: 1, version: '1.19.0' }],
+      panels: [{
+        id: 1,
+        version: '1.19.0',
+      }],
       source: 'export default () => <div>Recovered</div>',
       primaryId: 1,
       syncEnabled: false,
@@ -227,7 +271,10 @@ describe('runtime', () => {
     }));
 
     await page.clock.install();
-    await page.route(/\/worker-[^/]+\.js$/, route => route.fulfill({ contentType: 'application/javascript', body: '/* idle */' }), { times: 1 });
+    await page.route(/\/worker-[^/]+\.js$/, route => route.fulfill({
+      contentType: 'application/javascript',
+      body: '/* idle */',
+    }), { times: 1 });
     const started = page.waitForEvent('worker');
     await page.getByText('运行示例', { exact: true }).click();
     const worker = await started;
@@ -280,7 +327,10 @@ describe('runtime', () => {
 
     const page = await workspace(t, shareHash({
       framework: 'react',
-      panels: [1, 2].map(id => ({ id, version: '1.19.0' })),
+      panels: [1, 2].map(id => ({
+        id,
+        version: '1.19.0',
+      })),
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',
@@ -295,7 +345,10 @@ describe('runtime', () => {
       const path = decodeURIComponent(new URL(route.request().url()).pathname);
       const [spec, ...rest] = path.slice('/npm/'.length).split('/');
       const ref = spec.slice(spec.lastIndexOf('@') + 1);
-      const resolved = ({ '^0.20.2': '0.20.2', '^4.1.1': '4.1.1' } as Record<string, string>)[ref] ?? ref;
+      const resolved = ({
+        '^0.20.2': '0.20.2',
+        '^4.1.1': '4.1.1',
+      } as Record<string, string>)[ref] ?? ref;
       const file = rest.join('/');
       const body = file === 'package.json'
         ? JSON.stringify({ dependencies: spec.startsWith('react@') ? { 'object-assign': '^4.1.1' } : { scheduler: '^0.20.2' } })
@@ -304,7 +357,11 @@ describe('runtime', () => {
       return route.fulfill({
         body,
         contentType: file === 'package.json' ? 'application/json' : 'application/javascript',
-        headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-jsd-version', 'x-jsd-version': resolved },
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-expose-headers': 'x-jsd-version',
+          'x-jsd-version': resolved,
+        },
       });
     });
 
@@ -331,7 +388,15 @@ describe('runtime', () => {
     await page.getByText('分享').click();
     const url = await page.locator('.t-dialog textarea').inputValue();
     const saved = readShare(url);
-    assert.deepEqual(saved.panels, [{ id: 1, runtimeVersion: '17.0.2', version: '1.19.0' }, { id: 2, version: '1.19.0' }]);
+
+    assert.deepEqual(saved.panels, [{
+      id: 1,
+      runtimeVersion: '17.0.2',
+      version: '1.19.0',
+    }, {
+      id: 2,
+      version: '1.19.0',
+    }]);
 
     await page.goto(workspaceUrl(new URL(url).hash));
     await page.getByText('运行示例', { exact: true }).click();
@@ -365,7 +430,10 @@ describe('runtime', () => {
     await page.locator('.t-select-option:visible').filter({ hasText: /^1\.17\.1-naruto$/ }).waitFor();
     assert.deepEqual(await page.locator('.t-select-option:visible').allInnerTexts(), ['1.17.1-naruto']);
     await page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名').fill('tdesign-vue@1.17.1');
-    await page.getByRole('button', { name: '导入', exact: true }).click();
+    await page.getByRole('button', {
+      name: '导入',
+      exact: true,
+    }).click();
     await page.getByText('主库版本与当前 Vue 运行时不兼容，请切换运行时后导入', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
     await panel.locator('.version-select__runtime .t-select').click();
@@ -381,7 +449,14 @@ describe('runtime', () => {
   test('Vue 2.7 编译 script setup 并隔离不支持该语法的面板', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'vue',
-      panels: [{ id: 1, version: '1.17.1' }, { id: 2, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }],
+      panels: [{
+        id: 1,
+        version: '1.17.1',
+      }, {
+        id: 2,
+        version: '1.17.1-naruto',
+        runtimeVersion: '2.7.16',
+      }],
       primaryId: 2,
       syncEnabled: false,
       theme: 'light',
@@ -406,7 +481,10 @@ const count = ref<number>(0);
   test('Vue 3 异步组件超时后提示未响应，禁止录制空白画面', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'vue-next',
-      panels: [{ id: 1, version: '1.21.1' }],
+      panels: [{
+        id: 1,
+        version: '1.21.1',
+      }],
       primaryId: 1,
       syncEnabled: false,
       theme: 'light',

@@ -76,19 +76,7 @@ const GuideContent: FC<GuideContentProps> = ({ onReplay, onSkip }) => (
 );
 
 export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
-  const {
-    compiled,
-    compiling,
-    controls,
-    enabled,
-    failedIds,
-    panels,
-    phase,
-    primaryId,
-    recordableIds,
-    recording,
-    recordingError,
-  } = useWorkspaceRecording();
+  const { compiled, compiling, controls, enabled, failedIds, panels, phase, primaryId, recordableIds, recording, recordingError } = useWorkspaceRecording();
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
   const name = (id: number) => labels.get(id);
@@ -221,7 +209,10 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
       )}
       {confirming === 'delete' && (
         <Dialog
-          confirmBtn={{ content: '确认删除', theme: 'danger' }}
+          confirmBtn={{
+            content: '确认删除',
+            theme: 'danger',
+          }}
           header="删除录制？"
           placement="center"
           theme="warning"
@@ -238,7 +229,10 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
       )}
       {confirming === 'record' && (
         <Dialog
-          confirmBtn={{ content: '开始录制', disabled: !canRecord }}
+          confirmBtn={{
+            content: '开始录制',
+            disabled: !canRecord,
+          }}
           header="录制预览操作"
           placement="center"
           visible

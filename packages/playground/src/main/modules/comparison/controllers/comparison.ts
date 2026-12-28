@@ -23,9 +23,17 @@ export class ComparisonController {
     const { visualDiff, visualResult, visualStatus, ...interaction } = state;
 
     this.visual = new VisualController(
-      { enabled: visualDiff, result: visualResult, status: visualStatus },
+      {
+        enabled: visualDiff,
+        result: visualResult,
+        status: visualStatus,
+      },
       () => this.interaction.busy,
-      next => update({ visualDiff: next.enabled, visualResult: next.result, visualStatus: next.status }),
+      next => update({
+        visualDiff: next.enabled,
+        visualResult: next.result,
+        visualStatus: next.status,
+      }),
       (id, message) => this.interaction.send(id, message),
     );
     this.interaction = new InteractionController(

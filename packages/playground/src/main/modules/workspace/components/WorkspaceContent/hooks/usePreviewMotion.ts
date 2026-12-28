@@ -17,7 +17,10 @@ function motionTiming(grid: HTMLElement) {
 function measureLayout(grid: HTMLElement) {
   return new Map(Array.from(grid.querySelectorAll<HTMLElement>('.preview-grid__panel, .preview-grid__separator'), item => [
     item,
-    { box: item.getBoundingClientRect(), opacity: getComputedStyle(item).opacity },
+    {
+      box: item.getBoundingClientRect(),
+      opacity: getComputedStyle(item).opacity,
+    },
   ] as const));
 }
 
@@ -92,12 +95,33 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
         }
 
         // 动画内层宽高，保留外层面板组已分配的尺寸
-        const sizing = { flexGrow: 0, flexShrink: 0, maxHeight: 'none', maxWidth: 'none' };
-        const start = { ...sizing, opacity: fromOpacity, transform: `translate(${x}px, ${y}px)` };
-        const end = { ...sizing, opacity: toOpacity, transform: 'none' };
+        const sizing = {
+          flexGrow: 0,
+          flexShrink: 0,
+          maxHeight: 'none',
+          maxWidth: 'none',
+        };
+        const start = {
+          ...sizing,
+          opacity: fromOpacity,
+          transform: `translate(${x}px, ${y}px)`,
+        };
+        const end = {
+          ...sizing,
+          opacity: toOpacity,
+          transform: 'none',
+        };
         const keyframes = [
-          { ...start, height: `${first.box.height}px`, width: `${first.box.width}px` },
-          { ...end, height: `${last.box.height}px`, width: `${last.box.width}px` },
+          {
+            ...start,
+            height: `${first.box.height}px`,
+            width: `${first.box.width}px`,
+          },
+          {
+            ...end,
+            height: `${last.box.height}px`,
+            width: `${last.box.width}px`,
+          },
         ];
 
         moving.current.push(item.animate(keyframes, timing));
@@ -106,8 +130,14 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
       // 新分隔条与面板从相邻位置进入
       const offset = Math.abs(trailingOffset) > 0.5 ? trailingOffset : ENTRY_OFFSET;
       const entry = [
-        { opacity: 0, transform: `translateX(${offset}px)` },
-        { opacity: 1, transform: 'none' },
+        {
+          opacity: 0,
+          transform: `translateX(${offset}px)`,
+        },
+        {
+          opacity: 1,
+          transform: 'none',
+        },
       ];
 
       for (const separator of newSeparators) {
@@ -121,7 +151,10 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
     }
 
     if (added.size && grid.scrollWidth - grid.clientWidth > grid.scrollLeft) {
-      grid.scrollTo({ behavior: reduced ? 'instant' : 'smooth', left: grid.scrollWidth - grid.clientWidth });
+      grid.scrollTo({
+        behavior: reduced ? 'instant' : 'smooth',
+        left: grid.scrollWidth - grid.clientWidth,
+      });
     }
   }
 
@@ -157,9 +190,19 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement>, panelCount:
       const { opacity, transform } = getComputedStyle(card);
       const timing = motionTiming(grid);
       const animation = card.animate([
-        { opacity, transform },
-        { opacity: 0, transform: `translateX(${ENTRY_OFFSET}px)` },
-      ], { ...timing, duration: timing.duration / 2, fill: 'forwards' });
+        {
+          opacity,
+          transform,
+        },
+        {
+          opacity: 0,
+          transform: `translateX(${ENTRY_OFFSET}px)`,
+        },
+      ], {
+        ...timing,
+        duration: timing.duration / 2,
+        fill: 'forwards',
+      });
 
       leaving.current.set(card, animation);
       animation.onfinish = () => {

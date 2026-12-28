@@ -9,8 +9,18 @@ import type { TestContext } from 'node:test';
 import type { VisualCommand, VisualNode, VisualSnapshot } from '@playground/common/protocol';
 import type { VisualState } from '@playground/main/modules/comparison';
 
-const node = (key: string, y: number, height = 20): VisualNode => ({ appearance: 1, box: [0, y, 100, height], content: 1, interacting: false, key });
-const frame = (...nodes: VisualNode[]): VisualSnapshot => ({ limited: false, nodes, width: 400 });
+const node = (key: string, y: number, height = 20): VisualNode => ({
+  appearance: 1,
+  box: [0, y, 100, height],
+  content: 1,
+  interacting: false,
+  key,
+});
+const frame = (...nodes: VisualNode[]): VisualSnapshot => ({
+  limited: false,
+  nodes,
+  width: 400,
+});
 
 function resultFrom(state: VisualState) {
   assert.ok(state.result);
@@ -20,7 +30,11 @@ function resultFrom(state: VisualState) {
 function comparison(t: TestContext, enabled = false) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   mockGlobals(t, { document: { hidden: false } });
-  const state: VisualState = { enabled, result: null, status: 'idle' };
+  const state: VisualState = {
+    enabled,
+    result: null,
+    status: 'idle',
+  };
   const marks = new Map<number, number[]>();
   const frames = [frame(node('a', 0), node('b', 20)), frame(node('a', 0), node('b', 20))];
   const busy = t.mock.fn(() => false);
@@ -28,7 +42,11 @@ function comparison(t: TestContext, enabled = false) {
     if (message.type === 'visual-highlight') {
       marks.set(id, message.marks.map(mark => mark.index));
     } else {
-      controller.receive(id, { type: 'visual-snapshot', id: message.id, snapshot: frames[id - 1] });
+      controller.receive(id, {
+        type: 'visual-snapshot',
+        id: message.id,
+        snapshot: frames[id - 1],
+      });
     }
   });
   const controller = new VisualController(state, busy, next => Object.assign(state, next), send);
@@ -39,7 +57,17 @@ function comparison(t: TestContext, enabled = false) {
     sample();
     sample();
   };
-  return { controller, state, marks, frames, busy, send, sample, settle };
+
+  return {
+    controller,
+    state,
+    marks,
+    frames,
+    busy,
+    send,
+    sample,
+    settle,
+  };
 }
 
 describe('visual', () => {
@@ -53,12 +81,30 @@ describe('visual', () => {
     const a = frame(node('x', 0));
     assert.equal(compareVisuals(a, frame())[0].kind, 'removed');
     assert.equal(compareVisuals(frame(), a)[0].kind, 'added');
-    assert.deepEqual(compareVisuals({ ...a, limited: true }, frame()), []);
+    assert.deepEqual(compareVisuals({
+      ...a,
+      limited: true,
+    }, frame()), []);
   });
 
   test('画面对比展示具体节点、文字、颜色和尺寸', () => {
-    const a: VisualNode = { ...node('a', 0), detail: { markup: '', selector: 'span.tip', text: '不能为空', styles: [['color', 'red']] } };
-    const b: VisualNode = { ...a, appearance: 2, detail: { ...a.detail!, styles: [['color', 'blue']] } };
+    const a: VisualNode = {
+      ...node('a', 0),
+      detail: {
+        markup: '',
+        selector: 'span.tip',
+        text: '不能为空',
+        styles: [['color', 'red']],
+      },
+    };
+    const b: VisualNode = {
+      ...a,
+      appearance: 2,
+      detail: {
+        ...a.detail!,
+        styles: [['color', 'blue']],
+      },
+    };
     const change = compareVisuals(frame(a), frame(b))[0];
     assert.equal(change.selector, 'span.tip');
     assert.equal(change.beforeText, 'color: red');
@@ -77,8 +123,24 @@ describe('visual', () => {
   });
 
   test('保留两侧各自的 DOM 片段，单侧缺失时不虚构节点', () => {
-    const a: VisualNode = { ...node('x', 0), detail: { markup: '<div>提示</div>', styles: [['color', 'red']], text: '提示', selector: 'div' } };
-    const b: VisualNode = { ...a, appearance: 2, detail: { ...a.detail!, markup: '<div style="color: blue">提示</div>', styles: [['color', 'blue']] } };
+    const a: VisualNode = {
+      ...node('x', 0),
+      detail: {
+        markup: '<div>提示</div>',
+        styles: [['color', 'red']],
+        text: '提示',
+        selector: 'div',
+      },
+    };
+    const b: VisualNode = {
+      ...a,
+      appearance: 2,
+      detail: {
+        ...a.detail!,
+        markup: '<div style="color: blue">提示</div>',
+        styles: [['color', 'blue']],
+      },
+    };
     const diff = compareVisuals(frame(a), frame(b))[0];
     assert.equal(diff.beforeDOM, a.detail!.markup);
     assert.equal(diff.afterDOM, b.detail!.markup);
@@ -97,9 +159,19 @@ describe('visual', () => {
   test('缺失位置跟随另一侧相邻行，支持新增和移除', () => {
     const a = frame(node('row1', 0), node('tip1', 20), node('row2', 40), node('tip2', 60));
     const b = frame(node('row1', 0), node('row2', 20));
-    assert.deepEqual(compareVisuals(a, b).find(item => item.primaryIndex === 3)!.gap, { edge: 'below', anchorIndex: 1 });
-    assert.deepEqual(compareVisuals(b, a).find(item => item.peerIndex === 3)!.gap, { edge: 'below', anchorIndex: 1 });
-    assert.deepEqual(compareVisuals(frame(node('tip', 0), node('next', 20)), frame(node('next', 0)))[0].gap, { edge: 'above', anchorIndex: 0 });
+
+    assert.deepEqual(compareVisuals(a, b).find(item => item.primaryIndex === 3)!.gap, {
+      edge: 'below',
+      anchorIndex: 1,
+    });
+    assert.deepEqual(compareVisuals(b, a).find(item => item.peerIndex === 3)!.gap, {
+      edge: 'below',
+      anchorIndex: 1,
+    });
+    assert.deepEqual(compareVisuals(frame(node('tip', 0), node('next', 20)), frame(node('next', 0)))[0].gap, {
+      edge: 'above',
+      anchorIndex: 0,
+    });
     assert.equal(compareVisuals(frame(node('tip', 0)), frame())[0].gap, undefined);
   });
 
@@ -119,7 +191,11 @@ describe('visual', () => {
     const old = frame(node('a/tip', 0), node('a/body', 20));
 
     for (const field of [{ detached: true }, { box: [150, 0, 100, 20] }, { box: [0, 0, 100, 40] }] satisfies Partial<VisualNode>[]) {
-      const next = frame({ ...node('a/body', 0), ...field });
+      const next = frame({
+        ...node('a/body', 0),
+        ...field,
+      });
+
       assert.equal(compareVisuals(old, next).length, 2);
     }
   });
@@ -247,8 +323,15 @@ describe('visual', () => {
     const shifted = (offset: number) => frame(
       node('list/a', offset),
       node('list/b', 20 + offset),
-      { ...node('side', offset), box: [200, offset, 100, 20] },
-      { ...node('popup', offset), box: [200, 40 + offset, 100, 20], detached: true },
+      {
+        ...node('side', offset),
+        box: [200, offset, 100, 20],
+      },
+      {
+        ...node('popup', offset),
+        box: [200, 40 + offset, 100, 20],
+        detached: true,
+      },
     );
 
     frames[0] = shifted(12);
@@ -282,8 +365,15 @@ describe('visual', () => {
   });
 
   test('独立浮层、兄弟节点和跨区域节点重叠时不按父子关系折叠', () => {
-    for (const other of [{ key: 'demo/a/b', detached: true }, { key: 'demo/b' }, { key: 'portal/b' }]) {
-      const overlap = (y: number) => frame(node('demo/a', y), { ...node(other.key, y), ...other });
+    for (const other of [{
+      key: 'demo/a/b',
+      detached: true,
+    }, { key: 'demo/b' }, { key: 'portal/b' }]) {
+      const overlap = (y: number) => frame(node('demo/a', y), {
+        ...node(other.key, y),
+        ...other,
+      });
+
       assert.deepEqual(compareVisuals(overlap(0), overlap(12)).map(item => item.peerIndex), [0, 1]);
     }
   });

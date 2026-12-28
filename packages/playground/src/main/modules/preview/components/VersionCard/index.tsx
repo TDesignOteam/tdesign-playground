@@ -65,9 +65,24 @@ export const VersionCard: FC<Props> = ({ position, previewId, solo, onHide, onMa
                 className="version-card__menu"
                 maxColumnWidth={160}
                 options={[
-                  { content: '设为主面板', disabled: panel.isPrimary || panel.frozen, prefixIcon: <FlagIcon />, onClick: panel.setPrimary },
-                  { content: '隐藏面板', disabled: solo, prefixIcon: <BrowseOffIcon />, onClick: onHide },
-                  { content: '删除面板', prefixIcon: <DeleteIcon />, theme: 'error', onClick: onRemove },
+                  {
+                    content: '设为主面板',
+                    disabled: panel.isPrimary || panel.frozen,
+                    prefixIcon: <FlagIcon />,
+                    onClick: panel.setPrimary,
+                  },
+                  {
+                    content: '隐藏面板',
+                    disabled: solo,
+                    prefixIcon: <BrowseOffIcon />,
+                    onClick: onHide,
+                  },
+                  {
+                    content: '删除面板',
+                    prefixIcon: <DeleteIcon />,
+                    theme: 'error',
+                    onClick: onRemove,
+                  },
                 ]}
                 placement="bottom-right"
                 trigger="click"

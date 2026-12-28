@@ -24,7 +24,11 @@ const COMPARE_TIMEOUT = 5000;
  */
 export class VisualController {
   private deadline?: ReturnType<typeof setTimeout>;
-  private displayed?: { frames: Map<number, VisualSnapshot>; id: number };
+  private displayed?: {
+    frames: Map<number, VisualSnapshot>;
+    id: number;
+  };
+
   private frames = new Map<number, VisualSnapshot>();
   private hovered = -1;
   private ids: number[] = [];
@@ -102,7 +106,10 @@ export class VisualController {
 
     this.hovered = -1;
 
-    this.update({ result: { ...result, selected } });
+    this.update({ result: {
+      ...result,
+      selected,
+    } });
     this.paint(true);
   }
 
@@ -144,30 +151,53 @@ export class VisualController {
       const watch = this.state.enabled && status === 'timeout';
 
       for (const id of this.ids) {
-        this.send(id, { id: 0, marks: [], side: id === this.ids[0] ? 'before' : 'after', type: 'visual-highlight', watch });
+        this.send(id, {
+          id: 0,
+          marks: [],
+          side: id === this.ids[0] ? 'before' : 'after',
+          type: 'visual-highlight',
+          watch,
+        });
       }
     }
 
     this.sampling = false;
     this.displayed = undefined;
-    this.update({ result: null, status });
+    this.update({
+      result: null,
+      status,
+    });
   }
 
   private finish() {
     const [primary, ...peers] = this.ids;
     const base = this.frames.get(primary)!;
     const changes = peers.flatMap(peer => compareVisuals(base, this.frames.get(peer)!)
-      .map(change => ({ ...change, peerPanelId: peer })));
+      .map(change => ({
+        ...change,
+        peerPanelId: peer,
+      })));
     const limited = [...this.frames.values()].some(snapshot => snapshot.limited);
     const layoutSkipped = peers.some(id => !canCompareLayout(base, this.frames.get(id)!));
     this.sampling = false;
-    this.displayed = { frames: this.frames, id: this.serial };
+    this.displayed = {
+      frames: this.frames,
+      id: this.serial,
+    };
     const previous = this.state.result;
 
     if (!previous || previous.limited !== limited || previous.layoutSkipped !== layoutSkipped
       || JSON.stringify(previous.changes) !== JSON.stringify(changes)) {
       this.hovered = -1;
-      this.update({ result: { changes, layoutSkipped, limited, selected: -1 }, status: 'idle' });
+      this.update({
+        result: {
+          changes,
+          layoutSkipped,
+          limited,
+          selected: -1,
+        },
+        status: 'idle',
+      });
     }
 
     this.paint();
@@ -195,7 +225,11 @@ export class VisualController {
 
           if (scroll && i === active) focus = gap.anchorIndex;
           // 同一锚点的真实边框与缺失线可以同时显示
-          marks.set(`${gap.anchorIndex}:${gap.edge}`, { active: i === active, gap: gap.edge, index: gap.anchorIndex });
+          marks.set(`${gap.anchorIndex}:${gap.edge}`, {
+            active: i === active,
+            gap: gap.edge,
+            index: gap.anchorIndex,
+          });
           return;
         }
 
@@ -204,21 +238,40 @@ export class VisualController {
         const node = displayed.frames.get(id)?.nodes[index];
         const value = id === this.ids[0] ? beforeText : afterText;
         const other = id === this.ids[0] ? afterText : beforeText;
-        const mark: VisualMark = { active: i === active, index };
+        const mark: VisualMark = {
+          active: i === active,
+          index,
+        };
 
         if (value && value === node?.detail?.text) {
           const ranges = changedRanges(value, other ?? '');
-          if (ranges.length && ranges.length <= 32) mark.text = { ranges, value };
+
+          if (ranges.length && ranges.length <= 32) {
+            mark.text = {
+              ranges,
+              value,
+            };
+          }
         }
 
         marks.set(String(index), mark);
         for (const pair of relatedNodes ?? []) {
           const relatedIndex = id === this.ids[0] ? pair.primaryIndex : pair.peerIndex;
-          marks.set(String(relatedIndex), { active: mark.active, index: relatedIndex });
+
+          marks.set(String(relatedIndex), {
+            active: mark.active,
+            index: relatedIndex,
+          });
         }
       });
 
-      this.send(id, { focus, id: displayed.id, marks: [...marks.values()], side: id === this.ids[0] ? 'before' : 'after', type: 'visual-highlight' });
+      this.send(id, {
+        focus,
+        id: displayed.id,
+        marks: [...marks.values()],
+        side: id === this.ids[0] ? 'before' : 'after',
+        type: 'visual-highlight',
+      });
     }
   }
 
@@ -240,13 +293,19 @@ export class VisualController {
       this.deadline ??= setTimeout(() => this.cancel('timeout'), COMPARE_TIMEOUT);
 
       for (const id of this.ids) {
-        this.send(id, { id: this.serial, type: 'visual-sample' });
+        this.send(id, {
+          id: this.serial,
+          type: 'visual-sample',
+        });
       }
     }, SAMPLE_DELAY);
   }
 
   private update(patch: Partial<VisualState>) {
-    this.state = { ...this.state, ...patch };
+    this.state = {
+      ...this.state,
+      ...patch,
+    };
     this.notify(this.state);
   }
 }

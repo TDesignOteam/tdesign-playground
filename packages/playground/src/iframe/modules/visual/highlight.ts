@@ -9,7 +9,13 @@ export class PreviewHighlighter {
   private readonly host = document.createElement('playground-visual-diff');
   private readonly shadow = this.host.attachShadow({ mode: 'open' });
   private animation = 0;
-  private highlighted: { color: string; element: Element; gap?: VisualMark['gap']; selected: boolean; text?: VisualMark['text'] }[] = [];
+  private highlighted: {
+    color: string;
+    element: Element;
+    gap?: VisualMark['gap'];
+    selected: boolean;
+    text?: VisualMark['text'];
+  }[] = [];
 
   constructor() {
     // 隔离示例样式，并置于最上层且不拦截指针事件
@@ -23,12 +29,24 @@ export class PreviewHighlighter {
 
   highlight(elements: Element[], marks: VisualMark[], side: keyof typeof COLORS, focus?: number) {
     if (focus !== undefined) {
-      elements[focus]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      elements[focus]?.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+      });
     }
 
     this.highlighted = marks.flatMap(({ active, gap, index, text }) => {
       const element = elements[index];
-      return element ? [{ color: COLORS[side], element, gap, selected: active, text }] : [];
+
+      return element
+        ? [{
+            color: COLORS[side],
+            element,
+            gap,
+            selected: active,
+            text,
+          }]
+        : [];
     });
     if (!this.highlighted.length) {
       this.clear();
@@ -91,7 +109,10 @@ export class PreviewHighlighter {
   };
 
   // 只在文本与快照一致时标记字形，避免修改示例 DOM 或破坏事件绑定
-  private paintText(mark: HTMLElement, element: Element, text: NonNullable<VisualMark['text']>, box: { left: number; top: number }, color: string) {
+  private paintText(mark: HTMLElement, element: Element, text: NonNullable<VisualMark['text']>, box: {
+    left: number;
+    top: number;
+  }, color: string) {
     if (element.textContent?.trim() !== text.value) return;
 
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -146,7 +167,12 @@ export class PreviewHighlighter {
     }
 
     if (right > left && bottom > top) {
-      return { height: bottom - top, left, top, width: right - left };
+      return {
+        height: bottom - top,
+        left,
+        top,
+        width: right - left,
+      };
     }
   }
 }

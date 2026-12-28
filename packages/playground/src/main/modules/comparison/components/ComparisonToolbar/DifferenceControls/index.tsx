@@ -85,16 +85,7 @@ const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, val
 };
 
 export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
-  const {
-    controls,
-    failedIds,
-    panels,
-    previousResult,
-    primaryId,
-    result,
-    visualDiff,
-    visualStatus,
-  } = useWorkspaceDifferences();
+  const { controls, failedIds, panels, previousResult, primaryId, result, visualDiff, visualStatus } = useWorkspaceDifferences();
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
   const name = (id: number) => labels.get(id);

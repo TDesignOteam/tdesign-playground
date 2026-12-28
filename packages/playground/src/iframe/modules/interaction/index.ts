@@ -57,11 +57,20 @@ export class InteractionSession {
     const controller = new AbortController();
     this.current = controller;
     this.replay.apply(message.action, controller.signal).then(() => {
-      if (!controller.signal.aborted) this.bridge.send({ id: message.id, type: 'result' });
+      if (!controller.signal.aborted) {
+        this.bridge.send({
+          id: message.id,
+          type: 'result',
+        });
+      }
     }, (error: unknown) => {
       if (controller.signal.aborted) return;
 
-      this.bridge.send({ error: toSyncError(error), id: message.id, type: 'result' });
+      this.bridge.send({
+        error: toSyncError(error),
+        id: message.id,
+        type: 'result',
+      });
     });
   };
 

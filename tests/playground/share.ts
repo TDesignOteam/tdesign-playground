@@ -19,7 +19,10 @@ function createSnapshot(framework: Framework = 'react'): ShareSnapshot {
   return {
     framework,
     source: 'example',
-    panels: [{ id: 1, version: '1.0.0' }],
+    panels: [{
+      id: 1,
+      version: '1.0.0',
+    }],
     primaryId: 1,
     syncEnabled: false,
     visualDiff: true,
@@ -60,7 +63,10 @@ describe('share', () => {
     const snapshot = createSnapshot();
     const environment = environments.find(env => env.framework === snapshot.framework);
     assert.ok(environment);
-    const read = (patch: Record<string, unknown>) => parseShare(encodeShare({ ...snapshot, ...patch }), environments);
+    const read = (patch: Record<string, unknown>) => parseShare(encodeShare({
+      ...snapshot,
+      ...patch,
+    }), environments);
     const uncompressed = '#share=1.' + Buffer.from(JSON.stringify(snapshot)).toString('base64url');
     assert.ok(!('snapshot' in await parseShare(uncompressed, environments)));
     assert.match(expectFailure((await parseShare(uncompressed, environments))).error, /不支持/);
@@ -68,35 +74,70 @@ describe('share', () => {
       assert.ok(expectFailure((await parseShare(hash, environments))).error);
     }
 
-    for (const patch of [{ framework: null }, { framework: '' }, { framework: 'unknown' }, { source: 'a'.repeat(262145) }, { panels: [{ id: 1, version: 'next' }] }]) {
+    for (const patch of [{ framework: null }, { framework: '' }, { framework: 'unknown' }, { source: 'a'.repeat(262145) }, { panels: [{
+      id: 1,
+      version: 'next',
+    }] }]) {
       assert.ok(expectFailure((await read(patch))).error);
     }
 
     const invalid = await read({ recording: { steps: [] } });
     assert.ok(expectSuccess(invalid).warning);
     assert.deepEqual(expectSuccess(invalid).snapshot, snapshot);
-    const latest = await read({ panels: [{ id: 1, version: 'latest' }] });
+    const latest = await read({ panels: [{
+      id: 1,
+      version: 'latest',
+    }] });
+
     assert.equal(expectSuccess(latest).snapshot.panels[0].version, 'latest');
     await assert.rejects(createShareUrl(expectSuccess(latest).snapshot, environment, 'https://example.org/'), /解析/);
-    const pinnedRuntime = await read({ panels: [{ id: 1, version: '1.0.0', runtimeVersion: '17.0.2' }] });
+    const pinnedRuntime = await read({ panels: [{
+      id: 1,
+      version: '1.0.0',
+      runtimeVersion: '17.0.2',
+    }] });
+
     assert.equal(expectSuccess(pinnedRuntime).snapshot.panels[0].runtimeVersion, '17.0.2');
     for (const runtimeVersion of ['latest', '17', 'https://pkg.pr.new/tdesign-react@123']) {
-      assert.ok(expectFailure(await read({ panels: [{ id: 1, version: '1.0.0', runtimeVersion }] })).error);
+      assert.ok(expectFailure(await read({ panels: [{
+        id: 1,
+        version: '1.0.0',
+        runtimeVersion,
+      }] })).error);
     }
   });
 
   test('分享读写遵循环境的运行时支持范围', async () => {
-    const environment = createEnvironment({ framework: 'vue', minRuntime: '2.6.10', maxRuntime: '2.7.0' });
+    const environment = createEnvironment({
+      framework: 'vue',
+      minRuntime: '2.6.10',
+      maxRuntime: '2.7.0',
+    });
     const snapshot = createSnapshot('vue');
 
     for (const runtimeVersion of ['2.6.10', '2.6.14']) {
-      const value = { ...snapshot, panels: [{ id: 1, version: '1.0.0', runtimeVersion }] };
+      const value = {
+        ...snapshot,
+        panels: [{
+          id: 1,
+          version: '1.0.0',
+          runtimeVersion,
+        }],
+      };
       const url = new URL(await createShareUrl(value, environment, 'https://example.org/'));
       assert.deepEqual(expectSuccess(await parseShare(url.hash, [environment])).snapshot, value);
     }
 
     for (const runtimeVersion of ['2.6.9', '2.7.0', '2.7.16', '3.2.0']) {
-      const value = { ...snapshot, panels: [{ id: 1, version: '1.0.0', runtimeVersion }] };
+      const value = {
+        ...snapshot,
+        panels: [{
+          id: 1,
+          version: '1.0.0',
+          runtimeVersion,
+        }],
+      };
+
       assert.ok(expectFailure(await parseShare(encodeShare(value), [environment])).error);
       await assert.rejects(createShareUrl(value, environment, 'https://example.org/'), /面板配置无效/);
     }
@@ -104,11 +145,29 @@ describe('share', () => {
 
   test('分享保留 Vue 发布分支和运行时配对，拒绝不兼容的组合', async () => {
     const environment = project.environments.find(env => env.framework === 'vue')!;
-    const snapshot = { ...createSnapshot('vue'), panels: [{ id: 1, version: '1.17.1-naruto', runtimeVersion: '2.7.16' }] };
+    const snapshot = {
+      ...createSnapshot('vue'),
+      panels: [{
+        id: 1,
+        version: '1.17.1-naruto',
+        runtimeVersion: '2.7.16',
+      }],
+    };
     const url = new URL(await createShareUrl(snapshot, environment, 'https://example.org/'));
     assert.deepEqual(expectSuccess(await parseShare(url.hash, [environment])).snapshot, snapshot);
-    for (const panel of [{ id: 1, version: '1.17.1-naruto' }, { id: 1, version: '1.17.1', runtimeVersion: '2.7.16' }]) {
-      const invalid = { ...snapshot, panels: [panel] };
+    for (const panel of [{
+      id: 1,
+      version: '1.17.1-naruto',
+    }, {
+      id: 1,
+      version: '1.17.1',
+      runtimeVersion: '2.7.16',
+    }]) {
+      const invalid = {
+        ...snapshot,
+        panels: [panel],
+      };
+
       assert.ok(expectFailure(await parseShare(encodeShare(invalid), [environment])).error);
       await assert.rejects(createShareUrl(invalid, environment, 'https://example.org/'), /面板配置无效/);
     }
@@ -116,12 +175,25 @@ describe('share', () => {
 
   test('分享配置限制面板数量', async () => {
     const snapshot = createSnapshot();
-    const panels = [1, 2, 3, 4].map(id => ({ id, version: '1.0.0' }));
+    const panels = [1, 2, 3, 4].map(id => ({
+      id,
+      version: '1.0.0',
+    }));
     const environment = environments[0];
-    const atLimit = { ...snapshot, panels: panels.slice(0, 3) };
+    const atLimit = {
+      ...snapshot,
+      panels: panels.slice(0, 3),
+    };
+
     assert.equal(expectSuccess(await parseShare(encodeShare(atLimit), environments)).snapshot.panels.length, 3);
-    assert.ok(expectFailure(await parseShare(encodeShare({ ...snapshot, panels }), environments)).error);
-    await assert.rejects(createShareUrl({ ...snapshot, panels }, environment, 'https://example.org/'), /最多/);
+    assert.ok(expectFailure(await parseShare(encodeShare({
+      ...snapshot,
+      panels,
+    }), environments)).error);
+    await assert.rejects(createShareUrl({
+      ...snapshot,
+      panels,
+    }, environment, 'https://example.org/'), /最多/);
   });
 
   test('旧分享缺少框架时识别源码，参数优先且新分享补全框架', async () => {
@@ -139,14 +211,22 @@ describe('share', () => {
     ];
 
     for (const [framework, source] of cases) {
-      const result = await parseShare(encodeShare({ ...legacy, source }), environments);
+      const result = await parseShare(encodeShare({
+        ...legacy,
+        source,
+      }), environments);
+
       assert.equal(expectSuccess(result).environment?.framework, framework);
       assert.equal(expectSuccess(result).snapshot.source, source);
       const url = await createShareUrl(expectSuccess(result).snapshot, expectSuccess(result).environment, 'https://example.org/');
       assert.equal(expectSuccess((await parseShare(new URL(url).hash, environments))).snapshot.framework, framework);
     }
 
-    const ambiguous = encodeShare({ ...legacy, source: '<template>shared</template>' });
+    const ambiguous = encodeShare({
+      ...legacy,
+      source: '<template>shared</template>',
+    });
+
     assert.ok(expectFailure((await parseShare(ambiguous, environments))).error);
     assert.equal(expectSuccess((await parseShare(ambiguous, environments, 'vue'))).snapshot.framework, 'vue');
     assert.ok(!('snapshot' in await parseShare(encodeShare(legacy), environments, 'unknown')));
@@ -154,13 +234,34 @@ describe('share', () => {
   });
 
   test('分享徽章沿用部署目录，切换面板配置只改变目标链接', async () => {
-    const env = createEnvironment({ framework: 'react', packageName: 'demo', repository: 'example/demo' });
+    const env = createEnvironment({
+      framework: 'react',
+      packageName: 'demo',
+      repository: 'example/demo',
+    });
     const page = 'https://example.org/tools/demo/?framework=vue#share=old';
-    const snapshot: ShareSnapshot = { panels: [], framework: env.framework, source: 'demo', theme: 'light', visualDiff: true, syncEnabled: false, primaryId: 1 };
-    const panels = [{ id: 1, version: '1.0.0' }, { id: 2, version: '2.0.0' }];
+    const snapshot: ShareSnapshot = {
+      panels: [],
+      framework: env.framework,
+      source: 'demo',
+      theme: 'light',
+      visualDiff: true,
+      syncEnabled: false,
+      primaryId: 1,
+    };
+    const panels = [{
+      id: 1,
+      version: '1.0.0',
+    }, {
+      id: 2,
+      version: '2.0.0',
+    }];
 
     for (const selection of [panels.slice(0, 1), panels]) {
-      const data = { ...snapshot, panels: selection };
+      const data = {
+        ...snapshot,
+        panels: selection,
+      };
       const content = await createShareContent(data, env, page, 'Example [UI]');
       assert.equal(content.badgeUrl, 'https://example.org/tools/demo/badge.svg');
       assert.equal(content.label, 'Open in Example [UI] Playground');
@@ -170,37 +271,102 @@ describe('share', () => {
   });
 
   test('分享区分体积超限和配置错误，链接还原录制步骤与目标', async () => {
-    const env = createEnvironment({ icons: { name: 'tdesign-icons-vue-next', file: 'index.js' }, framework: 'vue-next', repository: 'Tencent/tdesign-vue-next', packageName: 'tdesign-vue-next' });
-    const target: SyncTarget = { scope: 'demo', path: [{ tag: 'select', index: 0, count: 1 }] };
-    const steps: Recording['steps'] = (['input', 'change'] as const).map(type => ({ action: { type, target, value: ['80'] }, delay: 50 }));
+    const env = createEnvironment({
+      icons: {
+        name: 'tdesign-icons-vue-next',
+        file: 'index.js',
+      },
+      framework: 'vue-next',
+      repository: 'Tencent/tdesign-vue-next',
+      packageName: 'tdesign-vue-next',
+    });
+    const target: SyncTarget = {
+      scope: 'demo',
+      path: [{
+        tag: 'select',
+        index: 0,
+        count: 1,
+      }],
+    };
+    const steps: Recording['steps'] = (['input', 'change'] as const).map(type => ({
+      action: {
+        type,
+        target,
+        value: ['80'],
+      },
+      delay: 50,
+    }));
     const snapshot: ShareSnapshot = {
       framework: env.framework,
-      panels: [{ id: 3, version: 'https://pkg.pr.new/tdesign-vue-next@abcdef1', iconVersion: '0.4.12' }],
+      panels: [{
+        id: 3,
+        version: 'https://pkg.pr.new/tdesign-vue-next@abcdef1',
+        iconVersion: '0.4.12',
+      }],
       source: 'test',
       theme: 'light',
       visualDiff: true,
       syncEnabled: false,
       primaryId: 3,
-      recording: { enabled: false, primaryId: 3, steps },
+      recording: {
+        enabled: false,
+        primaryId: 3,
+        steps,
+      },
     };
-    const share = (patch: Partial<ShareSnapshot>) => createShareUrl({ ...snapshot, ...patch }, env, 'https://example.org/');
+    const share = (patch: Partial<ShareSnapshot>) => createShareUrl({
+      ...snapshot,
+      ...patch,
+    }, env, 'https://example.org/');
     const url = new URL(await share({}));
     assert.equal(url.search, '');
     assert.deepEqual(expectSuccess((await parseShare(url.hash, [env]))).snapshot, snapshot);
     await assert.rejects(share({ source: 'a'.repeat(256 * 1024) }), ShareSizeError);
-    await assert.rejects(share({ panels: [{ ...snapshot.panels[0], iconVersion: 'latest' }] }), /面板配置无效/);
+    await assert.rejects(share({ panels: [{
+      ...snapshot.panels[0],
+      iconVersion: 'latest',
+    }] }), /面板配置无效/);
     await assert.rejects(share({ primaryId: 4 }), error => !(error instanceof ShareSizeError));
   });
 
   test('双提交链接保留关联信息与同步回放，未固定的 PR 版本只能手动运行', async () => {
-    const env = createEnvironment({ framework: 'vue', repository: 'Tencent/tdesign-vue', packageName: 'tdesign-vue' });
-    const review = { repo: env.repository, number: 3983, title: 'Slider', base: 'develop', baseSha: 'a'.repeat(40), headSha: 'b'.repeat(40) };
+    const env = createEnvironment({
+      framework: 'vue',
+      repository: 'Tencent/tdesign-vue',
+      packageName: 'tdesign-vue',
+    });
+    const review = {
+      repo: env.repository,
+      number: 3983,
+      title: 'Slider',
+      base: 'develop',
+      baseSha: 'a'.repeat(40),
+      headSha: 'b'.repeat(40),
+    };
     const panels = [review.baseSha, review.headSha].map((sha, index) => ({
       id: index + 1,
       version: 'https://pkg.pr.new/Tencent/tdesign-vue/tdesign-vue@' + sha,
     }));
-    const anchor = { by: 'text' as const, value: '运行本例', tag: 'button', count: 1, index: 0 };
-    const action: SyncAction = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: { scope: 'demo', path: [], anchor } };
+    const anchor = {
+      by: 'text' as const,
+      value: '运行本例',
+      tag: 'button',
+      count: 1,
+      index: 0,
+    };
+    const action: SyncAction = {
+      type: 'click',
+      button: 0,
+      buttons: 0,
+      detail: 1,
+      x: 0.5,
+      y: 0.5,
+      target: {
+        scope: 'demo',
+        path: [],
+        anchor,
+      },
+    };
     const snapshot: ShareSnapshot = {
       framework: 'vue',
       panels,
@@ -210,7 +376,14 @@ describe('share', () => {
       syncEnabled: false,
       visualDiff: true,
       theme: 'light',
-      recording: { enabled: true, primaryId: 1, steps: [{ delay: 0, action }] },
+      recording: {
+        enabled: true,
+        primaryId: 1,
+        steps: [{
+          delay: 0,
+          action,
+        }],
+      },
     };
     const read = () => parseShare('#share=2.' + gzipSync(JSON.stringify(snapshot)).toString('base64url'), [env]);
     assert.deepEqual(expectSuccess((await read())).snapshot, snapshot);
@@ -226,19 +399,54 @@ describe('share', () => {
   });
 
   test('固定 PR 构建时保留编号，重新分享和附带录制仍可溯源', async () => {
-    const env = createEnvironment({ framework: 'react', repository: 'Tencent/tdesign-react', packageName: 'tdesign-react' });
+    const env = createEnvironment({
+      framework: 'react',
+      repository: 'Tencent/tdesign-react',
+      packageName: 'tdesign-react',
+    });
     const snapshot = createSnapshot(env.framework);
     const source = 'https://pkg.pr.new/tdesign-react@';
-    const panel = { id: snapshot.primaryId, version: source + '123456' };
+    const panel = {
+      id: snapshot.primaryId,
+      version: source + '123456',
+    };
     const loaded = pinPanel(panel, 'abcdef1');
-    assert.deepEqual(loaded, { id: panel.id, version: source + 'abcdef1', prNumber: 123456, extensions: undefined });
+
+    assert.deepEqual(loaded, {
+      id: panel.id,
+      version: source + 'abcdef1',
+      prNumber: 123456,
+      extensions: undefined,
+    });
 
     const panels = resolvedPanels([panel], { [panel.id]: loaded }, [panel.id], env);
-    const action: SyncAction = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: 'background' };
-    const recording: Recording = { enabled: false, primaryId: panel.id, steps: [{ delay: 0, action }] };
+    const action: SyncAction = {
+      type: 'click',
+      button: 0,
+      buttons: 0,
+      detail: 1,
+      x: 0.5,
+      y: 0.5,
+      target: 'background',
+    };
+    const recording: Recording = {
+      enabled: false,
+      primaryId: panel.id,
+      steps: [{
+        delay: 0,
+        action,
+      }],
+    };
     const url = 'https://example.org/';
 
-    for (const data of [{ ...snapshot, panels }, { ...snapshot, panels: [loaded], recording }] satisfies ShareSnapshot[]) {
+    for (const data of [{
+      ...snapshot,
+      panels,
+    }, {
+      ...snapshot,
+      panels: [loaded],
+      recording,
+    }] satisfies ShareSnapshot[]) {
       const share = await createShareUrl(data, env, url);
       const reopened = expectSuccess((await parseShare(new URL(share).hash, [env]))).snapshot;
       assert.equal(reopened.panels[0].prNumber, 123456);
@@ -247,24 +455,63 @@ describe('share', () => {
       assert.equal(await createShareUrl(reopened, env, url), share);
     }
 
-    const invalid = { ...snapshot, panels: [{ ...panel, prNumber: 123456 }] };
+    const invalid = {
+      ...snapshot,
+      panels: [{
+        ...panel,
+        prNumber: 123456,
+      }],
+    };
+
     await assert.rejects(createShareUrl(invalid, env, url), /面板配置无效/);
   });
 
   test('只校验录制目标依赖，动态扩展不能进入回放，固定版本与提交可读写', async () => {
-    const env = createEnvironment({ framework: 'vue-next', extension: name => name === '@tdesign-vue-next/chat' ? { title: 'Chat', repo: 'Tencent/tdesign-vue-next' } : undefined });
+    const env = createEnvironment({
+      framework: 'vue-next',
+
+      extension: name => name === '@tdesign-vue-next/chat'
+        ? {
+            title: 'Chat',
+            repo: 'Tencent/tdesign-vue-next',
+          }
+        : undefined,
+    });
     const name = '@tdesign-vue-next/chat';
     const pkg = 'https://pkg.pr.new/Tencent/tdesign-vue-next/' + name;
     const snapshot = createSnapshot(env.framework);
-    const action: SyncAction = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.5, target: 'background' };
-    const recording: Recording = { enabled: true, primaryId: 1, steps: [{ delay: 0, action }] };
+    const action: SyncAction = {
+      type: 'click',
+      button: 0,
+      buttons: 0,
+      detail: 1,
+      x: 0.5,
+      y: 0.5,
+      target: 'background',
+    };
+    const recording: Recording = {
+      enabled: true,
+      primaryId: 1,
+      steps: [{
+        delay: 0,
+        action,
+      }],
+    };
     const read = (data: ShareSnapshot) => parseShare('#share=2.' + gzipSync(JSON.stringify(data)).toString('base64url'), [env]);
     const write = (data: ShareSnapshot) => createShareUrl(data, env, 'https://example.org/');
     const dynamic = [name, name + '@latest', pkg + '@7179'];
 
     for (const extension of [...dynamic, name + '@0.7.0', pkg + '@abcdef1']) {
-      const panels = [...snapshot.panels, { id: 2, version: '1.21.1', extensions: [extension] }];
-      const sync = { ...snapshot, panels, recording };
+      const panels = [...snapshot.panels, {
+        id: 2,
+        version: '1.21.1',
+        extensions: [extension],
+      }];
+      const sync = {
+        ...snapshot,
+        panels,
+        recording,
+      };
 
       if (dynamic.includes(extension)) {
         const result = await read(sync);
@@ -276,10 +523,27 @@ describe('share', () => {
         await write(sync);
       }
 
-      const independent = { ...sync, recording: { ...recording, enabled: false } };
+      const independent = {
+        ...sync,
+        recording: {
+          ...recording,
+          enabled: false,
+        },
+      };
+
       assert.deepEqual(expectSuccess((await read(independent))).snapshot, independent);
       await write(independent);
-      const multi: ShareSnapshot & { recording: Recording } = { ...independent, recording: { ...independent.recording, steps: [1, 2].map(panelId => ({ panelId, action, delay: 10 })) } };
+      const multi: ShareSnapshot & { recording: Recording } = {
+        ...independent,
+        recording: {
+          ...independent.recording,
+          steps: [1, 2].map(panelId => ({
+            panelId,
+            action,
+            delay: 10,
+          })),
+        },
+      };
 
       if (dynamic.includes(extension)) {
         await assert.rejects(write(multi), /固定/);
@@ -296,14 +560,42 @@ describe('share', () => {
     const snapshot = createSnapshot();
     const environment = environments.find(env => env.framework === snapshot.framework);
     assert.ok(environment);
-    const action: SyncAction = { type: 'click', button: 0, buttons: 0, detail: 1, x: 0.5, y: 0.25, target: 'background' };
-    const recording: Recording = { enabled: true, primaryId: 1, steps: [{ delay: 60000, action }] };
+    const action: SyncAction = {
+      type: 'click',
+      button: 0,
+      buttons: 0,
+      detail: 1,
+      x: 0.5,
+      y: 0.25,
+      target: 'background',
+    };
+    const recording: Recording = {
+      enabled: true,
+      primaryId: 1,
+      steps: [{
+        delay: 60000,
+        action,
+      }],
+    };
     const trail: NonNullable<Recording['trail']> = Array.from({ length: 1200 }, (_, i) => [50, i, 300]);
 
     for (const source of ['demo', 'x'.repeat(255 * 1024)]) {
-      const url = await createShareUrl({ ...snapshot, source, recording: { ...recording, trail } }, environment, 'https://example.org/');
+      const url = await createShareUrl({
+        ...snapshot,
+        source,
+        recording: {
+          ...recording,
+          trail,
+        },
+      }, environment, 'https://example.org/');
       const result = await parseShare(new URL(url).hash, environments);
-      assert.deepEqual(expectSuccess(result).snapshot.recording, source === 'demo' ? { ...recording, trail } : recording);
+
+      assert.deepEqual(expectSuccess(result).snapshot.recording, source === 'demo'
+        ? {
+            ...recording,
+            trail,
+          }
+        : recording);
     }
   });
 
@@ -312,12 +604,25 @@ describe('share', () => {
     const snapshot = createSnapshot();
     const environment = environments.find(env => env.framework === snapshot.framework);
     assert.ok(environment);
-    snapshot.panels = [1, 2].map(id => ({ id, version: 'latest' }));
-    const store = createWorkspaceStore({ environment: environment, snapshot, themeMode: 'light' });
+    snapshot.panels = [1, 2].map(id => ({
+      id,
+      version: 'latest',
+    }));
+    const store = createWorkspaceStore({
+      environment: environment,
+      snapshot,
+      themeMode: 'light',
+    });
     const { controls, updateVersion, setCatalog } = store.getState();
     t.after(() => controls.dispose());
     updateVersion(1, { version: '1.18.0' });
-    setCatalog({ catalog: { latest: '1.19.0', releases: ['1.19.0'] }, error: null });
+    setCatalog({
+      catalog: {
+        latest: '1.19.0',
+        releases: ['1.19.0'],
+      },
+      error: null,
+    });
     assert.deepEqual(store.getState().panels.map(panel => panel.version), ['1.18.0', '1.19.0']);
   });
 
@@ -330,22 +635,57 @@ describe('share', () => {
       iconVersion: '0.4.12',
       extensions: ['@tdesign-react/chat@latest', '@tdesign/other@latest'],
     };
-    const pinned = { id: 1, version: 'https://pkg.pr.new/tdesign-react@abcdef1', extensions: ['@tdesign-react/chat@1.0.1'] };
-    const panels = [panel, { ...panel, id: 2 }];
-    const actual = resolvedPanels(panels, { 1: pinned, 2: { ...pinned, id: 2 } }, [1], env);
+    const pinned = {
+      id: 1,
+      version: 'https://pkg.pr.new/tdesign-react@abcdef1',
+      extensions: ['@tdesign-react/chat@1.0.1'],
+    };
+    const panels = [panel, {
+      ...panel,
+      id: 2,
+    }];
+    const actual = resolvedPanels(panels, {
+      1: pinned,
+      2: {
+        ...pinned,
+        id: 2,
+      },
+    }, [1], env);
 
     assert.deepEqual(actual, [
-      { ...pinned, iconVersion: '0.4.12', extensions: ['@tdesign-react/chat@1.0.1', '@tdesign/other@latest'] },
+      {
+        ...pinned,
+        iconVersion: '0.4.12',
+        extensions: ['@tdesign-react/chat@1.0.1', '@tdesign/other@latest'],
+      },
       panels[1],
     ]);
     assert.ok(unchangedTargets(panels, actual, [2]));
     assert.ok(!unchangedTargets(panels, actual, [1]));
-    assert.ok(!unchangedTargets(panels, [{ ...panel, extensions: [] }], [1]));
-    assert.ok(!unchangedTargets(panels, [{ ...panel, runtimeVersion: '17.0.2' }], [1]));
+    assert.ok(!unchangedTargets(panels, [{
+      ...panel,
+      extensions: [],
+    }], [1]));
+    assert.ok(!unchangedTargets(panels, [{
+      ...panel,
+      runtimeVersion: '17.0.2',
+    }], [1]));
 
-    const runtime = resolvedPanels([{ id: 1, version: '1.0.0' }], { 1: { id: 1, version: '1.0.0', runtimeVersion: '17.0.2' } }, [1], env);
+    const runtime = resolvedPanels([{
+      id: 1,
+      version: '1.0.0',
+    }], { 1: {
+      id: 1,
+      version: '1.0.0',
+      runtimeVersion: '17.0.2',
+    } }, [1], env);
+
     assert.equal(runtime[0].runtimeVersion, '17.0.2');
-    const pinnedRuntime = pinPanel({ ...panel, runtimeVersion: '17.0.2' }, 'abcdef1');
+    const pinnedRuntime = pinPanel({
+      ...panel,
+      runtimeVersion: '17.0.2',
+    }, 'abcdef1');
+
     assert.equal(pinnedRuntime.runtimeVersion, '17.0.2');
   });
 });

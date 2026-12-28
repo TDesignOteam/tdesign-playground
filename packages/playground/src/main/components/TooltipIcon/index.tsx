@@ -13,8 +13,18 @@ interface CommonProps {
 }
 
 type Props = CommonProps & (
-  | { disabled?: boolean; loading?: boolean; theme?: ButtonProps['theme']; onClick: () => void }
-  | { disabled?: never; loading?: never; onClick?: never; theme?: 'warning' }
+  | {
+    disabled?: boolean;
+    loading?: boolean;
+    theme?: ButtonProps['theme'];
+    onClick: () => void;
+  }
+  | {
+    disabled?: never;
+    loading?: never;
+    onClick?: never;
+    theme?: 'warning';
+  }
 );
 
 export const TooltipIcon: FC<Props> = ({ className, disabled, icon, loading, theme, tooltip, onClick }) => {

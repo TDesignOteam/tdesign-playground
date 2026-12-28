@@ -15,7 +15,11 @@ async function fetchFile(base: string, file: string, kind: 'library.js' | 'libra
       signal,
     });
     const text = await getFileText(response, kind, base + '/' + file);
-    return { text, url: response.url };
+
+    return {
+      text,
+      url: response.url,
+    };
   } catch (error) {
     if (timeout.aborted) throw new Error(`从 esm.sh 加载 ${file} 超时。`, { cause: error });
     throw error;
@@ -41,7 +45,10 @@ export async function resolvePreviewPackage(path: string, name: string, refresh:
     || !('version' in metadata) || typeof metadata.version !== 'string' || !metadata.version) {
     throw new Error(`请使用 ${name} 的有效测试包。`);
   }
-  return { commit, version: metadata.version };
+  return {
+    commit,
+    version: metadata.version,
+  };
 }
 
 export async function fetchPkgAssets({ entry, name, ref, repo }: PkgSource, refresh: boolean, signal?: AbortSignal): Promise<PreviewLibrary> {
@@ -52,5 +59,11 @@ export async function fetchPkgAssets({ entry, name, ref, repo }: PkgSource, refr
     fetchFile(base + commit, entry.script, 'library.js', signal),
     fetchFile(base + commit, entry.style, 'library.css', signal),
   ]);
-  return { library: library.text, libraryCss: libraryCss.text, pkgCommit: commit, version };
+
+  return {
+    library: library.text,
+    libraryCss: libraryCss.text,
+    pkgCommit: commit,
+    version,
+  };
 }

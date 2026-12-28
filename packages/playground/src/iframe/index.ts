@@ -87,7 +87,10 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
         data = '预览运行失败。';
       }
 
-      bridge.send({ data, type: 'error' });
+      bridge.send({
+        data,
+        type: 'error',
+      });
       dispose();
     }
 
@@ -133,7 +136,10 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
       };
 
       const unmount = await mountDemo(container, message, {
-        context: { environment, prepareLibrary: adapter.prepareLibrary },
+        context: {
+          environment,
+          prepareLibrary: adapter.prepareLibrary,
+        },
         onError: reportError,
 
         onReady() {

@@ -4,7 +4,10 @@ import { getFileText } from './resource';
 
 import type { Environment } from '../../../../common/config';
 
-type Icons = { script: string; version: string };
+type Icons = {
+  script: string;
+  version: string;
+};
 
 const iconsCache = createAssetCache<Icons>(6);
 
@@ -43,6 +46,10 @@ export function loadPreviewIcons(environment: Environment, dependencies: readonl
   return iconsCache(key, pinned ? 0 : refreshId, async (shared) => {
     const version = pinned ?? await latestVersion(packageName, shared);
     const script = await fetchNpmFile(packageName, version, file, shared);
-    return assetEntry({ script, version }, !pinned);
+
+    return assetEntry({
+      script,
+      version,
+    }, !pinned);
   }, signal);
 }

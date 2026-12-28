@@ -44,7 +44,10 @@ export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onI
 
     if (!url) {
       setInvalid(true);
-      MessagePlugin.error({ closeBtn: true, content: '无法导入，请检查包名或链接。支持的依赖包括 ' + packages.join('、') });
+      MessagePlugin.error({
+        closeBtn: true,
+        content: '无法导入，请检查包名或链接。支持的依赖包括 ' + packages.join('、'),
+      });
       return;
     }
 

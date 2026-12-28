@@ -27,18 +27,7 @@ interface Props {
 
 export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtimeVersion, version, onSelect }) => {
   const { name } = usePlayground();
-  const {
-    catalog,
-    environment,
-    packages,
-    panels,
-    review,
-    runtimeCatalog,
-    addPkg,
-    removePkg,
-    requestCatalog,
-    requestRuntimeCatalog,
-  } = useWorkspaceVersions();
+  const { catalog, environment, packages, panels, review, runtimeCatalog, addPkg, removePkg, requestCatalog, requestRuntimeCatalog } = useWorkspaceVersions();
 
   const mainLink = versionLink(version, environment, review, prNumber);
 
@@ -91,7 +80,10 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
       if (catalog) pinned.add(catalog.latest);
     }
 
-    const groups = new Map<string, { label: string; value: string }[]>();
+    const groups = new Map<string, {
+      label: string;
+      value: string;
+    }[]>();
     const main = new Set(pinned);
 
     for (const value of availablePackages) {
@@ -111,7 +103,13 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
 
     function option(value: string, extension?: ReturnType<typeof parseExtension>) {
       const label = extension ? extension.name + ' · ' + extension.label : formatPkgLabel(value, environment, review, value === version ? prNumber : undefined);
-      if (pinned.has(value) || !availablePackages.has(value)) return { label, value };
+
+      if (pinned.has(value) || !availablePackages.has(value)) {
+        return {
+          label,
+          value,
+        };
+      }
 
       const active = extensions?.includes(value);
 
@@ -153,8 +151,14 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
       .map(value => option(value));
     if (!groups.size) return versions;
     return [
-      ...Array.from(groups, ([group, children]) => ({ children, group })),
-      { children: versions, group: environment.packageName },
+      ...Array.from(groups, ([group, children]) => ({
+        children,
+        group,
+      })),
+      {
+        children: versions,
+        group: environment.packageName,
+      },
     ];
   }, [catalog, extensions, environment, packages, panels, review, selectedRuntime, version, prNumber, removePkg, onSelect, selectPackage]);
 
@@ -162,7 +166,10 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
     const values = new Set(runtimeCatalog?.releases ?? []);
     values.add(runtime.version);
     values.add(selectedRuntime);
-    return [...values].filter(value => isSupportedRuntime(value, environment)).sort((a, b) => compareReleases(b, a)).map(value => ({ label: value, value }));
+    return [...values].filter(value => isSupportedRuntime(value, environment)).sort((a, b) => compareReleases(b, a)).map(value => ({
+      label: value,
+      value,
+    }));
   }, [environment, runtime, runtimeCatalog, selectedRuntime]);
 
   async function selectRuntime(value: unknown) {
@@ -180,7 +187,10 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
 
       const paired = pairedVersion(version, value, available.releases, environment);
       if (!paired) throw new Error('没有兼容的主库版本');
-      onSelect({ runtimeVersion: value === runtime.version ? undefined : value, version: paired });
+      onSelect({
+        runtimeVersion: value === runtime.version ? undefined : value,
+        version: paired,
+      });
     } catch (error) {
       if (id !== selectionId.current) return;
 
@@ -226,7 +236,11 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
                   }}
                 />
               )}
-              popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
+              popupProps={{
+                destroyOnClose: true,
+                overlayClassName: 'version-select__popup',
+                updateScrollTop: (content) => { content.scrollTop = 0; },
+              }}
               popupVisible={visible}
               size="small"
               value={version}
@@ -258,7 +272,11 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
               filterable
               inputProps={{ inputClass: 'version-select__input' }}
               options={runtimeOptions}
-              popupProps={{ destroyOnClose: true, overlayClassName: 'version-select__popup', updateScrollTop: (content) => { content.scrollTop = 0; } }}
+              popupProps={{
+                destroyOnClose: true,
+                overlayClassName: 'version-select__popup',
+                updateScrollTop: (content) => { content.scrollTop = 0; },
+              }}
               size="small"
               value={selectedRuntime}
               onChange={selectRuntime}

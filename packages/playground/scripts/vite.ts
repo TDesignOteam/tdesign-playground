@@ -46,7 +46,10 @@ function isDevServerAlive(pid: number) {
 }
 
 async function removeGeneratedEntry(generated: URL, name: string) {
-  await rm(new URL(name, generated), { recursive: true, force: true });
+  await rm(new URL(name, generated), {
+    recursive: true,
+    force: true,
+  });
 }
 
 /**
@@ -75,7 +78,10 @@ async function prepareServeGeneratedRoot(root: URL) {
   const generatedRoot = new URL(`${process.pid}/`, generated);
 
   process.once('exit', () => {
-    rmSync(generatedRoot, { recursive: true, force: true });
+    rmSync(generatedRoot, {
+      recursive: true,
+      force: true,
+    });
   });
 
   return generatedRoot;
@@ -102,7 +108,11 @@ export async function playground(
 
   // 先复制应用静态资源，再生成沙盒和说明页，避免同名文件覆盖生成产物
   const assets = new URL('public/', root);
-  await rm(destination, { recursive: true, force: true });
+
+  await rm(destination, {
+    recursive: true,
+    force: true,
+  });
   if (existsSync(assets)) await cp(assets, destination, { recursive: true });
 
   const [previewSources] = await Promise.all([
@@ -125,7 +135,10 @@ export async function playground(
         fileURLToPath(new URL('../src/main/modules/**/*worker.ts', import.meta.url)),
       ],
     },
-    resolve: { tsconfigPaths: true, dedupe: ['react', 'react-dom'] },
+    resolve: {
+      tsconfigPaths: true,
+      dedupe: ['react', 'react-dom'],
+    },
     publicDir: fileURLToPath(destination),
     worker: { format: 'es' },
   };

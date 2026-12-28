@@ -15,7 +15,10 @@ describe('guide', () => {
         observer.disconnect();
       });
 
-      observer.observe(globalThis.document, { childList: true, subtree: true });
+      observer.observe(globalThis.document, {
+        childList: true,
+        subtree: true,
+      });
     });
     await page.goto(workspaceUrl('guide/'));
     await page.locator('html[theme-mode="dark"]').waitFor();
@@ -61,7 +64,10 @@ describe('guide', () => {
   });
 
   test('手机说明页可展开目录并跳转，Escape 收起后跨断点仍可用', async (t) => {
-    const page = await workspace(t, 'guide/#sync', { width: 390, height: 844 });
+    const page = await workspace(t, 'guide/#sync', {
+      width: 390,
+      height: 844,
+    });
     const menu = page.locator('.guide-nav');
     const toggle = menu.locator('summary');
     const links = menu.locator('a');
@@ -77,9 +83,15 @@ describe('guide', () => {
     await page.keyboard.press('Escape');
     await links.first().waitFor({ state: 'hidden' });
 
-    await page.setViewportSize({ width: 1000, height: 844 });
+    await page.setViewportSize({
+      width: 1000,
+      height: 844,
+    });
     await links.first().waitFor();
-    await page.setViewportSize({ width: 320, height: 844 });
+    await page.setViewportSize({
+      width: 320,
+      height: 844,
+    });
     await links.first().waitFor({ state: 'hidden' });
     await toggle.click();
     await links.filter({ hasText: '快速开始' }).click();
@@ -88,7 +100,10 @@ describe('guide', () => {
   });
 
   test('手机目录连续切换和跨断点后仍保持可用', async (t) => {
-    const page = await workspace(t, 'guide/', { width: 390, height: 844 });
+    const page = await workspace(t, 'guide/', {
+      width: 390,
+      height: 844,
+    });
     const menu = page.locator('.guide-nav');
     const toggle = menu.locator('summary');
     const popup = menu.locator('nav');
@@ -105,10 +120,16 @@ describe('guide', () => {
     await popup.waitFor();
 
     await toggle.click();
-    await page.setViewportSize({ width: 1000, height: 844 });
+    await page.setViewportSize({
+      width: 1000,
+      height: 844,
+    });
     await popup.waitFor();
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({
+      width: 390,
+      height: 844,
+    });
     await popup.waitFor({ state: 'hidden' });
     await toggle.click();
     await popup.waitFor();

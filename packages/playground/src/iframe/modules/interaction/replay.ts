@@ -16,9 +16,17 @@ type MouseAction = Extract<SyncAction, { type: 'click' | 'mouse' }>;
 type DragAction = Extract<SyncAction, { type: 'drag' }>;
 type FieldAction = Extract<SyncAction, { type: 'change' | 'input' }>;
 type MousePoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
-type DragOrigin = MousePoint & { element: Element; scaleX: number; scaleY: number };
+type DragOrigin = MousePoint & {
+  element: Element;
+  scaleX: number;
+  scaleY: number;
+};
 
-const MOUSE_OPTIONS = { bubbles: true, cancelable: true, composed: true };
+const MOUSE_OPTIONS = {
+  bubbles: true,
+  cancelable: true,
+  composed: true,
+};
 
 function mouseOptions(element: Element, action: MouseAction) {
   const bounds = element.getBoundingClientRect();
@@ -47,7 +55,13 @@ class MouseReplay {
       const y = this.dragAxis(options.clientY, action.drag?.y, bounds?.y);
       options.clientX = x.position;
       options.clientY = y.position;
-      this.origin = { clientX: x.position, clientY: y.position, element, scaleX: x.scale, scaleY: y.scale };
+      this.origin = {
+        clientX: x.position,
+        clientY: y.position,
+        element,
+        scaleX: x.scale,
+        scaleY: y.scale,
+      };
       this.lastPoint = undefined;
     }
 
@@ -80,17 +94,30 @@ class MouseReplay {
   reset() {
     if (!this.origin) return;
 
-    document.dispatchEvent(new MouseEvent('mouseup', { ...MOUSE_OPTIONS, ...(this.lastPoint ?? this.origin), view: window }));
+    document.dispatchEvent(new MouseEvent('mouseup', {
+      ...MOUSE_OPTIONS,
+      ...(this.lastPoint ?? this.origin),
+      view: window,
+    }));
     this.origin = undefined;
     this.lastPoint = undefined;
   }
 
   private dragAxis(position: number, source?: DragAxis | null, target?: DragAxis | null) {
-    if (!source || !target) return { position, scale: 1 };
+    if (!source || !target) {
+      return {
+        position,
+        scale: 1,
+      };
+    }
 
     // 按下位置和后续位移使用相同的比例，避免指针偏离手柄中心时产生误差
     const scale = target.size / source.size;
-    return { position: position - target.offset + source.offset * scale, scale };
+
+    return {
+      position: position - target.offset + source.offset * scale,
+      scale,
+    };
   }
 }
 
@@ -147,7 +174,15 @@ export class InteractionReplay {
 
     if (action.type === 'key') {
       const { code, key, repeat, shiftKey } = action;
-      element.dispatchEvent(new KeyboardEvent(action.event, { ...MOUSE_OPTIONS, code, key, repeat, shiftKey, view: window }));
+
+      element.dispatchEvent(new KeyboardEvent(action.event, {
+        ...MOUSE_OPTIONS,
+        code,
+        key,
+        repeat,
+        shiftKey,
+        view: window,
+      }));
       return;
     }
 
@@ -181,7 +216,11 @@ export class InteractionReplay {
     if (this.targets.hoverRegion(target) === target) {
       const clientX = rect.left + x / POINTER_SCALE * rect.width;
       const clientY = rect.top + y / POINTER_SCALE * rect.height;
-      this.updateHover(this.hitWithin(target, clientX, clientY), { clientX, clientY }, 0);
+
+      this.updateHover(this.hitWithin(target, clientX, clientY), {
+        clientX,
+        clientY,
+      }, 0);
     }
 
     this.indicators.move(x, y, rect);
@@ -216,9 +255,16 @@ export class InteractionReplay {
 
     this.writeValue(field, action.value);
     if (action.type === 'input' && action.selection) this.restoreSelection(field, action.selection);
-    const options = { bubbles: true, composed: true };
+    const options = {
+      bubbles: true,
+      composed: true,
+    };
     const event = action.type === 'input'
-      ? new InputEvent('input', { ...options, data: action.data, inputType: action.inputType })
+      ? new InputEvent('input', {
+          ...options,
+          data: action.data,
+          inputType: action.inputType,
+        })
       : new Event('change', options);
 
     field.dispatchEvent(event);
@@ -253,7 +299,11 @@ export class InteractionReplay {
     const scrollTop = overflowY === 'hidden' || overflowY === 'clip' ? undefined : top;
     if (scrollLeft === undefined && scrollTop === undefined) return;
 
-    container.scrollTo({ behavior: 'instant', left: scrollLeft, top: scrollTop });
+    container.scrollTo({
+      behavior: 'instant',
+      left: scrollLeft,
+      top: scrollTop,
+    });
 
     return new Promise<void>((resolve) => {
       // 在下一次操作前为原生滚动监听器预留渲染时机
@@ -347,15 +397,32 @@ export class InteractionReplay {
 
     const leaving = this.hoverBoundary(from, target);
     const entering = this.hoverBoundary(target, from).reverse();
-    const leave = { ...position, buttons, relatedTarget: target, view: window };
-    const enter = { ...position, buttons, relatedTarget: from, view: window };
+    const leave = {
+      ...position,
+      buttons,
+      relatedTarget: target,
+      view: window,
+    };
+    const enter = {
+      ...position,
+      buttons,
+      relatedTarget: from,
+      view: window,
+    };
+
     // 原生监听器使用非冒泡的移入移出事件，React 通过冒泡事件合成对应的处理器
-    from?.dispatchEvent(new MouseEvent('mouseout', { ...leave, ...MOUSE_OPTIONS }));
+    from?.dispatchEvent(new MouseEvent('mouseout', {
+      ...leave,
+      ...MOUSE_OPTIONS,
+    }));
     for (const element of leaving) {
       element.dispatchEvent(new MouseEvent('mouseleave', leave));
     }
 
-    target?.dispatchEvent(new MouseEvent('mouseover', { ...enter, ...MOUSE_OPTIONS }));
+    target?.dispatchEvent(new MouseEvent('mouseover', {
+      ...enter,
+      ...MOUSE_OPTIONS,
+    }));
     for (const element of entering) {
       element.dispatchEvent(new MouseEvent('mouseenter', enter));
     }

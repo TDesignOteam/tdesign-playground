@@ -33,10 +33,20 @@ export interface ThemeMessage {
   themeMode: ThemeMode;
 }
 
+interface PreviewReadyEvent {
+  type: 'ready';
+}
+
+interface PreviewErrorEvent {
+  data: string;
+  type: 'error';
+}
+
 /**
  * 预览 iframe 上报给父页面的生命周期事件
  */
-type PreviewEvent = { type: 'ready' } | { data: string; type: 'error' };
+type PreviewEvent = PreviewErrorEvent | PreviewReadyEvent;
+
 export const MAX_ERROR_LENGTH = 4096;
 export const PREVIEW_RESPONSE_TIMEOUT = 10_000;
 

@@ -30,7 +30,10 @@ interface Props {
   };
   previews: { id: number }[];
   sectionRef: RefObject<HTMLElement>;
-  children: (preview: { id: number; position: number }) => ReactNode;
+  children: (preview: {
+    id: number;
+    position: number;
+  }) => ReactNode;
 }
 
 export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, children }) => {
@@ -126,7 +129,10 @@ export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, c
                     disabled={hidden}
                     minSize={hidden || collapsing ? 0 : minPreviewWidth}
                   >
-                    {children({ id, position: index + 1 })}
+                    {children({
+                      id,
+                      position: index + 1,
+                    })}
                   </Panel>
                   {!hidden && id !== layout.lastVisibleId && (
                     <Separator

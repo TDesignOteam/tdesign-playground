@@ -122,7 +122,13 @@ function completeStepCount(steps: Step[]) {
 }
 
 export class Recorder {
-  private readonly points: { panelId?: number; time: number; x: number; y: number }[] = [];
+  private readonly points: {
+    panelId?: number;
+    time: number;
+    x: number;
+    y: number;
+  }[] = [];
+
   private readonly started: number;
   private readonly steps: Step[] = [];
   private duration = 0;
@@ -164,7 +170,11 @@ export class Recorder {
     const sameInterval = Math.floor(this.duration / POINTER_INTERVAL) === Math.floor(elapsed / POINTER_INTERVAL);
     const replaced = sameInterval && canMergeDrag(this.steps, action, panelId) ? this.steps.at(-1) : undefined;
     const delay = elapsed - this.duration + (replaced?.delay ?? 0);
-    const step = { action, delay, panelId };
+    const step = {
+      action,
+      delay,
+      panelId,
+    };
     const size = this.size + JSON.stringify(step).length - (replaced ? JSON.stringify(replaced).length : 0);
 
     if (elapsed > MAX_DURATION || size > MAX_STEP_SIZE) {
@@ -206,10 +216,21 @@ export class Recorder {
     const last = this.points.at(-1);
 
     if (last && last.panelId === panelId && Math.floor(last.time / POINTER_INTERVAL) === Math.floor(elapsed / POINTER_INTERVAL)) {
-      Object.assign(last, { time: elapsed, x, y });
+      Object.assign(last, {
+        time: elapsed,
+        x,
+        y,
+      });
       return;
     }
 
-    if (this.points.length < MAX_POINTS) this.points.push({ panelId, time: elapsed, x, y });
+    if (this.points.length < MAX_POINTS) {
+      this.points.push({
+        panelId,
+        time: elapsed,
+        x,
+        y,
+      });
+    }
   }
 }

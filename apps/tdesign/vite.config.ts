@@ -25,6 +25,9 @@ export default defineConfig(async ({ command }) => mergeConfig(
   await playground(new URL('./', import.meta.url), project, command),
   {
     plugins: [react(), hmrReconnect],
-    build: { outDir: fileURLToPath(new URL('../../dist/', import.meta.url)), emptyOutDir: true },
+    build: {
+      outDir: fileURLToPath(new URL('../../dist/', import.meta.url)),
+      emptyOutDir: true,
+    },
   },
 ));

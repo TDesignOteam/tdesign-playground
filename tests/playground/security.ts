@@ -14,7 +14,10 @@ describe('security', () => {
     t.mock.method(globalThis, 'fetch', (_: string, options: RequestInit) => {
       assert.equal(options.credentials, 'omit');
       assert.equal(options.redirect, 'error');
-      return Promise.resolve(new Response('asset', { headers: { 'content-type': mime, 'x-jsd-version': version } }));
+      return Promise.resolve(new Response('asset', { headers: {
+        'content-type': mime,
+        'x-jsd-version': version,
+      } }));
     });
     const load = (file: string) => fetchNpmFile('vue', '2.6.14', file);
     assert.equal(await load('vue.min.js'), 'asset');
@@ -28,7 +31,11 @@ describe('security', () => {
   });
 
   test('按实际响应体限制资源，拒绝类型不匹配的预览包及超大元数据', async () => {
-    const response = (body: string, type: string) => new Response(body, { headers: { 'content-type': type, 'content-length': '1' } });
+    const response = (body: string, type: string) => new Response(body, { headers: {
+      'content-type': type,
+      'content-length': '1',
+    } });
+
     await assert.rejects(getFileText(response('asset', 'text/html'), 'library.js'), /文件类型/);
     await assert.rejects(getFileText(response('asset', 'application/javascript'), 'library.css'), /文件类型/);
     await assert.rejects(getFileText(response('x'.repeat(256 * 1024 + 1), 'application/json'), 'package.json'), /大小超出/);
@@ -37,16 +44,25 @@ describe('security', () => {
 
   test('预览通道只接收挂载状态及长度受限的错误消息', () => {
     assert.ok(isPreviewEvent({ type: 'ready' }));
-    assert.ok(isPreviewEvent({ type: 'error', data: 'x'.repeat(MAX_ERROR_LENGTH) }));
+    assert.ok(isPreviewEvent({
+      type: 'error',
+      data: 'x'.repeat(MAX_ERROR_LENGTH),
+    }));
     for (const data of [null, {}, 'x'.repeat(MAX_ERROR_LENGTH + 1)]) {
-      assert.equal(isPreviewEvent({ type: 'error', data }), false);
+      assert.equal(isPreviewEvent({
+        type: 'error',
+        data,
+      }), false);
     }
 
     assert.equal(isPreviewEvent({ type: 'run' }), false);
   });
 
   test('图标脚本按版本复用，超过六个版本后释放最早的缓存', async (t) => {
-    const icons = { name: 'tdesign-icons-react', file: 'dist/index.min.js' };
+    const icons = {
+      name: 'tdesign-icons-react',
+      file: 'dist/index.min.js',
+    };
     const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('asset', { headers: { 'content-type': 'application/javascript' } }));
     const load = (version: string) => loadPreviewIcons(createEnvironment({ icons }), [icons.name], version);
     await Promise.all([load('1.0.0'), load('1.0.0')]);

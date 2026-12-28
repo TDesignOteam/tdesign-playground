@@ -91,7 +91,10 @@ export default defineConfig({
     },
     text: Object.fromEntries(Object.entries(TEXT_STYLES).map(([name, role]) => [
       name,
-      { fontSize: token(`font-size-${role}`), lineHeight: token(`line-height-${role}`) },
+      {
+        fontSize: token(`font-size-${role}`),
+        lineHeight: token(`line-height-${role}`),
+      },
     ])),
     radius: {
       td: token('radius-default'),

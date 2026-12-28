@@ -39,7 +39,15 @@ export function resolvedPanels(panels: PanelConfig[], loaded: Record<number, Pan
       && !extensions?.some((source, index) => source !== panel.extensions?.[index])) return panel;
 
     const { prNumber, runtimeVersion } = actual;
-    return { ...panel, version: actual.version, ...(prNumber ? { prNumber } : {}), ...(runtimeVersion ? { runtimeVersion } : {}), extensions, iconVersion };
+
+    return {
+      ...panel,
+      version: actual.version,
+      ...(prNumber ? { prNumber } : {}),
+      ...(runtimeVersion ? { runtimeVersion } : {}),
+      extensions,
+      iconVersion,
+    };
   });
 }
 

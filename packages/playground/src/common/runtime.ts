@@ -19,23 +19,74 @@ export interface ReactRuntimeVersions {
 export function vueRuntimeFiles(framework: Exclude<Framework, 'react'>, version: string): RuntimeFile[] {
   if (framework === 'vue') {
     return [
-      { file: 'dist/vue.runtime.min.js', name: 'vue', packageName: 'vue', version },
-      ...(isVue27(version) ? [] : [{ file: 'dist/vue-composition-api.prod.js', name: '@vue/composition-api', packageName: '@vue/composition-api', version: COMPOSITION_API_VERSION }]),
+      {
+        file: 'dist/vue.runtime.min.js',
+        name: 'vue',
+        packageName: 'vue',
+        version,
+      },
+      ...(isVue27(version)
+        ? []
+        : [{
+            file: 'dist/vue-composition-api.prod.js',
+            name: '@vue/composition-api',
+            packageName: '@vue/composition-api',
+            version: COMPOSITION_API_VERSION,
+          }]),
     ];
   }
-  return [{ file: 'dist/vue.runtime.global.prod.js', name: 'vue', packageName: 'vue', version }];
+  return [{
+    file: 'dist/vue.runtime.global.prod.js',
+    name: 'vue',
+    packageName: 'vue',
+    version,
+  }];
 }
 
 export function reactRuntimeFiles(version: string, { objectAssign, scheduler: schedulerVersion }: ReactRuntimeVersions): RuntimeFile[] {
   const major = Number(version.split('.')[0]);
 
   return [
-    { file: 'cjs/react.production.min.js', name: 'react', packageName: 'react', version },
-    { file: 'cjs/react-jsx-runtime.production.min.js', name: 'react/jsx-runtime', packageName: 'react', version },
-    { file: 'cjs/scheduler.production.min.js', name: 'scheduler', packageName: 'scheduler', version: schedulerVersion },
-    ...(objectAssign ? [{ file: 'index.js', name: 'object-assign', packageName: 'object-assign', version: objectAssign }] : []),
-    { file: 'cjs/react-dom.production.min.js', name: 'react-dom', packageName: 'react-dom', version },
-    ...(major >= 19 ? [{ file: 'cjs/react-dom-client.production.min.js', name: 'react-dom/client', packageName: 'react-dom', version }] : []),
+    {
+      file: 'cjs/react.production.min.js',
+      name: 'react',
+      packageName: 'react',
+      version,
+    },
+    {
+      file: 'cjs/react-jsx-runtime.production.min.js',
+      name: 'react/jsx-runtime',
+      packageName: 'react',
+      version,
+    },
+    {
+      file: 'cjs/scheduler.production.min.js',
+      name: 'scheduler',
+      packageName: 'scheduler',
+      version: schedulerVersion,
+    },
+    ...(objectAssign
+      ? [{
+          file: 'index.js',
+          name: 'object-assign',
+          packageName: 'object-assign',
+          version: objectAssign,
+        }]
+      : []),
+    {
+      file: 'cjs/react-dom.production.min.js',
+      name: 'react-dom',
+      packageName: 'react-dom',
+      version,
+    },
+    ...(major >= 19
+      ? [{
+          file: 'cjs/react-dom-client.production.min.js',
+          name: 'react-dom/client',
+          packageName: 'react-dom',
+          version,
+        }]
+      : []),
   ];
 }
 

@@ -12,7 +12,10 @@ export default {
     messages: { missingCurlyAfterCondition: 'Expected { after \'if\' condition.' },
     schema: [{
       type: 'object',
-      properties: { maxLength: { type: 'integer', minimum: 1 } },
+      properties: { maxLength: {
+        type: 'integer',
+        minimum: 1,
+      } },
       additionalProperties: false,
     }],
   },

@@ -27,7 +27,10 @@ function createLoopGuard() {
 }
 
 function evaluateModule(runModule: Factory, require: ModuleRequire, checkLoop?: () => void): unknown {
-  const module: { exports: unknown; checkLoop?: () => void } = { exports: {} };
+  const module: {
+    exports: unknown;
+    checkLoop?: () => void;
+  } = { exports: {} };
   if (checkLoop) module.checkLoop = checkLoop;
 
   runModule(require, module, module.exports);
@@ -54,5 +57,9 @@ export function evaluateDemo({ extensions, framework, version, icons, javascript
   }
 
   const { default: Demo } = evaluateModule(javascript, modules.require, createLoopGuard()) as { default?: unknown };
-  return { Demo, plugin: target.plugin };
+
+  return {
+    Demo,
+    plugin: target.plugin,
+  };
 }
