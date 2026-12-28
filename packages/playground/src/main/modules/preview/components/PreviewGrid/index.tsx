@@ -106,7 +106,7 @@ export const PreviewGrid: FC<Props> = ({ frozen, layout, previews, sectionRef, c
                     {children({ id, position: index + 1 })}
                   </Panel>
                   {!hidden && id !== layout.lastVisibleId && (
-                    <Separator className="preview-grid__separator panel-divider" disableDoubleClick title="拖动调整预览宽度，双击恢复等宽" onDoubleClick={frozen ? undefined : layout.equalize} />
+                    <Separator className="preview-grid__separator" disableDoubleClick title="拖动调整预览宽度，双击恢复等宽" onDoubleClick={frozen ? undefined : layout.equalize} />
                   )}
                 </Fragment>
               );

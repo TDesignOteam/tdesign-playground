@@ -163,7 +163,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
           />
         </section>
         <button
-          className="workspace__divider panel-divider"
+          className="workspace__divider"
           disabled={layoutLocked || !layout.sourceVisible || layout.sourceMaximized}
           title="拖动调整源码宽度，双击恢复默认宽度"
           type="button"
