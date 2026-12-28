@@ -58,9 +58,7 @@ jobs:
       - uses: pnpm/setup@v3
         with:
           runtime: node@24
-      - name: Build static site
-        run: pnpm build
-      - name: Test the production build
-        run: pnpm test:run
+      - name: Run tests
+        run: pnpm test
       - name: Run Chrome regression tests
         run: pnpm test:browser:run
