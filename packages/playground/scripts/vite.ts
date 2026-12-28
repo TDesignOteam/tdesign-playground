@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import UnoCSS from 'unocss/vite';
 
 import { watchGeneratedPages } from './dev';
-import { buildGuide } from './guide/index';
-import { buildPreviewPage, copyDependencies, examples } from './preview/index';
+import { buildGuide } from './guide';
+import { buildPreviewPage, copyDependencies, examples } from './preview';
 
 import type { ConfigEnv, UserConfig } from 'vite';
 import type { PlaygroundConfig } from '../src/common/config';

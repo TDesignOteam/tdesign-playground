@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 
 import { normalizePath } from 'vite';
 
-import { buildGuide } from './guide/index';
-import { buildPreviewPage } from './preview/index';
+import { buildGuide } from './guide';
+import { buildPreviewPage } from './preview';
 
 import type { Plugin } from 'vite';
 import type { PlaygroundConfig } from '../src/common/config';

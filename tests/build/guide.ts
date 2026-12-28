@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { buildGuide } from '../../packages/playground/scripts/guide/index';
+import { buildGuide } from '../../packages/playground/scripts/guide';
 import { createEnvironment } from '../helpers/environment';
 
 describe('guide', () => {
