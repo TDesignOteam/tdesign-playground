@@ -105,7 +105,7 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
       />
       {shareWarning && (
         <Alert
-          className="mx-td-5 mt-td-4 flex-none"
+          className="workspace__alert"
           closeBtn
           message={shareWarning}
           theme="warning"
@@ -114,15 +114,23 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
       {source.error && (
         <Alert
           ref={compileError}
-          className="mx-td-5 mt-td-4 max-h-[min(12rem,30dvh)] overflow-auto"
+          className="workspace__alert workspace__alert--compile"
           closeBtn
           message={<pre className="text-td-body-sm whitespace-pre-wrap wrap-anywhere">{source.error}</pre>}
           theme="error"
+          title={(
+            <div className="flex flex-wrap gap-x-td-4 items-baseline">
+              编译失败
+              {source.artifactId !== undefined && (
+                <span className="text-td-body-sm font-normal text-td-secondary">预览仍显示上次运行结果</span>
+              )}
+            </div>
+          )}
         />
       )}
       {previews.error && previews.versions && (
         <Alert
-          className="mx-td-5 mt-td-4 flex-none"
+          className="workspace__alert"
           closeBtn
           message={(
             <>

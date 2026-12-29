@@ -18,6 +18,9 @@
   }
 
   &__bar {
+    --td-bg-color-container-hover: var(--td-bg-color-component-hover);
+    --td-bg-color-container-active: var(--td-bg-color-secondarycomponent-hover);
+
     display: flex;
     gap: var(--td-size-4);
     align-items: center;
@@ -27,7 +30,14 @@
     line-height: var(--td-line-height-body-small);
     background-color: var(--td-bg-color-secondarycontainer);
 
+    .t-button:focus-visible {
+      outline: 2px solid var(--td-brand-color);
+      outline-offset: var(--td-size-1);
+    }
+
     &--header {
+      --td-warning-color: var(--td-warning-color-7);
+
       gap: var(--td-size-2);
       min-height: var(--td-comp-size-xl);
       font-weight: 600;
@@ -36,7 +46,6 @@
     }
 
     &--footer {
-      justify-content: space-between;
       min-height: var(--td-comp-size-m);
       color: var(--td-text-color-secondary);
       white-space: nowrap;
@@ -44,41 +53,18 @@
     }
   }
 
-  &__rollback {
+  &__rollback,
+  &__wrap {
     flex: none;
     margin-inline-start: auto;
   }
 
+  &__shortcut.t-button,
   &__wrap.t-button {
-    color: var(--td-text-color-secondary);
+    --td-bg-color-container-hover: var(--td-bg-color-component);
 
-    &--active {
-      color: var(--td-brand-color);
-      background-color: var(--td-brand-color-light);
-
-      &:hover,
-      &:active {
-        color: var(--td-brand-color-hover);
-        background-color: var(--td-brand-color-light-hover);
-      }
-    }
-  }
-
-  &__shortcut.t-button {
-    padding: 0;
     font: inherit;
     color: inherit;
-    border: 0;
-
-    .t-button__text {
-      gap: var(--td-size-2);
-      align-items: center;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--td-brand-color);
-      outline-offset: 2px;
-    }
 
     &.t-is-disabled {
       color: inherit;
@@ -91,16 +77,11 @@
     &:active:not(.t-is-disabled) {
       color: var(--td-brand-color-active);
     }
-
-    @container (width < 330px) {
-      display: none;
-    }
   }
 
-  &__shortcut-key {
-    padding-inline: var(--td-size-2);
-    font-family: inherit;
-    border: 1px solid var(--td-component-stroke);
-    border-radius: var(--td-radius-small);
+  @container (width < 330px) {
+    &__shortcut.t-button {
+      display: none;
+    }
   }
 }

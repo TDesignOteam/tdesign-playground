@@ -119,7 +119,6 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
             className="comparison-toolbar__summary"
             role="status"
           >
-            {previousResult && <span className="comparison-toolbar__previous text-td-warning">上次运行结果</span>}
             {result && count > 0 && (
               <>
                 <Popup

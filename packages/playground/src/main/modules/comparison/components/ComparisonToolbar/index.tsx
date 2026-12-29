@@ -72,13 +72,17 @@ export const ComparisonToolbar: FC<Props> = ({ recordingIssue, onEqualize, onRev
           onRevealAll={onRevealAll}
           onRevealPanel={onRevealPanel}
         />
-        {comparisonVisible && <SyncControls onRevealPanel={onRevealPanel} />}
-        {comparisonVisible && <MarkerControls />}
         {comparisonVisible && (
-          <DifferenceControls
-            onEqualize={onEqualize}
-            onRevealAll={onRevealAll}
-          />
+          <>
+            <div className="comparison-toolbar__settings">
+              <SyncControls onRevealPanel={onRevealPanel} />
+              <MarkerControls />
+            </div>
+            <DifferenceControls
+              onEqualize={onEqualize}
+              onRevealAll={onRevealAll}
+            />
+          </>
         )}
       </div>
       {!phase && recordingIssue && (

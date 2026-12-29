@@ -59,7 +59,7 @@ const SOURCE_THEME = EditorView.theme({
   '.cm-gutters': {
     backgroundColor: 'var(--td-bg-color-secondarycontainer)',
     border: 'none',
-    color: 'var(--td-text-color-placeholder)',
+    color: 'var(--td-text-color-secondary)',
   },
   '.cm-line': { paddingLeft: 'var(--td-size-5)' },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 var(--td-size-4) 0 var(--td-size-5)' },
@@ -69,8 +69,8 @@ const SOURCE_THEME = EditorView.theme({
   },
   '.cm-panels-top, .cm-panels-bottom': { borderColor: 'var(--td-component-stroke)' },
   '.cm-panels :is(input, button):focus-visible': { outline: '2px solid var(--td-brand-color)' },
-  '.cm-panels .cm-button:active': { background: 'var(--td-bg-color-container-active)' },
-  '.cm-panels .cm-button:hover': { background: 'var(--td-bg-color-container-hover)' },
+  '.cm-panels .cm-button:active': { background: 'var(--td-bg-color-secondarycomponent-hover)' },
+  '.cm-panels .cm-button:hover:not(:active)': { background: 'var(--td-bg-color-component-hover)' },
   '.cm-panels .cm-textfield, .cm-panels .cm-button': {
     background: 'var(--td-bg-color-container)',
     border: '1px solid var(--td-component-border)',

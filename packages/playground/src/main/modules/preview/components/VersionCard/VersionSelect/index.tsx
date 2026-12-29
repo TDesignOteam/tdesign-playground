@@ -124,7 +124,8 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
               {extension?.label ?? label}
             </span>
             <Button
-              icon={active ? <CloseIcon /> : <DeleteIcon />}
+              className="version-select__remove"
+              icon={active ? <CloseIcon size="1em" /> : <DeleteIcon size="1em" />}
               shape="circle"
               size="small"
               title={active ? '取消选中' : '移除导入'}

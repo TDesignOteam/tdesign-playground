@@ -34,39 +34,40 @@
   }
 
   &__bar {
-    display: grid;
-    grid-template-areas: "replay sync markers diff";
-    grid-template-columns: auto auto auto minmax(0, 1fr);
-    gap: 12px calc(24px * var(--comparison-presence));
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--td-size-5) calc(var(--td-size-7) * var(--comparison-presence));
     align-items: center;
     min-height: 36px;
     white-space: nowrap;
 
-    &:has(> .comparison-toolbar__replay:only-child) {
-      display: flex;
+    :is(.t-switch, .t-button):focus-visible {
+      outline: 2px solid var(--td-brand-color);
+      outline-offset: var(--td-size-1);
     }
   }
 
-  &__sync,
+  &__settings,
   &__setting,
   &__setting-group,
   &__diff,
   &__summary,
+  &__status,
   &__actions {
     display: flex;
     align-items: center;
   }
 
-  &__sync {
-    grid-area: sync;
-    gap: 16px;
+  &__settings {
+    gap: inherit;
   }
 
-  &__sync,
-  &__markers,
+  &__settings,
   &__diff {
-    max-inline-size: calc(var(--comparison-presence) * 1200px);
-    overflow: hidden;
+    // 收起时裁剪内容，保留键盘焦点轮廓所需的空间
+    max-inline-size: calc(var(--comparison-presence) * 100%);
+    overflow: clip;
+    overflow-clip-margin: var(--td-size-2);
     opacity: var(--comparison-presence);
   }
 
@@ -87,18 +88,12 @@
     }
   }
 
-  &__markers {
-    grid-area: markers;
-  }
-
   &__replay {
     display: grid;
-    grid-area: replay;
     grid-auto-flow: column;
     gap: 6px;
     align-items: center;
     justify-content: start;
-    justify-self: start;
 
     &:has(> .comparison-toolbar__phase) {
       column-gap: var(--td-size-5);
@@ -118,19 +113,19 @@
 
     &--warning {
       font-weight: 600;
-      color: var(--td-warning-color);
+      color: var(--td-warning-color-7);
     }
   }
 
   &__diff {
-    grid-area: diff;
+    // 空间不足时先将整组差异操作移至下一行，再在组内换行
+    flex: auto;
+    flex-wrap: wrap;
     gap: var(--td-size-4) var(--td-size-5);
-    justify-content: flex-start;
-    margin-inline-start: calc(-18px * var(--comparison-presence));
+    min-inline-size: 0;
   }
 
-  &--collapsed &__sync,
-  &--collapsed &__markers,
+  &--collapsed &__settings,
   &--collapsed &__diff {
     pointer-events: none;
   }
@@ -149,22 +144,26 @@
   }
 
   &__summary {
-    gap: 4px;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--td-size-2);
+    // 为状态和导航预留空间，避免采样期间反复换行改变预览高度
+    min-inline-size: min(100%, 15em);
+    min-block-size: var(--td-comp-size-s);
     font-variant-numeric: tabular-nums;
   }
 
   &__status {
-    display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
-    gap: 6px;
-    align-items: center;
+    gap: var(--td-size-3);
     color: var(--td-text-color-secondary);
   }
 
   &__status-icon {
     display: grid;
     place-items: center;
+
+    &:empty {
+      display: none;
+    }
 
     .t-icon {
       color: var(--td-success-color);
@@ -203,7 +202,7 @@
     min-block-size: 16px;
     padding-inline: 4px;
     font-weight: 500;
-    color: var(--td-warning-color);
+    color: var(--td-warning-color-7);
     background: var(--td-warning-color-light);
     border-radius: var(--td-radius-default);
   }
@@ -235,142 +234,13 @@
     padding: var(--td-size-5);
   }
 
-  @container (width >= 800px) {
-    // 普通状态共用固定宽度，差异导航和错误提示仍可使用额外空间
-    &__summary:not(
-      :has(.comparison-toolbar__count, .comparison-toolbar__previous)
-    ) {
-      flex: none;
-      justify-content: flex-start;
-      inline-size: calc(9em + 22px);
-    }
-  }
-
-  @container (width < 800px) {
-    &__markers {
-      justify-self: start;
-    }
-
-    &__bar:has(.comparison-toolbar__markers) {
-      grid-template:
-        "replay replay" 32px
-        "sync sync" 32px
-        "markers markers" 24px
-        "diff diff" auto / 1fr auto;
-      gap: 10px 4px;
-    }
-
-    &__sync {
-      gap: 4px;
-      justify-content: space-between;
-    }
-
+  @container (width < 500px) {
     &__diff {
-      flex-wrap: wrap;
-      margin-inline-start: 0;
-    }
-
-    &__setting {
-      justify-self: start;
-      min-width: calc(6em + 64px);
-
-      .t-switch {
-        margin-inline-start: auto;
-      }
-    }
-
-    &__summary {
-      flex: 1 1 auto;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      min-width: 0;
-    }
-
-    &__count {
-      margin-inline-end: auto;
-    }
-  }
-
-  @container (width < 600px) {
-    &__bar {
-      --control-row: minmax(32px, auto);
-      --sync-rows: "replay replay" var(--control-row) "sync sync" var(--control-row);
-      --comparison-rows:
-        "markers markers" var(--control-row) "summary summary"
-        auto;
-
-      grid-template: var(--sync-rows) / minmax(0, 1fr) auto;
-      gap: var(--td-size-2) var(--td-size-4);
-
-      &:has(.comparison-toolbar__markers) {
-        grid-template:
-          var(--sync-rows) var(--comparison-rows) / minmax(0, 1fr)
-          auto;
-      }
-
-      &:has(.comparison-toolbar__equalize) {
-        --comparison-rows:
-          "markers markers" var(--control-row)
-          "summary summary" auto "compare compare" var(--control-row);
-      }
-    }
-
-    &__setting {
-      display: grid;
-      grid-template-columns: 6em auto;
-      gap: var(--td-size-4);
-      justify-content: start;
-      min-width: 0;
-
-      .t-switch {
-        margin-inline-start: 0;
-      }
-    }
-
-    &__markers {
-      justify-self: stretch;
+      flex-basis: 100%;
     }
 
     &__replay {
       gap: var(--td-size-2);
-      justify-self: start;
-    }
-
-    &__diff {
-      display: contents;
-    }
-
-    &__summary {
-      grid-area: summary;
-      gap: var(--td-size-2);
-      min-height: var(--td-comp-size-m);
-      margin-block-start: -10px;
-      white-space: normal;
-    }
-
-    &__status {
-      display: flex;
-    }
-
-    &__status-icon {
-      flex: 0 0 16px;
-
-      &:empty {
-        display: none;
-      }
-    }
-
-    &__count {
-      margin-inline-end: 0;
-
-      &:first-child {
-        margin-inline-start: calc(-1 * var(--td-size-4));
-      }
-    }
-
-    &__actions {
-      grid-area: compare;
-      justify-self: end;
     }
 
     &__replay,
@@ -386,6 +256,10 @@
   }
 
   @container (width < 320px) {
+    &__bar {
+      column-gap: calc(var(--td-size-5) * var(--comparison-presence));
+    }
+
     &__setting,
     &__status,
     &__time {
@@ -397,6 +271,10 @@
     width: min(520px, 80vw);
     max-height: 54vh;
     overflow: auto;
+
+    > :not(:first-child) {
+      border-top: 1px solid var(--td-component-stroke);
+    }
   }
 
   &__item {
@@ -412,7 +290,6 @@
     cursor: pointer;
     background: transparent;
     border: none;
-    border-bottom: 1px solid var(--td-component-stroke);
     transition: background-color 0.2s cubic-bezier(0.38, 0, 0.24, 1);
 
     > strong {
@@ -430,7 +307,7 @@
       box-shadow: inset 3px 0 var(--td-warning-color);
 
       .comparison-toolbar__index {
-        color: var(--td-warning-color);
+        color: var(--td-warning-color-7);
         background: var(--td-warning-color-light);
       }
     }
@@ -441,6 +318,11 @@
 
     &:active {
       background: var(--td-bg-color-container-active);
+    }
+
+    &:hover:not(.comparison-toolbar__item--selected) .comparison-toolbar__index {
+      color: var(--td-text-color-primary);
+      background: var(--td-bg-color-secondarycontainer-active);
     }
   }
 
@@ -480,6 +362,7 @@
     color: var(--td-text-color-secondary);
     background: var(--td-bg-color-secondarycontainer);
     border-radius: var(--td-radius-medium);
+    transition: background-color 0.2s cubic-bezier(0.38, 0, 0.24, 1), color 0.2s cubic-bezier(0.38, 0, 0.24, 1);
   }
 
   &__line {
@@ -534,7 +417,7 @@
       background: var(--td-error-color-light);
 
       b {
-        color: var(--td-error-color);
+        color: light-dark(var(--td-error-color-7), var(--td-error-color-8));
       }
     }
 
@@ -544,7 +427,7 @@
       background: var(--td-success-color-light);
 
       b {
-        color: var(--td-success-color);
+        color: var(--td-success-color-7);
       }
     }
   }

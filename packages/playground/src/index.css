@@ -32,11 +32,7 @@ pre {
   margin: 0;
 }
 
-kbd,
-pre {
-  font-family: var(--mono);
-}
-
 pre {
   overflow: auto;
+  font-family: var(--mono);
 }

@@ -17,7 +17,7 @@ export const SyncControls: FC<Props> = ({ onRevealPanel }) => {
   const name = (id: number) => previewNumber(panels.findIndex(panel => panel.id === id) + 1);
 
   return (
-    <div className="comparison-toolbar__sync">
+    <>
       <div className="comparison-toolbar__setting-group">
         <label
           className="comparison-toolbar__setting"
@@ -47,6 +47,6 @@ export const SyncControls: FC<Props> = ({ onRevealPanel }) => {
           onRestart={() => controls.restart()}
         />
       )}
-    </div>
+    </>
   );
 };

@@ -10,7 +10,7 @@ export const MarkerControls: FC = () => {
   const { controls, visualDiff } = useWorkspaceMarkers();
 
   return (
-    <div className="comparison-toolbar__markers comparison-toolbar__setting-group">
+    <div className="comparison-toolbar__setting-group">
       <label className="comparison-toolbar__setting">
         标记差异
         <Switch
