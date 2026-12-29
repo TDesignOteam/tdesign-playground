@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FileRestoreIcon, FullscreenExitIcon, FullscreenIcon, RollbackIcon, TextformatLongerIcon, TextformatWrapIcon } from 'tdesign-icons-react';
-import { Tag } from 'tdesign-react';
+import { Button, Tag } from 'tdesign-react';
 
 import { TooltipIcon } from '../../../../components';
 import { SourceEditor } from '../SourceEditor';
@@ -74,17 +74,19 @@ export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edite
         onRun={onRun}
       />
       <div className="editor-panel__bar editor-panel__bar--footer">
-        <button
+        <Button
           className="editor-panel__shortcut"
           disabled={compiling}
+          size="small"
           type="button"
+          variant="text"
           onClick={onRun}
         >
           <kbd className="editor-panel__shortcut-key">⌘</kbd>
           +
           <kbd className="editor-panel__shortcut-key">Enter</kbd>
           运行
-        </button>
+        </Button>
         <TooltipIcon
           className={wrap ? 'editor-panel__wrap editor-panel__wrap--active' : 'editor-panel__wrap'}
           icon={wrap ? <TextformatWrapIcon /> : <TextformatLongerIcon />}

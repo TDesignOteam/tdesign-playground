@@ -64,33 +64,31 @@
     }
   }
 
-  &__shortcut {
-    display: inline-flex;
-    gap: var(--td-size-2);
-    align-items: center;
+  &__shortcut.t-button {
     padding: 0;
     font: inherit;
     color: inherit;
-    cursor: pointer;
-    background: none;
     border: 0;
-    border-radius: var(--td-radius-small);
-    transition: color 0.2s;
+
+    .t-button__text {
+      gap: var(--td-size-2);
+      align-items: center;
+    }
 
     &:focus-visible {
       outline: 2px solid var(--td-brand-color);
       outline-offset: 2px;
     }
 
-    &:disabled {
-      cursor: default;
+    &.t-is-disabled {
+      color: inherit;
     }
 
-    &:hover:not(:disabled) {
+    &:hover:not(.t-is-disabled) {
       color: var(--td-brand-color);
     }
 
-    &:active:not(:disabled) {
+    &:active:not(.t-is-disabled) {
       color: var(--td-brand-color-active);
     }
 
@@ -101,6 +99,7 @@
 
   &__shortcut-key {
     padding-inline: var(--td-size-2);
+    font-family: inherit;
     border: 1px solid var(--td-component-stroke);
     border-radius: var(--td-radius-small);
   }
