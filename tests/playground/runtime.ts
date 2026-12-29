@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import { COMPOSITION_API_VERSION, RUNTIMES } from '@playground/common/framework';
 import { localRuntimeFiles, reactRuntimeFiles, vueRuntimeFiles } from '@playground/common/runtime';
+import { installAnimationFrames } from '@playground/iframe/modules/animation';
 import { evaluateDemo } from '@playground/iframe/modules/runtime/evaluate';
 import { ModuleScope } from '@playground/iframe/modules/runtime/modules';
 import { fetchNpmFile, loadPreviewAssets, loadRuntime, loadRuntimeCatalog } from '@playground/main/modules/preview/services';
@@ -25,6 +26,46 @@ function scriptResponse(url: string, body = 'script') {
 }
 
 describe('runtime', () => {
+  test('同批动画帧回调按顺序执行，嵌套请求等待时间戳推进且延期后仍可取消', () => {
+    const callbacks = new Map<number, FrameRequestCallback>();
+    let serial = 0;
+    const provider: AnimationFrameProvider = {
+      cancelAnimationFrame: handle => callbacks.delete(handle),
+
+      requestAnimationFrame(callback) {
+        callbacks.set(++serial, callback);
+        return serial;
+      },
+    };
+
+    installAnimationFrames(provider);
+
+    function tick(time: number) {
+      for (const [handle, callback] of [...callbacks]) {
+        if (callbacks.delete(handle)) callback(time);
+      }
+    }
+
+    const events: string[] = [];
+    let pending = 0;
+
+    provider.requestAnimationFrame((time) => {
+      events.push('first ' + time);
+      provider.requestAnimationFrame(next => events.push('next ' + next));
+      pending = provider.requestAnimationFrame(() => assert.fail('已取消的回调不应执行'));
+    });
+    provider.requestAnimationFrame(time => events.push('second ' + time));
+
+    tick(0);
+    assert.deepEqual(events, ['first 0', 'second 0']);
+    tick(0);
+    tick(0);
+    assert.deepEqual(events, ['first 0', 'second 0']);
+    provider.cancelAnimationFrame(pending);
+    tick(16);
+    assert.deepEqual(events, ['first 0', 'second 0', 'next 16']);
+  });
+
   test('运行时清单按框架和版本列出 npm 产物', () => {
     const local = localRuntimeFiles('react');
 

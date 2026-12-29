@@ -42,6 +42,28 @@ function mouseOptions(element: Element, action: MouseAction) {
   };
 }
 
+/**
+ * 将回放点击安排在浏览器执行下一帧的动画帧回调之前
+ */
+async function waitForClickFrame() {
+  const startTime = document.timeline.currentTime;
+  if (document.hidden || startTime === null) return;
+
+  /* 无目标动画在文档时间线推进时完成，不改变示例样式。
+     此时点击处理器注册的帧回调仍可在本帧执行，避免后续异步任务先更新布局。 */
+  const frame = new Animation(new KeyframeEffect(null, null, 1));
+  frame.startTime = startTime;
+
+  // 屏幕外的预览可能暂停渲染，限制等待时间以免阻塞同步队列
+  const timeout = setTimeout(() => frame.finish(), 100);
+
+  try {
+    await frame.finished;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 class MouseReplay {
   private lastPoint: MousePoint | undefined;
   private origin: DragOrigin | undefined;
@@ -161,6 +183,7 @@ export class InteractionReplay {
       return;
     }
 
+    if (action.type === 'click') await waitForClickFrame();
     const element = target === 'background' ? document.body : await this.findTarget(target, signal);
     signal.throwIfAborted();
 

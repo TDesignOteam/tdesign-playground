@@ -3,6 +3,32 @@ import { describe, test } from 'node:test';
 
 import { confirmRecording, example, resizePreviews, runVue, shareHash, workspace } from './helpers/workspace';
 
+import type { TestContext } from 'node:test';
+
+async function runReactSync(t: TestContext, source: string) {
+  const page = await workspace(t, shareHash({
+    framework: 'react',
+    panels: [1, 2].map(id => ({
+      id,
+      version: '1.19.1',
+    })),
+    primaryId: 1,
+    source,
+    syncEnabled: true,
+    theme: 'light',
+    visualDiff: false,
+  }));
+
+  await page.getByText('运行示例', { exact: true }).click();
+  await page.locator('.version-preview--locked').waitFor();
+
+  return {
+    left: page.frameLocator('iframe').first(),
+    page,
+    right: page.frameLocator('iframe').last(),
+  };
+}
+
 describe('sync', () => {
   test('同步与分享回放平滑移动蓝点，普通轨迹不向示例派发 mousemove', async (t) => {
     const page = await workspace(t, shareHash({
@@ -106,26 +132,66 @@ describe('sync', () => {
     await pointer.waitFor();
   });
 
-  test('树选择器按各面板的实际悬停位置显示选中项提示', async (t) => {
-    const page = await workspace(t, shareHash({
-      framework: 'react',
-      primaryId: 1,
-      syncEnabled: true,
-      visualDiff: false,
-      theme: 'light',
-      panels: [1, 2].map(id => ({
-        id,
-        version: '1.19.1',
-      })),
-      source: `import { TreeSelect, Tooltip } from 'tdesign-react';
-      export default () => <TreeSelect filterable data={[{value:'a',label:'A'}]} defaultValue="a"
-        valueDisplay={() => <Tooltip content="选中项提示"><button>选中项</button></Tooltip>} />`,
-    }));
+  test('回放点击时在异步布局更新前执行帧回调，各面板独立显示尺寸观察警告', async (t) => {
+    const { left, page } = await runReactSync(t, `function resize({ currentTarget: button }) {
+        const expand = () => { button.style.width = '100%' };
+        const observer = new ResizeObserver(expand);
+        requestAnimationFrame(() => observer.observe(button));
+        setTimeout(expand, 0);
+      }
+      export default () => <button onClick={resize}>Resize</button>`);
 
-    await page.getByText('运行示例', { exact: true }).click();
-    await page.locator('.version-preview--locked').waitFor();
-    const left = page.frameLocator('iframe').first();
-    const right = page.frameLocator('iframe').last();
+    // 若定时任务抢先完成布局，观察回调就不会再次改变尺寸
+    await left.getByRole('button').click();
+    const primary = page.locator('[data-preview-id="1"]');
+    const follower = page.locator('[data-preview-id="2"]');
+    await primary.getByText(/ResizeObserver/).waitFor();
+    await follower.getByText(/ResizeObserver/).waitFor();
+    await primary.locator('.t-alert__close').click();
+    await primary.getByText(/ResizeObserver/).waitFor({ state: 'hidden' });
+    assert.ok(await follower.getByText(/ResizeObserver/).isVisible());
+  });
+
+  test('多选框与嵌套容器共享文本时，面板布局不同仍能同步移除选中项', async (t) => {
+    const { left, right } = await runReactSync(t, `import { useState } from 'react';
+      import { Select } from 'tdesign-react';
+      export default () => {
+        const [value, setValue] = useState([]);
+        return <>
+          <Select filterable multiple options={[{ label: 'A', value: 'a' }]} value={value} onChange={setValue} />
+          <output>{value.length}</output>
+        </>;
+      }`);
+
+    await left.locator('input').click();
+    await left.getByText('A', { exact: true }).click();
+    await right.getByText('1', { exact: true }).waitFor();
+
+    // 跟随面板增加同类容器后，从根节点出发的路径不再匹配
+    await right.locator('output').evaluate(el => el.before(el.ownerDocument.createElement('div')));
+    await left.locator('.t-tag__icon-close').click();
+    await left.getByText('0', { exact: true }).waitFor();
+    await right.getByText('0', { exact: true }).waitFor();
+  });
+
+  test('多个独立的多选框展示相同选中项时，暂停同步以免误删', async (t) => {
+    const { left, page, right } = await runReactSync(t, `import { Select } from 'tdesign-react';
+      export default () => [1, 2].map(id =>
+        <Select defaultValue={['a']} key={id} multiple options={[{ label: 'A', value: 'a' }]} />
+      )`);
+
+    const selected = right.getByText('A', { exact: true });
+    await selected.nth(1).waitFor();
+    await left.locator('.t-tag__icon-close').first().click();
+    await page.getByText('操作同步失败', { exact: true }).waitFor();
+    assert.equal(await selected.count(), 2);
+  });
+
+  test('树选择器按各面板的实际悬停位置显示选中项提示', async (t) => {
+    const { left, page, right } = await runReactSync(t, `import { TreeSelect, Tooltip } from 'tdesign-react';
+      export default () => <TreeSelect filterable data={[{value:'a',label:'A'}]} defaultValue="a"
+        valueDisplay={() => <Tooltip content="选中项提示"><button>选中项</button></Tooltip>} />`);
+
     const selected = left.getByText('选中项', { exact: true });
 
     // 模拟两个版本中选中项对鼠标事件的不同处理

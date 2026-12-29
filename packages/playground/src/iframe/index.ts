@@ -3,6 +3,7 @@ import './index.css';
 import { MessageBridge } from '../common/bridge';
 import { isRunMessage, isThemeMessage, MAX_ERROR_LENGTH } from '../common/protocol';
 import { applyTheme } from '../common/theme';
+import { installAnimationFrames } from './modules/animation';
 import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
 import { installPrivateFields } from './modules/privacy';
@@ -139,6 +140,7 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
         document.head.append(demoStyles);
       }
 
+      installAnimationFrames(window);
       const releaseFields = installPrivateFields(adapter.controls);
       const interaction = new InteractionSession(container, canvas, bridge, adapter.controls);
       const visuals = new VisualSession(container, canvas, bridge);
