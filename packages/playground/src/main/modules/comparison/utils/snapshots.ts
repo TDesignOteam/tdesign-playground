@@ -238,6 +238,7 @@ function collectDifferences(primary: VisualSnapshot, comparison: VisualSnapshot)
   }]));
   const changes: NodeChange[] = [];
   const limited = primary.limited || comparison.limited;
+
   const compareLayout = canCompareLayout(primary, comparison);
   const layoutChanges: NodeChange[] = [];
 
@@ -348,6 +349,7 @@ function sameColumn(first: VisualNode, second: VisualNode) {
 export function compareVisuals(primary: VisualSnapshot, comparison: VisualSnapshot) {
   const { changes, layoutChanges } = collectDifferences(primary, comparison);
   const groups = removeNestedDifferences(primary, comparison, changes, layoutChanges);
+
   const details: VisualDifference[] = [];
   let primaryKeys: Map<string, number> | undefined;
   let peerKeys: Map<string, number> | undefined;

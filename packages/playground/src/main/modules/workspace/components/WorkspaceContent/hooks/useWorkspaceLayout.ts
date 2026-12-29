@@ -28,28 +28,32 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
   const previewGrid = useRef<HTMLDivElement>(null);
   const previewMotion = usePreviewMotion(previewGrid, previews.length);
 
-  const [narrowLayout, setNarrowLayout] = useState(() => matchMedia(NARROW_VIEWPORT).matches);
   const [gridWidth, setGridWidth] = useState(0);
+  const [narrowLayout, setNarrowLayout] = useState(() => matchMedia(NARROW_VIEWPORT).matches);
 
   const [sourceMode, setSourceMode] = useState<'split' | 'hidden' | 'maximized'>('split');
   const sourceMaximized = sourceMode === 'maximized';
 
-  const [arrangeSeq, setArrangeSeq] = useState(0);
-  const [collapsing, setCollapsing] = useState<number[]>([]);
   const [sourceWidth, setSourceWidth] = useState<number>();
-
-  const [hidden, setHidden] = useState<number[]>([]);
-  const visible = previews.filter(panel => !hidden.includes(panel.id));
-  const gaps = (visible.length - 1) * SEPARATOR_WIDTH;
-  const defaultWidth = visible.length * Math.min(DEFAULT_PREVIEW_WIDTH, gridWidth || DEFAULT_PREVIEW_WIDTH) + gaps;
-  // 窄屏无法并排容纳全部面板时，按可视区域的宽度分页
-  const paged = narrowLayout && visible.length > 1 && gridWidth > 0 && gridWidth < defaultWidth;
-  const previewTrackWidth = paged ? visible.length * gridWidth + gaps : defaultWidth;
-  // 桌面上将拖拽下限设在默认宽度以下，使轨道溢出时仍有调整空间
-  const minPreviewWidth = narrowLayout ? 1 : Math.min(MIN_PREVIEW_WIDTH, Math.floor((gridWidth || previewTrackWidth) / previews.length) - SEPARATOR_WIDTH);
 
   const panelCount = useRef(previews.length);
   const saved = useRef<Record<string, number>>({});
+
+  const [arrangeSeq, setArrangeSeq] = useState(0);
+  const [collapsing, setCollapsing] = useState<number[]>([]);
+  const [hidden, setHidden] = useState<number[]>([]);
+
+  const visible = previews.filter(panel => !hidden.includes(panel.id));
+  const gaps = (visible.length - 1) * SEPARATOR_WIDTH;
+  const defaultWidth = visible.length * Math.min(DEFAULT_PREVIEW_WIDTH, gridWidth || DEFAULT_PREVIEW_WIDTH) + gaps;
+
+  // 窄屏无法并排容纳全部面板时，按可视区域的宽度分页
+  const paged = narrowLayout && visible.length > 1 && gridWidth > 0 && gridWidth < defaultWidth;
+  const previewTrackWidth = paged ? visible.length * gridWidth + gaps : defaultWidth;
+
+  // 桌面上将拖拽下限设在默认宽度以下，使轨道溢出时仍有调整空间
+  const minPreviewWidth = narrowLayout ? 1 : Math.min(MIN_PREVIEW_WIDTH, Math.floor((gridWidth || previewTrackWidth) / previews.length) - SEPARATOR_WIDTH);
+
   const pendingArrange = useRef<{
     hidden: number[];
     ids: number[];

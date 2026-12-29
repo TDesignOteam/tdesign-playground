@@ -161,11 +161,13 @@ function interactionRegions(root: Element) {
   const regions = new Set<Element>();
   const ancestors = new Set<Element>();
   const transitions: CSSTransition[] = [];
+
   const hovered = Array.from(document.querySelectorAll(':hover')).at(-1);
   const focused = document.querySelector(`:focus,.${mirroredClasses.focus}`);
   const hoverRegion = hovered?.closest(INTERACTIVE_CONTROL_SELECTOR) ?? hovered;
   if (hoverRegion) regions.add(hoverRegion);
   if (focused) regions.add(focused.closest(INTERACTIVE_CONTROL_SELECTOR) ?? focused);
+
   if (typeof CSSTransition !== 'undefined') {
     for (const animation of document.getAnimations()) {
       if (animation instanceof CSSTransition && animation.playState === 'running'
@@ -206,7 +208,9 @@ export function capture(root: Element, canvas: HTMLElement) {
     width: document.documentElement.clientWidth,
   };
   const elements: Element[] = [];
+
   const { ancestors, hoverRegion, regions, transitions } = interactionRegions(root);
+
   const offset = canvasOffset(canvas);
   const scopes = [
     {
@@ -220,6 +224,7 @@ export function capture(root: Element, canvas: HTMLElement) {
       offset: 0,
     },
   ];
+
   const containsPrivate = privateValues();
   const visit = createScanBudget(150);
 
@@ -275,6 +280,7 @@ export function capture(root: Element, canvas: HTMLElement) {
         const text = containsPrivate(direct) ? '已隐藏' : direct.replace(/\s+/g, ' ').trim().slice(0, 4000);
         const before = generatedContent(element, '::before');
         const after = generatedContent(element, '::after');
+
         const painted = (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none'
           || Number.parseFloat(style.borderTopWidth) > 0 || Number.parseFloat(style.borderRightWidth) > 0
           || Number.parseFloat(style.borderBottomWidth) > 0 || Number.parseFloat(style.borderLeftWidth) > 0
@@ -289,6 +295,7 @@ export function capture(root: Element, canvas: HTMLElement) {
           ];
           const styles = properties.map((name): [string, string] => [name, style[name]]);
           const appearance = fingerprint([before, after, ...styles.map(pair => pair[1])]);
+
           const classes = exampleClassNames(element.getAttribute('class') ?? '');
           const detail = {
             markup: markup(element, text, classes),

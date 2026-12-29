@@ -57,17 +57,20 @@ export const WorkspaceHeader: FC<Props> = ({ blocked, compiling, draft, pendingS
     theme: themeMode,
     visualDiff,
   };
+
   const panels = useLoadedVersions && versions ? resolvedPanels(versions, loaded, recordableIds, environment) : versions;
   const current = panels && {
     ...settings,
     panels,
   };
+
   const selected = versions && panels?.some((panel, index) => panel !== versions[index])
     ? {
         ...settings,
         panels: versions,
       }
     : undefined;
+
   const snapshot = panels && recording && !recordingIssue
     ? {
         ...settings,

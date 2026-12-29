@@ -37,7 +37,7 @@ describe('visual', () => {
     assert.equal(await page.evaluate(() => globalThis.comparisonMessages.length), 0);
     assert.ok(await equal.isVisible());
 
-    await page.frameLocator('iframe').first().getByText('Color').evaluate((node) => {
+    await page.locator('iframe').first().contentFrame().getByText('Color').evaluate((node) => {
       node.ownerDocument.addEventListener('click', () => {
         node.style.color = 'red';
       }, { once: true });
@@ -55,7 +55,7 @@ describe('visual', () => {
     await equal.waitFor();
     await resizePreviews(page);
     await page.getByText('画面差异 1').waitFor();
-    const mark = page.frameLocator('iframe').first().locator('playground-visual-diff div').first();
+    const mark = page.locator('iframe').first().contentFrame().locator('playground-visual-diff div').first();
     await mark.waitFor();
     await page.getByText('统一宽度').click();
     await equal.waitFor();
@@ -67,8 +67,8 @@ describe('visual', () => {
     const page = await example(t, true);
     const text = (label: string) => page.getByText(label, { exact: true });
     const toggle = page.getByRole('switch', { name: '标记差异' });
-    const left = page.frameLocator('iframe').first();
-    const right = page.frameLocator('iframe').last();
+    const left = page.locator('iframe').first().contentFrame();
+    const right = page.locator('iframe').last().contentFrame();
     const marks = left.locator('playground-visual-diff div');
     const replay = text('一键复现');
     await resizePreviews(page);
@@ -145,8 +145,8 @@ describe('visual', () => {
         }],
       },
     }));
-    const left = page.frameLocator('iframe').first();
-    const right = page.frameLocator('iframe').last();
+    const left = page.locator('iframe').first().contentFrame();
+    const right = page.locator('iframe').last().contentFrame();
     const mark = left.locator('playground-visual-diff div').first();
     await page.getByText('运行并复现', { exact: true }).click();
     await page.getByText('画面差异 1', { exact: true }).waitFor();
@@ -164,7 +164,7 @@ describe('visual', () => {
     </template><script setup>import {ref} from 'vue';const on=ref(false)</script>`, {}, trackComparison);
     const equal = page.getByText('暂无差异', { exact: true });
     await equal.waitFor();
-    const box = page.frameLocator('iframe').first().getByText('Switch');
+    const box = page.locator('iframe').first().contentFrame().getByText('Switch');
 
     await page.evaluate(() => {
       globalThis.comparisonMessages.length = 0;
@@ -198,7 +198,7 @@ describe('visual', () => {
     <p style="transition:color 30s linear" :style="{color:on?'red':'black'}">Color</p>
     </template><script setup>import {ref} from 'vue';const on=ref(false)</script>`);
     const equal = page.getByText('暂无差异', { exact: true });
-    const left = page.frameLocator('iframe').first();
+    const left = page.locator('iframe').first().contentFrame();
     await equal.waitFor();
     await left.getByText('Switch').click();
     await page.getByText('画面未稳定，等待变化').waitFor();

@@ -34,8 +34,8 @@ export const ComparisonToolbar: FC<Props> = ({ onEqualize, onRevealAll, onReveal
   const { panels } = useWorkspaceSync();
   const hasMultiplePanels = panels.length > 1;
 
-  const [comparisonVisible, setComparisonVisible] = useState(hasMultiplePanels);
   const [comparisonCollapsed, setComparisonCollapsed] = useState(!hasMultiplePanels);
+  const [comparisonVisible, setComparisonVisible] = useState(hasMultiplePanels);
 
   const toolbar = useRef<HTMLDivElement>(null);
 

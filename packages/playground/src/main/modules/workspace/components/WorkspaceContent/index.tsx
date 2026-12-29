@@ -31,14 +31,11 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
   const pendingShare = blocked && !source.started;
 
   const previews = useWorkspacePanels();
-  const ids = previews.panels.map(panel => panel.id);
   const { layout } = previews;
 
   const { loaded, phase, recordableIds, recording } = useWorkspaceHeader();
-
+  const ids = previews.panels.map(panel => panel.id);
   const targets = recording ? replayTargets(recording, ids) : [];
-  const frozen = Boolean(phase);
-  const layoutLocked = frozen && phase !== 'recording';
 
   const [initialPanels] = useState(previews.panels);
   const [pendingRemoval, setPendingRemoval] = useState<number>();
@@ -46,6 +43,9 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
   const compileError = useRef<HTMLDivElement>(null);
   const pendingRun = useRef(false);
   const previewSection = useRef<HTMLElement>(null);
+
+  const frozen = Boolean(phase);
+  const layoutLocked = frozen && phase !== 'recording';
 
   // 窄屏仅在手动运行后定位到结果，首次加载和自动编译保留阅读位置
   useLayoutEffect(() => {

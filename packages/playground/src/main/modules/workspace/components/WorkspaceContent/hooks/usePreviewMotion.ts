@@ -85,8 +85,10 @@ export function usePreviewMotion(gridRef: RefObject<HTMLDivElement | null>, pane
         const x = first.box.left - last.box.left;
         const y = first.box.top - last.box.top;
         if (!separator && last.box.width) trailingOffset = first.box.right - last.box.right;
+
         const widthChanged = Math.abs(first.box.width - last.box.width) > 0.5;
         const heightChanged = Math.abs(first.box.height - last.box.height) > 0.5;
+
         const fromOpacity = first.box.width ? first.opacity : '0';
         const toOpacity = last.box.width ? last.opacity : '0';
 

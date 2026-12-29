@@ -9,16 +9,18 @@ import type { Environment } from '../../../../../../common/config';
 
 export function useWorkspaceSource(environment: Environment, source: string | undefined, blocked: boolean) {
   const { examples } = usePlayground();
+  const { artifact, compiling, error, updateCompilation } = useWorkspaceCompilation();
+
   const compiledExample = examples[environment.exampleFile];
   const example = compiledExample.source;
   const initialSource = source ?? example;
 
+  const compile = useCompiler(compiledExample, updateCompilation);
+
   const editor = useRef<EditorView | null>(null);
+
   const [draft, setDraft] = useState(initialSource);
   const [history, setHistory] = useState([initialSource]);
-
-  const { artifact, compiling, error, updateCompilation } = useWorkspaceCompilation();
-  const compile = useCompiler(compiledExample, updateCompilation);
 
   useEffect(() => {
     if (draft === history.at(-1)) return;

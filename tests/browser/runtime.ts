@@ -48,7 +48,7 @@ describe('runtime', () => {
 
   test('仅含消息的错误事件按内容提示一次，不影响预览和交互同步', async (t) => {
     const page = await example(t, true);
-    const button = page.frameLocator('iframe').first().getByRole('button');
+    const button = page.locator('iframe').first().contentFrame().getByRole('button');
     const warning = page.getByText('首次通知', { exact: true });
     const logs: string[] = [];
 
@@ -73,7 +73,7 @@ describe('runtime', () => {
     await page.getByText('另一条通知', { exact: true }).waitFor();
     await notify('首次通知');
     await button.click();
-    await page.frameLocator('iframe').last().getByText('1-80').waitFor();
+    await page.locator('iframe').last().contentFrame().getByText('1-80').waitFor();
     assert.equal(await warning.count(), 0);
     assert.deepEqual(logs, ['首次通知', '另一条通知']);
 
@@ -90,7 +90,7 @@ describe('runtime', () => {
   test('脚本抛出空值时仍根据源码位置识别异常', async (t) => {
     const page = await example(t);
 
-    await page.frameLocator('iframe').first().getByRole('button').evaluate(() => {
+    await page.locator('iframe').first().contentFrame().getByRole('button').evaluate(() => {
       globalThis.dispatchEvent(new ErrorEvent('error', {
         error: null,
         lineno: 1,
@@ -108,7 +108,7 @@ describe('runtime', () => {
     <style>.hidden { color: #123456 }</style>`, { visualDiff: false }, async (page) => {
       await page.addStyleTag({ content: '.hidden { color: red !important; display: none !important }' });
     });
-    const sample = page.frameLocator('iframe').first().getByText('示例', { exact: true });
+    const sample = page.locator('iframe').first().contentFrame().getByText('示例', { exact: true });
     const styles = await sample.evaluate((node) => {
       const { color, display, position, filter, boxShadow } = globalThis.getComputedStyle(node);
 

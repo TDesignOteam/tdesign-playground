@@ -34,9 +34,10 @@ function extractPkgLink(value: string, environment: Environment) {
 }
 
 export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onImport }) => {
+  const packages = [environment.packageName, ...(environment.icons ? [environment.icons.name] : []), ...(environment.optional ?? [])];
+
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
-  const packages = [environment.packageName, ...(environment.icons ? [environment.icons.name] : []), ...(environment.optional ?? [])];
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

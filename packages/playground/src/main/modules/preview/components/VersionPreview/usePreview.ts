@@ -23,14 +23,25 @@ type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const { storagePrefix } = usePlayground();
-
-  const { artifact, catalogError, compiling, controls, environment, panel: selectedPanel, playbackPanel, themeMode, setLoaded } = useWorkspacePreview(previewId);
-  const versionError = version === 'latest' ? catalogError : null;
+  const {
+    artifact,
+    catalogError,
+    compiling,
+    controls,
+    environment,
+    panel: selectedPanel,
+    playbackPanel,
+    themeMode,
+    setLoaded,
+  } = useWorkspacePreview(previewId);
   const label = formatPkgLabel(version, environment);
 
+  const versionError = version === 'latest' ? catalogError : null;
+
   const [assets, setAssets] = useState<PreviewAssets | null>(null);
-  const [error, setError] = useState('');
   const [icons, setIcons] = useState<string>();
+
+  const [error, setError] = useState('');
   const [stalled, setStalled] = useState(false);
   const [status, setStatus] = useState<PreviewStatus>('loading');
   const [warning, setWarning] = useState('');

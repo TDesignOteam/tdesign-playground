@@ -18,8 +18,6 @@ interface Props extends Pick<PreviewOptions, 'previewId' | 'version'> {
 }
 
 export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, onRetry, ...preview }) => {
-  const title = panelNumber ? `预览 ${panelNumber}` : '预览';
-
   const {
     assets,
     catalogError,
@@ -66,6 +64,8 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, onRetr
       </div>
     );
   }
+
+  const title = panelNumber ? `预览 ${panelNumber}` : '预览';
 
   let loadingText: string | undefined;
 

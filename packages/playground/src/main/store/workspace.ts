@@ -395,8 +395,10 @@ export function useWorkspacePanel(previewId: number) {
     const syncPaused = comparison.pausedIds.includes(previewId);
     const syncEnabled = isPanelSyncEnabled(state);
     const isSyncFollower = syncEnabled && !isPrimary;
+
     const recording = comparison.phase === 'recording';
     const recordingTarget = recording && comparison.recordableIds.includes(previewId);
+
     const locked = comparison.phase
       ? !recordingTarget || isSyncFollower
       : isSyncFollower && !primaryFailed && !syncPaused && !primaryPaused;

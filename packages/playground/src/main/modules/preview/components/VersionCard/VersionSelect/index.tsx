@@ -29,12 +29,8 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
   const { name } = usePlayground();
   const { catalog, environment, packages, panels, review, runtimeCatalog, addPkg, removePkg, requestCatalog, requestRuntimeCatalog } = useWorkspaceVersions();
 
-  const mainLink = versionLink(version, environment, review, prNumber);
-
   const runtime = RUNTIMES[environment.framework];
-  const runtimeName = runtime.package[0].toUpperCase() + runtime.package.slice(1);
   const selectedRuntime = runtimeVersion ?? runtime.version;
-  const runtimeHref = `https://www.npmjs.com/package/${runtime.package}/v/${selectedRuntime}`;
 
   const [search, setSearch] = useState('');
   const [visible, setVisible] = useState(false);
@@ -62,9 +58,12 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
     onSelect({ extensions: next });
   }, [extensions, environment, onSelect, version]);
 
+  const mainLink = versionLink(version, environment, review, prNumber);
+
   const libraryOptions = useMemo(() => {
     const availablePackages = new Set([...packages, ...(extensions ?? [])]);
     if (isPkg(version, environment)) availablePackages.add(version);
+
     const selectedReleases = panels
       .map(panel => panel.version)
       .filter(value => isLibraryRelease(value, environment));
@@ -162,6 +161,9 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
       },
     ];
   }, [catalog, extensions, environment, packages, panels, review, selectedRuntime, version, prNumber, removePkg, onSelect, selectPackage]);
+
+  const runtimeName = runtime.package[0].toUpperCase() + runtime.package.slice(1);
+  const runtimeHref = `https://www.npmjs.com/package/${runtime.package}/v/${selectedRuntime}`;
 
   const runtimeOptions = useMemo(() => {
     const values = new Set(runtimeCatalog?.releases ?? []);

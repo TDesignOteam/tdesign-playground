@@ -23,9 +23,9 @@ async function runReactSync(t: TestContext, source: string) {
   await page.locator('.version-preview--locked').waitFor();
 
   return {
-    left: page.frameLocator('iframe').first(),
+    left: page.locator('iframe').first().contentFrame(),
     page,
-    right: page.frameLocator('iframe').last(),
+    right: page.locator('iframe').last().contentFrame(),
   };
 }
 
@@ -47,14 +47,14 @@ describe('sync', () => {
     <script setup>import { ref } from 'vue'; const clicked=ref(false), moves=ref(0)</script>`,
     }));
     const text = (label: string) => page.getByText(label, { exact: true });
-    const follower = page.frameLocator('iframe').last();
+    const follower = page.locator('iframe').last().contentFrame();
     const pointer = follower.locator('.playground-replay-pointer');
     await text('运行示例').click();
     await follower.getByText('开始-0').waitFor();
     await resizePreviews(page);
     await text('开始录制').click();
     await confirmRecording(page);
-    const { x, y } = (await page.frameLocator('iframe').first().locator('button').boundingBox())!;
+    const { x, y } = (await page.locator('iframe').first().contentFrame().locator('button').boundingBox())!;
     await page.mouse.move(x + 15, y + 40);
     await page.mouse.move(x + 270, y + 40, { steps: 45 });
     await pointer.waitFor();
@@ -71,7 +71,7 @@ describe('sync', () => {
     await follower.getByText('完成-0').waitFor();
 
     // 左侧计数随真实鼠标变化，右侧保持 0。文字不同也应落在相同的元素内
-    const output = page.frameLocator('iframe').first().locator('output');
+    const output = page.locator('iframe').first().contentFrame().locator('output');
     assert.notEqual(await output.innerText(), await follower.locator('output').innerText());
     const box = (await output.boundingBox())!;
     await page.mouse.move(box!.x + 30, box!.y + 60);
@@ -104,8 +104,8 @@ describe('sync', () => {
 
   test('控件顺序变化时跟随同名按钮，目标缺失时不把相对坐标投到视口', async (t) => {
     const page = await example(t, true);
-    const left = page.frameLocator('iframe').first();
-    const right = page.frameLocator('iframe').last();
+    const left = page.locator('iframe').first().contentFrame();
+    const right = page.locator('iframe').last().contentFrame();
     const button = right.getByText('Plus');
     const pointer = right.locator('.playground-replay-pointer');
     await page.locator('.version-preview--locked').waitFor();
@@ -239,7 +239,7 @@ describe('sync', () => {
     await resizePreviews(page);
     await page.getByRole('button', { name: '统一宽度' }).waitFor();
     await page.getByText('暂无差异', { exact: true }).waitFor();
-    const first = page.frameLocator('iframe').first();
+    const first = page.locator('iframe').first().contentFrame();
     await first.getByText('Start').click();
     const second = await page.locator('[data-preview-id="2"] iframe').elementHandle().then(handle => handle.contentFrame());
     await second!.waitForFunction(() => typeof globalThis.release === 'function');

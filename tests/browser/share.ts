@@ -128,7 +128,7 @@ describe('share', () => {
     await page.getByText('Demo.tsx').waitFor();
     await page.getByText('运行示例', { exact: true }).click();
     await page.locator('[data-preview-id="2"]').getByText(/无法解析 latest/).waitFor();
-    await page.frameLocator('iframe').first().getByText('Ready').waitFor();
+    await page.locator('iframe').first().contentFrame().getByText('Ready').waitFor();
     await page.getByText('重试', { exact: true }).click();
     await page.frameLocator('[data-preview-id="2"] iframe').getByText('Ready').waitFor();
     await page.getByText('分享', { exact: true }).click();

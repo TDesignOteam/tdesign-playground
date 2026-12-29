@@ -257,8 +257,10 @@ async function transform(sources: Record<string, string>, signal: AbortSignal) {
 export async function loadExtensions(selected: Extension[], environment: Environment, base: PreviewAssets, refreshId: number, signal: AbortSignal) {
   const extensions: Record<string, string> = {};
   const resolved = new Map<string, string>();
+
   const { framework, packageName: library, repository } = environment;
   const root = base.pkgCommit ? 'pr/' + repository + '/' + library + '@' + base.pkgCommit : library + '@' + base.version;
+
   let libraryCss = base.libraryCss;
   let bytes = 0;
 

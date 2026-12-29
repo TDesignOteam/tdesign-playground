@@ -13,12 +13,12 @@ describe('recording', () => {
         await page.locator(`[data-preview-id="${id}"]`).getByText('录制中').waitFor();
       }
 
-      const panel = page.frameLocator('iframe').nth(sync ? 0 : 1);
+      const panel = page.locator('iframe').nth(sync ? 0 : 1).contentFrame();
       await panel.getByText('Plus').click();
       await panel.locator('select').press('2');
       const check = async () => {
-        await page.frameLocator('iframe').last().getByText('1-280').waitFor();
-        await page.frameLocator('iframe').first().getByText(sync ? '1-280' : '0-80').waitFor();
+        await page.locator('iframe').last().contentFrame().getByText('1-280').waitFor();
+        await page.locator('iframe').first().contentFrame().getByText(sync ? '1-280' : '0-80').waitFor();
       };
 
       await check();
@@ -128,7 +128,7 @@ describe('recording', () => {
     await confirmRecording(page);
     await page.locator('[data-preview-id="1"]').getByText('录制中').waitFor();
     assert.equal(await page.locator('[data-preview-id="2"]').getByText('录制中').count(), 0);
-    await page.frameLocator('iframe').first().getByText('Run').click();
+    await page.locator('iframe').first().contentFrame().getByText('Run').click();
     await done.waitFor();
     await page.getByText('结束录制', { exact: true }).click();
     await page.getByText(/已保存 \d+ 步操作/).waitFor();
@@ -181,8 +181,8 @@ describe('recording', () => {
       });
     });
     const text = (label: string) => page.getByText(label, { exact: true });
-    const left = page.frameLocator('iframe').first();
-    const right = page.frameLocator('iframe').last();
+    const left = page.locator('iframe').first().contentFrame();
+    const right = page.locator('iframe').last().contentFrame();
     await left.getByText('0-' + originalVersion).waitFor();
     await right.getByText('0-' + originalVersion).waitFor();
     const select = page.locator('.version-select__version .t-select').last();
@@ -248,8 +248,8 @@ describe('recording', () => {
     const text = (label: string) => page.getByText(label, { exact: true });
     await text('开始录制').click();
     await confirmRecording(page);
-    await page.frameLocator('iframe').first().getByText('Plus').click();
-    await page.frameLocator('iframe').first().getByText('1-80').waitFor();
+    await page.locator('iframe').first().contentFrame().getByText('Plus').click();
+    await page.locator('iframe').first().contentFrame().getByText('1-80').waitFor();
     await text('结束录制').click();
     await text('一键复现').waitFor();
 
@@ -342,7 +342,7 @@ describe('recording', () => {
     await page.getByText('开始录制', { exact: true }).click();
     await confirmRecording(page);
     await page.getByText(/剩余 \d+ 秒/).waitFor();
-    const first = page.frameLocator('iframe').first();
+    const first = page.locator('iframe').first().contentFrame();
     const { x, y } = (await first.getByText('Drag').boundingBox())!;
     await page.mouse.move(x + 5, y + 16);
     await page.mouse.down();

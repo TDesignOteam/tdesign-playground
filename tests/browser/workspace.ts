@@ -234,8 +234,8 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
       assert.ok(await markers.isVisible());
 
       await page.getByText('运行示例', { exact: true }).click();
-      const first = page.frameLocator('iframe').first();
-      const second = page.frameLocator('iframe').last();
+      const first = page.locator('iframe').first().contentFrame();
+      const second = page.locator('iframe').last().contentFrame();
       await second.getByText('0-80').waitFor();
       await first.getByText('Plus').press('Space');
       await first.getByText('1-80').waitFor();

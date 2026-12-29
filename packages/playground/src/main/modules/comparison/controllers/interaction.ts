@@ -233,10 +233,12 @@ export class InteractionController {
     this.links.get(previewId)?.bridge.close();
     this.links.delete(previewId);
     this.previews.delete(previewId);
+
     const previousPrimaryId = this.state.primaryId;
     const primaryId = this.previews.has(previousPrimaryId) ? previousPrimaryId : [...this.previews][0];
     const pausedIds = this.state.pausedIds.filter(id => id !== previewId);
     const failedIds = this.state.failedIds.filter(id => id !== previewId);
+
     let { recording, recordingError } = this.state;
 
     if (recording && recordingRequiresPanel(recording, previewId)) {

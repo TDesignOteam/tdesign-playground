@@ -23,12 +23,14 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
   const limit = panelLimitMessage(snapshot?.panels.length ?? 0);
 
   const { environments, examples, logo, name, switchFramework } = usePlayground();
+
   const { environment, packages, panels, phase, recording, review } = useWorkspaceHeader();
   const { exampleFile, framework } = environment;
-  const pullRequests = panelPullRequests(panels, environment, review);
-  const links = review ? [review, ...pullRequests] : pullRequests;
 
   const [pending, setPending] = useState<Framework>();
+
+  const pullRequests = panelPullRequests(panels, environment, review);
+  const links = review ? [review, ...pullRequests] : pullRequests;
 
   function requestNavigation(destination: Framework) {
     if (phase || destination === framework) return;

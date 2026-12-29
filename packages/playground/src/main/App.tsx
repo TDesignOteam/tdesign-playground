@@ -21,7 +21,9 @@ export const App: FC<Props> = ({ environment, packages, snapshot, warning }) => 
   const blocked = Boolean(snapshot);
 
   const { storagePrefix } = usePlayground();
+
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => snapshot?.theme ?? loadThemePreference(storagePrefix));
+
   const [store] = useState(() => createWorkspaceStore({
     environment,
     packages,
