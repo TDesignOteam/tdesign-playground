@@ -20,7 +20,22 @@ interface Props extends Pick<PreviewOptions, 'previewId' | 'version'> {
 export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, onRetry, ...preview }) => {
   const title = panelNumber ? `预览 ${panelNumber}` : '预览';
 
-  const { assets, catalogError, compiling, error, frame, hasCompiled, label, packageName, stalled, status, runPreview, stopPreview } = usePreview({
+  const {
+    assets,
+    catalogError,
+    compiling,
+    error,
+    frame,
+    hasCompiled,
+    label,
+    packageName,
+    stalled,
+    status,
+    warning,
+    dismissWarning,
+    runPreview,
+    stopPreview,
+  } = usePreview({
     ...preview,
     blocked: waiting || locked,
   });
@@ -102,6 +117,16 @@ export const VersionPreview: FC<Props> = ({ locked, panelNumber, waiting, onRetr
       )}
       {loadingText && <PreviewLoading text={loadingText} />}
       {!hasCompiled && !compiling && <p className="p-td-5 flex-1 grid place-items-center text-td-secondary">运行后将在此显示预览</p>}
+      {status === 'ready' && !stalled && warning && (
+        <Alert
+          key={warning}
+          className="max-h-[40%] inset-x-0 bottom-0 absolute overflow-auto"
+          closeBtn
+          message={warning}
+          theme="warning"
+          onClosed={dismissWarning}
+        />
+      )}
       {message && (
         <Alert
           className="version-preview__alert flex-none max-h-[40%] overflow-auto"
