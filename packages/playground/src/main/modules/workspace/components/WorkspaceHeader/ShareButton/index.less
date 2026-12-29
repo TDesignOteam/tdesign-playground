@@ -1,9 +1,30 @@
-.share-dialog__badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--td-comp-size-xxxl);
-  padding: var(--td-size-5);
-  background-color: var(--td-bg-color-secondarycontainer);
-  border-radius: var(--td-radius-default);
+.share-dialog {
+  &__badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--td-comp-size-xxxl);
+    padding: var(--td-size-5);
+    background-color: var(--td-bg-color-secondarycontainer);
+    border-radius: var(--td-radius-default);
+  }
+
+  &__help {
+    display: grid;
+    place-items: center;
+    width: var(--td-comp-size-xs);
+    height: var(--td-comp-size-xs);
+    padding: 0;
+    font-size: var(--td-font-size-body-large);
+    color: var(--td-text-color-secondary);
+    cursor: help;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+
+    &:focus-visible {
+      outline: 2px solid var(--td-brand-color);
+      outline-offset: var(--td-size-1);
+    }
+  }
 }

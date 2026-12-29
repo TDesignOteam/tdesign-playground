@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { ShareIcon } from 'tdesign-icons-react';
-import { Button, Checkbox, Dialog, MessagePlugin, Tabs, Textarea, Tooltip } from 'tdesign-react';
+import { Button, Dialog, MessagePlugin, Tabs, Textarea, Tooltip } from 'tdesign-react';
 
 import { usePlayground } from '../../../../../context';
-import { createShareContent, panelLimitMessage, ShareSizeError } from '../../../../share';
+import { createShareContent, panelLimitMessage, pinnedVersionMessage, ShareSizeError } from '../../../../share';
+import { ShareOption } from './ShareOption';
 
 import type { FC } from 'react';
 import type { Environment } from '../../../../../../common/config';
@@ -19,58 +20,66 @@ interface Props {
   snapshot?: ShareSnapshot;
 }
 
-interface ShareDialog {
-  content: ShareContent;
+interface ShareOptions {
   includeSteps: boolean;
-  options: Props;
   pinVersions: boolean;
 }
 
-export const ShareButton: FC<Props> = (props) => {
-  const limit = panelLimitMessage(props.snapshot?.panels.length ?? 0);
+interface ShareDialog {
+  content: ShareContent;
+  options: ShareOptions;
+  source: Props;
+}
 
+export const ShareButton: FC<Props> = (props) => {
   const { name } = usePlayground();
+
   const [dialog, setDialog] = useState<ShareDialog>();
-  const [visible, setVisible] = useState(false);
   const [format, setFormat] = useState<'link' | 'markdown'>('link');
+  const [visible, setVisible] = useState(false);
 
   const [badgeMissing, setBadgeMissing] = useState(false);
   const [preparing, setPreparing] = useState(false);
 
   const copying = useRef(false);
 
+  const limit = panelLimitMessage(props.snapshot?.panels.length ?? 0);
+  const versionHelp = dialog?.source.selected && dialog.source.current
+    && pinnedVersionMessage(dialog.source.selected.panels, dialog.source.current.panels, dialog.source.environment);
+
   const content = dialog?.content;
   const markdown = badgeMissing && content ? '[Open in Playground](' + content.url + ')' : content?.markdown;
   const text = format === 'markdown' ? markdown : content?.url;
 
-  async function share(options: Props, include = Boolean(options.snapshot?.recording), pin = true) {
-    const { current, environment, selected, snapshot } = options;
+  async function share(source: Props, options: ShareOptions) {
+    const { current, environment, selected, snapshot } = source;
     if (!snapshot || !current) return;
     if (preparing) return;
 
     setPreparing(true);
     try {
       let nextContent: ShareContent;
-      const plain = !pin && selected ? selected : current;
+      const plain = !options.pinVersions && selected ? selected : current;
 
       try {
-        nextContent = await createShareContent(include ? snapshot : plain, environment, location.href, name);
+        nextContent = await createShareContent(options.includeSteps ? snapshot : plain, environment, location.href, name);
       } catch (error) {
-        if (!(error instanceof ShareSizeError && include && snapshot.recording && !visible)) {
+        if (!(error instanceof ShareSizeError && options.includeSteps && snapshot.recording && !visible)) {
           throw error;
         }
 
         nextContent = await createShareContent(current, environment, location.href, name);
-        include = false;
+        options = {
+          ...options,
+          includeSteps: false,
+        };
         MessagePlugin.warning('链接过长，已省略录制');
       }
 
-      // 弹窗内切换选项沿用打开时的快照，防止加载中的依赖改变链接含义
       setDialog({
         content: nextContent,
-        includeSteps: include,
         options,
-        pinVersions: pin,
+        source,
       });
       if (!visible) {
         setFormat('link');
@@ -83,6 +92,16 @@ export const ShareButton: FC<Props> = (props) => {
       });
     } finally {
       setPreparing(false);
+    }
+  }
+
+  function update(patch: Partial<ShareOptions>) {
+    // 沿用打开弹窗时的快照，防止加载中的依赖改变链接含义
+    if (dialog) {
+      return share(dialog.source, {
+        ...dialog.options,
+        ...patch,
+      });
     }
   }
 
@@ -115,7 +134,10 @@ export const ShareButton: FC<Props> = (props) => {
           icon={<ShareIcon />}
           tag="button"
           variant="outline"
-          onClick={() => share(props)}
+          onClick={() => share(props, {
+            includeSteps: Boolean(props.snapshot?.recording),
+            pinVersions: true,
+          })}
         >
           分享
         </Button>
@@ -149,28 +171,27 @@ export const ShareButton: FC<Props> = (props) => {
                 </a>
               </div>
             )}
-            {dialog.options.recordingIssue && (
-              <p className="text-td-warning">
-                仅分享源码和配置，
-                {dialog.options.recordingIssue}
-              </p>
-            )}
-            {dialog.options.snapshot?.recording && (
-              <Checkbox
-                checked={dialog.includeSteps}
-                onChange={checked => share(dialog.options, Boolean(checked))}
-              >
-                附带录制
-              </Checkbox>
-            )}
-            {dialog.options.selected && !dialog.includeSteps && (
-              <Checkbox
-                checked={dialog.pinVersions}
-                onChange={checked => share(dialog.options, false, Boolean(checked))}
-              >
-                固定实际运行版本
-              </Checkbox>
-            )}
+            <div className="flex flex-wrap gap-x-td-7 gap-y-td-4 empty:hidden">
+              {(dialog.source.snapshot?.recording || dialog.source.recordingIssue) && (
+                <ShareOption
+                  checked={dialog.options.includeSteps}
+                  disabled={Boolean(dialog.source.recordingIssue)}
+                  help={dialog.source.recordingIssue}
+                  helpLabel="无法附带录制的原因"
+                  label="附带录制"
+                  onChange={includeSteps => update({ includeSteps })}
+                />
+              )}
+              {dialog.source.selected && !dialog.options.includeSteps && (
+                <ShareOption
+                  checked={dialog.options.pinVersions}
+                  help={versionHelp}
+                  helpLabel="固定依赖版本说明"
+                  label="固定依赖版本"
+                  onChange={pinVersions => update({ pinVersions })}
+                />
+              )}
+            </div>
             <Tabs
               value={format}
               onChange={value => setFormat(value === 'markdown' ? 'markdown' : 'link')}

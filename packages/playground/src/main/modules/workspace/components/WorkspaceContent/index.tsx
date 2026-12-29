@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
-import { Alert, Button } from 'tdesign-react';
+import { Alert, Button, Dialog } from 'tdesign-react';
 
-import { replayTargets } from '../../../../../common/recording';
+import { recordingRequiresPanel, replayTargets } from '../../../../../common/recording';
 import { unchangedTargets } from '../../../../store/recording';
 import { useWorkspaceHeader } from '../../../../store/workspace';
 import { ComparisonToolbar } from '../../../comparison/components/ComparisonToolbar';
@@ -37,11 +37,11 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
   const { loaded, phase, recordableIds, recording } = useWorkspaceHeader();
 
   const targets = recording ? replayTargets(recording, ids) : [];
-  const issue = targets.some(id => !ids.includes(id)) ? '录制面板已删除' : undefined;
   const frozen = Boolean(phase);
   const layoutLocked = frozen && phase !== 'recording';
 
   const [initialPanels] = useState(previews.panels);
+  const [pendingRemoval, setPendingRemoval] = useState<number>();
 
   const compileError = useRef<HTMLDivElement>(null);
   const pendingRun = useRef(false);
@@ -58,22 +58,30 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
     target?.scrollIntoView({ block: 'start' });
   }, [layout.narrowLayout, source.artifactId, source.compiling, source.error]);
 
-  // 草稿与预览使用的依赖可能不同，只有当前运行就绪后才附带录制
   function shareIssue() {
     if (!recording) return;
-    if (issue) return issue + '，请重新录制';
-    if (source.error) return '请修复编译错误后重新运行';
+    if (source.error) return '编译失败';
+    if (source.compiling) return '正在编译';
+    if (source.edited) return '请先运行当前源码';
 
-    // 未改动的分享链接可以直接转发，无需执行其中的代码
-    if (pendingShare && !source.edited && unchangedTargets(initialPanels, previews.panels, targets)) {
+    if (pendingShare) {
+      // 未改动的分享链接可以直接转发，无需执行其中的代码
+      if (unchangedTargets(initialPanels, previews.panels, targets)) return;
+      return '请先运行示例';
+    }
+
+    if (targets.some(id => !loaded[id] || !recordableIds.includes(id))) {
+      return '预览尚未就绪';
+    }
+  }
+
+  function requestRemoval(id: number) {
+    if (recording && recordingRequiresPanel(recording, id)) {
+      setPendingRemoval(id);
       return;
     }
 
-    if (source.edited || pendingShare) return '请先运行当前源码';
-
-    if (source.compiling || targets.some(id => !loaded[id] || !recordableIds.includes(id))) {
-      return '录制面板尚未就绪';
-    }
+    previews.remove(id);
   }
 
   function run() {
@@ -159,7 +167,6 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
           <ComparisonToolbar
             compileForReplay={pendingShare || source.edited ? source.compileForReplay : undefined}
             edited={source.edited}
-            recordingIssue={issue}
             targets={targets}
             onEqualize={layout.equalize}
             onRevealAll={layout.restore}
@@ -224,13 +231,33 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
               solo={layout.hidden.length === previews.panels.length - 1}
               onHide={() => layout.hide(id)}
               onMaximize={() => layout.maximize(id)}
-              onRemove={() => previews.remove(id)}
+              onRemove={() => requestRemoval(id)}
               onRestore={layout.restore}
               onRetry={previews.retry}
             />
           )}
         </PreviewGrid>
       </main>
+      {pendingRemoval !== undefined && (
+        <Dialog
+          confirmBtn={{
+            content: '确认',
+            theme: 'danger',
+          }}
+          header="删除面板？"
+          placement="center"
+          theme="warning"
+          visible
+          width="min(420px, calc(100vw - 32px))"
+          onClose={() => setPendingRemoval(undefined)}
+          onConfirm={() => {
+            setPendingRemoval(undefined);
+            previews.remove(pendingRemoval);
+          }}
+        >
+          删除此面板会一并删除整段录制。
+        </Dialog>
+      )}
     </div>
   );
 };

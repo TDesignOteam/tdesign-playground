@@ -77,6 +77,14 @@ export function replayTargets(recording: Recording, ids: Iterable<number>) {
 }
 
 /**
+ * 判断删除指定面板是否会使录制失效
+ */
+export function recordingRequiresPanel(recording: Recording, id: number) {
+  if (recording.enabled) return false;
+  return independentTargets(recording.steps, recording.primaryId).has(id);
+}
+
+/**
  * 同一采样区间内只合并连续同向的拖动，保留起点、转折点和最后位置
  */
 function canMergeDrag(steps: Step[], action: SyncAction, panelId?: number) {

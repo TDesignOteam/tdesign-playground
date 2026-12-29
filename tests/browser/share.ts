@@ -330,7 +330,7 @@ describe('share', () => {
     await page.getByText('运行示例', { exact: true }).click();
     const share = page.getByText('分享', { exact: true });
     const link = page.locator('.t-dialog textarea');
-    const pin = page.getByText('固定实际运行版本');
+    const pin = page.getByText('固定依赖版本', { exact: true });
     await share.click();
     await link.waitFor();
     request.resolve();
@@ -343,6 +343,8 @@ describe('share', () => {
     await share.click();
     const url = await link.inputValue();
     assert.equal(readShare(url).panels[0].iconVersion, '0.6.12');
+    await page.getByRole('button', { name: '固定依赖版本说明' }).hover();
+    await page.getByText('锁定本次加载的图标包版本', { exact: true }).waitFor();
     await pin.click();
     await page.waitForFunction(original => globalThis.document.querySelector<HTMLTextAreaElement>('.t-dialog textarea')!.value !== original, url);
     assert.equal(readShare(await link.inputValue()).panels[0].iconVersion, undefined);

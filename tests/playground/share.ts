@@ -4,7 +4,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { project } from '@apps/tdesign';
 import { panelPullRequests } from '@playground/main/modules/preview/utils';
-import { createShareContent, createShareUrl, parseShare, ShareSizeError } from '@playground/main/modules/share';
+import { createShareContent, createShareUrl, parseShare, pinnedVersionMessage, ShareSizeError } from '@playground/main/modules/share';
 import { pinPanel, resolvedPanels } from '@playground/main/store/recording';
 
 import { createEnvironment } from '../helpers/environment';
@@ -657,6 +657,34 @@ describe('share', () => {
     assert.deepEqual(store.getState().panels.map(panel => panel.version), ['1.18.0', '1.19.0']);
   });
 
+  test('固定版本提示按面板汇总受影响的依赖类型，手动选用的图标包单独归类', () => {
+    const env = project.environments.find(item => item.framework === 'react')!;
+    const original = {
+      extensions: ['tdesign-icons-react@latest', '@tdesign-react/chat@latest'],
+      id: 1,
+      version: '1.0.0',
+    };
+    const icons = {
+      ...original,
+      extensions: ['tdesign-icons-react@1.0.0', '@tdesign-react/chat@latest'],
+    };
+
+    assert.equal(pinnedVersionMessage([original], [icons], env), '锁定本次加载的图标包版本');
+
+    const preview = {
+      extensions: ['@tdesign-react/chat@latest'],
+      id: 2,
+      version: 'https://pkg.pr.new/tdesign-react@12',
+    };
+    const pinned = {
+      ...preview,
+      extensions: ['@tdesign-react/chat@1.0.0'],
+      version: 'https://pkg.pr.new/tdesign-react@abcdef1',
+    };
+
+    assert.equal(pinnedVersionMessage([original, preview], [icons, pinned], env), '锁定本次加载的测试包、扩展包和图标包版本');
+  });
+
   test('普通分享固定已运行依赖，保留未引用的候选和未就绪面板', async () => {
     const { resolvedPanels, unchangedTargets } = await import('@playground/main/store/recording');
     const env = createEnvironment({ extension: () => ({ title: 'Extra' }) });
@@ -683,6 +711,7 @@ describe('share', () => {
       },
     }, [1], env);
 
+    assert.equal(pinnedVersionMessage(panels, actual, env), '锁定本次加载的测试包和扩展包版本');
     assert.deepEqual(actual, [
       {
         ...pinned,

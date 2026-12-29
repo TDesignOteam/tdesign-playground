@@ -479,7 +479,7 @@ describe('recording', () => {
     assert.equal(recordingFrom(state).steps.length, 1);
   });
 
-  test('独立录制按操作顺序回放，只重置涉及的面板，删除目标后不改投其它面板', (t) => {
+  test('独立录制按顺序回放，仅重置涉及的面板，删除目标时清空录制', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     t.mock.method(performance, 'now', () => 0);
     const applied: number[] = [];
@@ -529,9 +529,13 @@ describe('recording', () => {
     });
     assert.deepEqual(applied, order);
     t.mock.timers.tick(PLAYBACK_COMPLETION_DELAY_MS);
+    const saved = recordingFrom(state);
+    controller.setEnabled(true);
+    controller.removePreview(1);
+    assert.deepEqual(state.recording, saved);
     controller.removePreview(3);
+    assert.equal(state.recording, undefined);
     controller.startRecording(true);
-    assert.match(state.recordingError!, /已删除/);
     assert.equal(state.phase, undefined);
   });
 
