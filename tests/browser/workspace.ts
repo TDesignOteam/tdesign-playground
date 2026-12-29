@@ -327,6 +327,25 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
     assert.equal(snapshot.visualDiff, false);
   });
 
+  test('点击编辑器快捷键提示运行当前源码', async (t) => {
+    const page = await workspace(t, shareHash({
+      framework: 'vue-next',
+      panels: [{
+        id: 1,
+        version: '1.21.1',
+      }],
+      primaryId: 1,
+      syncEnabled: false,
+      theme: 'light',
+      visualDiff: false,
+      source: '<template><output>shortcut-run</output></template>',
+    }));
+
+    await page.getByText('运行示例', { exact: true }).waitFor();
+    await page.locator('.editor-panel__shortcut').click();
+    await page.locator('[data-preview-id="1"]').frameLocator('iframe').getByText('shortcut-run').waitFor();
+  });
+
   test('点击标题保留当前地址和源码', async (t) => {
     const page = await workspace(t, '?framework=vue-next&from=test');
     await page.getByText('暂无差异').waitFor();

@@ -74,15 +74,17 @@ export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edite
         onRun={onRun}
       />
       <div className="editor-panel__bar editor-panel__bar--footer">
-        <span className="editor-panel__shortcut">
+        <button
+          className="editor-panel__shortcut"
+          disabled={compiling}
+          type="button"
+          onClick={onRun}
+        >
           <kbd className="editor-panel__shortcut-key">⌘</kbd>
-          {' '}
           +
-          {' '}
           <kbd className="editor-panel__shortcut-key">Enter</kbd>
-          {' '}
           运行
-        </span>
+        </button>
         <TooltipIcon
           className={wrap ? 'editor-panel__wrap editor-panel__wrap--active' : 'editor-panel__wrap'}
           icon={wrap ? <TextformatWrapIcon /> : <TextformatLongerIcon />}
