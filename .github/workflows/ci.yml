@@ -3,8 +3,6 @@ name: CI
 run-name: ${{ github.event.pull_request && format('PR {0}', github.event.number) || 'CI' }}
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -17,19 +15,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: pnpm/setup@v3
-        with:
-          node-version-file: .node-version
-      - run: pnpm lint:check
+  checks:
+    uses: ./.github/workflows/checks.yml
 
   build:
+    if: github.event_name == 'pull_request'
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,26 +30,11 @@ jobs:
       - uses: pnpm/setup@v3
         with:
           node-version-file: .node-version
-      - name: Build static site
-        run: pnpm build
+      - name: Build Surge preview
+        run: pnpm run build --base /
       - uses: actions/upload-artifact@v7
         with:
           name: playground
           path: dist/
           if-no-files-found: error
           retention-days: 3
-
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: pnpm/setup@v3
-        with:
-          node-version-file: .node-version
-      - name: Run tests
-        run: pnpm test
-      - name: Run Chrome regression tests
-        run: pnpm test:browser:run

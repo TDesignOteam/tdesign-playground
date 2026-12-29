@@ -1,6 +1,6 @@
 # Playground 部署
 
-`main` 推送后发布到 [GitHub Pages](https://tdesignoteam.github.io/tdesign-playground/)。同一个 PR 的多次提交共用 `https://tdesign-playground-pr-<编号>.surge.sh/`，预览地址会更新到最近一次成功发布的版本。
+`main` 上的提交通过全部检查后发布到 [GitHub Pages](https://tdesignoteam.github.io/tdesign-playground/)。同一个 PR 的多次提交共用 `https://tdesign-playground-pr-<编号>.surge.sh/`，预览地址会更新到最近一次成功发布的版本。
 
 公共入口见 [通用 Playground](../packages/playground/README.md)，本地开发与验证命令见 [项目概览](../README.md)。
 
@@ -12,8 +12,9 @@
 
 ## 运行与排查
 
-- `CI` 按锁文件安装依赖，执行代码与样式检查、类型检查和生产构建。非浏览器测试和 Chrome 回归测试共用该构建产物，全部通过后才在 PR 中上传。`Deploy Pages` 在 `main` 推送后独立构建正式站点并发布到 GitHub Pages，也可在 Actions 中手动运行。
-- PR 构建只有只读权限，上传 `dist` 后由默认分支的 `Surge preview` 核对当前 PR 来源和提交，再上传静态文件并更新同一条评论。外部贡献者的首次构建可能需要维护者批准。
+- `CI` 和 `Deploy Pages` 共用 `checks.yml` 中的 `lint` 和 `test` 两个并行任务。
+- 推送到 `main` 会触发 `Deploy Pages`，全部检查通过后直接发布测试过的产物。需要重新发布时，在 Actions 中选择 `Deploy Pages` 并从 `main` 手动运行，同样会执行全部检查。手动运行 `CI` 只做检查。
+- PR 的检查全部通过后，`CI` 按根路径构建并上传 Surge 预览产物。PR 构建只有只读权限，默认分支的 `Surge preview` 核对当前 PR 来源和提交后发布预览并更新同一条评论。外部贡献者的首次构建可能需要维护者批准。
 - 关闭或合并 PR 后保留最后一次成功发布的 Surge 预览和原评论。重新打开 PR 并成功构建后，同一地址会更新。
 - `workflow_run` 必须先合入默认分支才会生效。首次合入后，已有 PR 需同步最新主分支并推送新提交，以生成带 PR 编号的运行标题。预览未更新时，依次检查构建产物、部署环境权限与令牌。PR 预览仅用于临时验证，长期分享请使用主站。
 
