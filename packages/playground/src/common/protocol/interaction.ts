@@ -1,7 +1,8 @@
 import { SYNC_ID_ATTRIBUTE } from '../dom';
 
 export const MOUSE_EVENTS = ['mousedown', 'mouseup', 'contextmenu', 'dblclick'] as const;
-export const NAVIGATION_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Enter', 'Escape', 'Home', 'PageDown', 'PageUp'] as const;
+
+const NAVIGATION_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Enter', 'Escape', 'Home', 'PageDown', 'PageUp'] as const;
 
 // 悬停元素或视口的相对坐标量化成整数，轨迹不派发鼠标移动事件，仅在复合控件内更新悬停目标
 export const POINTER_SCALE = 4096;
@@ -89,16 +90,31 @@ interface HoverAction extends Point {
 interface KeyAction {
   code: string;
   event: 'keydown' | 'keyup';
-  key: (typeof NAVIGATION_KEYS)[number];
+  isComposing?: boolean;
+  key: (typeof NAVIGATION_KEYS)[number] | 'Process';
   repeat: boolean;
   shiftKey: boolean;
   target: MouseTarget;
   type: 'key';
 }
 
+type CompositionAction = {
+  data: string;
+  target: SyncTarget;
+  type: 'composition';
+} & (
+  | { event: 'compositionstart' | 'compositionupdate' }
+  | {
+    event: 'compositionend';
+    selection?: TextSelection;
+    value: string;
+  }
+);
+
 interface InputAction {
   data?: string | null;
   inputType?: string;
+  isComposing?: boolean;
   selection?: TextSelection;
   target: SyncTarget;
   type: 'input';
@@ -140,6 +156,7 @@ interface ElementScrollAction {
 export type SyncAction =
   | ChangeAction
   | ClickAction
+  | CompositionAction
   | DragAction
   | ElementScrollAction
   | FocusAction
@@ -203,6 +220,14 @@ export type SyncEvent =
   | ReadyEvent
   | ResultEvent
   | SyncErrorEvent;
+
+export function isNavigationKey(key: unknown, code: string, isComposing: boolean): key is KeyAction['key'] {
+  // 输入法接管按键时只记录导航键，普通字符由组字和输入事件还原
+  if (key === 'Process') {
+    return isComposing && (code === 'NumpadEnter' || NAVIGATION_KEYS.some(name => name === code));
+  }
+  return NAVIGATION_KEYS.some(name => name === key);
+}
 
 export function isPointerCoordinate(value: unknown) {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= POINTER_SCALE;
@@ -293,10 +318,20 @@ export function isSyncAction(value: unknown): value is SyncAction {
         && 'buttons' in value && Number.isInteger(value.buttons)
         && 'detail' in value && Number.isInteger(value.detail)
         && (value.type === 'click' || ('event' in value && MOUSE_EVENTS.some(event => event === value.event)));
+    case 'composition':
+      if (!isTarget(value.target) || !('event' in value)
+        || !('data' in value) || typeof value.data !== 'string' || value.data.length > 20_000) return false;
+
+      if (value.event === 'compositionend') {
+        return 'value' in value && typeof value.value === 'string' && isFieldValue(value.value)
+          && (!('selection' in value) || isSelection(value.selection));
+      }
+      return value.event === 'compositionstart' || value.event === 'compositionupdate';
     case 'key':
       return isMouseTarget(value.target) && 'event' in value && (value.event === 'keydown' || value.event === 'keyup')
-        && 'key' in value && NAVIGATION_KEYS.some(key => key === value.key)
+        && (!('isComposing' in value) || typeof value.isComposing === 'boolean')
         && 'code' in value && typeof value.code === 'string' && value.code.length <= 32
+        && 'key' in value && isNavigationKey(value.key, value.code, 'isComposing' in value && value.isComposing === true)
         && 'repeat' in value && typeof value.repeat === 'boolean'
         && 'shiftKey' in value && typeof value.shiftKey === 'boolean';
     case 'hover':
@@ -315,6 +350,7 @@ export function isSyncAction(value: unknown): value is SyncAction {
 
       if (value.type === 'change') return true;
       return (!('selection' in value) || isSelection(value.selection))
+        && (!('isComposing' in value) || typeof value.isComposing === 'boolean')
         && (!('inputType' in value) || (typeof value.inputType === 'string' && value.inputType.length <= 64))
         && (!('data' in value) || value.data === null || (typeof value.data === 'string' && value.data.length <= 20_000));
     default:

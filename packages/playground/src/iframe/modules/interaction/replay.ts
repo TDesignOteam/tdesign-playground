@@ -14,7 +14,7 @@ type Editable = NonNullable<ReturnType<typeof editableFrom>>;
 type HoverAction = Extract<SyncAction, { type: 'hover' }>;
 type MouseAction = Extract<SyncAction, { type: 'click' | 'mouse' }>;
 type DragAction = Extract<SyncAction, { type: 'drag' }>;
-type FieldAction = Extract<SyncAction, { type: 'change' | 'input' }>;
+type FieldAction = Extract<SyncAction, { type: 'change' | 'composition' | 'input' }>;
 type MousePoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
 type DragOrigin = MousePoint & {
   element: Element;
@@ -27,6 +27,12 @@ const MOUSE_OPTIONS = {
   cancelable: true,
   composed: true,
 };
+
+function continuesComposition(action: SyncAction) {
+  if (action.type === 'composition') return action.event !== 'compositionstart';
+  if (action.type === 'input' || action.type === 'key') return action.isComposing;
+  return false;
+}
 
 function mouseOptions(element: Element, action: MouseAction) {
   const bounds = element.getBoundingClientRect();
@@ -147,6 +153,7 @@ export class InteractionReplay {
   private readonly hover = new HoverMirror();
   private readonly indicators = new ReplayIndicators();
   private readonly mouse = new MouseReplay();
+  private composing?: Editable;
   private hovered: Element | null = null;
   private pointerTarget: Element | 'background' | null = null;
 
@@ -184,7 +191,10 @@ export class InteractionReplay {
     }
 
     if (action.type === 'click') await waitForClickFrame();
-    const element = target === 'background' ? document.body : await this.findTarget(target, signal);
+
+    // 组字期间组件可能更改占位文本等定位属性，后续事件仍属于开始组字的输入框
+    const field = this.composing?.isConnected && continuesComposition(action) ? this.composing : undefined;
+    const element = target === 'background' ? document.body : field ?? await this.findTarget(target, signal);
     signal.throwIfAborted();
 
     if (isSensitive(element)) return;
@@ -196,11 +206,12 @@ export class InteractionReplay {
     }
 
     if (action.type === 'key') {
-      const { code, key, repeat, shiftKey } = action;
+      const { code, isComposing, key, repeat, shiftKey } = action;
 
       element.dispatchEvent(new KeyboardEvent(action.event, {
         ...MOUSE_OPTIONS,
         code,
+        isComposing,
         key,
         repeat,
         shiftKey,
@@ -224,6 +235,7 @@ export class InteractionReplay {
         this.restoreSelection(element, action.selection);
         return;
       case 'change':
+      case 'composition':
       case 'input':
         this.applyFieldAction(element, action);
     }
@@ -250,6 +262,7 @@ export class InteractionReplay {
   }
 
   reset(playback: PlaybackState, following: boolean) {
+    this.composing = undefined;
     this.pointerTarget = null;
     this.hovered = null;
     this.mouse.reset();
@@ -276,17 +289,35 @@ export class InteractionReplay {
     const field = editableFrom(element);
     if (!field) throw new Error('目标不可编辑');
 
-    this.writeValue(field, action.value);
-    if (action.type === 'input' && action.selection) this.restoreSelection(field, action.selection);
+    if (action.type !== 'composition' || action.event === 'compositionend') {
+      this.writeValue(field, action.value);
+      if (action.type !== 'change' && action.selection) {
+        this.restoreSelection(field, action.selection);
+      }
+    }
+
     const options = {
       bubbles: true,
       composed: true,
     };
+
+    if (action.type === 'composition') {
+      this.composing = action.event === 'compositionend' ? undefined : field;
+      field.dispatchEvent(new CompositionEvent(action.event, {
+        ...options,
+        cancelable: action.event === 'compositionstart',
+        data: action.data,
+        view: window,
+      }));
+      return;
+    }
+
     const event = action.type === 'input'
       ? new InputEvent('input', {
           ...options,
           data: action.data,
           inputType: action.inputType,
+          isComposing: action.isComposing,
         })
       : new Event('change', options);
 

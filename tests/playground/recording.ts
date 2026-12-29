@@ -1146,6 +1146,40 @@ describe('recording', () => {
     assert.equal(steps.reduce((sum, step) => sum + step.delay, 0), 6300);
   });
 
+  test('达到录制上限时只保留已确认的输入法操作', () => {
+    const recorder = new Recorder(0);
+    const start = {
+      data: '',
+      event: 'compositionstart',
+      target: {
+        path: [{
+          count: 1,
+          index: 0,
+          tag: 'input',
+        }],
+        scope: 'demo',
+      },
+      type: 'composition',
+    } satisfies SyncAction;
+    const end = {
+      ...start,
+      data: '字',
+      event: 'compositionend',
+      value: '字',
+    } satisfies SyncAction;
+
+    recorder.append(start, 0);
+    recorder.append(end, 100);
+    recorder.append(start, 200);
+    recorder.append({
+      ...start,
+      data: 'a',
+      event: 'compositionupdate',
+    }, 300);
+    assert.equal(recorder.append(end, MAX_DURATION + 1), false);
+    assert.deepEqual(recorder.finish().map(step => step.action), [start, end]);
+  });
+
   test('体积超限时保留完整操作，去掉未结束的拖动及尾部轨迹', (t) => {
     let now = 0;
     t.mock.method(performance, 'now', () => now);
