@@ -2,7 +2,7 @@ name: Surge preview
 
 on:
   workflow_run:
-    workflows: [Build Playground]
+    workflows: [CI]
     types: [completed]
 
 permissions:
@@ -14,7 +14,7 @@ jobs:
     if: >-
       github.repository == 'TDesignOteam/tdesign-playground' &&
       github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.path == '.github/workflows/site.yml' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10

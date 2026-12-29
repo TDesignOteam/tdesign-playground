@@ -1,0 +1,40 @@
+name: CI
+# fork 的 workflow_run 可能缺少关联 PR，发布流程会通过 API 复核编号
+run-name: ${{ github.event.pull_request && format('PR {0}', github.event.number) || 'CI' }}
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  build:
+    if: github.event_name == 'pull_request'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3
+        with:
+          node-version-file: .node-version
+      - name: Build Surge preview
+        run: pnpm run build --base /
+      - uses: actions/upload-artifact@v7
+        with:
+          name: playground
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
