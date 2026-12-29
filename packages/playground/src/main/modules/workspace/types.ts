@@ -1,6 +1,7 @@
 import type { Recording } from '../../../common/recording';
 
 export interface PanelConfig {
+  extensionPrNumbers?: Record<string, number>;
   extensions?: string[];
   iconVersion?: string;
   id: number;
@@ -14,12 +15,15 @@ export type VersionChange = {
   version?: string;
 } | { version: string } | { extensions: string[] };
 
-export interface ReviewContext {
+export interface PullRequest {
+  number: number;
+  repo: string;
+}
+
+export interface ReviewContext extends PullRequest {
   base: string;
   baseSha: string;
   headSha: string;
-  number: number;
-  repo: string;
   title: string;
 }
 

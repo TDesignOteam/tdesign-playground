@@ -25,10 +25,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isPrNumber(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 999999;
+}
+
 function isPanel(value: unknown, environment: Environment): value is PanelConfig {
   if (!isRecord(value)) return false;
 
-  const { extensions, id, prNumber, runtimeVersion, version } = value;
+  const { extensionPrNumbers, extensions, id, prNumber, runtimeVersion, version } = value;
 
   if (value.iconVersion !== undefined && (!environment.icons || !isRelease(value.iconVersion))) {
     return false;
@@ -39,14 +43,25 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
   }
 
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
+
+  if (extensionPrNumbers !== undefined) {
+    if (!isRecord(extensionPrNumbers) || !Array.isArray(extensions)) return false;
+
+    for (const [source, number] of Object.entries(extensionPrNumbers)) {
+      if (!extensions.includes(source) || !isPrNumber(number)) return false;
+
+      const item = parseExtension(source, environment);
+      if (!item || !('repo' in item) || item.mutable) return false;
+    }
+  }
+
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
 
   const pkg = parsePkg(version, environment);
 
   if (prNumber !== undefined) {
-    return Boolean(pkg && !pkg.isPr) && typeof prNumber === 'number' && Number.isInteger(prNumber)
-      && prNumber > 0 && prNumber <= 999999;
+    return Boolean(pkg && !pkg.isPr) && isPrNumber(prNumber);
   }
 
   if (isLibraryRelease(version, environment)) {
@@ -112,7 +127,8 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   }
 
   if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(JSON_TOO_LARGE);
-  const panels = snapshot.panels.map(({ extensions, iconVersion, id, prNumber, runtimeVersion, version }) => ({
+  const panels = snapshot.panels.map(({ extensionPrNumbers, extensions, iconVersion, id, prNumber, runtimeVersion, version }) => ({
+    extensionPrNumbers,
     extensions,
     iconVersion,
     id,

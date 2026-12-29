@@ -5,19 +5,31 @@ import type { Environment } from '../../common/config';
 import type { Recording } from '../../common/recording';
 import type { PanelConfig } from '../modules/workspace/types';
 
+const PR_REF = /@(\d{1,6})$/;
+
 /**
  * 将预览包引用固定到已加载的提交和依赖版本
  */
 export function pinPanel(panel: PanelConfig, commit?: string, resolved?: Map<string, string>): PanelConfig {
-  const { extensions, runtimeVersion, version } = panel;
-  const prRef = commit && /@(\d{1,6})$/.exec(version);
+  const { runtimeVersion, version } = panel;
+  const prRef = commit && PR_REF.exec(version);
   const prNumber = prRef ? Number(prRef[1]) : panel.prNumber;
 
+  // 扩展固定到提交后不再包含 PR 编号，按固定地址保留来源
+  const extensionPrNumbers: Record<string, number> = {};
+  const extensions = panel.extensions?.map((source) => {
+    const pinned = resolved?.get(source) ?? source;
+    const number = panel.extensionPrNumbers?.[source] ?? Number(PR_REF.exec(source)?.[1]);
+    if (number && !PR_REF.test(pinned)) extensionPrNumbers[pinned] = number;
+    return pinned;
+  });
+
   return {
+    ...(Object.keys(extensionPrNumbers).length && { extensionPrNumbers }),
+    extensions,
     id: panel.id,
     ...(prNumber ? { prNumber } : {}),
     ...(runtimeVersion ? { runtimeVersion } : {}),
-    extensions: extensions?.map(source => resolved?.get(source) ?? source),
     version: prRef ? version.slice(0, prRef.index + 1) + commit : version,
   };
 }
@@ -42,6 +54,7 @@ export function resolvedPanels(panels: PanelConfig[], loaded: Record<number, Pan
 
     return {
       ...panel,
+      ...(actual.extensionPrNumbers && { extensionPrNumbers: actual.extensionPrNumbers }),
       version: actual.version,
       ...(prNumber ? { prNumber } : {}),
       ...(runtimeVersion ? { runtimeVersion } : {}),

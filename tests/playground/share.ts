@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { project } from '@apps/tdesign';
+import { panelPullRequests } from '@playground/main/modules/preview/utils';
 import { createShareContent, createShareUrl, parseShare, ShareSizeError } from '@playground/main/modules/share';
 import { pinPanel, resolvedPanels } from '@playground/main/store/recording';
 
@@ -464,6 +465,36 @@ describe('share', () => {
     };
 
     await assert.rejects(createShareUrl(invalid, env, url), /面板配置无效/);
+  });
+
+  test('固定扩展包版本后仍能从分享链接识别 PR，普通提交不推断编号', async () => {
+    const env = createEnvironment({ extension: () => ({
+      repo: 'org/icons',
+      title: 'Icons',
+    }) });
+    const source = 'https://pkg.pr.new/org/icons/icons@12';
+    const commit = 'https://pkg.pr.new/org/icons/icons@1234567';
+    const snapshot = createSnapshot();
+    const panel = {
+      ...snapshot.panels[0],
+      extensions: [source],
+    };
+    const loaded = pinPanel(panel, undefined, new Map([[source, commit]]));
+    const panels = resolvedPanels([panel], { [panel.id]: loaded }, [panel.id], env);
+    const url = await createShareUrl({
+      ...snapshot,
+      panels,
+    }, env, 'https://example.org');
+    const reopened = expectSuccess(await parseShare(new URL(url).hash, [env])).snapshot;
+    assert.deepEqual(reopened.panels[0].extensions, [commit]);
+    assert.deepEqual(panelPullRequests(reopened.panels, env), [{
+      number: 12,
+      repo: 'org/icons',
+    }]);
+    assert.deepEqual(panelPullRequests([{
+      ...panel,
+      extensions: [commit],
+    }], env), []);
   });
 
   test('只校验录制目标依赖，动态扩展不能进入回放，固定版本与提交可读写', async () => {

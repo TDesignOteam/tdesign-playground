@@ -43,6 +43,8 @@ export function parseExtension(source: unknown, environment: Environment) {
     label: isPr ? 'PR #' + ref : ref.slice(0, 7),
     mutable: isPr,
     path: 'pr/' + repo + '/' + name + '@' + ref,
+    prNumber: isPr ? Number(ref) : undefined,
+    repo,
   };
 }
 
