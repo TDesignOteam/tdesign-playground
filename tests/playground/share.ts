@@ -3,7 +3,8 @@ import { describe, test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { project } from '@apps/tdesign';
-import { createShareContent, createShareUrl, parseShare, ShareSizeError } from '@playground/main/modules/share';
+import { panelPullRequests } from '@playground/main/modules/preview/utils';
+import { createShareContent, createShareUrl, parseShare, pinnedVersionMessage, ShareSizeError } from '@playground/main/modules/share';
 import { pinPanel, resolvedPanels } from '@playground/main/store/recording';
 
 import { createEnvironment } from '../helpers/environment';
@@ -466,6 +467,36 @@ describe('share', () => {
     await assert.rejects(createShareUrl(invalid, env, url), /面板配置无效/);
   });
 
+  test('固定扩展包版本后仍能从分享链接识别 PR，普通提交不推断编号', async () => {
+    const env = createEnvironment({ extension: () => ({
+      repo: 'org/icons',
+      title: 'Icons',
+    }) });
+    const source = 'https://pkg.pr.new/org/icons/icons@12';
+    const commit = 'https://pkg.pr.new/org/icons/icons@1234567';
+    const snapshot = createSnapshot();
+    const panel = {
+      ...snapshot.panels[0],
+      extensions: [source],
+    };
+    const loaded = pinPanel(panel, undefined, new Map([[source, commit]]));
+    const panels = resolvedPanels([panel], { [panel.id]: loaded }, [panel.id], env);
+    const url = await createShareUrl({
+      ...snapshot,
+      panels,
+    }, env, 'https://example.org');
+    const reopened = expectSuccess(await parseShare(new URL(url).hash, [env])).snapshot;
+    assert.deepEqual(reopened.panels[0].extensions, [commit]);
+    assert.deepEqual(panelPullRequests(reopened.panels, env), [{
+      number: 12,
+      repo: 'org/icons',
+    }]);
+    assert.deepEqual(panelPullRequests([{
+      ...panel,
+      extensions: [commit],
+    }], env), []);
+  });
+
   test('只校验录制目标依赖，动态扩展不能进入回放，固定版本与提交可读写', async () => {
     const env = createEnvironment({
       framework: 'vue-next',
@@ -626,6 +657,34 @@ describe('share', () => {
     assert.deepEqual(store.getState().panels.map(panel => panel.version), ['1.18.0', '1.19.0']);
   });
 
+  test('固定版本提示按面板汇总受影响的依赖类型，手动选用的图标包单独归类', () => {
+    const env = project.environments.find(item => item.framework === 'react')!;
+    const original = {
+      extensions: ['tdesign-icons-react@latest', '@tdesign-react/chat@latest'],
+      id: 1,
+      version: '1.0.0',
+    };
+    const icons = {
+      ...original,
+      extensions: ['tdesign-icons-react@1.0.0', '@tdesign-react/chat@latest'],
+    };
+
+    assert.equal(pinnedVersionMessage([original], [icons], env), '锁定本次加载的图标包版本');
+
+    const preview = {
+      extensions: ['@tdesign-react/chat@latest'],
+      id: 2,
+      version: 'https://pkg.pr.new/tdesign-react@12',
+    };
+    const pinned = {
+      ...preview,
+      extensions: ['@tdesign-react/chat@1.0.0'],
+      version: 'https://pkg.pr.new/tdesign-react@abcdef1',
+    };
+
+    assert.equal(pinnedVersionMessage([original, preview], [icons, pinned], env), '锁定本次加载的测试包、扩展包和图标包版本');
+  });
+
   test('普通分享固定已运行依赖，保留未引用的候选和未就绪面板', async () => {
     const { resolvedPanels, unchangedTargets } = await import('@playground/main/store/recording');
     const env = createEnvironment({ extension: () => ({ title: 'Extra' }) });
@@ -652,6 +711,7 @@ describe('share', () => {
       },
     }, [1], env);
 
+    assert.equal(pinnedVersionMessage(panels, actual, env), '锁定本次加载的测试包和扩展包版本');
     assert.deepEqual(actual, [
       {
         ...pinned,

@@ -90,7 +90,7 @@ export async function example(t: TestContext, syncEnabled = false, extensions?: 
   await run.waitFor();
   assert.equal(page.frames().length, 1);
   await run.click();
-  await page.frameLocator('iframe').last().getByText('0-80').waitFor();
+  await page.locator('iframe').last().contentFrame().getByText('0-80').waitFor();
   return page;
 }
 

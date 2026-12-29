@@ -14,7 +14,6 @@ import './index.less';
 
 interface Props {
   edited: boolean;
-  recordingIssue?: string;
   targets: number[];
   compileForReplay?: () => void;
   onRevealAll: () => void;
@@ -75,24 +74,27 @@ const GuideContent: FC<GuideContentProps> = ({ onReplay, onSkip }) => (
   </div>
 );
 
-export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
+export const RecordingControls: FC<Props> = ({ edited, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
   const { compiled, compiling, controls, enabled, failedIds, panels, phase, primaryId, recordableIds, recording, recordingError } = useWorkspaceRecording();
+
+  const replaying = phase === 'loading' || phase === 'playing';
+  const running = Boolean(phase);
+
+  const [confirming, setConfirming] = useState<'record' | 'delete'>();
+
+  // 切换分享链接会重新挂载工作区，只提示进入时已有的录制
+  const [guideRecording, setGuideRecording] = useState(recording);
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
   const name = (id: number) => labels.get(id);
 
-  const [confirming, setConfirming] = useState<'record' | 'delete'>();
-  // 切换分享链接会重新挂载工作区，只提示进入时已有的录制
-  const [guideRecording, setGuideRecording] = useState(recording);
-
-  const running = Boolean(phase);
-  const unavailable = panels.filter(panel => panel.version === 'latest' || failedIds.includes(panel.id));
   const allPanelsReady = recordableIds.length === panels.length;
   const resetMessage = allPanelsReady ? '将重置全部面板' : `将重置面板 ${recordableIds.map(name).join('、')}`;
   const canRecord = !running && !edited && compiled && (enabled ? allPanelsReady : recordableIds.length > 0);
-  const canReplay = recording && !running && !compiling && !recordingIssue && (Boolean(compileForReplay) || compiled)
+
+  const unavailable = panels.filter(panel => panel.version === 'latest' || failedIds.includes(panel.id));
+  const canReplay = recording && !running && !compiling && (Boolean(compileForReplay) || compiled)
     && !unavailable.some(panel => targets.includes(panel.id) && (!compileForReplay || panel.version === 'latest'));
-  const replaying = phase === 'loading' || phase === 'playing';
   const showGuide = Boolean(canReplay && recording === guideRecording);
 
   const previousPhase = useRef(phase);
@@ -210,7 +212,7 @@ export const RecordingControls: FC<Props> = ({ edited, recordingIssue, targets, 
       {confirming === 'delete' && (
         <Dialog
           confirmBtn={{
-            content: '确认删除',
+            content: '确认',
             theme: 'danger',
           }}
           header="删除录制？"

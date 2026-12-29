@@ -42,17 +42,19 @@ describe('security', () => {
     assert.equal(await getFileText(response('{}', 'application/vnd.npm.install-v1+json'), 'catalog.json'), '{}');
   });
 
-  test('预览通道只接收挂载状态及长度受限的错误消息', () => {
+  test('预览通道只接收挂载状态及长度受限的错误和警告消息', () => {
     assert.ok(isPreviewEvent({ type: 'ready' }));
-    assert.ok(isPreviewEvent({
-      type: 'error',
-      data: 'x'.repeat(MAX_ERROR_LENGTH),
-    }));
-    for (const data of [null, {}, 'x'.repeat(MAX_ERROR_LENGTH + 1)]) {
-      assert.equal(isPreviewEvent({
-        type: 'error',
-        data,
-      }), false);
+    for (const type of ['error', 'warning']) {
+      assert.ok(isPreviewEvent({
+        type,
+        data: 'x'.repeat(MAX_ERROR_LENGTH),
+      }));
+      for (const data of [null, {}, 'x'.repeat(MAX_ERROR_LENGTH + 1)]) {
+        assert.equal(isPreviewEvent({
+          type,
+          data,
+        }), false);
+      }
     }
 
     assert.equal(isPreviewEvent({ type: 'run' }), false);

@@ -208,6 +208,16 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
           return { loaded, panels: state.panels.map((panel) => {
             if (panel.id !== id) return panel;
 
+            if ('extensions' in patch && panel.extensionPrNumbers) {
+              const retained = Object.entries(panel.extensionPrNumbers).filter(([source]) => patch.extensions.includes(source));
+
+              return {
+                ...panel,
+                ...patch,
+                extensionPrNumbers: retained.length ? Object.fromEntries(retained) : undefined,
+              };
+            }
+
             if ('version' in patch && patch.version) {
               return {
                 ...panel,
@@ -257,7 +267,7 @@ export function useWorkspaceHeader() {
     environment,
     loaded,
     packages,
-    panelCount: panels.length,
+    panels,
     phase: comparison.phase,
     primaryId: comparison.primaryId,
     recordableIds: comparison.recordableIds,
@@ -385,8 +395,10 @@ export function useWorkspacePanel(previewId: number) {
     const syncPaused = comparison.pausedIds.includes(previewId);
     const syncEnabled = isPanelSyncEnabled(state);
     const isSyncFollower = syncEnabled && !isPrimary;
+
     const recording = comparison.phase === 'recording';
     const recordingTarget = recording && comparison.recordableIds.includes(previewId);
+
     const locked = comparison.phase
       ? !recordingTarget || isSyncFollower
       : isSyncFollower && !primaryFailed && !syncPaused && !primaryPaused;

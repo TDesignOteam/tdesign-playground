@@ -5,7 +5,7 @@ import { Button, Tag } from 'tdesign-react';
 import { TooltipIcon } from '../../../../components';
 import { SourceEditor } from '../SourceEditor';
 
-import type { FC, MutableRefObject } from 'react';
+import type { FC, RefObject } from 'react';
 import type { EditorView } from 'codemirror';
 import type { Environment } from '../../../../../common/config';
 
@@ -16,7 +16,7 @@ interface Props {
   canRollback: boolean;
   compiling: boolean;
   edited: boolean;
-  editor: MutableRefObject<EditorView | null>;
+  editor: RefObject<EditorView | null>;
   environment: Environment;
   initialSource: string;
   maximized: boolean;
@@ -82,14 +82,12 @@ export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edite
           variant="text"
           onClick={onRun}
         >
-          <kbd className="editor-panel__shortcut-key">⌘</kbd>
-          +
-          <kbd className="editor-panel__shortcut-key">Enter</kbd>
-          运行
+          ⌘ + Enter 运行
         </Button>
         <TooltipIcon
-          className={wrap ? 'editor-panel__wrap editor-panel__wrap--active' : 'editor-panel__wrap'}
+          className="editor-panel__wrap"
           icon={wrap ? <TextformatWrapIcon /> : <TextformatLongerIcon />}
+          shape="square"
           tooltip={wrap ? '关闭自动换行' : '开启自动换行'}
           onClick={() => setWrap(!wrap)}
         />

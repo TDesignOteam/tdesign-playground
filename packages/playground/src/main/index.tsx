@@ -27,6 +27,7 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
   const root = createRoot(container);
   const imports = new Map<Framework, string[]>();
   const preferenceKey = project.storagePrefix + '-framework';
+
   let activeKey: string | undefined;
   let preference: string | null = null;
 
@@ -40,6 +41,7 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
     const url = new URL(location.href);
     const hash = url.hash.startsWith('#share') ? url.hash : '';
     const requestedFramework = url.searchParams.get('framework');
+
     const key = hash || url.search;
     if (key === activeKey) return;
 

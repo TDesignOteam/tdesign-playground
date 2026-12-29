@@ -21,14 +21,20 @@ const MAX_JSON_BYTES = 256 * 1024;
 const JSON_TOO_LARGE = '源码和配置超过 256 KiB，请精简后再分享。';
 const INVALID_LINK = '分享数据损坏或超出大小限制，请重新获取链接。';
 
+const packageList = new Intl.ListFormat('zh-CN');
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isPrNumber(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 999999;
 }
 
 function isPanel(value: unknown, environment: Environment): value is PanelConfig {
   if (!isRecord(value)) return false;
 
-  const { extensions, id, prNumber, runtimeVersion, version } = value;
+  const { extensionPrNumbers, extensions, id, prNumber, runtimeVersion, version } = value;
 
   if (value.iconVersion !== undefined && (!environment.icons || !isRelease(value.iconVersion))) {
     return false;
@@ -39,14 +45,25 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
   }
 
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
+
+  if (extensionPrNumbers !== undefined) {
+    if (!isRecord(extensionPrNumbers) || !Array.isArray(extensions)) return false;
+
+    for (const [source, number] of Object.entries(extensionPrNumbers)) {
+      if (!extensions.includes(source) || !isPrNumber(number)) return false;
+
+      const item = parseExtension(source, environment);
+      if (!item || !('repo' in item) || item.mutable) return false;
+    }
+  }
+
   if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || id > 0x7fffffff
     || typeof version !== 'string' || version.length > 128) return false;
 
   const pkg = parsePkg(version, environment);
 
   if (prNumber !== undefined) {
-    return Boolean(pkg && !pkg.isPr) && typeof prNumber === 'number' && Number.isInteger(prNumber)
-      && prNumber > 0 && prNumber <= 999999;
+    return Boolean(pkg && !pkg.isPr) && isPrNumber(prNumber);
   }
 
   if (isLibraryRelease(version, environment)) {
@@ -102,6 +119,38 @@ export function panelLimitMessage(count: number) {
   return count > MAX_PANELS ? `当前有 ${count} 个面板，最多可分享 ${MAX_PANELS} 个面板。` : null;
 }
 
+/**
+ * 汇总分享链接中本次锁定的依赖类型
+ */
+export function pinnedVersionMessage(selected: PanelConfig[], pinned: PanelConfig[], environment: Environment) {
+  let hasPreview = false;
+  let hasExtensions = false;
+  let hasIcons = false;
+
+  for (const [index, panel] of pinned.entries()) {
+    const original = selected[index];
+    if (panel.version !== original.version) hasPreview = true;
+    if (panel.iconVersion !== original.iconVersion) hasIcons = true;
+
+    for (const [position, source] of (panel.extensions ?? []).entries()) {
+      if (source === original.extensions?.[position]) continue;
+
+      // 手动选用的图标包通过扩展列表加载
+      if (environment.icons && parseExtension(source, environment)?.name === environment.icons.name) {
+        hasIcons = true;
+      } else {
+        hasExtensions = true;
+      }
+    }
+  }
+
+  const names = [];
+  if (hasPreview) names.push('测试包');
+  if (hasExtensions) names.push('扩展包');
+  if (hasIcons) names.push('图标包');
+  if (names.length) return `锁定本次加载的${packageList.format(names)}版本`;
+}
+
 export async function createShareUrl(snapshot: ShareSnapshot, environment: Environment, pageUrl: string) {
   const limit = panelLimitMessage(snapshot.panels.length);
   if (limit) throw new Error(limit);
@@ -112,7 +161,8 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   }
 
   if (snapshot.source.length > MAX_JSON_BYTES) throw new ShareSizeError(JSON_TOO_LARGE);
-  const panels = snapshot.panels.map(({ extensions, iconVersion, id, prNumber, runtimeVersion, version }) => ({
+  const panels = snapshot.panels.map(({ extensionPrNumbers, extensions, iconVersion, id, prNumber, runtimeVersion, version }) => ({
+    extensionPrNumbers,
     extensions,
     iconVersion,
     id,

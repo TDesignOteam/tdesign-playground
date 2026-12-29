@@ -1,5 +1,5 @@
 import { isSyncEvent } from '../../../../common/protocol';
-import { MAX_DURATION, Recorder, replayTargets } from '../../../../common/recording';
+import { MAX_DURATION, Recorder, recordingRequiresPanel, replayTargets } from '../../../../common/recording';
 import { Playback } from './playback';
 import { SyncQueue } from './syncQueue';
 
@@ -233,23 +233,31 @@ export class InteractionController {
     this.links.get(previewId)?.bridge.close();
     this.links.delete(previewId);
     this.previews.delete(previewId);
+
     const previousPrimaryId = this.state.primaryId;
     const primaryId = this.previews.has(previousPrimaryId) ? previousPrimaryId : [...this.previews][0];
     const pausedIds = this.state.pausedIds.filter(id => id !== previewId);
     const failedIds = this.state.failedIds.filter(id => id !== previewId);
-    const recording = this.state.recording;
+
+    let { recording, recordingError } = this.state;
+
+    if (recording && recordingRequiresPanel(recording, previewId)) {
+      recording = undefined;
+      recordingError = undefined;
+    } else if (recording?.primaryId === previewId) {
+      // 同步录制沿用剩余面板，独立录制保留首步指定的目标
+      recording = {
+        ...recording,
+        primaryId: recording.steps[0].panelId ?? primaryId,
+      };
+    }
 
     this.update({
       failedIds,
       pausedIds,
       primaryId,
-      // 只迁移同步来源，临时只剩一个面板时仍保留广播语义
-      recording: recording?.enabled && recording.primaryId === previewId
-        ? {
-            ...recording,
-            primaryId,
-          }
-        : recording,
+      recording,
+      recordingError,
     });
     // 主面板变更且仍有暂停记录时，重新建立同步
     if (this.state.enabled && primaryId !== previousPrimaryId && pausedIds.length) {
@@ -327,10 +335,6 @@ export class InteractionController {
 
     if (play && recording) {
       this.targets = replayTargets(recording, this.previews);
-      if (this.targets.some(id => !this.previews.has(id))) {
-        return this.update({ recordingError: '录制面板已删除，请重新录制' });
-      }
-
       const enabled = recording.enabled;
       const primaryId = enabled && this.previews.has(recording.primaryId) ? recording.primaryId : this.state.primaryId;
 

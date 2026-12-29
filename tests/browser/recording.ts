@@ -13,12 +13,12 @@ describe('recording', () => {
         await page.locator(`[data-preview-id="${id}"]`).getByText('录制中').waitFor();
       }
 
-      const panel = page.frameLocator('iframe').nth(sync ? 0 : 1);
+      const panel = page.locator('iframe').nth(sync ? 0 : 1).contentFrame();
       await panel.getByText('Plus').click();
       await panel.locator('select').press('2');
       const check = async () => {
-        await page.frameLocator('iframe').last().getByText('1-280').waitFor();
-        await page.frameLocator('iframe').first().getByText(sync ? '1-280' : '0-80').waitFor();
+        await page.locator('iframe').last().contentFrame().getByText('1-280').waitFor();
+        await page.locator('iframe').first().contentFrame().getByText(sync ? '1-280' : '0-80').waitFor();
       };
 
       await check();
@@ -128,7 +128,7 @@ describe('recording', () => {
     await confirmRecording(page);
     await page.locator('[data-preview-id="1"]').getByText('录制中').waitFor();
     assert.equal(await page.locator('[data-preview-id="2"]').getByText('录制中').count(), 0);
-    await page.frameLocator('iframe').first().getByText('Run').click();
+    await page.locator('iframe').first().contentFrame().getByText('Run').click();
     await done.waitFor();
     await page.getByText('结束录制', { exact: true }).click();
     await page.getByText(/已保存 \d+ 步操作/).waitFor();
@@ -181,8 +181,8 @@ describe('recording', () => {
       });
     });
     const text = (label: string) => page.getByText(label, { exact: true });
-    const left = page.frameLocator('iframe').first();
-    const right = page.frameLocator('iframe').last();
+    const left = page.locator('iframe').first().contentFrame();
+    const right = page.locator('iframe').last().contentFrame();
     await left.getByText('0-' + originalVersion).waitFor();
     await right.getByText('0-' + originalVersion).waitFor();
     const select = page.locator('.version-select__version .t-select').last();
@@ -248,8 +248,8 @@ describe('recording', () => {
     const text = (label: string) => page.getByText(label, { exact: true });
     await text('开始录制').click();
     await confirmRecording(page);
-    await page.frameLocator('iframe').first().getByText('Plus').click();
-    await page.frameLocator('iframe').first().getByText('1-80').waitFor();
+    await page.locator('iframe').first().contentFrame().getByText('Plus').click();
+    await page.locator('iframe').first().contentFrame().getByText('1-80').waitFor();
     await text('结束录制').click();
     await text('一键复现').waitFor();
 
@@ -258,7 +258,13 @@ describe('recording', () => {
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText(draft);
     await text('分享').click();
-    await page.getByText(/仅分享源码和配置/).waitFor();
+    const include = page.getByRole('checkbox', { name: '附带录制' });
+    assert.ok(await include.isDisabled());
+    assert.equal(await include.isChecked(), false);
+    const reason = page.getByText('请先运行当前源码', { exact: true });
+    assert.ok(await reason.isHidden());
+    await page.getByRole('button', { name: '无法附带录制的原因' }).hover();
+    await reason.waitFor();
     const url = await page.locator('.t-dialog textarea').inputValue();
     const saved = readShare(url);
     assert.equal(saved.source.trimEnd(), draft);
@@ -274,9 +280,50 @@ describe('recording', () => {
     assert.ok(await text('一键复现').isVisible());
 
     await text('删除录制').click();
-    await dialog.getByRole('button', { name: '确认删除' }).click();
+    await dialog.getByRole('button', {
+      name: '确认',
+      exact: true,
+    }).click();
     await text('一键复现').waitFor({ state: 'detached' });
     assert.equal(await text('删除录制').count(), 0);
+  });
+
+  test('删除独立录制依赖的面板需确认，取消保留面板和录制，确认后一并删除', async (t) => {
+    const page = await example(t);
+    const panel = page.locator('[data-preview-id="2"]');
+    const replay = page.getByText('一键复现', { exact: true });
+    await page.getByText('开始录制', { exact: true }).click();
+    await confirmRecording(page);
+    await panel.frameLocator('iframe').getByText('Plus').click();
+    await panel.frameLocator('iframe').getByText('1-80').waitFor();
+    await page.getByText('结束录制', { exact: true }).click();
+    await replay.waitFor();
+
+    async function requestRemoval() {
+      await panel.getByTitle('更多面板操作').click();
+      await page.getByText('删除面板', { exact: true }).click();
+    }
+
+    const dialog = page.locator('.t-dialog').filter({ hasText: '删除面板？' });
+    await requestRemoval();
+    await dialog.getByText(/删除整段录制/).waitFor();
+    await dialog.getByRole('button', { name: '取消' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok(await panel.isVisible());
+    assert.ok(await replay.isEnabled());
+
+    await requestRemoval();
+    await dialog.getByRole('button', {
+      name: '确认',
+      exact: true,
+    }).click();
+    await panel.waitFor({ state: 'detached' });
+    assert.equal(await replay.count(), 0);
+    await page.getByText('分享', { exact: true }).click();
+    const shared = readShare(await page.locator('.t-dialog textarea').inputValue());
+    assert.deepEqual(shared.panels.map(item => item.id), [1]);
+    assert.equal(shared.recording, undefined);
+    assert.equal(await page.getByRole('checkbox', { name: '附带录制' }).count(), 0);
   });
 
   test('拖动录制与回放保留按下和释放事件', async (t) => {
@@ -295,7 +342,7 @@ describe('recording', () => {
     await page.getByText('开始录制', { exact: true }).click();
     await confirmRecording(page);
     await page.getByText(/剩余 \d+ 秒/).waitFor();
-    const first = page.frameLocator('iframe').first();
+    const first = page.locator('iframe').first().contentFrame();
     const { x, y } = (await first.getByText('Drag').boundingBox())!;
     await page.mouse.move(x + 5, y + 16);
     await page.mouse.down();

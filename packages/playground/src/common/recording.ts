@@ -77,6 +77,14 @@ export function replayTargets(recording: Recording, ids: Iterable<number>) {
 }
 
 /**
+ * 判断删除指定面板是否会使录制失效
+ */
+export function recordingRequiresPanel(recording: Recording, id: number) {
+  if (recording.enabled) return false;
+  return independentTargets(recording.steps, recording.primaryId).has(id);
+}
+
+/**
  * 同一采样区间内只合并连续同向的拖动，保留起点、转折点和最后位置
  */
 function canMergeDrag(steps: Step[], action: SyncAction, panelId?: number) {
@@ -97,26 +105,32 @@ function canMergeDrag(steps: Step[], action: SyncAction, panelId?: number) {
 }
 
 /**
- * 限制触发时只保存已松开按键和鼠标的完整操作序列
+ * 达到录制上限时只保留已完成的操作序列
  */
 function completeStepCount(steps: Step[]) {
-  const pressed = new Set<string>();
+  const pending = new Set<string>();
   let count = 0;
 
   for (const [index, { action, panelId }] of steps.entries()) {
     if (action.type === 'mouse') {
       const key = panelId + ':mouse:' + action.button;
-      if (action.event === 'mousedown') pressed.add(key);
-      if (action.event === 'mouseup') pressed.delete(key);
+      if (action.event === 'mousedown') pending.add(key);
+      if (action.event === 'mouseup') pending.delete(key);
     }
 
     if (action.type === 'key') {
       const key = panelId + ':key:' + action.code;
-      if (action.event === 'keydown') pressed.add(key);
-      if (action.event === 'keyup') pressed.delete(key);
+      if (action.event === 'keydown') pending.add(key);
+      if (action.event === 'keyup') pending.delete(key);
     }
 
-    if (!pressed.size) count = index + 1;
+    if (action.type === 'composition') {
+      const key = panelId + ':composition';
+      if (action.event === 'compositionstart') pending.add(key);
+      if (action.event === 'compositionend') pending.delete(key);
+    }
+
+    if (!pending.size) count = index + 1;
   }
   return count;
 }

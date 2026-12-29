@@ -23,6 +23,8 @@ describe('extensions', () => {
       href: 'https://github.com/Tencent/tdesign-vue-next/pull/7179',
       label: 'PR #7179',
       mutable: true,
+      prNumber: 7179,
+      repo: 'Tencent/tdesign-vue-next',
     });
     assert.equal(parse(CHAT_PACKAGE + '@0.7.0')!.href, 'https://www.npmjs.com/package/@tdesign-vue-next/chat/v/0.7.0');
     assert.equal(parse(preview.replace('7179', '9ead37f'))!.href, 'https://github.com/Tencent/tdesign-vue-next/commit/9ead37f');

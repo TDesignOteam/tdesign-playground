@@ -27,6 +27,24 @@
     min-height: 100dvh;
   }
 
+  &__alert {
+    &.t-alert {
+      flex: none;
+      margin: var(--td-size-4) var(--workspace-inset) 0;
+    }
+
+    &--compile.t-alert {
+      max-height: min(12rem, 30dvh);
+      padding: var(--td-size-5) var(--td-size-6);
+      overflow: auto;
+      background-color: var(--td-error-color-light);
+
+      .t-alert__message {
+        margin-top: var(--td-size-2);
+      }
+    }
+  }
+
   &__comparison {
     grid-area: toolbar;
     min-width: 0;

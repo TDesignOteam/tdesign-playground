@@ -1,5 +1,5 @@
 import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
-import { isSyncAction, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_SCALE } from '../../../common/protocol';
+import { isNavigationKey, isSyncAction, MOUSE_EVENTS, POINTER_SCALE } from '../../../common/protocol';
 import { canvasOffset, viewportScrollEnd } from '../canvas';
 import { isSensitive } from '../privacy';
 import { toSyncError } from './error';
@@ -18,7 +18,7 @@ type DragOrigin = {
   y: number;
 };
 
-const EVENTS = [...MOUSE_EVENTS, 'click', 'input', 'change', 'compositionend'] as const;
+const EVENTS = [...MOUSE_EVENTS, 'click', 'input', 'change', 'compositionstart', 'compositionupdate', 'compositionend'] as const;
 const HOVER_EVENTS = ['mouseover', 'mouseout'] as const;
 const KEY_EVENTS = ['keydown', 'keyup'] as const;
 const SELECTION_EVENTS = ['select', 'selectionchange'] as const;
@@ -34,6 +34,7 @@ export class InteractionCapture {
 
   private checkedByClick: HTMLInputElement | undefined;
   private clickTimer: ReturnType<typeof setTimeout> | undefined;
+  private composing: Element | undefined;
   private dragFrame = 0;
   private dragOrigin: DragOrigin | undefined;
   private enabled = false;
@@ -105,7 +106,13 @@ export class InteractionCapture {
   }
 
   private readonly captureEvent = (event: Event) => {
-    if (!this.enabled || !event.isTrusted || !(event.target instanceof Element)) return;
+    if (!this.enabled || !(event.target instanceof Element)) return;
+
+    // 部分输入法提交时浏览器未标记可信事件，仅允许结束当前字段的真实组字
+    const finishing = event instanceof CompositionEvent && event.type === 'compositionend' && event.target === this.composing;
+    if (!event.isTrusted && !finishing) return;
+
+    if (finishing) this.composing = undefined;
 
     try {
       const element = event.target;
@@ -116,7 +123,7 @@ export class InteractionCapture {
       if (!action) return;
       if (!isSyncAction(action)) throw new Error('操作目标或输入值超出长度限制。');
 
-      if (action.type === 'input') {
+      if (action.type === 'input' && !action.isComposing) {
         const key = JSON.stringify([action.target, action.value, action.selection]);
         if (this.lastInput === key) return;
 
@@ -140,13 +147,39 @@ export class InteractionCapture {
   };
 
   private captureFieldAction(event: Event, element: Element): SyncAction | undefined {
-    if (event instanceof InputEvent && event.isComposing) return;
-
     const field = editableFrom(element);
     if (!field || field === this.checkedByClick) return;
 
     const target = this.targets.capture(field);
     if (!target) return;
+
+    if (event instanceof CompositionEvent) {
+      const { data, type } = event;
+      if (type === 'compositionstart') this.composing = element;
+      if (type === 'compositionstart' || type === 'compositionupdate') {
+        return {
+          data,
+          event: type,
+          target,
+          type: 'composition',
+        };
+      }
+
+      // 切换输入法时不一定再有普通输入事件，结束时保留完整值和光标位置
+      const value = this.getFieldValue(field);
+      if (typeof value !== 'string') return;
+
+      const selection = this.getSelection(field);
+
+      return {
+        data,
+        event: 'compositionend',
+        ...(selection && { selection }),
+        target,
+        type: 'composition',
+        value,
+      };
+    }
 
     const value = this.getFieldValue(field);
 
@@ -163,6 +196,7 @@ export class InteractionCapture {
       ? {
           data: event.data,
           inputType: event.inputType,
+          ...(event.isComposing && { isComposing: true }),
         }
       : {};
 
@@ -265,18 +299,19 @@ export class InteractionCapture {
   };
 
   private readonly captureKey = (event: KeyboardEvent) => {
-    if (!this.enabled || !event.isTrusted || event.isComposing) return;
+    if (!this.enabled || !event.isTrusted) return;
 
-    const key = NAVIGATION_KEYS.find(key => key === event.key);
-    if (!key) return;
+    const { code, isComposing, key } = event;
+    if (!isNavigationKey(key, code, isComposing)) return;
     if (key !== 'Escape' && (event.altKey || event.ctrlKey || event.metaKey)) return;
 
     const target = this.targets.mouse(event.target) ?? (key === 'Escape' ? 'background' : null);
     if (!target) return;
 
     const action: SyncAction = {
-      code: event.code,
+      code,
       event: event.type === 'keydown' ? 'keydown' : 'keyup',
+      ...(isComposing && { isComposing }),
       key,
       repeat: event.repeat,
       shiftKey: event.shiftKey,
@@ -581,6 +616,7 @@ export class InteractionCapture {
     this.pendingDrag = undefined;
     this.flushDrag();
     this.dragOrigin = undefined;
+    this.composing = undefined;
     this.lastSelection = undefined;
     this.hasCapturedFocus = false;
     this.lastInput = undefined;

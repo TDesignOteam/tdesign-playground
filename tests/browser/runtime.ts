@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { runVue, shareHash, workspace } from './helpers/workspace';
+import { example, runVue, shareHash, workspace } from './helpers/workspace';
 
 describe('runtime', () => {
   test('沙盒隔离主页面与存储，阻止网络和追加脚本，忽略全局状态消息', async (t) => {
@@ -46,6 +46,61 @@ describe('runtime', () => {
     assert.equal(await page.locator('iframe').count(), 0);
   });
 
+  test('仅含消息的错误事件按内容提示一次，不影响预览和交互同步', async (t) => {
+    const page = await example(t, true);
+    const button = page.locator('iframe').first().contentFrame().getByRole('button');
+    const warning = page.getByText('首次通知', { exact: true });
+    const logs: string[] = [];
+
+    page.on('console', (message) => {
+      if (message.type() === 'warning') logs.push(message.text());
+    });
+
+    function notify(message: string) {
+      return button.evaluate((_, message) => {
+        globalThis.dispatchEvent(new ErrorEvent('error', { message }));
+      }, message);
+    }
+
+    const viewport = await button.evaluate(() => globalThis.innerHeight);
+    await notify('首次通知');
+    await warning.waitFor();
+    assert.equal(await button.evaluate(() => globalThis.innerHeight), viewport);
+    await page.locator('.t-alert__close').click();
+    await warning.waitFor({ state: 'hidden' });
+
+    await notify('另一条通知');
+    await page.getByText('另一条通知', { exact: true }).waitFor();
+    await notify('首次通知');
+    await button.click();
+    await page.locator('iframe').last().contentFrame().getByText('1-80').waitFor();
+    assert.equal(await warning.count(), 0);
+    assert.deepEqual(logs, ['首次通知', '另一条通知']);
+
+    await button.evaluate(() => {
+      globalThis.dispatchEvent(new ErrorEvent('error', {
+        error: new Error('首次通知'),
+        message: '首次通知',
+      }));
+    });
+    await page.getByText('Error: 首次通知', { exact: true }).waitFor();
+    assert.equal(await page.locator('iframe').count(), 1);
+  });
+
+  test('脚本抛出空值时仍根据源码位置识别异常', async (t) => {
+    const page = await example(t);
+
+    await page.locator('iframe').first().contentFrame().getByRole('button').evaluate(() => {
+      globalThis.dispatchEvent(new ErrorEvent('error', {
+        error: null,
+        lineno: 1,
+        message: 'Uncaught null',
+      }));
+    });
+    await page.getByText('Uncaught null', { exact: true }).waitFor();
+    assert.equal(await page.locator('iframe').count(), 1);
+  });
+
   test('沙盒示例的同名类不受主页面样式和预览工具类影响', async (t) => {
     const page = await runVue(t, `<template>
     <div class="hidden fixed blur shadow">示例</div>
@@ -53,7 +108,7 @@ describe('runtime', () => {
     <style>.hidden { color: #123456 }</style>`, { visualDiff: false }, async (page) => {
       await page.addStyleTag({ content: '.hidden { color: red !important; display: none !important }' });
     });
-    const sample = page.frameLocator('iframe').first().getByText('示例', { exact: true });
+    const sample = page.locator('iframe').first().contentFrame().getByText('示例', { exact: true });
     const styles = await sample.evaluate((node) => {
       const { color, display, position, filter, boxShadow } = globalThis.getComputedStyle(node);
 

@@ -34,7 +34,19 @@ interface Props {
 export const WorkspaceHeader: FC<Props> = ({ blocked, compiling, draft, pendingShare, recordingIssue, sourceMaximized, sourceVisible, themeMode, useLoadedVersions, versions, onAddPreview, onRun, onToggleSource, onToggleTheme }) => {
   const sourceAction = sourceVisible ? '隐藏源码' : '显示源码';
 
-  const { environment, loaded, panelCount, phase, primaryId, recordableIds, recording, review, syncEnabled, visualDiff } = useWorkspaceHeader();
+  const {
+    environment,
+    loaded,
+    panels: { length: panelCount },
+    phase,
+    primaryId,
+    recordableIds,
+    recording,
+    review,
+    syncEnabled,
+    visualDiff,
+  } = useWorkspaceHeader();
+  const panelLimitReached = panelCount >= MAX_PANELS;
 
   const settings = {
     framework: environment.framework,
@@ -45,17 +57,20 @@ export const WorkspaceHeader: FC<Props> = ({ blocked, compiling, draft, pendingS
     theme: themeMode,
     visualDiff,
   };
+
   const panels = useLoadedVersions && versions ? resolvedPanels(versions, loaded, recordableIds, environment) : versions;
   const current = panels && {
     ...settings,
     panels,
   };
+
   const selected = versions && panels?.some((panel, index) => panel !== versions[index])
     ? {
         ...settings,
         panels: versions,
       }
     : undefined;
+
   const snapshot = panels && recording && !recordingIssue
     ? {
         ...settings,
@@ -99,9 +114,9 @@ export const WorkspaceHeader: FC<Props> = ({ blocked, compiling, draft, pendingS
           >
             {sourceMaximized ? '还原布局' : sourceAction}
           </Button>
-          <Tooltip content={panelCount >= MAX_PANELS ? `最多添加 ${MAX_PANELS} 个面板` : null}>
+          <Tooltip content={panelLimitReached ? `最多添加 ${MAX_PANELS} 个面板` : null}>
             <Button
-              disabled={Boolean(phase) || panelCount >= MAX_PANELS}
+              disabled={Boolean(phase) || panelLimitReached}
               icon={<AddIcon />}
               tag="button"
               variant="outline"

@@ -3,6 +3,35 @@ import { describe, test } from 'node:test';
 
 import { example, readShare, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
+import type { Page } from 'playwright-core';
+
+async function mockPreviewPackage(page: Page, script: string) {
+  const requests: string[] = [];
+
+  await page.route(/^https:\/\/esm\.sh\//, (route) => {
+    const url = route.request().url();
+    requests.push(url);
+    if (url.includes('package.json')) {
+      return route.fulfill({ json: {
+        name: 'tdesign-react',
+        version: '1.19.1',
+      } });
+    }
+
+    if (url.includes('.css')) {
+      return route.fulfill({
+        contentType: 'text/css',
+        body: 'body{}',
+      });
+    }
+    return route.fulfill({
+      contentType: 'application/javascript',
+      body: script,
+    });
+  });
+  return requests;
+}
+
 describe('share', () => {
   test('面板达到上限时不能添加，删除后可以继续添加和分享', async (t) => {
     const page = await example(t);
@@ -99,7 +128,7 @@ describe('share', () => {
     await page.getByText('Demo.tsx').waitFor();
     await page.getByText('运行示例', { exact: true }).click();
     await page.locator('[data-preview-id="2"]').getByText(/无法解析 latest/).waitFor();
-    await page.frameLocator('iframe').first().getByText('Ready').waitFor();
+    await page.locator('iframe').first().contentFrame().getByText('Ready').waitFor();
     await page.getByText('重试', { exact: true }).click();
     await page.frameLocator('[data-preview-id="2"] iframe').getByText('Ready').waitFor();
     await page.getByText('分享', { exact: true }).click();
@@ -112,29 +141,7 @@ describe('share', () => {
 
   test('分享页还原源码不会加载预览包，主动运行后异常仅影响对应面板', async (t) => {
     const page = await workspace(t, '?pr=123');
-    const requests: string[] = [];
-
-    await page.route(/^https:\/\/esm\.sh\//, (route) => {
-      const url = route.request().url();
-      requests.push(url);
-      if (url.includes('package.json')) {
-        return route.fulfill({ json: {
-          name: 'tdesign-react',
-          version: '1.19.1',
-        } });
-      }
-
-      if (url.includes('.css')) {
-        return route.fulfill({
-          contentType: 'text/css',
-          body: 'body{}',
-        });
-      }
-      return route.fulfill({
-        contentType: 'application/javascript',
-        body: 'throw new Error("预览包异常" + "x".repeat(5000))',
-      });
-    });
+    const requests = await mockPreviewPackage(page, 'throw new Error("预览包异常" + "x".repeat(5000))');
     const hash = shareHash({
       framework: 'react',
       source: 'export default () => <div>Shared</div>',
@@ -216,28 +223,81 @@ describe('share', () => {
     assert.equal(await page.locator('iframe').count(), 0);
   });
 
-  test('打开固定 PR 的分享链接可以回到原 PR，再次分享会保留编号', async (t) => {
-    const panels = [{
-      id: 1,
-      version: 'https://pkg.pr.new/tdesign-react@abcdef1',
-      prNumber: 123456,
-    }];
+  test('页头按仓库和编号去重展示 PR，没有评审信息时不显示悬浮提示', async (t) => {
+    const snapshot = {
+      framework: 'react',
+      panels: [{
+        id: 1,
+        prNumber: 123456,
+        version: 'https://pkg.pr.new/tdesign-react@abcdef1',
+      }, {
+        id: 2,
+        version: 'https://pkg.pr.new/tdesign-react@123456',
+      }, {
+        extensions: ['https://pkg.pr.new/Tencent/tdesign-icons/tdesign-icons-react@123456'],
+        id: 3,
+        version: '1.19.1',
+      }],
+      primaryId: 1,
+      source: 'export default () => <div>Shared</div>',
+      syncEnabled: false,
+      theme: 'light',
+      visualDiff: false,
+    };
+    const page = await workspace(t, shareHash(snapshot));
+    const pr = 'https://github.com/Tencent/tdesign-react/pull/123456';
+    const links = page.getByRole('banner').getByRole('link');
+    await page.locator(`[data-preview-id="1"] a[href="${pr}"]`).waitFor();
+    assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))), [
+      pr,
+      'https://github.com/Tencent/tdesign-icons/pull/123456',
+    ]);
+
+    await page.clock.install();
+    await links.first().hover();
+    await page.clock.runFor(500);
+    assert.equal(await page.locator('.t-tooltip:visible').count(), 0);
+
+    await page.getByText('分享', { exact: true }).click();
+    const shared = readShare(await page.locator('.t-dialog textarea').inputValue());
+    assert.deepEqual(shared, snapshot);
+    assert.equal(await page.locator('.t-dialog').getByRole('checkbox').count(), 0);
+  });
+
+  test('同一 PR 优先展示分享中的评审信息，预览仍加载面板固定的提交', async (t) => {
+    const review = {
+      base: 'main',
+      baseSha: 'a'.repeat(40),
+      headSha: 'b'.repeat(40),
+      number: 12,
+      repo: 'Tencent/tdesign-react',
+      title: 'Update button',
+    };
     const page = await workspace(t, shareHash({
       framework: 'react',
-      source: 'export default () => <div>Shared</div>',
-      panels,
+      panels: [{
+        id: 1,
+        prNumber: review.number,
+        version: 'https://pkg.pr.new/tdesign-react@abcdef1',
+      }],
       primaryId: 1,
+      review,
+      source: 'import {Button} from "tdesign-react"; export default () => <Button>Ready</Button>',
       syncEnabled: false,
       theme: 'light',
       visualDiff: false,
     }));
-    const pr = page.locator('[data-preview-id="1"] a[href="https://github.com/Tencent/tdesign-react/pull/123456"]');
-    assert.equal((await pr.getAttribute('href'))!, 'https://github.com/Tencent/tdesign-react/pull/123456');
-    await page.getByRole('button', {
-      name: '分享',
-      exact: true,
-    }).click();
-    assert.deepEqual(readShare(await page.locator('.t-dialog textarea').inputValue()).panels, panels);
+    const link = page.getByRole('banner').getByRole('link');
+    await link.hover();
+    await page.getByText(review.title, { exact: true }).waitFor();
+
+    const requests = await mockPreviewPackage(page, 'module.exports = { Button: "button" }');
+    await page.getByText('运行示例', { exact: true }).click();
+    await page.frameLocator('iframe').getByRole('button', { name: 'Ready' }).waitFor();
+    assert.ok(requests.length > 0);
+    for (const url of requests) {
+      assert.match(url, /@abcdef1\//);
+    }
   });
 
   test('默认固定实际加载的图标版本，可改为分享原配置', async (t) => {
@@ -270,7 +330,7 @@ describe('share', () => {
     await page.getByText('运行示例', { exact: true }).click();
     const share = page.getByText('分享', { exact: true });
     const link = page.locator('.t-dialog textarea');
-    const pin = page.getByText('固定实际运行版本');
+    const pin = page.getByText('固定依赖版本', { exact: true });
     await share.click();
     await link.waitFor();
     request.resolve();
@@ -283,6 +343,8 @@ describe('share', () => {
     await share.click();
     const url = await link.inputValue();
     assert.equal(readShare(url).panels[0].iconVersion, '0.6.12');
+    await page.getByRole('button', { name: '固定依赖版本说明' }).hover();
+    await page.getByText('锁定本次加载的图标包版本', { exact: true }).waitFor();
     await pin.click();
     await page.waitForFunction(original => globalThis.document.querySelector<HTMLTextAreaElement>('.t-dialog textarea')!.value !== original, url);
     assert.equal(readShare(await link.inputValue()).panels[0].iconVersion, undefined);

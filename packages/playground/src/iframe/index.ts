@@ -3,6 +3,7 @@ import './index.css';
 import { MessageBridge } from '../common/bridge';
 import { isRunMessage, isThemeMessage, MAX_ERROR_LENGTH } from '../common/protocol';
 import { applyTheme } from '../common/theme';
+import { installAnimationFrames } from './modules/animation';
 import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
 import { installPrivateFields } from './modules/privacy';
@@ -70,6 +71,7 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
       message.runtimes[name] = stripSourceMap(message.runtimes[name]);
     }
 
+    const reportedWarnings = new Set<string>();
     let dispose = () => bridge.close();
     let stopObservingCanvas: (() => void) | undefined;
     let failed = false;
@@ -95,9 +97,24 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
     }
 
     addEventListener('error', (event) => {
-      if (event.filename?.startsWith('chrome-extension://')) return;
+      if (failed || event.filename?.startsWith('chrome-extension://')) return;
 
-      reportError(event.error ?? event.message);
+      // 脚本可能抛出空值，保留带有源码位置的异常
+      if (event.error != null || event.lineno || event.colno || !event.message) {
+        reportError(event.error ?? event.message);
+        return;
+      }
+
+      // 仅有消息时无法确定脚本执行失败，同一预览按消息去重
+      const data = event.message.slice(0, MAX_ERROR_LENGTH);
+      if (reportedWarnings.has(data)) return;
+
+      reportedWarnings.add(data);
+      console.warn(event.message);
+      bridge.send({
+        data,
+        type: 'warning',
+      });
     });
 
     addEventListener('unhandledrejection', ({ reason }) => {
@@ -123,6 +140,7 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
         document.head.append(demoStyles);
       }
 
+      installAnimationFrames(window);
       const releaseFields = installPrivateFields(adapter.controls);
       const interaction = new InteractionSession(container, canvas, bridge, adapter.controls);
       const visuals = new VisualSession(container, canvas, bridge);

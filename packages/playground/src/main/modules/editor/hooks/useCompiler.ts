@@ -11,12 +11,6 @@ export function useCompiler(
   const deadline = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const requestId = useRef(0);
 
-  useEffect(() => () => {
-    clearTimeout(deadline.current);
-    compiler.current?.terminate();
-    compiler.current = null;
-  }, []);
-
   const compile = useCallback((source: string, refreshId = 0) => {
     const id = ++requestId.current;
     clearTimeout(deadline.current);
@@ -84,5 +78,12 @@ export function useCompiler(
 
     worker.postMessage(request);
   }, [example, update]);
+
+  useEffect(() => () => {
+    clearTimeout(deadline.current);
+    compiler.current?.terminate();
+    compiler.current = null;
+  }, []);
+
   return compile;
 }

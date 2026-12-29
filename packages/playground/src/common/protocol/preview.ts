@@ -37,15 +37,15 @@ interface PreviewReadyEvent {
   type: 'ready';
 }
 
-interface PreviewErrorEvent {
+interface PreviewDiagnosticEvent {
   data: string;
-  type: 'error';
+  type: 'error' | 'warning';
 }
 
 /**
- * 预览 iframe 上报给父页面的生命周期事件
+ * 预览 iframe 上报给父页面的挂载状态和诊断信息
  */
-type PreviewEvent = PreviewErrorEvent | PreviewReadyEvent;
+type PreviewEvent = PreviewDiagnosticEvent | PreviewReadyEvent;
 
 export const MAX_ERROR_LENGTH = 4096;
 export const PREVIEW_RESPONSE_TIMEOUT = 10_000;
@@ -75,6 +75,7 @@ export function isThemeMessage(value: unknown): value is ThemeMessage {
 
 export function isPreviewEvent(value: unknown): value is PreviewEvent {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
-  return value.type === 'ready'
-    || (value.type === 'error' && 'data' in value && typeof value.data === 'string' && value.data.length <= MAX_ERROR_LENGTH);
+  if (value.type === 'ready') return true;
+  if (value.type !== 'error' && value.type !== 'warning') return false;
+  return 'data' in value && typeof value.data === 'string' && value.data.length <= MAX_ERROR_LENGTH;
 }

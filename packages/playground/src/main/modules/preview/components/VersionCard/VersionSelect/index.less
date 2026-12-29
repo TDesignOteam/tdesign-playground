@@ -107,11 +107,6 @@
     }
   }
 
-  &__popup .t-select-option > span {
-    flex: 1;
-    min-width: 0;
-  }
-
   &__package-form {
     display: flex;
     gap: var(--td-size-3);
@@ -120,6 +115,23 @@
     padding-inline: var(--td-size-4);
     background-color: var(--td-bg-color-secondarycontainer);
     border-bottom: 1px solid var(--td-component-stroke);
+
+    .t-button {
+      --td-bg-color-container-hover: var(--td-bg-color-component-hover);
+      --td-bg-color-container-active: var(--td-bg-color-secondarycomponent-hover);
+    }
+  }
+
+  &__popup {
+    .t-button:focus-visible {
+      outline: 2px solid var(--td-brand-color);
+      outline-offset: -2px;
+    }
+
+    .t-select-option > span {
+      flex: 1;
+      min-width: 0;
+    }
   }
 
   &__package-input {
@@ -127,7 +139,7 @@
     --td-bg-color-container-hover: var(--td-bg-color-container);
   }
 
-  // 覆盖 borderless 输入框 hover 时的 pointer，避免帮助图标周围出现小手
+  // 无边框输入框的帮助图标区域不响应点击
   &__package-input.t-input--borderless:not(.t-input--focused):hover {
     cursor: default;
   }

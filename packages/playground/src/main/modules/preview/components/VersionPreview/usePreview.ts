@@ -23,16 +23,28 @@ type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
 
 export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const { storagePrefix } = usePlayground();
-
-  const { artifact, catalogError, compiling, controls, environment, panel: selectedPanel, playbackPanel, themeMode, setLoaded } = useWorkspacePreview(previewId);
-  const versionError = version === 'latest' ? catalogError : null;
+  const {
+    artifact,
+    catalogError,
+    compiling,
+    controls,
+    environment,
+    panel: selectedPanel,
+    playbackPanel,
+    themeMode,
+    setLoaded,
+  } = useWorkspacePreview(previewId);
   const label = formatPkgLabel(version, environment);
 
+  const versionError = version === 'latest' ? catalogError : null;
+
   const [assets, setAssets] = useState<PreviewAssets | null>(null);
-  const [error, setError] = useState('');
   const [icons, setIcons] = useState<string>();
+
+  const [error, setError] = useState('');
   const [stalled, setStalled] = useState(false);
   const [status, setStatus] = useState<PreviewStatus>('loading');
+  const [warning, setWarning] = useState('');
 
   // 复现时固定本次挂载使用的版本，避免结束后重新加载
   const [panel] = useState(() => playbackPanel ?? {
@@ -186,6 +198,11 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     bridge.subscribe((event) => {
       if (phase.current === 'failed' || !isPreviewEvent(event)) return;
 
+      if (event.type === 'warning') {
+        setWarning(event.data);
+        return;
+      }
+
       if (event.type === 'ready') {
         if (phase.current !== 'loading') return;
 
@@ -211,6 +228,8 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     packageName: environment.packageName,
     stalled: stalled && status === 'ready',
     status,
+    warning,
+    dismissWarning: () => setWarning(''),
     runPreview,
     stopPreview: () => fail('已停止此面板的预览，点击“重新运行”即可恢复。'),
   };

@@ -1,5 +1,7 @@
+import { parseExtension } from '../../../../common/extensions';
+
 import type { Environment } from '../../../../common/config';
-import type { ReviewContext } from '../../workspace';
+import type { PanelConfig, PullRequest, ReviewContext } from '../../workspace/types';
 
 export interface PkgSource {
   entry: Environment['entry'];
@@ -57,6 +59,36 @@ function reviewLabel(sha: string | undefined, review?: ReviewContext) {
   if (!review) return;
   if (sha === review.headSha) return `PR #${review.number}`;
   if (sha === review.baseSha) return review.base;
+}
+
+/**
+ * 按面板顺序收集测试包关联的 PR，排除页头已展示的评审链接
+ */
+export function panelPullRequests(panels: PanelConfig[], environment: Environment, review?: ReviewContext) {
+  const requests = new Map<string, PullRequest>();
+
+  function add(repo: string, number?: number) {
+    if (!number || (review?.repo === repo && review.number === number)) return;
+
+    requests.set(`${repo}#${number}`, {
+      number,
+      repo,
+    });
+  }
+
+  for (const panel of panels) {
+    const pkg = parsePkg(panel.version, environment);
+    if (pkg) add(pkg.repo, pkg.isPr ? Number(pkg.ref) : panel.prNumber);
+
+    for (const source of panel.extensions ?? []) {
+      const item = parseExtension(source, environment);
+
+      if (item && 'repo' in item) {
+        add(item.repo, item.prNumber ?? panel.extensionPrNumbers?.[source]);
+      }
+    }
+  }
+  return [...requests.values()];
 }
 
 export function versionLink(version: string, environment: Environment, review?: ReviewContext, prNumber?: number) {

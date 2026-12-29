@@ -13,7 +13,6 @@ import './index.less';
 
 interface Props {
   edited: boolean;
-  recordingIssue?: string;
   targets: number[];
   compileForReplay?: () => void;
   onEqualize: () => void;
@@ -31,12 +30,12 @@ function comparisonMotionDuration(toolbar: HTMLElement | null) {
   return Number.parseFloat(getComputedStyle(toolbar).getPropertyValue('--workspace-motion-duration')) || 240;
 }
 
-export const ComparisonToolbar: FC<Props> = ({ recordingIssue, onEqualize, onRevealAll, onRevealPanel, ...recording }) => {
-  const { panels, phase } = useWorkspaceSync();
+export const ComparisonToolbar: FC<Props> = ({ onEqualize, onRevealAll, onRevealPanel, ...recording }) => {
+  const { panels } = useWorkspaceSync();
   const hasMultiplePanels = panels.length > 1;
 
-  const [comparisonVisible, setComparisonVisible] = useState(hasMultiplePanels);
   const [comparisonCollapsed, setComparisonCollapsed] = useState(!hasMultiplePanels);
+  const [comparisonVisible, setComparisonVisible] = useState(hasMultiplePanels);
 
   const toolbar = useRef<HTMLDivElement>(null);
 
@@ -68,28 +67,22 @@ export const ComparisonToolbar: FC<Props> = ({ recordingIssue, onEqualize, onRev
       <div className="comparison-toolbar__bar">
         <RecordingControls
           {...recording}
-          recordingIssue={recordingIssue}
           onRevealAll={onRevealAll}
           onRevealPanel={onRevealPanel}
         />
-        {comparisonVisible && <SyncControls onRevealPanel={onRevealPanel} />}
-        {comparisonVisible && <MarkerControls />}
         {comparisonVisible && (
-          <DifferenceControls
-            onEqualize={onEqualize}
-            onRevealAll={onRevealAll}
-          />
+          <>
+            <div className="comparison-toolbar__settings">
+              <SyncControls onRevealPanel={onRevealPanel} />
+              <MarkerControls />
+            </div>
+            <DifferenceControls
+              onEqualize={onEqualize}
+              onRevealAll={onRevealAll}
+            />
+          </>
         )}
       </div>
-      {!phase && recordingIssue && (
-        <div
-          className="text-td-warning mt-td-3"
-          role="status"
-        >
-          {recordingIssue}
-          ，请重新录制
-        </div>
-      )}
     </div>
   );
 };

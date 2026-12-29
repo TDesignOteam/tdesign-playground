@@ -9,6 +9,7 @@ import './index.less';
 interface CommonProps {
   className?: string;
   icon: ReactElement;
+  shape?: ButtonProps['shape'];
   tooltip: ReactNode;
 }
 
@@ -27,7 +28,7 @@ type Props = CommonProps & (
   }
 );
 
-export const TooltipIcon: FC<Props> = ({ className, disabled, icon, loading, theme, tooltip, onClick }) => {
+export const TooltipIcon: FC<Props> = ({ className, disabled, icon, loading, shape = 'circle', theme, tooltip, onClick }) => {
   const readOnly = !onClick;
   const inactive = Boolean(disabled || loading);
 
@@ -42,7 +43,7 @@ export const TooltipIcon: FC<Props> = ({ className, disabled, icon, loading, the
         disabled={inactive}
         icon={icon}
         loading={loading}
-        shape="circle"
+        shape={shape}
         size="small"
         tag={readOnly ? 'div' : 'button'}
         theme={theme}

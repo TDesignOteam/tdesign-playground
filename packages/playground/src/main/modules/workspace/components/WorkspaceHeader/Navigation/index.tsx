@@ -5,6 +5,7 @@ import { Button, Dialog, Link, MessagePlugin, Select, Tag, Tooltip } from 'tdesi
 import { usePlayground } from '../../../../../context';
 import { hasWorkspaceChanges } from '../../../../../navigation';
 import { useWorkspaceHeader } from '../../../../../store/workspace';
+import { panelPullRequests } from '../../../../preview/utils';
 import { createShareUrl, panelLimitMessage } from '../../../../share';
 
 import type { FC } from 'react';
@@ -22,10 +23,14 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
   const limit = panelLimitMessage(snapshot?.panels.length ?? 0);
 
   const { environments, examples, logo, name, switchFramework } = usePlayground();
-  const { environment, packages, phase, recording, review } = useWorkspaceHeader();
+
+  const { environment, packages, panels, phase, recording, review } = useWorkspaceHeader();
   const { exampleFile, framework } = environment;
 
   const [pending, setPending] = useState<Framework>();
+
+  const pullRequests = panelPullRequests(panels, environment, review);
+  const links = review ? [review, ...pullRequests] : pullRequests;
 
   function requestNavigation(destination: Framework) {
     if (phase || destination === framework) return;
@@ -92,29 +97,36 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
                   }}
                 />
               )}
-          {review && (
-            <Tooltip
-              content={(
-                <div>
-                  <div>{review.repo}</div>
-                  <div>{review.title}</div>
-                  <div>{`${review.base} · ${review.baseSha.slice(0, 7)} ← PR · ${review.headSha.slice(0, 7)}`}</div>
-                </div>
-              )}
-              placement="bottom"
-            >
-              <Link
-                className="workspace-header__review-link"
-                hover="color"
-                href={`https://github.com/${review.repo}/pull/${review.number}`}
-                suffixIcon={<JumpIcon />}
-                target="_blank"
-              >
-                <span className="truncate">{`PR #${review.number}`}</span>
-              </Link>
-            </Tooltip>
-          )}
         </div>
+        {links.length > 0 && (
+          <div className="workspace-header__reviews">
+            {links.map(pr => (
+              <Tooltip
+                key={`${pr.repo}#${pr.number}`}
+                content={pr === review
+                  ? (
+                      <div>
+                        <div>{review.repo}</div>
+                        <div>{review.title}</div>
+                        <div>{`${review.base} · ${review.baseSha.slice(0, 7)} ← PR · ${review.headSha.slice(0, 7)}`}</div>
+                      </div>
+                    )
+                  : null}
+                placement="bottom"
+              >
+                <Link
+                  className="workspace-header__review-link"
+                  hover="color"
+                  href={`https://github.com/${pr.repo}/pull/${pr.number}`}
+                  suffixIcon={<JumpIcon />}
+                  target="_blank"
+                >
+                  {`PR #${pr.number}`}
+                </Link>
+              </Tooltip>
+            ))}
+          </div>
+        )}
       </div>
       {pending && (
         <Dialog

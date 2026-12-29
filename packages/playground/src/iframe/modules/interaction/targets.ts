@@ -11,6 +11,12 @@ const INTERACTIVE_CONTENT_SELECTOR = 'a[href],audio[controls],button,details,emb
 
 const SEMANTIC_FIELDS = ['label', 'name', 'placeholder', 'id', 'text'] as const;
 
+function isSingleBranch(matches: Element[]) {
+  // 匹配结果按文档顺序排列，同一分支上的最后一项是最内层节点
+  const innermost = matches.at(-1);
+  return !!innermost && matches.every(element => element.contains(innermost));
+}
+
 export class InteractionTargets {
   readonly disabledSelector: string;
   private readonly hiddenSelector: string;
@@ -86,10 +92,9 @@ export class InteractionTargets {
 
     if (anchorText && (repeated || svg)) {
       const candidates = repeated ? this.matchesFor(scope, repeated.anchor) : [];
-      const innermost = candidates.at(-1);
 
       // 嵌套布局容器共享文本时，通过节点路径定位具体容器
-      if (!semantic && repeated?.anchor.by === 'text' && innermost && candidates.every(candidate => candidate.contains(innermost))) {
+      if (!semantic && repeated?.anchor.by === 'text' && isSingleBranch(candidates)) {
         return {
           path: this.pathFrom(base, element),
           scope,
@@ -214,10 +219,16 @@ export class InteractionTargets {
 
   private matchesFor(scope: SyncTarget['scope'], anchor: Pick<ElementAnchor, 'tag' | 'by' | 'value'>) {
     const searchRoot = scope === 'demo' ? this.root : document.body;
-
-    return Array.from(searchRoot.getElementsByTagName(anchor.tag)).filter(element => (
+    const matches = Array.from(searchRoot.getElementsByTagName(anchor.tag)).filter(element => (
       this.includes(element, scope) && this.anchorValue(element, anchor.by) === anchor.value && this.isAvailable(element)
     ));
+
+    // 控件与嵌套容器共享文本时，以唯一的控件为锚点，保留控件内部的相对路径
+    if (anchor.by === 'text' && matches.length > 1 && isSingleBranch(matches)) {
+      const controls = matches.filter(element => element.matches(this.semanticSelector));
+      if (controls.length === 1) return controls;
+    }
+    return matches;
   }
 
   private normalize(text: string | null | undefined) {

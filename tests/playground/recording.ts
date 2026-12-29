@@ -479,7 +479,7 @@ describe('recording', () => {
     assert.equal(recordingFrom(state).steps.length, 1);
   });
 
-  test('独立录制按操作顺序回放，只重置涉及的面板，删除目标后不改投其它面板', (t) => {
+  test('独立录制按顺序回放，仅重置涉及的面板，删除目标时清空录制', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     t.mock.method(performance, 'now', () => 0);
     const applied: number[] = [];
@@ -529,9 +529,13 @@ describe('recording', () => {
     });
     assert.deepEqual(applied, order);
     t.mock.timers.tick(PLAYBACK_COMPLETION_DELAY_MS);
+    const saved = recordingFrom(state);
+    controller.setEnabled(true);
+    controller.removePreview(1);
+    assert.deepEqual(state.recording, saved);
     controller.removePreview(3);
+    assert.equal(state.recording, undefined);
     controller.startRecording(true);
-    assert.match(state.recordingError!, /已删除/);
     assert.equal(state.phase, undefined);
   });
 
@@ -1140,6 +1144,40 @@ describe('recording', () => {
     assert.deepEqual(steps.at(-2)!.action, drag(600, 0));
     assert.equal(steps.at(-1)!.delay, 270);
     assert.equal(steps.reduce((sum, step) => sum + step.delay, 0), 6300);
+  });
+
+  test('达到录制上限时只保留已确认的输入法操作', () => {
+    const recorder = new Recorder(0);
+    const start = {
+      data: '',
+      event: 'compositionstart',
+      target: {
+        path: [{
+          count: 1,
+          index: 0,
+          tag: 'input',
+        }],
+        scope: 'demo',
+      },
+      type: 'composition',
+    } satisfies SyncAction;
+    const end = {
+      ...start,
+      data: '字',
+      event: 'compositionend',
+      value: '字',
+    } satisfies SyncAction;
+
+    recorder.append(start, 0);
+    recorder.append(end, 100);
+    recorder.append(start, 200);
+    recorder.append({
+      ...start,
+      data: 'a',
+      event: 'compositionupdate',
+    }, 300);
+    assert.equal(recorder.append(end, MAX_DURATION + 1), false);
+    assert.deepEqual(recorder.finish().map(step => step.action), [start, end]);
   });
 
   test('体积超限时保留完整操作，去掉未结束的拖动及尾部轨迹', (t) => {

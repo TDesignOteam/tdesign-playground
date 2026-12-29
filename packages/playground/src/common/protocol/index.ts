@@ -1,4 +1,4 @@
-export { isPointerCoordinate, isSyncAction, isSyncCommand, isSyncEvent, MOUSE_EVENTS, NAVIGATION_KEYS, POINTER_INTERVAL, POINTER_SCALE } from './interaction';
+export { isNavigationKey, isPointerCoordinate, isSyncAction, isSyncCommand, isSyncEvent, MOUSE_EVENTS, POINTER_INTERVAL, POINTER_SCALE } from './interaction';
 export { isPreviewEvent, isRunMessage, isThemeMessage, MAX_ERROR_LENGTH, PREVIEW_RESPONSE_TIMEOUT } from './preview';
 export { isVisualCommand, isVisualEvent, MAX_VISUAL_NODES } from './visual';
 
