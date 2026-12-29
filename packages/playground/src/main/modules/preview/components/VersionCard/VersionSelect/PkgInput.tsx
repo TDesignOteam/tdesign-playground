@@ -5,7 +5,7 @@ import { Button, Input, MessagePlugin, Tooltip } from 'tdesign-react';
 import { extensionSource, parseExtension } from '../../../../../../common/extensions';
 import { isLibraryRelease, isPkg, isRuntimePair, parsePkg } from '../../../utils';
 
-import type { FC, FormEvent } from 'react';
+import type { FC, SubmitEvent } from 'react';
 import type { Environment } from '../../../../../../common/config';
 
 interface Props {
@@ -39,7 +39,7 @@ export const PkgInput: FC<Props> = ({ environment, runtimeVersion, onEscape, onI
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
 
-  function apply(event: FormEvent<HTMLFormElement>) {
+  function apply(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const url = extractPkgLink(input, environment);
 

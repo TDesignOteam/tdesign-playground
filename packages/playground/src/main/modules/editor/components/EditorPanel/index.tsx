@@ -5,7 +5,7 @@ import { Button, Tag } from 'tdesign-react';
 import { TooltipIcon } from '../../../../components';
 import { SourceEditor } from '../SourceEditor';
 
-import type { FC, MutableRefObject } from 'react';
+import type { FC, RefObject } from 'react';
 import type { EditorView } from 'codemirror';
 import type { Environment } from '../../../../../common/config';
 
@@ -16,7 +16,7 @@ interface Props {
   canRollback: boolean;
   compiling: boolean;
   edited: boolean;
-  editor: MutableRefObject<EditorView | null>;
+  editor: RefObject<EditorView | null>;
   environment: Environment;
   initialSource: string;
   maximized: boolean;
