@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { CloseIcon, DeleteIcon, JumpIcon } from 'tdesign-icons-react';
-import { Button, Link, MessagePlugin, Select } from 'tdesign-react';
+import { Button, Link, Loading, MessagePlugin, Select } from 'tdesign-react';
 
 import { MAX_EXTENSIONS, parseExtension, toggleExtension } from '../../../../../../common/extensions';
 import { RUNTIMES } from '../../../../../../common/framework';
@@ -21,9 +21,35 @@ interface Props extends Pick<PanelConfig, 'extensions' | 'prNumber' | 'runtimeVe
   onSelect: (change: VersionChange) => void;
 }
 
+// Select 的 loading 会替换选项，改在列表底部提示，保留已导入的依赖和本地版本
+const LOADING_PROPS = {
+  empty: <></>,
+  panelBottomContent: (
+    <div className="py-td-4 flex justify-center">
+      <Loading
+        size="small"
+        text={<span className="text-td-body-sm ms-td-3 text-td-secondary">正在加载版本列表</span>}
+      />
+    </div>
+  ),
+};
+
 export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtimeVersion, version, onSelect }) => {
   const { name } = usePlayground();
-  const { catalog, environment, packages, panels, review, runtimeCatalog, addPkg, removePkg, requestCatalog, requestRuntimeCatalog } = useWorkspaceVersions();
+  const {
+    catalog,
+    catalogLoading,
+    environment,
+    packages,
+    panels,
+    review,
+    runtimeCatalog,
+    runtimeLoading,
+    addPkg,
+    removePkg,
+    requestCatalog,
+    requestRuntimeCatalog,
+  } = useWorkspaceVersions();
 
   const runtime = RUNTIMES[environment.framework];
   const selectedRuntime = runtimeVersion ?? runtime.version;
@@ -217,6 +243,7 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
           <label className="version-select__label">
             <span>{name}</span>
             <Select
+              {...catalogLoading && LOADING_PROPS}
               className="version-select__version"
               disabled={frozen}
               filterable
@@ -266,6 +293,7 @@ export const VersionSelect: FC<Props> = ({ extensions, frozen, prNumber, runtime
           <label className="version-select__label">
             <span>{runtimeName}</span>
             <Select
+              {...runtimeLoading && LOADING_PROPS}
               className="version-select__runtime"
               disabled={frozen}
               filterable

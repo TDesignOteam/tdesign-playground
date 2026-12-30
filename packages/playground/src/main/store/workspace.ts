@@ -20,11 +20,12 @@ import type { LoadedPanels, PanelConfig, VersionChange, WorkspaceSettings } from
 interface CatalogState {
   catalog: VersionCatalog | null;
   error: string | null;
+  loading: boolean;
   runtime: VersionCatalog | null;
+  runtimeLoading: boolean;
 }
 
 interface WorkspaceState extends Pick<WorkspaceSettings, 'panels' | 'review'> {
-  catalogRequested: boolean;
   catalogState: CatalogState;
   comparison: ComparisonState;
   compilation: CompilationState;
@@ -34,7 +35,6 @@ interface WorkspaceState extends Pick<WorkspaceSettings, 'panels' | 'review'> {
   initialSource?: string;
   loaded: LoadedPanels;
   packages: string[];
-  runtimeRequest: number;
   themeMode: ThemeMode;
   addPkg: (source: string) => void;
   addPreview: () => number | undefined;
@@ -91,11 +91,12 @@ export function createWorkspaceStore({ draft, environment, packages, snapshot, t
     ));
 
     return {
-      catalogRequested: panels.some(panel => panel.version === 'latest'),
       catalogState: {
         catalog: null,
         error: null,
+        loading: panels.some(panel => panel.version === 'latest'),
         runtime: null,
+        runtimeLoading: false,
       },
       comparison: initialComparison,
       compilation: {
@@ -114,7 +115,6 @@ export function createWorkspaceStore({ draft, environment, packages, snapshot, t
       ]))),
       panels,
       review: snapshot?.review,
-      runtimeRequest: 0,
       themeMode,
 
       addPkg(source) {
@@ -152,9 +152,22 @@ export function createWorkspaceStore({ draft, environment, packages, snapshot, t
         });
       },
 
-      requestCatalog: () => set({ catalogRequested: true }),
+      requestCatalog() {
+        const { catalogState, setCatalog } = get();
+        if (catalogState.catalog || catalogState.loading) return;
 
-      requestRuntimeCatalog: () => set(state => ({ runtimeRequest: state.runtimeRequest + 1 })),
+        setCatalog({
+          error: null,
+          loading: true,
+        });
+      },
+
+      requestRuntimeCatalog() {
+        const { catalogState, setCatalog } = get();
+        if (catalogState.runtime || catalogState.runtimeLoading) return;
+
+        setCatalog({ runtimeLoading: true });
+      },
 
       setCatalog: patch => set(({ catalogState, panels }) => {
         const next = {
@@ -292,11 +305,11 @@ export function useWorkspaceCompilation() {
 }
 
 export function useWorkspaceCatalog() {
-  return useWorkspaceStore(({ catalogRequested, catalogState, environment, runtimeRequest, setCatalog }) => ({
-    catalogRequested,
+  return useWorkspaceStore(({ catalogState, environment, requestCatalog, setCatalog }) => ({
+    catalogLoading: catalogState.loading,
     environment,
-    runtime: catalogState.runtime,
-    runtimeRequest,
+    runtimeLoading: catalogState.runtimeLoading,
+    requestCatalog,
     setCatalog,
   }));
 }
@@ -363,11 +376,13 @@ export function useWorkspaceDifferences() {
 export function useWorkspaceVersions() {
   return useWorkspaceStore(({ catalogState, environment, packages, panels, review, addPkg, removePkg, requestCatalog, requestRuntimeCatalog }) => ({
     catalog: catalogState.catalog,
+    catalogLoading: catalogState.loading,
     environment,
     packages,
     panels,
     review,
     runtimeCatalog: catalogState.runtime,
+    runtimeLoading: catalogState.runtimeLoading,
     addPkg,
     removePkg,
     requestCatalog,
