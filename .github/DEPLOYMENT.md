@@ -31,3 +31,7 @@
 | Markdown 文档 | `/tdesign-playground/foo/guide.md`    |
 
 该应用正式构建的 `base` 应为 `/tdesign-playground/foo/`，PR 预览构建的 `base` 应为 `/foo/`。每个应用先构建到独立目录，再汇总为站点产物统一发布，避免 `emptyOutDir` 清空其他应用的文件。各应用资源均随自身子路径发布。
+
+## 独立 Runner
+
+Pages 上传前单独执行 `pnpm build:runner` 和 `node scripts/package-runner.mjs`。Runner 在本地根路径运行，不继承官网路径前缀。站点的 `runner/version.json` 包含协议版本、构建提交、压缩包和各文件的 SHA-256。客户端按清单校验同目录的 `runner.tar.gz`，更新失败时可继续使用已校验的本地版本。

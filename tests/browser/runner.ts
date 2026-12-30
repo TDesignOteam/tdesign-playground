@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { build, preview } from 'vite';
 
+import app from '../../apps/tdesign/package.json' with { type: 'json' };
 import { shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
 import type { createRunner } from '../../packages/playground/src/runner';
@@ -28,6 +30,7 @@ test('独立面板可以纯挂载，录制真实操作并在全新双面板及�
   const page = await workspace(t, '');
   const baseSha = 'a'.repeat(40);
   const headSha = 'b'.repeat(40);
+  const version = app.devDependencies['tdesign-vue-next'];
   const repo = 'Tencent/tdesign-vue-next';
   const snapshot = {
     framework: 'vue-next',
@@ -51,7 +54,10 @@ test('独立面板可以纯挂载，录制真实操作并在全新双面板及�
   };
 
   await page.route('https://esm.sh/pr/**', (route) => {
-    const file = new URL(route.request().url()).pathname.split('/').at(-1);
+    const { pathname } = new URL(route.request().url());
+    const file = pathname.split('/').at(-1);
+    const sha = pathname.split('@').at(-1)?.split('/')[0];
+    assert.ok(sha === baseSha || sha === headSha);
     const headers = { 'Access-Control-Allow-Origin': '*' };
 
     if (file === 'package.json') {
@@ -59,19 +65,37 @@ test('独立面板可以纯挂载，录制真实操作并在全新双面板及�
         headers,
         json: {
           name: 'tdesign-vue-next',
-          version: '1.21.1',
+          version,
         },
       });
     }
+
+    const script = file === 'tdesign.min.js';
+    const marker = script
+      ? 'document.documentElement.dataset.commit = "' + sha + '";'
+      : ':root { --pkg-commit: ' + sha + '; }';
+    const body = readFileSync('dist-runner/vendor/tdesign-vue-next@' + version + '/dist/' + file, 'utf8');
+
     return route.fulfill({
+      body: body + '\n' + marker,
+      contentType: script ? 'application/javascript' : 'text/css',
       headers,
-      path: 'dist-runner/vendor/tdesign-vue-next@1.21.1/dist/' + file,
     });
   });
   await page.goto(server.resolvedUrls!.local[0] + 'runner.html');
   const mount = () => page.evaluate(hash => globalThis.runPlayground(hash), shareHash(snapshot));
   const count = (i: number) => page.frameLocator('iframe').nth(i).getByRole('button');
+
+  async function checkIsolation() {
+    for (const [i, sha] of [baseSha, headSha].entries()) {
+      const root = page.frameLocator('iframe').nth(i).locator('html');
+      assert.equal(await root.getAttribute('data-commit'), sha);
+      assert.equal(await root.evaluate(el => getComputedStyle(el).getPropertyValue('--pkg-commit').trim()), sha);
+    }
+  }
+
   assert.deepEqual(await mount(), [baseSha, headSha]);
+  await checkIsolation();
   await page.evaluate(() => globalThis.runPlayground.startRecording(2));
   await count(1).click();
   await count(1).click();
@@ -79,6 +103,7 @@ test('独立面板可以纯挂载，录制真实操作并在全新双面板及�
   const recording = await page.evaluate(() => globalThis.runPlayground.stopRecording());
   assert.equal(recording.steps.filter(step => step.action.type === 'click').length, 2);
   await mount();
+  await checkIsolation();
   await page.evaluate(data => globalThis.runPlayground.replay(data), recording);
   for (const i of [0, 1]) {
     assert.equal(await count(i).innerText(), 'Count 2');
@@ -92,4 +117,6 @@ test('独立面板可以纯挂载，录制真实操作并在全新双面板及�
   for (const i of [0, 1]) {
     await page.frameLocator('iframe').nth(i).getByText('Count 2').waitFor();
   }
+
+  await checkIsolation();
 });
