@@ -18,6 +18,7 @@ import type { VersionCatalog } from '../modules/preview/services/catalog';
 import type { PanelConfig, ReviewContext, VersionChange, WorkspaceSettings } from '../modules/workspace/types';
 
 interface Options {
+  draft?: string;
   environment: Environment;
   packages?: string[];
   snapshot?: WorkspaceSettings;
@@ -36,7 +37,9 @@ interface WorkspaceState {
   comparison: ComparisonState;
   compilation: CompilationState;
   controls: ComparisonController;
+  draft?: string;
   environment: Environment;
+  initialSource?: string;
   loaded: Record<number, PanelConfig>;
   packages: string[];
   panels: PanelConfig[];
@@ -50,6 +53,7 @@ interface WorkspaceState {
   requestCatalog: () => void;
   requestRuntimeCatalog: () => void;
   setCatalog: (patch: Partial<CatalogState>) => void;
+  setDraft: (source: string) => void;
   setLoaded: (panel: PanelConfig) => void;
   updateCompilation: (patch: Partial<CompilationState>) => void;
   updateVersion: (id: number, patch: VersionChange) => void;
@@ -57,7 +61,7 @@ interface WorkspaceState {
 
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
 
-export function createWorkspaceStore({ environment, packages, snapshot, themeMode }: Options) {
+export function createWorkspaceStore({ draft, environment, packages, snapshot, themeMode }: Options) {
   const shared = snapshot?.panels.map(panel => ({
     ...panel,
     extensions: panel.extensions?.map(source => extensionSource(source, environment)),
@@ -105,7 +109,9 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
         error: '',
       },
       controls,
+      draft,
       environment,
+      initialSource: snapshot?.source,
       loaded: {},
       packages: packages ?? Array.from(new Set(panels.flatMap(({ extensions, version }: PanelConfig) => [
         ...(extensions ?? []),
@@ -180,6 +186,8 @@ export function createWorkspaceStore({ environment, packages, snapshot, themeMod
             : panel;
         }) };
       }),
+
+      setDraft: draft => set({ draft }),
 
       setLoaded: panel => set(state => ({ loaded: {
         ...state.loaded,
@@ -279,8 +287,11 @@ export function useWorkspaceHeader() {
 }
 
 export function useWorkspaceCompilation() {
-  return useWorkspaceStore(({ compilation, updateCompilation }) => ({
+  return useWorkspaceStore(({ compilation, draft, initialSource, setDraft, updateCompilation }) => ({
     ...compilation,
+    draft,
+    initialSource,
+    setDraft,
     updateCompilation,
   }));
 }

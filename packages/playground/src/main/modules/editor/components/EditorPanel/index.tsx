@@ -15,10 +15,10 @@ interface Props {
   canReset: boolean;
   canRollback: boolean;
   compiling: boolean;
+  draft: string;
   edited: boolean;
   editor: RefObject<EditorView | null>;
   environment: Environment;
-  initialSource: string;
   maximized: boolean;
   onChange: (source: string) => void;
   onReset: () => void;
@@ -27,7 +27,7 @@ interface Props {
   onToggleMaximize: () => void;
 }
 
-export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edited, editor, environment, initialSource, maximized, onChange, onReset, onRollback, onRun, onToggleMaximize }) => {
+export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, draft, edited, editor, environment, maximized, onChange, onReset, onRollback, onRun, onToggleMaximize }) => {
   const { framework } = environment;
   const isReact = framework === 'react';
 
@@ -66,9 +66,9 @@ export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edite
         />
       </div>
       <SourceEditor
+        draft={draft}
         editor={editor}
         framework={framework}
-        initialSource={initialSource}
         wrap={wrap}
         onChange={onChange}
         onRun={onRun}

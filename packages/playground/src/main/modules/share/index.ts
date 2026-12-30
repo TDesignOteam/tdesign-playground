@@ -86,9 +86,9 @@ function isReview(value: unknown, environment: Environment): value is ReviewCont
 }
 
 /**
- * 校验分享数据所属环境、面板配置以及录制目标的有效性
+ * 校验工作区快照所属环境、面板配置和主面板编号
  */
-function isSnapshot(value: unknown, environment: Environment): value is Omit<ShareSnapshot, 'recording'> {
+export function isShareSnapshot(value: unknown, environment: Environment): value is Omit<ShareSnapshot, 'recording'> {
   if (!isRecord(value) || value.framework !== environment.framework) return false;
   if (value.review !== undefined && !isReview(value.review, environment)) return false;
 
@@ -155,7 +155,7 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   const limit = panelLimitMessage(snapshot.panels.length);
   if (limit) throw new Error(limit);
   if (snapshot.panels.some(panel => panel.version === 'latest')) throw new Error('请等待版本解析完成后再分享。');
-  if (!isSnapshot(snapshot, environment)) throw new Error('面板配置无效，请检查所选版本。');
+  if (!isShareSnapshot(snapshot, environment)) throw new Error('面板配置无效，请检查所选版本。');
   if (snapshot.recording !== undefined && !canReplay(snapshot.recording, snapshot.panels, environment)) {
     throw new Error('请确认录制目标和版本已固定。');
   }
@@ -291,7 +291,7 @@ export async function parseShare(hash: string, environments: Environment[], requ
 
   // 录制是可选附件，失效时仍允许查看源码并手动运行
   const { recording, ...snapshot } = data;
-  if (!isSnapshot(snapshot, environment)) return { error: '分享配置无效，请检查面板版本和关联信息。' };
+  if (!isShareSnapshot(snapshot, environment)) return { error: '分享配置无效，请检查面板版本和关联信息。' };
 
   if (recording !== undefined) {
     if (!canReplay(recording, snapshot.panels, environment)) {

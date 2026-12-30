@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { basicSetup, EditorView } from 'codemirror';
 import { indentWithTab } from '@codemirror/commands';
 import { javascript } from '@codemirror/lang-javascript';
@@ -12,9 +12,9 @@ import type { FC, KeyboardEvent, RefObject } from 'react';
 import type { Framework } from '../../../../../common/framework';
 
 interface Props {
+  draft: string;
   editor: RefObject<EditorView | null>;
   framework: Framework;
-  initialSource: string;
   wrap: boolean;
   onChange: (source: string) => void;
   onRun: () => void;
@@ -98,14 +98,16 @@ const SOURCE_THEME = EditorView.theme({
   '&.cm-hasSelection .cm-activeLine, &.cm-hasSelection .cm-activeLineGutter': { backgroundColor: 'transparent' },
 });
 
-export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, wrap, onChange, onRun }) => {
+export const SourceEditor: FC<Props> = ({ draft, editor, framework, wrap, onChange, onRun }) => {
   const container = useRef<HTMLDivElement>(null);
+  // 仅在重建编辑器时读取最新草稿，输入时保留现有视图和撤销历史
+  const readDraft = useEffectEvent(() => draft);
 
   useEffect(() => {
     if (!container.current) return;
 
     const view = new EditorView({
-      doc: initialSource,
+      doc: readDraft(),
       extensions: [
         basicSetup,
         WRAPPING.of(EditorView.lineWrapping),
@@ -134,7 +136,7 @@ export const SourceEditor: FC<Props> = ({ editor, framework, initialSource, wrap
       editor.current = null;
       view.destroy();
     };
-  }, [editor, framework, initialSource, onChange]);
+  }, [editor, framework, onChange]);
 
   useEffect(() => {
     const view = editor.current;
