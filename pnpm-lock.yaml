@@ -275,7 +275,7 @@ importers:
 
   apps/tdesign:
     dependencies:
-      tdesign-playground:
+      '@tdesign/playground':
         specifier: workspace:*
         version: link:../../packages/playground
       tdesign-react:

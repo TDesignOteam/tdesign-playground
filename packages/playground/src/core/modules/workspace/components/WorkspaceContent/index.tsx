@@ -10,8 +10,7 @@ import { unchangedTargets } from '@playground/core/store/record';
 import { useWorkspaceHeader } from '@playground/core/store/workspace';
 
 import { WorkspaceHeader } from '../WorkspaceHeader';
-import { useWorkspacePanels, useWorkspaceSource } from './hooks';
-import { useAutomation } from './useAutomation';
+import { useAutomation, useWorkspacePanels, useWorkspaceSource } from './hooks';
 
 import type { CSSProperties, FC } from 'react';
 import type { Environment } from '@playground/common/config';

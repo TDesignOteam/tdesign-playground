@@ -1,9 +1,9 @@
 {
-  "name": "@playground/tdesign",
+  "name": "@tdesign/tdesign-playground",
   "private": true,
   "type": "module",
   "dependencies": {
-    "tdesign-playground": "workspace:*",
+    "@tdesign/playground": "workspace:*",
     "tdesign-react": "1.19.1"
   },
   "devDependencies": {

@@ -23,17 +23,19 @@ pnpm dev
 
 ## 项目结构
 
-`packages/playground` 提供可复用的工作台与沙盒能力，`apps/` 提供应用配置、默认示例和组件库适配。
+根工程 `tdesign-playground` 通过 pnpm workspace 管理两个包。客户端 `@tdesign/tdesign-playground` 提供应用配置、示例和组件库适配，公共包 `@tdesign/playground` 提供工作台、沙盒和构建插件。
 
 ```text
 .
 ├── apps/
 │   └── tdesign/                       # TDesign 应用
 │       ├── public/                    # 站点图标和分享徽章
-│       ├── src/                       # 应用配置、默认示例与组件库适配
+│       ├── src/                       # 应用配置与组件库适配
+│       │   └── examples/              # 各框架默认示例
 │       └── guide.md                   # 使用说明文档
 ├── packages/
 │   └── playground/                    # 通用 Playground
+│       ├── vite/                      # Vite 插件、说明页及预览构建
 │       └── src/
 │           ├── core/                  # 主界面、工作区状态与交互流程
 │           ├── common/                # 主界面与沙盒共享的类型、通信协议和工具

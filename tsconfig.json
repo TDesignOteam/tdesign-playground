@@ -50,7 +50,7 @@
   },
   "include": [
     "packages/playground/src",
-    "packages/playground/scripts",
+    "packages/playground/vite",
     "packages/playground/uno.config.ts",
     "apps/tdesign/src",
     "apps/tdesign/vite.config.ts",

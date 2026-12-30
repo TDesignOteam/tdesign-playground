@@ -1,6 +1,6 @@
 import manifest from '../package.json' with { type: 'json' };
 
-import type { Environment } from 'tdesign-playground/common';
+import type { Environment } from '@tdesign/playground/common';
 
 const dependency = /^\/((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@[~^]?\d+\.\d+\.\d+)\?target=es2022$/;
 const entry = {
@@ -19,9 +19,10 @@ function environment(framework: Environment['framework'], version: string, examp
 
   return {
     entry,
-    exampleFile: './assets/examples/' + example,
+    exampleFile: './examples/' + example,
     framework,
     icons,
+    importScope: '@' + packageName,
     maxRuntime,
     minRelease: '1.0.0',
     minRuntime,

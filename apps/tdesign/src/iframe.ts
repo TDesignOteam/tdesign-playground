@@ -1,4 +1,4 @@
-import { mountIframe } from 'tdesign-playground/iframe';
+import { mountIframe } from '@tdesign/playground/iframe';
 
 import { controls, formLabel, prepareLibrary } from './adapter';
 import { project } from './config';

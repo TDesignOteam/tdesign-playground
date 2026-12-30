@@ -271,7 +271,7 @@ export async function parseShare(hash: string, environments: Environment[], requ
     if (framework === null) {
       try {
         const { inferFramework } = await import('./framework');
-        framework = inferFramework(data.source) ?? null;
+        framework = inferFramework(data.source, environments) ?? null;
       } catch {
         return { error: '无法解析源码框架，请检查源码或在链接中指定 framework。' };
       }

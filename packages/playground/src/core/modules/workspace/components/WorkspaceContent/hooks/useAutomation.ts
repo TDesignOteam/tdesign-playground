@@ -4,7 +4,7 @@ import { isRecording } from '@playground/common/record';
 import { WorkspaceContext } from '@playground/core/store/workspace';
 
 import type { Recording } from '@playground/common/record';
-import type { useWorkspaceSource } from './hooks';
+import type { useWorkspaceSource } from './useWorkspaceSource';
 
 declare global {
   interface Window {

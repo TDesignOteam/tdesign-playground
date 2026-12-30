@@ -1,12 +1,13 @@
 import { tsxLanguage } from '@codemirror/lang-javascript';
 import { vueLanguage } from '@codemirror/lang-vue';
 
+import type { Environment } from '@playground/common/config';
 import type { Framework } from '@playground/common/framework';
 
 /**
  * 复用编辑器的语法树识别静态导入，无法区分的 Vue 单文件组件交由链接参数指定
  */
-export function inferFramework(source: string): Framework | undefined {
+export function inferFramework(source: string, environments: Environment[]): Framework | undefined {
   const withoutComments = source.replace(/<!--[^]*?-->/g, '').trimStart();
   const singleFile = /^<(?:template|script|style)(?:\s|>)/.test(withoutComments);
   const tree = (singleFile ? vueLanguage : tsxLanguage).parser.parse(source);
@@ -35,10 +36,8 @@ export function inferFramework(source: string): Framework | undefined {
         detected.add('react');
       }
 
-      for (const framework of ['react', 'vue', 'vue-next'] as const) {
-        const library = 'tdesign-' + framework;
-
-        if (name === library || name.startsWith(library + '/') || name.startsWith('@' + library + '/')) {
+      for (const { framework, importScope, packageName } of environments) {
+        if (name === packageName || name.startsWith(packageName + '/') || (importScope && name.startsWith(importScope + '/'))) {
           detected.add(framework);
         }
       }

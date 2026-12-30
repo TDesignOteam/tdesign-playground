@@ -1,10 +1,10 @@
-import { createPlayground } from 'tdesign-playground/core';
+import { createPlayground } from '@tdesign/playground/core';
 
 import { project } from './config';
 
-import type { CompiledExample } from 'tdesign-playground/common';
+import type { CompiledExample } from '@tdesign/playground/common';
 
-const examples = import.meta.glob<CompiledExample>('./assets/examples/*', {
+const examples = import.meta.glob<CompiledExample>('./examples/*', {
   eager: true,
   import: 'default',
   query: '?playground-example',

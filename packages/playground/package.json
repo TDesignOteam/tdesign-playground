@@ -1,12 +1,12 @@
 {
-  "name": "tdesign-playground",
+  "name": "@tdesign/playground",
   "private": true,
   "type": "module",
   "exports": {
     "./core": "./src/index.ts",
     "./common": "./src/common/index.ts",
     "./iframe": "./src/iframe/index.ts",
-    "./vite": "./scripts/vite.ts"
+    "./vite": "./vite/index.ts"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",
