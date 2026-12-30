@@ -1,5 +1,5 @@
 {
-  "name": "tdesign-playground-mono",
+  "name": "tdesign-playground",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -12,9 +12,9 @@
     "build": "pnpm typecheck && VITE_CONFIG_NATIVE_IGNORE_WARNING=true tsx ./node_modules/vite/bin/vite.js build --config apps/tdesign/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "lint:fix": "pnpm lint:eslint && pnpm lint:css",
-    "lint:check": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --max-warnings 0",
+    "lint:check": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/*/{src,vite}/**/*.{css,less}\" --max-warnings 0",
     "lint:eslint": "eslint . --fix --max-warnings 0",
-    "lint:css": "stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --fix --max-warnings 0",
+    "lint:css": "stylelint \"{apps,packages}/*/{src,vite}/**/*.{css,less}\" --fix --max-warnings 0",
     "test": "pnpm build && pnpm test:run",
     "test:run": "pnpm test:runner tests/playground/*.ts tests/tdesign/*.ts tests/build/*.ts",
     "test:runner": "tsx --test --test-reporter=./tests/helpers/reporter.ts",

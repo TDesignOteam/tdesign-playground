@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { changedRanges, compareVisuals, VisualController } from '@playground/main/modules/comparison';
+import { changedRanges, compareVisuals, VisualController } from '@playground/core/modules/comparison';
 
 import { mockGlobals } from './helpers/globals';
 
 import type { TestContext } from 'node:test';
 import type { VisualCommand, VisualNode, VisualSnapshot } from '@playground/common/protocol';
-import type { VisualState } from '@playground/main/modules/comparison';
+import type { VisualState } from '@playground/core/modules/comparison';
 
 const node = (key: string, y: number, height = 20): VisualNode => ({
   appearance: 1,

@@ -22,6 +22,8 @@ export interface Environment {
     file: string;
     name: string;
   };
+  // 旧分享中可单独识别框架的扩展包作用域
+  importScope?: string;
   // 运行时版本上限，不包含该版本
   maxRuntime?: string;
   minRelease?: string;

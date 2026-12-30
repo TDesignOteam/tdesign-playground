@@ -3,16 +3,16 @@ import { describe, test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { project } from '@apps/tdesign';
-import { panelPullRequests } from '@playground/main/modules/preview/utils';
-import { createShareContent, createShareUrl, parseShare, pinnedVersionMessage, ShareSizeError } from '@playground/main/modules/share';
-import { pinPanel, resolvedPanels } from '@playground/main/store/record';
+import { panelPullRequests } from '@playground/core/modules/preview/utils';
+import { createShareContent, createShareUrl, parseShare, pinnedVersionMessage, ShareSizeError } from '@playground/core/modules/share';
+import { pinPanel, resolvedPanels } from '@playground/core/store/record';
 
 import { createEnvironment } from '../helpers/environment';
 
 import type { Framework } from '@playground/common/framework';
 import type { SyncAction, SyncTarget } from '@playground/common/protocol';
 import type { Recording } from '@playground/common/record';
-import type { ShareResult, ShareSnapshot } from '@playground/main/modules/share';
+import type { ShareResult, ShareSnapshot } from '@playground/core/modules/share';
 
 const environments = (['react', 'vue', 'vue-next'] as const).map(framework => createEnvironment({ framework }));
 
@@ -224,7 +224,38 @@ describe('share', () => {
     }, environment, 'https://example.org/'), /最多/);
   });
 
+  test('旧分享按应用配置识别主包、子路径和扩展，拒绝歧义与名称前缀误匹配', async () => {
+    const custom = [
+      createEnvironment({
+        framework: 'vue',
+        packageName: 'widgets',
+      }),
+      createEnvironment({
+        framework: 'vue-next',
+        packageName: '@example/widgets',
+        importScope: '@extras',
+      }),
+    ];
+    const read = (...names: string[]) => parseShare(encodeShare({
+      ...createSnapshot(),
+      framework: undefined,
+      source: '<script>' + names.map(name => `import '${name}';`).join('') + '</script>',
+    }), custom);
+
+    assert.equal(expectSuccess(await read('widgets/button')).snapshot.framework, 'vue');
+    assert.equal(expectSuccess(await read('@example/widgets')).snapshot.framework, 'vue-next');
+    assert.equal(expectSuccess(await read('@extras/chat')).snapshot.framework, 'vue-next');
+    assert.ok(expectFailure(await read('widgets-other')).error);
+    assert.ok(expectFailure(await read('tdesign-vue')).error);
+    assert.ok(expectFailure(await read('widgets', '@example/widgets')).error);
+  });
+
   test('旧分享缺少框架时识别源码，参数优先且新分享补全框架', async () => {
+    const environments = project.environments.map(({ framework, importScope, packageName }) => createEnvironment({
+      framework,
+      importScope,
+      packageName,
+    }));
     const snapshot = createSnapshot();
     const { framework: omittedFramework, ...legacy } = snapshot;
     assert.equal(omittedFramework, snapshot.framework);
@@ -658,7 +689,7 @@ describe('share', () => {
   });
 
   test('版本列表返回时只解析仍选择 latest 的面板', async (t) => {
-    const { createWorkspaceStore } = await import('@playground/main/store/workspace');
+    const { createWorkspaceStore } = await import('@playground/core/store/workspace');
     const snapshot = createSnapshot();
     const environment = environments.find(env => env.framework === snapshot.framework);
     assert.ok(environment);
@@ -713,7 +744,7 @@ describe('share', () => {
   });
 
   test('普通分享固定已运行依赖，保留未引用的候选和未就绪面板', async () => {
-    const { resolvedPanels, unchangedTargets } = await import('@playground/main/store/record');
+    const { resolvedPanels, unchangedTargets } = await import('@playground/core/store/record');
     const env = createEnvironment({ extension: () => ({ title: 'Extra' }) });
     const panel = {
       id: 1,

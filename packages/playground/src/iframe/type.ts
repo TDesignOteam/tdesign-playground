@@ -1,4 +1,4 @@
-import type { Environment } from '../common/config';
+import type { Environment } from '@playground/common/config';
 
 export interface IframeAdapter {
   controls?: {

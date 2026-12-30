@@ -9,6 +9,7 @@
     </linearGradient>
   </defs>
   <rect width="272" height="32" rx="6" fill="url(#background)"/>
+  <path d="M100 .5H6A5.5 5.5 0 0 0 .5 6v20A5.5 5.5 0 0 0 6 31.5h94" fill="none" stroke="#697585"/>
   <g transform="translate(10 6)">
     <path fill="#009bff" d="M3.5 19 6 5h5L8.5 19Z"/>
     <path fill="#0064ff" d="M0 6 1 1h7L7 6Z"/>

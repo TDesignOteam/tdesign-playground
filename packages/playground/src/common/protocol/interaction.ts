@@ -1,4 +1,4 @@
-import { SYNC_ID_ATTRIBUTE } from '../dom';
+import { SYNC_ID_ATTRIBUTE } from '@playground/common/dom';
 
 export const MOUSE_EVENTS = ['mousedown', 'mouseup', 'contextmenu', 'dblclick'] as const;
 

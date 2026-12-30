@@ -1,10 +1,11 @@
-import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
-import { isNavigationKey, isSyncAction, MOUSE_EVENTS, POINTER_SCALE } from '../../../common/protocol';
-import { canvasOffset, viewportScrollEnd } from '../canvas';
+import { CHECK_INPUT_SELECTOR } from '@playground/common/dom';
+import { isNavigationKey, isSyncAction, MOUSE_EVENTS, POINTER_SCALE } from '@playground/common/protocol';
+import { canvasOffset, viewportScrollEnd } from '@playground/iframe/modules/canvas';
+
 import { toSyncError } from './error';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragAction, DragBounds, FieldValue, Point, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '../../../common/protocol';
+import type { DragAction, DragBounds, FieldValue, Point, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '@playground/common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 

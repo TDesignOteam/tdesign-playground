@@ -33,10 +33,13 @@
 - 组件使用 PascalCase 目录，入口统一为 `index.tsx`，专属样式统一为同目录的 `index.less`。没有独立样式需求时，不创建 Less 文件。
 - 文件按职责和使用范围就近组织：组件私有的子组件、Hook 及辅助文件随组件放置；跨组件复用时提升到所属功能目录。文件较少时可与入口文件并排放置，较多时按职责划分子目录。
 - 各目录通过 `index.ts` 统一导出对外接口。目录入口用于聚合导出，不替代职责模块路径。
-- 引用共享模块时，从符号所属的职责模块导入，禁止以缩短路径或统一风格为由改为聚合入口。包内使用相对路径，包外使用对应的包路径。职责模块含有子模块时，止于该模块入口，不精确到子模块文件。模块内部实现可引用同模块文件。
+- 引用共享模块时，从符号所属的职责模块导入，禁止以缩短路径或统一风格为由改为聚合入口。职责模块含有子模块时，止于该模块入口，不精确到子模块文件。模块内部实现可引用同模块文件。
 - 导入数量按来源文件判断，不按物理行数判断；值与类型仍分别使用 `import` 和 `import type` 声明。
 - 目录入口仅聚合同一职责且兼容使用方运行环境的接口。纯逻辑、界面组件和按需加载模块保持各自入口，不为合并导入改变加载时机或引入额外副作用。
-- 包内源码使用相对路径，模块实现不通过自身的聚合入口反向导入，避免循环依赖。
+- 根工程 `tdesign-playground` 管理工作区。客户端 `@tdesign/tdesign-playground` 在 `apps/tdesign/src/examples` 提供示例，通过环境配置声明组件库和扩展作用域。公共包 `@tdesign/playground` 从配置读取这些信息，Vite 插件及构建逻辑放在 `packages/playground/vite`。
+- 跨工作区包通过 pnpm workspace 依赖和目标包的 `exports` 导入。应用使用 `@tdesign/playground/core`、`@tdesign/playground/common`、`@tdesign/playground/iframe` 或 `@tdesign/playground/vite`，禁止直接引用包内源码或源码别名。
+- Playground 包内跨模块使用 `@playground/core/*`、`@playground/common/*`、`@playground/iframe/*`。同模块使用相对路径，不通过自身聚合入口反向导入。构建脚本引用源码也使用别名。
+- `core`、`common`、`iframe` 为独立模块，各自的 `modules/<功能>`、`core/store`、`core/components`、`common/record`、`common/protocol` 分别视为独立模块。测试可通过源码别名直接验证内部模块。
 - 辅助逻辑随主要归属放置。实现规模有限且职责依附于相邻实现时，不单独成文件；形成独立职责后再提升为共享文件。
 
 ### 命名

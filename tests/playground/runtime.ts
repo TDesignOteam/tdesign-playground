@@ -3,10 +3,10 @@ import { describe, test } from 'node:test';
 
 import { COMPOSITION_API_VERSION, RUNTIMES } from '@playground/common/framework';
 import { localRuntimeFiles, reactRuntimeFiles, vueRuntimeFiles } from '@playground/common/runtime';
+import { fetchNpmFile, loadPreviewAssets, loadRuntime, loadRuntimeCatalog } from '@playground/core/modules/preview/services';
 import { installAnimationFrames } from '@playground/iframe/modules/animation';
 import { evaluateDemo } from '@playground/iframe/modules/runtime/evaluate';
 import { ModuleScope } from '@playground/iframe/modules/runtime/modules';
-import { fetchNpmFile, loadPreviewAssets, loadRuntime, loadRuntimeCatalog } from '@playground/main/modules/preview/services';
 
 import { createEnvironment } from '../helpers/environment';
 

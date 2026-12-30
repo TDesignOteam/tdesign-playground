@@ -1,4 +1,4 @@
-import type { RunMessage } from '../../../common/protocol';
+import type { RunMessage } from '@playground/common/protocol';
 import type { Factory } from './modules';
 
 interface ModuleFactories {

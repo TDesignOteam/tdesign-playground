@@ -25,11 +25,11 @@
     "noUncheckedSideEffectImports": true,
     "skipLibCheck": true,
     "paths": {
-      "@playground/main": [
+      "@playground/core": [
         "./packages/playground/src/index.ts"
       ],
-      "@playground/main/*": [
-        "./packages/playground/src/main/*"
+      "@playground/core/*": [
+        "./packages/playground/src/core/*"
       ],
       "@playground/common": [
         "./packages/playground/src/common/index.ts"
@@ -50,7 +50,7 @@
   },
   "include": [
     "packages/playground/src",
-    "packages/playground/scripts",
+    "packages/playground/vite",
     "packages/playground/uno.config.ts",
     "apps/tdesign/src",
     "apps/tdesign/vite.config.ts",

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { project } from '@apps/tdesign';
-import { loadCatalog } from '@playground/main/modules/preview/services/catalog';
-import { loadExtensionImports } from '@playground/main/modules/preview/services/extensions';
-import { isLibraryRelease, isRuntimePair, isSupportedRuntime, pairedRuntime, pairedVersion, parsePkg, versionLink } from '@playground/main/modules/preview/utils';
-import { createWorkspaceStore } from '@playground/main/store/workspace';
+import { loadCatalog } from '@playground/core/modules/preview/services/catalog';
+import { loadExtensionImports } from '@playground/core/modules/preview/services/extensions';
+import { isLibraryRelease, isRuntimePair, isSupportedRuntime, pairedRuntime, pairedVersion, parsePkg, versionLink } from '@playground/core/modules/preview/utils';
+import { createWorkspaceStore } from '@playground/core/store/workspace';
 
 describe('config', () => {
   test('三个框架保留正式版链接、测试包简写与所属仓库校验', () => {

@@ -10,6 +10,7 @@ import stylistic from '@stylistic/eslint-plugin';
 import unocss from '@unocss/eslint-config/flat';
 
 import longIfCurly from './scripts/eslint/long-if-curly';
+import moduleImports from './scripts/eslint/module-imports';
 import objectFunctionSpacing from './scripts/eslint/object-function-spacing';
 import sortObjectProps from './scripts/eslint/sort-object-props';
 
@@ -31,26 +32,33 @@ export default defineConfig(
   {
     plugins: { local: { rules: {
       'long-if-curly': longIfCurly,
+      'module-imports': moduleImports,
       'object-function-spacing': objectFunctionSpacing,
       'sort-object-props': sortObjectProps,
     } } },
   },
   {
-    files: ['packages/playground/{src,scripts}/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['**/apps/**', '@apps/*', '@playground/*'] }] },
+    files: ['packages/playground/{src,vite}/**/*.{ts,tsx}'],
+    rules: {
+      'local/module-imports': 'error',
+      'no-restricted-imports': ['error', {
+        paths: ['@playground/core', '@playground/common', '@playground/iframe'],
+        patterns: ['**/apps/**', '@apps/*', '@tdesign/playground/*'],
+      }],
+    },
   },
   {
     files: ['apps/*/{src/**/*,vite.config}.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/main/*', '@playground/iframe/*', '**/packages/playground/src/**'] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/*', '**/packages/playground/**'] }] },
   },
   globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
   {
-    files: ['*.js', '*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.ts', 'packages/*/tests/**/*.ts', 'packages/playground/scripts/**/*.{js,ts}'],
+    files: ['*.js', '*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.ts', 'packages/*/tests/**/*.ts', 'packages/playground/vite/**/*.{js,ts}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['*.ts', 'apps/*/vite.config.ts', 'packages/*/uno.config.ts', 'packages/playground/scripts/**/*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.ts', '{apps,packages}/*/src/**/*.{ts,tsx}'],
+    files: ['*.ts', 'apps/*/vite.config.ts', 'packages/*/uno.config.ts', 'packages/playground/vite/**/*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.ts', '{apps,packages}/*/src/**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     rules: {
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'separate-type-imports' }],

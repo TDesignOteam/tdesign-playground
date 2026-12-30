@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { compileExample } from '@playground/main/modules/editor/compiler';
+import { compileExample } from '@playground/core/modules/editor/compiler';
 
 describe('compiler', () => {
   test('TSX 和 Vue 单文件组件只加载运行时依赖，忽略类型、注释与字符串中的引用', async () => {
