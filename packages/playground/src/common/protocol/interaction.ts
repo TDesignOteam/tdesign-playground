@@ -308,26 +308,34 @@ export function isSyncAction(value: unknown): value is SyncAction {
   if (!('target' in value)) return false;
 
   switch (value.type) {
-    case 'files':
+    case 'files': {
       return isSyncTarget(value.target) && 'files' in value && typeof FileList !== 'undefined' && value.files instanceof FileList;
-    case 'focus':
+    }
+
+    case 'focus': {
       return (value.target === null || isSyncTarget(value.target)) && 'visible' in value && typeof value.visible === 'boolean';
-    case 'scroll':
+    }
+
+    case 'scroll': {
       if (!('left' in value) || !('top' in value) || !Number.isFinite(value.top)) return false;
 
       if (value.target === 'viewport') {
         return Number.isFinite(value.left) || value.left === 'start' || value.left === 'end' || value.left === null;
       }
       return isSyncTarget(value.target) && Number.isFinite(value.left);
+    }
+
     case 'click':
-    case 'mouse':
+    case 'mouse': {
       if ('drag' in value && !isDragBounds(value.drag)) return false;
       return isMouseTarget(value.target) && hasPoint(value)
         && 'button' in value && Number.isInteger(value.button)
         && 'buttons' in value && Number.isInteger(value.buttons)
         && 'detail' in value && Number.isInteger(value.detail)
         && (value.type === 'click' || ('event' in value && MOUSE_EVENTS.some(event => event === value.event)));
-    case 'composition':
+    }
+
+    case 'composition': {
       if (!isSyncTarget(value.target) || !('event' in value)
         || !('data' in value) || typeof value.data !== 'string' || value.data.length > 20_000) return false;
 
@@ -336,23 +344,31 @@ export function isSyncAction(value: unknown): value is SyncAction {
           && (!('selection' in value) || isSelection(value.selection));
       }
       return value.event === 'compositionstart' || value.event === 'compositionupdate';
-    case 'key':
+    }
+
+    case 'key': {
       return isMouseTarget(value.target) && 'event' in value && (value.event === 'keydown' || value.event === 'keyup')
         && (!('isComposing' in value) || typeof value.isComposing === 'boolean')
         && 'code' in value && typeof value.code === 'string' && value.code.length <= 32
         && 'key' in value && isNavigationKey(value.key, value.code, 'isComposing' in value && value.isComposing === true)
         && 'repeat' in value && typeof value.repeat === 'boolean'
         && 'shiftKey' in value && typeof value.shiftKey === 'boolean';
-    case 'hover':
+    }
+
+    case 'hover': {
       return (value.target === null || isMouseTarget(value.target))
         && 'from' in value && (value.from === null || isMouseTarget(value.from))
         && 'buttons' in value && typeof value.buttons === 'number' && Number.isInteger(value.buttons)
         && value.buttons >= 0 && value.buttons <= 31
         && hasPoint(value);
-    case 'selection':
+    }
+
+    case 'selection': {
       return isSyncTarget(value.target) && 'selection' in value && isSelection(value.selection);
+    }
+
     case 'change':
-    case 'input':
+    case 'input': {
       if (!isSyncTarget(value.target) || !('value' in value) || !isFieldValue(value.value)) {
         return false;
       }
@@ -362,8 +378,11 @@ export function isSyncAction(value: unknown): value is SyncAction {
         && (!('isComposing' in value) || typeof value.isComposing === 'boolean')
         && (!('inputType' in value) || (typeof value.inputType === 'string' && value.inputType.length <= 64))
         && (!('data' in value) || value.data === null || (typeof value.data === 'string' && value.data.length <= 20_000));
-    default:
+    }
+
+    default: {
       return false;
+    }
   }
 }
 
@@ -383,18 +402,29 @@ export function isSyncEvent(value: unknown): value is SyncEvent {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
 
   switch (value.type) {
-    case 'pointer':
+    case 'pointer': {
       return 'x' in value && 'y' in value && isPointerCoordinate(value.x) && isPointerCoordinate(value.y);
-    case 'ready':
+    }
+
+    case 'ready': {
       return true;
-    case 'action':
+    }
+
+    case 'action': {
       return 'action' in value && isSyncAction(value.action);
-    case 'sync-error':
+    }
+
+    case 'sync-error': {
       return 'error' in value && value.error instanceof Error && 'event' in value && typeof value.event === 'string' && value.event.length <= 64;
-    case 'result':
+    }
+
+    case 'result': {
       return 'id' in value && Number.isSafeInteger(value.id)
         && (!('error' in value) || value.error instanceof Error);
-    default:
+    }
+
+    default: {
       return false;
+    }
   }
 }

@@ -130,12 +130,14 @@ export class InteractionController {
       if (!isSyncEvent(data)) return;
 
       switch (data.type) {
-        case 'ready':
+        case 'ready': {
           if (link.ready || this.state.failedIds.includes(previewId)) return;
 
           link.ready = true;
           this.refreshConnections();
           return;
+        }
+
         case 'pointer':
         case 'action': {
           if (this.state.phase && this.state.phase !== 'recording') return;
@@ -168,7 +170,7 @@ export class InteractionController {
           return;
         }
 
-        case 'sync-error':
+        case 'sync-error': {
           if (this.recorder && this.targets.includes(previewId)) {
             return this.stopRecording('无法记录该操作，请重试');
           }
@@ -177,9 +179,12 @@ export class InteractionController {
 
           this.fail(previewId, data.error, 'capture', data.event);
           return;
-        case 'result':
+        }
+
+        case 'result': {
           this.queue.acknowledge(previewId, data.id, data.error);
           return;
+        }
       }
     });
 

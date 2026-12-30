@@ -236,11 +236,16 @@ export async function mountDemo(container: HTMLElement, data: RunMessage, callba
   const modules = new ModuleScope(message.runtimes);
 
   switch (message.framework) {
-    case 'react':
+    case 'react': {
       return mountReact(container, message, modules, callbacks);
-    case 'vue':
+    }
+
+    case 'vue': {
       return mountVue2(container, message, modules, callbacks);
-    case 'vue-next':
+    }
+
+    case 'vue-next': {
       return mountVue3(container, message, modules, callbacks);
+    }
   }
 }

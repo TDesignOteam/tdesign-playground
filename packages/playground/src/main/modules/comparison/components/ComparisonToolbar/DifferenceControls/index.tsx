@@ -32,11 +32,25 @@ const statusLabels = {
 
 function differenceLabel(change: VisualDifference) {
   switch (change.kind) {
-    case 'added': return '新增元素';
-    case 'removed': return '移除元素';
-    case 'content': return change.unexpanded ? '内容或状态变化（值未展开）' : '内容或状态变化';
-    case 'style': return change.unexpanded ? '样式变化（伪元素或未展开的属性）' : '样式变化 · 计算样式';
-    case 'layout': return change.relatedNodes ? '布局变化（' + (change.relatedNodes.length + 1) + ' 处同幅位移）' : '布局变化';
+    case 'added': {
+      return '新增元素';
+    }
+
+    case 'removed': {
+      return '移除元素';
+    }
+
+    case 'content': {
+      return change.unexpanded ? '内容或状态变化（值未展开）' : '内容或状态变化';
+    }
+
+    case 'style': {
+      return change.unexpanded ? '样式变化（伪元素或未展开的属性）' : '样式变化 · 计算样式';
+    }
+
+    case 'layout': {
+      return change.relatedNodes ? '布局变化（' + (change.relatedNodes.length + 1) + ' 处同幅位移）' : '布局变化';
+    }
   }
 }
 

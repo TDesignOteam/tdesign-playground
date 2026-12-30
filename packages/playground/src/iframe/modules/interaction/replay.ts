@@ -161,12 +161,16 @@ export class InteractionReplay {
   async apply(action: SyncAction, signal: AbortSignal) {
     signal.throwIfAborted();
     switch (action.type) {
-      case 'drag':
+      case 'drag': {
         this.mouse.drag(action);
         return;
-      case 'hover':
+      }
+
+      case 'hover': {
         this.applyHover(action);
         return;
+      }
+
       case 'scroll': {
         if (action.target === 'viewport') {
           await this.applyScroll(window, this.resolveViewportScrollLeft(action.left), action.top, signal);
@@ -222,22 +226,31 @@ export class InteractionReplay {
     }
 
     switch (action.type) {
-      case 'files':
+      case 'files': {
         this.applyFiles(element, action.files);
         return;
-      case 'focus':
+      }
+
+      case 'focus': {
         this.focus.apply(element, action.visible);
         return;
-      case 'click':
+      }
+
+      case 'click': {
         this.applyClick(element, mouseOptions(element, action));
         return;
-      case 'selection':
+      }
+
+      case 'selection': {
         this.restoreSelection(element, action.selection);
         return;
+      }
+
       case 'change':
       case 'composition':
-      case 'input':
+      case 'input': {
         this.applyFieldAction(element, action);
+      }
     }
   }
 
