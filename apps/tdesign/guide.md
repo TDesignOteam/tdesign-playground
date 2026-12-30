@@ -1,5 +1,7 @@
 # TDesign Playground 使用说明
 
+[GitHub](https://github.com/TDesignOteam/tdesign-playground)
+
 ## 快速开始 <!-- #start -->
 
 选择框架，编辑源码后点击**重新运行**。各面板共用源码，可分别选择主库和运行时版本。可在编辑器底部切换自动换行。切换框架会重置工作区。点击项目名称返回无参数首页，会先确认已有改动并清空各框架的导入列表。
