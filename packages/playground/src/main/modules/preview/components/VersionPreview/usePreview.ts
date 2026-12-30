@@ -231,6 +231,6 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     warning,
     dismissWarning: () => setWarning(''),
     runPreview,
-    stopPreview: () => fail('已停止此面板的预览，点击“重新运行”即可恢复。'),
+    stopPreview: () => fail('已停止此面板的预览，点击 “重新运行” 即可恢复。'),
   };
 }
