@@ -2,7 +2,7 @@ import scheduler from 'scheduler/package.json' with { type: 'json' };
 
 import { COMPOSITION_API_VERSION, isVue27, RUNTIMES } from './framework';
 
-import type { Framework } from './framework';
+import type { Framework, VueFramework } from './framework';
 
 export interface RuntimeFile {
   file: string;
@@ -16,7 +16,7 @@ export interface ReactRuntimeVersions {
   scheduler: string;
 }
 
-export function vueRuntimeFiles(framework: Exclude<Framework, 'react'>, version: string): RuntimeFile[] {
+export function vueRuntimeFiles(framework: VueFramework, version: string): RuntimeFile[] {
   if (framework === 'vue') {
     return [
       {

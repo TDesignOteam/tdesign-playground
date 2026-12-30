@@ -1,16 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { MessagePlugin } from 'tdesign-react';
 
 import { useWorkspaceCatalog } from '../../../store/workspace';
 import { loadCatalog, loadRuntimeCatalog } from '../services';
 
 export function useVersionCatalog() {
-  const { catalogRequested, environment, runtime, runtimeRequest, setCatalog } = useWorkspaceCatalog();
-
-  const [attempt, setAttempt] = useState(0);
+  const { catalogLoading, environment, runtimeLoading, requestCatalog, setCatalog } = useWorkspaceCatalog();
 
   useEffect(() => {
-    if (!catalogRequested) return;
+    if (!catalogLoading) return;
 
     let active = true;
 
@@ -18,42 +16,44 @@ export function useVersionCatalog() {
       if (active) {
         setCatalog({
           catalog,
-          error: null,
+          loading: false,
         });
       }
     }).catch((error: unknown) => {
       if (!active) return;
 
-      setCatalog({ error: error instanceof Error ? error.message : String(error) });
+      setCatalog({
+        error: error instanceof Error ? error.message : String(error),
+        loading: false,
+      });
     });
     return () => {
       active = false;
     };
-  }, [attempt, environment, setCatalog, catalogRequested]);
+  }, [catalogLoading, environment, setCatalog]);
 
   useEffect(() => {
-    if (!runtimeRequest || runtime) return;
+    if (!runtimeLoading) return;
 
     let active = true;
 
     loadRuntimeCatalog(environment).then((catalog) => {
-      if (active) setCatalog({ runtime: catalog });
+      if (active) {
+        setCatalog({
+          runtime: catalog,
+          runtimeLoading: false,
+        });
+      }
     }).catch((error: unknown) => {
       if (!active) return;
 
+      setCatalog({ runtimeLoading: false });
       MessagePlugin.error('无法获取运行时版本列表：' + (error instanceof Error ? error.message : String(error)));
     });
     return () => {
       active = false;
     };
-  }, [attempt, environment, runtime, runtimeRequest, setCatalog]);
+  }, [environment, runtimeLoading, setCatalog]);
 
-  return () => {
-    setCatalog({
-      catalog: null,
-      error: null,
-      runtime: null,
-    });
-    setAttempt(current => current + 1);
-  };
+  return requestCatalog;
 }

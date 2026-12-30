@@ -246,7 +246,7 @@ describe('share', () => {
     };
     const page = await workspace(t, shareHash(snapshot));
     const pr = 'https://github.com/Tencent/tdesign-react/pull/123456';
-    const links = page.getByRole('banner').getByRole('link');
+    const links = page.getByRole('banner').getByRole('link', { name: /^PR #/ });
     await page.locator(`[data-preview-id="1"] a[href="${pr}"]`).waitFor();
     assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))), [
       pr,
@@ -287,7 +287,10 @@ describe('share', () => {
       theme: 'light',
       visualDiff: false,
     }));
-    const link = page.getByRole('banner').getByRole('link');
+    const header = page.getByRole('banner');
+    const guide = header.getByRole('link', { name: '使用说明' });
+    assert.equal(await guide.evaluate((link: HTMLAnchorElement) => link.href), workspaceUrl('guide/#replay'));
+    const link = header.getByRole('link', { name: /^PR #/ });
     await link.hover();
     await page.getByText(review.title, { exact: true }).waitFor();
 

@@ -4,8 +4,9 @@ import { Playback } from './playback';
 import { SyncQueue } from './syncQueue';
 
 import type { MessageBridge } from '../../../../common/bridge';
-import type { SyncAction, SyncCommand } from '../../../../common/protocol';
+import type { SyncAction, SyncCommand, VisualCommand } from '../../../../common/protocol';
 import type { Recording } from '../../../../common/record';
+import type { FailurePhase } from './syncQueue';
 
 export interface InteractionState {
   enabled: boolean;
@@ -17,7 +18,7 @@ export interface InteractionState {
   recordableIds: number[];
   recording?: Recording;
   recordingError?: string;
-  revisions: Record<number, number>;
+  revisions: Partial<Record<number, number>>;
   waiting: boolean;
 }
 
@@ -295,7 +296,7 @@ export class InteractionController {
     this.refreshConnections();
   }
 
-  send(previewId: number, message: unknown) {
+  send(previewId: number, message: SyncCommand | VisualCommand | 'ping') {
     this.links.get(previewId)?.bridge.send(message);
   }
 
@@ -428,7 +429,7 @@ export class InteractionController {
     }
   }
 
-  private fail(previewId: number, error: Error, phase: 'capture' | 'replay' | 'timeout', event?: string) {
+  private fail(previewId: number, error: Error, phase: 'capture' | FailurePhase, event?: string) {
     const active = phase === 'capture' ? undefined : this.queue.current;
     const action = active?.action;
     const panelOrder = [...this.previews];

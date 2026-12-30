@@ -1,6 +1,6 @@
 import manifest from '../package.json' with { type: 'json' };
 
-import type { Environment } from '@playground/common/config';
+import type { Environment, ProjectConfig } from '@playground/common/config';
 
 const dependency = /^\/((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@[~^]?\d+\.\d+\.\d+)\?target=es2022$/;
 const entry = {
@@ -97,4 +97,4 @@ export const project = {
   ],
   name: 'TDesign',
   storagePrefix: 'tdesign-playground',
-};
+} satisfies ProjectConfig;

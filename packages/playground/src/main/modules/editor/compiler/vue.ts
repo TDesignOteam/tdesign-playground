@@ -3,15 +3,9 @@ import { compile, parseComponent } from 'vue-template-compiler/build.js';
 import { compile as compile27 } from 'vue27-template-compiler/build.js';
 import { compileScript, compileStyle, compileTemplate, parse } from '@vue/compiler-sfc';
 
-import type { Framework } from '../../../../common/framework';
-
-interface Block {
-  attrs: Record<string, unknown>;
-  content: string;
-  lang?: string;
-  module?: boolean | string;
-  scoped?: boolean;
-}
+import type { SFCBlock as Vue2Block } from 'vue-template-compiler';
+import type { SFCBlock, SFCStyleBlock } from '@vue/compiler-sfc';
+import type { VueFramework } from '../../../../common/framework';
 
 const FILENAME = 'Demo.vue';
 // 每个 iframe 仅运行一个示例，可固定使用同一作用域标识
@@ -24,7 +18,7 @@ function checkErrors(errors: unknown[]) {
   throw new Error(errors.map(error => error instanceof Error ? error.message : String(error)).join('\n'));
 }
 
-function checkBlock(block: Block | undefined, languages: string[]) {
+function checkBlock(block: Vue2Block | SFCBlock | null | undefined, languages: string[]) {
   if (!block) return;
   if ('src' in block.attrs) throw new Error('示例代码需写在 Demo.vue 内。');
   if (block.lang && !languages.includes(block.lang)) {
@@ -32,7 +26,7 @@ function checkBlock(block: Block | undefined, languages: string[]) {
   }
 }
 
-function compileStyles(styles: Block[]) {
+function compileStyles(styles: Vue2Block[] | SFCStyleBlock[]) {
   return styles.map((style) => {
     checkBlock(style, ['css']);
     if (style.module) throw new Error('预览暂不支持 CSS Modules。');
@@ -115,9 +109,9 @@ export function compileVue27(source: string) {
   const { descriptor, errors } = parse(source, { filename: FILENAME });
   checkErrors(errors);
   const { script, scriptSetup, styles, template } = descriptor;
-  checkBlock(template ?? undefined, ['html']);
-  checkBlock(script ?? undefined, ['js', 'ts']);
-  checkBlock(scriptSetup ?? undefined, ['js', 'ts']);
+  checkBlock(template, ['html']);
+  checkBlock(script, ['js', 'ts']);
+  checkBlock(scriptSetup, ['js', 'ts']);
 
   if (!template?.content.trim() && !script?.content.trim() && !scriptSetup?.content.trim()) {
     throw new Error('Demo.vue 需要 template 或 script。');
@@ -160,9 +154,9 @@ function compileVue3(source: string) {
   checkErrors(errors);
 
   const { script, scriptSetup, styles, template } = descriptor;
-  checkBlock(template ?? undefined, ['html']);
-  checkBlock(script ?? undefined, ['js', 'ts']);
-  checkBlock(scriptSetup ?? undefined, ['js', 'ts']);
+  checkBlock(template, ['html']);
+  checkBlock(script, ['js', 'ts']);
+  checkBlock(scriptSetup, ['js', 'ts']);
 
   const scoped = styles.some(style => style.scoped);
   const parts = [script || scriptSetup
@@ -198,6 +192,6 @@ function compileVue3(source: string) {
   };
 }
 
-export function compileVue(source: string, framework: Exclude<Framework, 'react'>) {
+export function compileVue(source: string, framework: VueFramework) {
   return framework === 'vue' ? compileVue2(source) : compileVue3(source);
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { MessageBridge } from '@playground/common/bridge';
 import { isSyncCommand, isSyncEvent } from '@playground/common/protocol';
 import { isRecording, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common/record';
 import { InteractionController } from '@playground/main/modules/comparison/controllers/interaction';
@@ -10,10 +11,11 @@ import { pinPanel, sharePanels } from '@playground/main/store/record';
 import { createEnvironment } from '../helpers/environment';
 import { mockGlobals } from './helpers/globals';
 
-import type { MessageBridge } from '@playground/common/bridge';
-import type { SyncAction, SyncCommand } from '@playground/common/protocol';
+import type { ApplyCommand, SyncAction, SyncCommand } from '@playground/common/protocol';
 import type { Recording } from '@playground/common/record';
 import type { InteractionState } from '@playground/main/modules/comparison/controllers/interaction';
+
+type Receivers = Record<number, (message: unknown) => void>;
 
 interface SelectionBox {
   label: string;
@@ -38,21 +40,34 @@ function recordingFrom(state: InteractionState) {
   return state.recording;
 }
 
-function previewConnection(controller: InteractionController, receive: Record<number, (message: unknown) => void>, onApply?: (id: number, action: SyncAction) => unknown, onPointer?: (id: number) => unknown) {
+function attachPreview(controller: InteractionController, id: number, onCommand: (command: SyncCommand) => void) {
+  const { port1 } = new MessageChannel();
+
+  // 同步派发消息，避免端口的异步任务影响模拟时钟
+  port1.postMessage = (message: unknown) => {
+    if (message === 'ping') return;
+
+    assert.ok(isSyncCommand(message));
+    onCommand(message);
+  };
+
+  controller.attach(id, new MessageBridge(port1));
+  return (data: unknown) => {
+    port1.dispatchEvent(new MessageEvent('message', { data }));
+  };
+}
+
+function previewConnection(
+  controller: InteractionController,
+  receive: Receivers,
+  onApply?: (id: number, action: SyncAction) => void,
+  onPointer?: (id: number) => void,
+) {
   return (id: number) => {
-    controller.attach(id, {
-      close() {},
-
-      subscribe(callback: (message: unknown) => void) {
-        receive[id] = callback;
-        return () => {};
-      },
-
-      send(message: SyncCommand | string) {
-        if (typeof message !== 'string' && message.type === 'pointer') onPointer?.(id);
-        if (typeof message !== 'string' && message.type === 'apply') onApply?.(id, message.action);
-      },
-    } as unknown as MessageBridge);
+    receive[id] = attachPreview(controller, id, (message) => {
+      if (message.type === 'pointer') onPointer?.(id);
+      if (message.type === 'apply') onApply?.(id, message.action);
+    });
     receive[id]({ type: 'ready' });
   };
 }
@@ -275,7 +290,7 @@ describe('record', () => {
   });
 
   test('可录制面板按面板顺序排列，不受就绪顺序影响', (t) => {
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     let state: InteractionState = {
       recordableIds: [],
       waiting: false,
@@ -307,7 +322,7 @@ describe('record', () => {
       const pointers: number[] = [];
       const targets = enabled ? [1, 3] : [3];
       const applied: number[] = [];
-      const receive: Record<number, (message: unknown) => void> = {};
+      const receive: Receivers = {};
       let state: InteractionState = {
         recordableIds: [],
         waiting: false,
@@ -381,7 +396,7 @@ describe('record', () => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let now = 0;
     t.mock.method(performance, 'now', () => now);
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     const points: number[] = [];
     const recording: Recording = {
       enabled: true,
@@ -423,7 +438,7 @@ describe('record', () => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let now = 0;
     t.mock.method(performance, 'now', () => now);
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     const points: number[] = [];
     const recording: Recording = {
       enabled: false,
@@ -496,7 +511,7 @@ describe('record', () => {
       pausedIds: [],
       revisions: {},
     };
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     const controller = new InteractionController([1], state, () => {}, () => {}, (next) => {
       state = next;
     });
@@ -519,7 +534,7 @@ describe('record', () => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     t.mock.method(performance, 'now', () => 0);
     const applied: number[] = [];
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     let state: InteractionState = {
       recordableIds: [],
       waiting: false,
@@ -634,7 +649,7 @@ describe('record', () => {
     test('同步超时等待面板恢复响应后区分 ' + outcome, (t) => {
       t.mock.timers.enable({ apis: ['setTimeout'] });
       t.mock.method(console, 'error', () => {});
-      const receive: Record<number, (message: unknown) => void> = {};
+      const receive: Receivers = {};
       let state: InteractionState = {
         recordableIds: [],
         waiting: false,
@@ -675,7 +690,7 @@ describe('record', () => {
   for (const outcome of ['success', 'error', 'timeout']) {
     test('结束录制等待全部同步结果，保留连续拖动并处理 ' + outcome, (t) => {
       t.mock.timers.enable({ apis: ['setTimeout'] });
-      const receive: Record<number, (message: unknown) => void> = {};
+      const receive: Receivers = {};
       const applied: SyncAction[] = [];
       let state: InteractionState = {
         recordableIds: [],
@@ -765,7 +780,6 @@ describe('record', () => {
     };
     const applied: number[] = [];
     const playback: string[] = [];
-    let receive!: (message: unknown) => void;
     const state: InteractionState = {
       recordableIds: [],
       waiting: false,
@@ -778,19 +792,10 @@ describe('record', () => {
     const controller = new InteractionController([1], state, () => {}, () => {}, () => {});
     t.after(() => controller.dispose());
     controller.startRecording(true);
-    controller.attach(1, {
-      close() {},
-
-      subscribe(callback: (message: unknown) => void) {
-        receive = callback;
-        return () => {};
-      },
-
-      send(message: SyncCommand | string) {
-        if (typeof message !== 'string' && message.type === 'apply') applied.push(message.id);
-        if (typeof message !== 'string' && message.type === 'sync') playback.push(message.playback);
-      },
-    } as unknown as MessageBridge);
+    const receive = attachPreview(controller, 1, (message) => {
+      if (message.type === 'apply') applied.push(message.id);
+      if (message.type === 'sync') playback.push(message.playback);
+    });
 
     function advance(ms: number) {
       now += ms;
@@ -889,39 +894,45 @@ describe('record', () => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const boxes = new Set<SelectionBox>();
 
+    function createBox(): SelectionBox {
+      return {
+        label: '',
+        offsetWidth: 100,
+        style: {},
+
+        append(child) {
+          this.label = child.textContent;
+        },
+
+        remove() {
+          boxes.delete(this);
+        },
+      };
+    }
+
     mockGlobals(t, {
       window: new EventTarget(),
       innerWidth: 400,
       document: {
         documentElement: { append: (box: SelectionBox) => boxes.add(box) },
 
-        createElement: (): SelectionBox => ({
-          label: '',
-          offsetWidth: 100,
-          style: {},
+        createElement(tag: string) {
+          if (tag !== 'select') return createBox();
+          return {
+            selectedOptions: [{ label: '80 ms' }],
 
-          append(child: { textContent: string }) {
-            this.label = child.textContent;
-          },
-
-          remove() {
-            boxes.delete(this);
-          },
-        }),
+            getBoundingClientRect: () => ({
+              left: 8,
+              top: 40,
+              width: 80,
+              height: 30,
+            }),
+          };
+        },
       },
     });
     const hints = new ReplayIndicators();
-    const select = {
-      selectedOptions: [{ label: '80 ms' }],
-
-      getBoundingClientRect: () => ({
-        left: 8,
-        top: 40,
-        width: 80,
-        height: 30,
-      }),
-    } as unknown as HTMLSelectElement;
-
+    const select = globalThis.document.createElement('select');
     hints.showSelection(select, '280 ms');
     assert.equal(boxes.size, 0);
     hints.reset('playing', true);
@@ -950,24 +961,13 @@ describe('record', () => {
       pausedIds: [],
       revisions: {},
     };
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     const controller = new InteractionController([1, 2], state, () => {}, () => {}, (next) => {
       state = next;
     });
 
     t.after(() => controller.dispose());
-    for (const id of [1, 2]) {
-      controller.attach(id, {
-        close() {},
-        send() {},
-
-        subscribe(callback: (message: unknown) => void) {
-          receive[id] = callback;
-          return () => {};
-        },
-      } as unknown as MessageBridge);
-      receive[id]({ type: 'ready' });
-    }
+    [1, 2].forEach(previewConnection(controller, receive));
 
     for (let i = 0; i <= 300; i++) {
       receive[1]({
@@ -1068,8 +1068,8 @@ describe('record', () => {
 
   for (const confirmed of [2, 3]) {
     test(`面板 ${confirmed} 已确认时删除面板 3，保留剩余面板的操作顺序和未完成任务`, (t) => {
-      const receive: Record<number, (message: unknown) => void> = {};
-      const sent: Record<number, Extract<SyncCommand, { type: 'apply' }>[]> = {
+      const receive: Receivers = {};
+      const sent: Record<number, ApplyCommand[]> = {
         1: [],
         2: [],
         3: [],
@@ -1089,20 +1089,9 @@ describe('record', () => {
 
       t.after(() => controller.dispose());
       for (const id of [1, 2, 3]) {
-        controller.attach(id, {
-          close() {},
-
-          subscribe(callback: (message: unknown) => void) {
-            receive[id] = callback;
-            return () => {};
-          },
-
-          send(message: SyncCommand | string) {
-            if (typeof message !== 'string' && message.type === 'apply') {
-              sent[id].push(message);
-            }
-          },
-        } as unknown as MessageBridge);
+        receive[id] = attachPreview(controller, id, (message) => {
+          if (message.type === 'apply') sent[id].push(message);
+        });
         receive[id]({ type: 'ready' });
       }
 
@@ -1219,7 +1208,7 @@ describe('record', () => {
   test('体积超限时保留完整操作，去掉未结束的拖动及尾部轨迹', (t) => {
     let now = 0;
     t.mock.method(performance, 'now', () => now);
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     let state: InteractionState = {
       recordableIds: [],
       waiting: false,
@@ -1296,7 +1285,7 @@ describe('record', () => {
   });
 
   test('输入体积超限时仍同步最后一次输入，收到确认后保存此前的完整步骤', (t) => {
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     let state: InteractionState = {
       recordableIds: [],
       waiting: false,
@@ -1358,7 +1347,7 @@ describe('record', () => {
   test('慢面板等待确认时合并拖动积压，确认后按录制轨迹同步', (t) => {
     let now = 0;
     t.mock.method(performance, 'now', () => now);
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     const applied: SyncAction[] = [];
     let state: InteractionState = {
       recordableIds: [],
@@ -1431,7 +1420,7 @@ describe('record', () => {
         action,
       }],
     };
-    const receive: Record<number, (message: unknown) => void> = {};
+    const receive: Receivers = {};
     let state: InteractionState = {
       recordableIds: [],
       waiting: false,

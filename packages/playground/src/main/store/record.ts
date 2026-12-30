@@ -3,7 +3,7 @@ import { replayTargets } from '../../common/record';
 
 import type { Environment } from '../../common/config';
 import type { Recording } from '../../common/record';
-import type { PanelConfig } from '../modules/workspace/types';
+import type { LoadedPanels, PanelConfig } from '../modules/workspace/types';
 
 const PR_REF = /@(\d{1,6})$/;
 
@@ -37,7 +37,7 @@ export function pinPanel(panel: PanelConfig, commit?: string, resolved?: Map<str
 /**
  * 普通分享固定已运行的依赖，未参与本次运行的扩展保留原选择
  */
-export function resolvedPanels(panels: PanelConfig[], loaded: Record<number, PanelConfig>, readyIds: number[], environment: Environment) {
+export function resolvedPanels(panels: PanelConfig[], loaded: LoadedPanels, readyIds: number[], environment: Environment) {
   return panels.map((panel) => {
     const actual = loaded[panel.id];
     if (!actual || !readyIds.includes(panel.id)) return panel;
@@ -67,7 +67,7 @@ export function resolvedPanels(panels: PanelConfig[], loaded: Record<number, Pan
 /**
  * 录制目标只使用回放时实际加载的固定版本
  */
-export function sharePanels(panels: PanelConfig[], loaded: Record<number, PanelConfig>, recording: Recording) {
+export function sharePanels(panels: PanelConfig[], loaded: LoadedPanels, recording: Recording) {
   const targets = replayTargets(recording, panels.map(panel => panel.id));
   return panels.map(panel => targets.includes(panel.id) ? loaded[panel.id] ?? panel : panel);
 }

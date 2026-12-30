@@ -6,7 +6,7 @@ import { Button } from 'tdesign-react';
 import { previewNumber } from '../../utils';
 
 import type { FC, ReactNode, RefObject } from 'react';
-import type { GroupImperativeHandle } from 'react-resizable-panels';
+import type { GroupImperativeHandle, Layout } from 'react-resizable-panels';
 
 import './index.less';
 
@@ -23,7 +23,7 @@ interface Props {
     previewGrid: RefObject<HTMLDivElement | null>;
     previewTrackWidth: number;
     equalize: () => void;
-    onLayoutChanged: (sizes: Record<string, number>) => void;
+    onLayoutChanged: (sizes: Layout) => void;
     restore: () => void;
     revealPreview: (id: number) => void;
     show: (id: number) => void;

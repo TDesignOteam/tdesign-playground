@@ -1,7 +1,6 @@
 import { AddIcon, BookOpenIcon, CodeIcon, FullscreenExitIcon, MoonIcon, PlayIcon, RefreshIcon, SunnyIcon } from 'tdesign-icons-react';
 import { Button, Tooltip } from 'tdesign-react';
 
-import { openGuide } from '../../../../components';
 import { resolvedPanels, sharePanels } from '../../../../store/record';
 import { useWorkspaceHeader } from '../../../../store/workspace';
 import { MAX_PANELS } from '../../constants';
@@ -96,10 +95,12 @@ export const WorkspaceHeader: FC<Props> = ({ blocked, compiling, draft, pendingS
         />
         <Button
           className="workspace-header__guide"
+          href={`${import.meta.env.BASE_URL}guide/#${review ? 'replay' : 'start'}`}
           icon={<BookOpenIcon />}
+          rel="noopener noreferrer"
+          target="_blank"
           title="使用说明"
           variant="text"
-          onClick={() => openGuide(review ? 'replay' : 'start')}
         >
           使用说明
         </Button>

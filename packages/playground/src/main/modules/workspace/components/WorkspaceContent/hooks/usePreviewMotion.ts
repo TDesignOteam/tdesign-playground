@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 
 import type { RefObject } from 'react';
 
+type MeasuredLayout = ReturnType<typeof measureLayout>;
+
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const ENTRY_OFFSET = 16;
 
@@ -24,14 +26,12 @@ function measureLayout(grid: HTMLElement) {
   ] as const));
 }
 
-type Layout = ReturnType<typeof measureLayout>;
-
 export function usePreviewMotion(gridRef: RefObject<HTMLDivElement | null>, panelCount: number) {
   const addedPreviews = useRef(new Set<number>());
   const frame = useRef(0);
   const leaving = useRef(new Map<HTMLElement, Animation>());
   const moving = useRef<Animation[]>([]);
-  const previousLayout = useRef<Layout | undefined>(undefined);
+  const previousLayout = useRef<MeasuredLayout | undefined>(undefined);
 
   useEffect(() => {
     const departures = leaving.current;

@@ -23,9 +23,16 @@ import { MessagePlugin } from 'tdesign-react';
 export default () => <button onClick={() => MessagePlugin.success('Ready')}>{version}</button>`,
     }));
 
-    await page.route('https://registry.npmjs.org/react', route => route.fulfill({
-      json: { versions: Object.fromEntries(['15.0.0', '16.13.1', '17.0.2', '18.3.1', RUNTIMES.react.version].map(version => [version, {}])) },
-    }));
+    const catalog = Promise.withResolvers<void>();
+    let requests = 0;
+
+    await page.route('https://registry.npmjs.org/react', async (route) => {
+      requests++;
+      await catalog.promise;
+      await route.fulfill({
+        json: { versions: Object.fromEntries(['15.0.0', '16.13.1', '17.0.2', '18.3.1', RUNTIMES.react.version].map(version => [version, {}])) },
+      });
+    });
     await routeReact(page, [17, 18]);
 
     await page.getByText('运行示例', { exact: true }).click();
@@ -34,11 +41,24 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
     const other = page.locator('[data-preview-id="2"]').frameLocator('iframe');
     await preview.getByRole('button', { name: RUNTIMES.react.version }).waitFor();
 
+    const loading = page.getByText(/加载版本列表/);
+    await page.locator('.version-select__runtime .t-select').last().click();
+    await loading.waitFor();
+    await page.keyboard.press('Escape');
+    await loading.waitFor({ state: 'hidden' });
+
     for (const version of ['17.0.2', '18.3.1']) {
       await panel.locator('.version-select__runtime .t-select').click();
+      if (version === '17.0.2') {
+        await loading.waitFor();
+        catalog.resolve();
+      }
+
       const options = page.locator('.t-select-option:visible');
       const option = options.getByText(version, { exact: true });
       await option.waitFor();
+      assert.equal(await loading.count(), 0);
+      assert.equal(requests, 1);
       const values = await options.allInnerTexts();
       assert.ok(!values.includes('15.0.0') && !values.includes('16.13.1'));
       await option.click();
@@ -270,10 +290,16 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
     }
   });
 
-  test('导入扩展后从版本列表选用，不影响另一面板', async (t) => {
+  test('版本列表加载期间可导入并选用扩展，不影响另一面板', async (t) => {
     const page = await example(t);
-    await page.route('https://registry.npmjs.org/tdesign-vue-next', route => route.fulfill({ json: { versions: { '1.21.1': {} } } }));
+    const catalog = Promise.withResolvers<void>();
+
+    await page.route('https://registry.npmjs.org/tdesign-vue-next', async (route) => {
+      await catalog.promise;
+      await route.fulfill({ json: { versions: { '1.21.1': {} } } });
+    });
     await page.locator('.version-select__version .t-select').first().click();
+    await page.getByText(/加载版本列表/).waitFor();
     await page.getByPlaceholder('包名@版本、pkg.pr.new 链接或 npm i 包名').fill('@tdesign-vue-next/chat');
     await page.getByText('导入', { exact: true }).click();
     const selected = page.locator('[data-preview-dependencies]').getByText('Chat latest');
@@ -282,6 +308,7 @@ export default () => <button onClick={() => MessagePlugin.success('Ready')}>{ver
     assert.equal(await selected.count(), 0);
     await option.click();
     await page.locator('[data-preview-id="1"]').getByText('Chat latest').waitFor();
+    catalog.resolve();
     assert.equal(await selected.count(), 1);
     assert.equal(await page.locator('[data-preview-id="2"]').getByText('Chat latest').count(), 0);
   });

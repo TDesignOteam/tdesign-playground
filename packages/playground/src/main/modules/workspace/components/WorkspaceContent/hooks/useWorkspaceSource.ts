@@ -7,19 +7,24 @@ import { checkpoint, previous, useCompiler } from '../../../../editor';
 import type { EditorView } from 'codemirror';
 import type { Environment } from '../../../../../../common/config';
 
-export function useWorkspaceSource(environment: Environment, source: string | undefined, blocked: boolean) {
+export function useWorkspaceSource(environment: Environment, blocked: boolean) {
   const { examples } = usePlayground();
-  const { artifact, compiling, error, updateCompilation } = useWorkspaceCompilation();
-
   const compiledExample = examples[environment.exampleFile];
   const example = compiledExample.source;
-  const initialSource = source ?? example;
+  const {
+    artifact,
+    compiling,
+    initialSource = example,
+    draft = initialSource,
+    error,
+    setDraft,
+    updateCompilation,
+  } = useWorkspaceCompilation();
 
   const compile = useCompiler(compiledExample, updateCompilation);
 
   const editor = useRef<EditorView | null>(null);
 
-  const [draft, setDraft] = useState(initialSource);
   const [history, setHistory] = useState([initialSource]);
 
   useEffect(() => {
@@ -78,7 +83,6 @@ export function useWorkspaceSource(environment: Environment, source: string | un
     edited: draft !== (artifact?.source ?? initialSource),
     editor,
     error,
-    initialSource,
     started: Boolean(artifact || compiling || error),
 
     compileForReplay() {

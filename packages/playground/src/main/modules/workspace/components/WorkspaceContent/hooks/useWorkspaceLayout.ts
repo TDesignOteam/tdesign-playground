@@ -3,6 +3,8 @@ import { useGroupRef } from 'react-resizable-panels';
 
 import { usePreviewMotion } from './usePreviewMotion';
 
+import type { Layout } from 'react-resizable-panels';
+
 const DEFAULT_PREVIEW_WIDTH = 320;
 const MIN_PREVIEW_WIDTH = 280;
 const SEPARATOR_WIDTH = 16;
@@ -11,7 +13,7 @@ const NARROW_VIEWPORT = '(max-width: 1020px)';
 /**
  * 按可见面板计算预览组布局
  */
-function previewLayout(previews: { id: number }[], ids: number[], saved: Record<string, number>, narrowLayout: boolean) {
+function previewLayout(previews: { id: number }[], ids: number[], saved: Layout, narrowLayout: boolean) {
   function size(id: number) {
     if (!ids.includes(id)) return 0;
     if (narrowLayout) return 1;
@@ -37,7 +39,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
   const [sourceWidth, setSourceWidth] = useState<number>();
 
   const panelCount = useRef(previews.length);
-  const saved = useRef<Record<string, number>>({});
+  const saved = useRef<Layout>({});
 
   const [arrangeSeq, setArrangeSeq] = useState(0);
   const [collapsing, setCollapsing] = useState<number[]>([]);
@@ -217,7 +219,7 @@ export function useWorkspaceLayout(previews: { id: number }[]) {
     hide: (id: number) => arrange(visible.filter(panel => panel.id !== id).map(panel => panel.id)),
     maximize: (id: number) => arrange([id]),
 
-    onLayoutChanged(sizes: Record<string, number>) {
+    onLayoutChanged(sizes: Layout) {
       if (Object.keys(sizes).length !== previews.length) return;
 
       const changed = panelCount.current !== previews.length;
