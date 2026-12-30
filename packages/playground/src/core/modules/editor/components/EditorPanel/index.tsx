@@ -6,29 +6,24 @@ import { TooltipIcon } from '@playground/core/components';
 
 import { SourceEditor } from '../SourceEditor';
 
-import type { FC, RefObject } from 'react';
-import type { EditorView } from 'codemirror';
+import type { ComponentProps, FC } from 'react';
 import type { Environment } from '@playground/common/config';
 
 import './index.less';
 
-interface Props {
+interface Props extends Pick<ComponentProps<typeof SourceEditor>, 'draft' | 'editor' | 'onChange' | 'onRun'> {
   canReset: boolean;
   canRollback: boolean;
   compiling: boolean;
   edited: boolean;
-  editor: RefObject<EditorView | null>;
   environment: Environment;
-  initialSource: string;
   maximized: boolean;
-  onChange: (source: string) => void;
   onReset: () => void;
   onRollback: () => void;
-  onRun: () => void;
   onToggleMaximize: () => void;
 }
 
-export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edited, editor, environment, initialSource, maximized, onChange, onReset, onRollback, onRun, onToggleMaximize }) => {
+export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, draft, edited, editor, environment, maximized, onChange, onReset, onRollback, onRun, onToggleMaximize }) => {
   const { framework } = environment;
   const isReact = framework === 'react';
 
@@ -67,9 +62,9 @@ export const EditorPanel: FC<Props> = ({ canReset, canRollback, compiling, edite
         />
       </div>
       <SourceEditor
+        draft={draft}
         editor={editor}
         framework={framework}
-        initialSource={initialSource}
         wrap={wrap}
         onChange={onChange}
         onRun={onRun}

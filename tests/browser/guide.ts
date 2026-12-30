@@ -50,9 +50,15 @@ describe('guide', () => {
     assert.equal(new URL(page.url()).hash, '#versions');
   });
 
-  test('说明页目录可跳转到对应章节', async (t) => {
-    const page = await workspace(t, 'guide/#start');
+  test('工作区链接在新标签页打开快速开始，说明页目录可切换章节', async (t) => {
+    const editor = await workspace(t, '?framework=react');
+    const guide = editor.getByRole('link', { name: '使用说明' });
+    assert.equal(await guide.evaluate((link: HTMLAnchorElement) => link.href), workspaceUrl('guide/#start'));
+    const popup = editor.waitForEvent('popup');
+    await guide.click();
+    const page = await popup;
     await page.locator('#start').waitFor();
+    assert.equal(page.url(), workspaceUrl('guide/#start'));
 
     await page.goto(workspaceUrl('guide/#sync'));
     await page.locator('#sync').waitFor();

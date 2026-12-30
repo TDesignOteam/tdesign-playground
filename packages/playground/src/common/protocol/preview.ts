@@ -1,7 +1,7 @@
 import { isFramework } from '@playground/common/framework';
 import { isThemeMode } from '@playground/common/theme';
 
-import type { Framework } from '@playground/common/framework';
+import type { CompiledExample } from '@playground/common/config';
 import type { ThemeMode } from '@playground/common/theme';
 
 export interface PreviewLibrary {
@@ -11,20 +11,19 @@ export interface PreviewLibrary {
   version: string;
 }
 
+export type ModuleScripts = Record<string, string>;
+
 export interface PreviewAssets extends PreviewLibrary {
-  extensions?: Record<string, string>;
-  runtimes: Record<string, string>;
+  extensions?: ModuleScripts;
+  runtimes: ModuleScripts;
 }
 
 /**
  * 父页面发给预览 iframe 的运行指令
  */
-export interface RunMessage extends PreviewAssets {
+export interface RunMessage extends PreviewAssets, Pick<CompiledExample, 'css' | 'framework' | 'javascript'> {
   channel: 'playground-run';
-  css?: string;
-  framework: Framework;
   icons?: string;
-  javascript: string;
   themeMode: ThemeMode;
 }
 

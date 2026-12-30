@@ -5,18 +5,15 @@ import { canvasOffset, viewportScrollEnd } from '@playground/iframe/modules/canv
 import { toSyncError } from './error';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragBounds, FieldValue, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '@playground/common/protocol';
+import type { DragAction, DragBounds, FieldValue, Point, SyncAction, SyncEvent, TextSelection, ViewportScrollLeft } from '@playground/common/protocol';
 import type { FocusMirror } from './focus';
 import type { InteractionTargets } from './targets';
 
-type Editable = NonNullable<ReturnType<typeof editableFrom>>;
 type ScrollAction = Extract<SyncAction, { type: 'scroll' }>;
-type DragAction = Extract<SyncAction, { type: 'drag' }>;
-type DragOrigin = {
+
+interface DragOrigin extends Point {
   moved: boolean;
-  x: number;
-  y: number;
-};
+}
 
 const EVENTS = [...MOUSE_EVENTS, 'click', 'input', 'change', 'compositionstart', 'compositionupdate', 'compositionend'] as const;
 const HOVER_EVENTS = ['mouseover', 'mouseout'] as const;
@@ -42,10 +39,7 @@ export class InteractionCapture {
   private labelControl: HTMLElement | null = null;
   private lastDrag?: DragAction;
   private lastInput: string | undefined;
-  private lastPointer?: {
-    x: number;
-    y: number;
-  };
+  private lastPointer?: Point;
 
   private lastSelection: {
     field: Element;
@@ -53,10 +47,7 @@ export class InteractionCapture {
   } | undefined;
 
   private pendingDrag: DragAction | undefined;
-  private pendingPointer?: {
-    x: number;
-    y: number;
-  };
+  private pendingPointer?: Point;
 
   private pointerFrame = 0;
   private pointerTarget: Element | null = null;
@@ -574,7 +565,7 @@ export class InteractionCapture {
     this.resetScroll();
   };
 
-  private getFieldValue(element: Editable): FieldValue {
+  private getFieldValue(element: HTMLElement): FieldValue {
     if (element instanceof HTMLSelectElement) {
       return Array.from(element.selectedOptions, option => option.value);
     }

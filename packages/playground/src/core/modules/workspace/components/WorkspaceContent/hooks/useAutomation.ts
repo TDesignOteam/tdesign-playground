@@ -41,8 +41,9 @@ export function useAutomation(source: ReturnType<typeof useWorkspaceSource>, sha
           throw Error('PLAYGROUND_PANEL: 画面对比超时');
         }
 
-        if ((!compare || comparison.visualResult) && !compilation.compiling && compilation.artifact && !comparison.phase && panels.every(({ id }) => loaded[id] && comparison.recordableIds.includes(id))) {
-          return panels.map(({ id }) => loaded[id].version);
+        if ((!compare || comparison.visualResult) && !compilation.compiling && compilation.artifact && !comparison.phase && panels.every(({ id }) => comparison.recordableIds.includes(id))) {
+          const versions = panels.map(({ id }) => loaded[id]?.version);
+          if (versions.every(version => version !== undefined)) return versions;
         }
 
         await new Promise(resolve => setTimeout(resolve, 50));

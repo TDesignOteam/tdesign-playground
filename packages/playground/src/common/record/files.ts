@@ -1,12 +1,10 @@
 import { isSyncTarget } from '@playground/common/protocol';
 
-import type { SyncAction, SyncTarget } from '@playground/common/protocol';
+import type { FileAction, SyncAction } from '@playground/common/protocol';
 import type { Recording } from './recorder';
 
-interface RecordedFiles {
+interface RecordedFiles extends Pick<FileAction, 'target' | 'type'> {
   extensions: string[];
-  target: SyncTarget;
-  type: 'files';
 }
 
 interface MissingFiles {
@@ -15,7 +13,7 @@ interface MissingFiles {
   total: number;
 }
 
-export type RecordedAction = Exclude<SyncAction, { type: 'files' }> | RecordedFiles;
+export type RecordedAction = Exclude<SyncAction, FileAction> | RecordedFiles;
 
 // 文件仅随当前录制步骤保留在内存中，不参与分享序列化
 const selections = new WeakMap<RecordedFiles, FileList>();

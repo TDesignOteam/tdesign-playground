@@ -10,6 +10,8 @@ export interface PanelConfig {
   version: string;
 }
 
+export type LoadedPanels = Partial<Record<number, PanelConfig>>;
+
 export type VersionChange = {
   runtimeVersion: string | undefined;
   version?: string;

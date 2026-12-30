@@ -56,10 +56,13 @@ export interface CompiledExample extends CompiledSource {
   vue27Error?: string;
 }
 
-export interface PlaygroundConfig {
+export interface ProjectConfig {
   environments: Environment[];
-  examples: Record<string, CompiledExample>;
-  logo: string;
   name: string;
   storagePrefix: string;
+}
+
+export interface PlaygroundConfig extends ProjectConfig {
+  examples: Record<string, CompiledExample>;
+  logo: string;
 }

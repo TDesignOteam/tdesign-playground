@@ -21,14 +21,13 @@ import './index.less';
 interface Props {
   blocked: boolean;
   environment: Environment;
-  initialSource?: string;
   shareWarning?: string;
   themeMode: ThemeMode;
   onToggleTheme: () => void;
 }
 
-export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSource, shareWarning, themeMode, onToggleTheme }) => {
-  const source = useWorkspaceSource(environment, initialSource, blocked);
+export const WorkspaceContent: FC<Props> = ({ blocked, environment, shareWarning, themeMode, onToggleTheme }) => {
+  const source = useWorkspaceSource(environment, blocked);
   useAutomation(source, blocked && !shareWarning);
   const pendingShare = blocked && !source.started;
 
@@ -183,10 +182,10 @@ export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSourc
             canReset={source.canReset}
             canRollback={source.canRollback}
             compiling={source.compiling}
+            draft={source.draft}
             edited={source.edited}
             editor={source.editor}
             environment={environment}
-            initialSource={source.initialSource}
             maximized={layout.sourceMaximized}
             onChange={source.setDraft}
             onReset={() => source.reset(frozen)}

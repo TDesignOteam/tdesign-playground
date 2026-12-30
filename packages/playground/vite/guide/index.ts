@@ -1,17 +1,39 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { build } from 'esbuild';
 import less from 'less';
 import { Marked } from 'marked';
+import { LogoGithubFilledIcon } from 'tdesign-icons-react';
 
 import { RUNTIMES } from '@playground/common/framework';
 import { MAX_DURATION } from '@playground/common/record';
 
-import type { PlaygroundConfig } from '@playground/common/config';
+import type { Token } from 'marked';
+import type { ProjectConfig } from '@playground/common/config';
 
 function escapeHtml(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+/**
+ * 将标题后独立成段的 GitHub 仓库链接移到页头
+ */
+function renderRepository(tokens: Token[]) {
+  const index = tokens.findIndex(token => token.type !== 'space');
+  const paragraph = tokens[index];
+  if (paragraph?.type !== 'paragraph' || paragraph.tokens?.length !== 1) return '';
+
+  const [link] = paragraph.tokens;
+  if (link.type !== 'link' || link.text !== 'GitHub') return '';
+  if (!/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/?$/.test(link.href)) return '';
+
+  tokens.splice(index, 1);
+  // 图标自带 SVG 填充属性，移除重复的内联样式以遵循说明页的内容安全策略
+  const icon = renderToStaticMarkup(createElement(LogoGithubFilledIcon, { style: { fill: undefined } }));
+  return `<a class="guide-header__repository" href="${escapeHtml(link.href)}" title="GitHub 仓库" target="_blank" rel="noopener noreferrer">${icon}</a>`;
 }
 
 function renderGuide(markdown: string) {
@@ -39,11 +61,13 @@ function renderGuide(markdown: string) {
   const title = tokens.shift();
   if (title?.type !== 'heading' || title.depth !== 1) throw new Error('使用说明须以一级标题开头。');
 
+  const repository = renderRepository(tokens);
   const content = parser.parser(tokens);
 
   return {
     title: escapeHtml(title.text),
     navigation: links,
+    repository,
     content,
   };
 }
@@ -58,7 +82,7 @@ async function buildMotionStyles() {
   return result.css;
 }
 
-export async function buildGuide(source: URL, project: Pick<PlaygroundConfig, 'environments' | 'storagePrefix'>, destination: URL) {
+export async function buildGuide(source: URL, project: Pick<ProjectConfig, 'environments' | 'storagePrefix'>, destination: URL) {
   const [template, themeStyles, motionStyles, popupStyles, guideStyles, client] = await Promise.all([
     readFile(source, 'utf8'),
     readFile(new URL(import.meta.resolve('tdesign-react/es/style/index.css')), 'utf8'),
@@ -79,7 +103,7 @@ export async function buildGuide(source: URL, project: Pick<PlaygroundConfig, 'e
   const markdown = template
     .replace('{{frameworks}}', () => frameworks.join('\n'))
     .replaceAll('{{maxSeconds}}', String(MAX_DURATION / 1000));
-  const { title, navigation, content } = renderGuide(markdown);
+  const { title, navigation, repository, content } = renderGuide(markdown);
   const html = `<!doctype html>
 <html lang="zh-CN" data-storage-prefix="${escapeHtml(project.storagePrefix)}">
 <head>
@@ -96,6 +120,7 @@ export async function buildGuide(source: URL, project: Pick<PlaygroundConfig, 'e
   <div class="guide-header__inner">
     <h1 class="guide-header__title"><img class="guide-header__logo" alt="" height="28" src="../favicon.svg" width="28"><span>${title}</span></h1>
     <div class="guide-header__actions">
+      ${repository}
       <a href="../guide.md">Markdown 原文</a>
       <a class="guide-header__workspace" href="../">打开工作区</a>
     </div>

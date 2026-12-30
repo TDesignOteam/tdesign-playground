@@ -6,10 +6,10 @@ import { getFileText } from '../resource';
 
 import type { Environment } from '@playground/common/config';
 import type { parseExtension } from '@playground/common/extensions';
-import type { PreviewAssets } from '@playground/common/protocol';
+import type { ModuleScripts, PreviewAssets } from '@playground/common/protocol';
 
+type Bundle = Awaited<ReturnType<typeof bundle>>;
 type Extension = NonNullable<ReturnType<typeof parseExtension>>;
-type Scripts = Record<string, string>;
 
 const MAX_BYTES = 24 * 1024 * 1024;
 const MAX_SHIMS = 12;
@@ -17,7 +17,7 @@ const NODE_MODULE = /^\/node\/[a-z_]+\.mjs$/;
 
 const CDN = 'https://esm.sh/';
 const schedule = createQueue(2);
-const cachedEntry = createAssetCache<Awaited<ReturnType<typeof bundle>>>(12);
+const cachedEntry = createAssetCache<Bundle>(12);
 const cachedExtension = createAssetCache<Awaited<ReturnType<typeof fetchExtension>>>(4);
 const cachedLibraryImport = createAssetCache<string>(4);
 const cachedShim = createAssetCache<string>(MAX_SHIMS);
@@ -25,7 +25,7 @@ const cachedShim = createAssetCache<string>(MAX_SHIMS);
 /**
  * 从 esm.sh 入口与兼容模块中提取允许加载的静态依赖
  */
-function imports(source: string, bundleImport?: (path: string) => string | undefined) {
+function imports(source: string, bundleImport: Environment['bundleImport']) {
   const paths = new Map<string, string | undefined>();
   const tree = javascriptLanguage.parser.parse(source);
 
@@ -39,8 +39,12 @@ function imports(source: string, bundleImport?: (path: string) => string | undef
   return paths;
 }
 
-export async function loadExtensionImports(entry: string, download: (path: string, specifier?: string) => Promise<string>, bundleImport?: (path: string) => string | undefined) {
-  const modules: Record<string, string> = {};
+export async function loadExtensionImports(
+  entry: string,
+  download: (path: string, specifier?: string) => Promise<string>,
+  bundleImport?: Environment['bundleImport'],
+) {
+  const modules: ModuleScripts = {};
   const requested = new Set<string>();
   const visiting = new Set<string>();
 
@@ -127,9 +131,13 @@ export function createQueue(limit: number) {
 /**
  * 逐面板检查资源预算，通过后复用已下载的内容和转换任务
  */
-export function prepareExtension(sources: Scripts, css: string, transform: (scripts: Scripts, signal: AbortSignal) => Promise<Scripts>) {
+export function prepareExtension(
+  sources: ModuleScripts,
+  css: string,
+  transform: (scripts: ModuleScripts, signal: AbortSignal) => Promise<ModuleScripts>,
+) {
   const bytes = new Blob([...Object.values(sources), css]).size;
-  const pending = createAssetCache<Scripts>(0);
+  const pending = createAssetCache<ModuleScripts>(0);
   let compiled = false;
 
   return async (used: number, signal: AbortSignal) => {
@@ -218,7 +226,7 @@ async function packagePath(item: Extension, refresh: boolean, signal: AbortSigna
   return item.path.slice(0, item.path.lastIndexOf('@') + 1) + commit;
 }
 
-async function fetchExtension(item: Extension, entry: Awaited<ReturnType<typeof bundle>>, environment: Environment, runtime: string, libraryRoot: string, signal: AbortSignal) {
+async function fetchExtension(item: Extension, entry: Bundle, environment: Environment, runtime: string, libraryRoot: string, signal: AbortSignal) {
   const { root } = entry;
   const { libraryImport, name, style } = item;
   const [script, css, sources, peer] = await Promise.all([
@@ -232,19 +240,19 @@ async function fetchExtension(item: Extension, entry: Awaited<ReturnType<typeof 
   return prepareExtension(sources, css, (scripts, shared) => schedule(shared, () => transform(scripts, shared)));
 }
 
-async function transform(sources: Record<string, string>, signal: AbortSignal) {
+async function transform(sources: ModuleScripts, signal: AbortSignal) {
   signal.throwIfAborted();
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(30_000)]);
   const cleanup = new AbortController();
 
   try {
-    return await new Promise<Record<string, string>>((resolve, reject) => {
+    return await new Promise<ModuleScripts>((resolve, reject) => {
       timeout.addEventListener('abort', () => reject(timeout.reason), {
         once: true,
         signal: cleanup.signal,
       });
-      worker.onmessage = (event: MessageEvent<Record<string, string>>) => resolve(event.data);
+      worker.onmessage = (event: MessageEvent<ModuleScripts>) => resolve(event.data);
       worker.onerror = event => reject(new Error(event.message));
       worker.postMessage(sources);
     });
@@ -255,7 +263,7 @@ async function transform(sources: Record<string, string>, signal: AbortSignal) {
 }
 
 export async function loadExtensions(selected: Extension[], environment: Environment, base: PreviewAssets, refreshId: number, signal: AbortSignal) {
-  const extensions: Record<string, string> = {};
+  const extensions: ModuleScripts = {};
   const resolved = new Map<string, string>();
 
   const { framework, packageName: library, repository } = environment;

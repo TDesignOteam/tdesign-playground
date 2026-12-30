@@ -2,6 +2,7 @@ import { parseExtension, validExtensions } from '@playground/common/extensions';
 import { RUNTIMES } from '@playground/common/framework';
 import { isRecording, replayTargets } from '@playground/common/record';
 import { isThemeMode } from '@playground/common/theme';
+import { isObject } from '@playground/common/validation';
 import { isLibraryRelease, isRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '@playground/core/modules/preview/utils';
 import { MAX_PANELS } from '@playground/core/modules/workspace/constants';
 
@@ -23,16 +24,12 @@ const INVALID_LINK = '分享数据损坏或超出大小限制，请重新获取�
 
 const packageList = new Intl.ListFormat('zh-CN');
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isPrNumber(value: unknown) {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 999999;
 }
 
 function isPanel(value: unknown, environment: Environment): value is PanelConfig {
-  if (!isRecord(value)) return false;
+  if (!isObject(value)) return false;
 
   const { extensionPrNumbers, extensions, id, prNumber, runtimeVersion, version } = value;
 
@@ -47,7 +44,7 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
 
   if (extensionPrNumbers !== undefined) {
-    if (!isRecord(extensionPrNumbers) || !Array.isArray(extensions)) return false;
+    if (!isObject(extensionPrNumbers) || !Array.isArray(extensions)) return false;
 
     for (const [source, number] of Object.entries(extensionPrNumbers)) {
       if (!extensions.includes(source) || !isPrNumber(number)) return false;
@@ -73,7 +70,7 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
 }
 
 function isReview(value: unknown, environment: Environment): value is ReviewContext {
-  if (!isRecord(value)) return false;
+  if (!isObject(value)) return false;
 
   const { base, baseSha, headSha, number, repo, title } = value;
 
@@ -86,10 +83,10 @@ function isReview(value: unknown, environment: Environment): value is ReviewCont
 }
 
 /**
- * 校验分享数据所属环境、面板配置以及录制目标的有效性
+ * 校验工作区快照所属环境、面板配置和主面板编号
  */
-function isSnapshot(value: unknown, environment: Environment): value is Omit<ShareSnapshot, 'recording'> {
-  if (!isRecord(value) || value.framework !== environment.framework) return false;
+export function isShareSnapshot(value: unknown, environment: Environment): value is Omit<ShareSnapshot, 'recording'> {
+  if (!isObject(value) || value.framework !== environment.framework) return false;
   if (value.review !== undefined && !isReview(value.review, environment)) return false;
 
   const { panels, primaryId, source, syncEnabled, theme, visualDiff } = value;
@@ -155,7 +152,7 @@ export async function createShareUrl(snapshot: ShareSnapshot, environment: Envir
   const limit = panelLimitMessage(snapshot.panels.length);
   if (limit) throw new Error(limit);
   if (snapshot.panels.some(panel => panel.version === 'latest')) throw new Error('请等待版本解析完成后再分享。');
-  if (!isSnapshot(snapshot, environment)) throw new Error('面板配置无效，请检查所选版本。');
+  if (!isShareSnapshot(snapshot, environment)) throw new Error('面板配置无效，请检查所选版本。');
   if (snapshot.recording !== undefined && !canReplay(snapshot.recording, snapshot.panels, environment)) {
     throw new Error('请确认录制目标和版本已固定。');
   }
@@ -261,7 +258,7 @@ export async function parseShare(hash: string, environments: Environment[], requ
     return { error: INVALID_LINK };
   }
 
-  if (!isRecord(data)) return { error: INVALID_LINK };
+  if (!isObject(data)) return { error: INVALID_LINK };
 
   if (!Object.hasOwn(data, 'framework')) {
     if (typeof data.source !== 'string') return { error: INVALID_LINK };
@@ -291,7 +288,7 @@ export async function parseShare(hash: string, environments: Environment[], requ
 
   // 录制是可选附件，失效时仍允许查看源码并手动运行
   const { recording, ...snapshot } = data;
-  if (!isSnapshot(snapshot, environment)) return { error: '分享配置无效，请检查面板版本和关联信息。' };
+  if (!isShareSnapshot(snapshot, environment)) return { error: '分享配置无效，请检查面板版本和关联信息。' };
 
   if (recording !== undefined) {
     if (!canReplay(recording, snapshot.panels, environment)) {

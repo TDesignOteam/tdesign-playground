@@ -7,7 +7,7 @@ import { buildGuide } from './guide';
 import { buildPreviewPage } from './preview';
 
 import type { Plugin } from 'vite';
-import type { PlaygroundConfig } from '@playground/common/config';
+import type { ProjectConfig } from '@playground/common/config';
 
 const GUIDE_INDEX = '/guide/index.html';
 
@@ -17,7 +17,7 @@ const GUIDE_INDEX = '/guide/index.html';
 export function watchGeneratedPages(
   root: URL,
   destination: URL,
-  project: Pick<PlaygroundConfig, 'environments' | 'name' | 'storagePrefix'>,
+  project: ProjectConfig,
   initialPreviewSources: string[],
 ): Plugin {
   const guideSource = new URL('guide.md', root);

@@ -1,5 +1,6 @@
 import { RUNTIMES } from '@playground/common/framework';
 import { localRuntimeFiles, reactRuntimeFiles, vueRuntimeFiles } from '@playground/common/runtime';
+import { isObject } from '@playground/common/validation';
 
 import { isLibraryRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../utils';
 import { fetchPkgAssets } from './esm';
@@ -22,7 +23,7 @@ const MAX_PACKAGES = 6;
 
 const assetsCache = createAssetCache<PreviewLibrary>(6);
 const cachedPackage = createAssetCache<PreviewLibrary>(MAX_PACKAGES);
-const runtimeCache = createAssetCache<Record<string, string>>(6);
+const runtimeCache = createAssetCache<PreviewAssets['runtimes']>(6);
 
 export function assetEntry<T>(assets: T, mutable: boolean): AssetEntry<T> {
   // PR 和 latest 可能随时更新，固定版本和提交保留七天
@@ -179,12 +180,9 @@ export function loadPkg(pkg: PkgSource, refreshId: number, storagePrefix: string
 }
 
 function declaredRange(metadata: unknown, dependency: string) {
-  if (!metadata || typeof metadata !== 'object' || !('dependencies' in metadata)) return;
+  if (!isObject(metadata) || !isObject(metadata.dependencies)) return;
 
-  const dependencies = metadata.dependencies;
-  if (!dependencies || typeof dependencies !== 'object' || !(dependency in dependencies)) return;
-
-  const range = (dependencies as Record<string, unknown>)[dependency];
+  const range = metadata.dependencies[dependency];
   return typeof range === 'string' ? range : undefined;
 }
 

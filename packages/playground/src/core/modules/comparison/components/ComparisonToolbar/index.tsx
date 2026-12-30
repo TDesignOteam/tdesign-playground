@@ -8,18 +8,11 @@ import { MarkerControls } from './MarkerControls';
 import { RecordControls } from './RecordControls';
 import { SyncControls } from './SyncControls';
 
-import type { FC } from 'react';
+import type { ComponentProps, FC } from 'react';
 
 import './index.less';
 
-interface Props {
-  edited: boolean;
-  targets: number[];
-  compileForReplay?: () => void;
-  onEqualize: () => void;
-  onRevealAll: () => void;
-  onRevealPanel: (previewId: number) => void;
-}
+type Props = ComponentProps<typeof RecordControls> & ComponentProps<typeof DifferenceControls>;
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 

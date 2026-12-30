@@ -1,10 +1,10 @@
 import { PREVIEW_RESPONSE_TIMEOUT } from '@playground/common/protocol';
 
-import type { SyncAction, SyncCommand } from '@playground/common/protocol';
+import type { ApplyCommand, SyncAction } from '@playground/common/protocol';
+
+export type FailurePhase = 'timeout' | 'replay';
 
 const MAX_PENDING_ACTIONS = 300;
-
-type ApplyCommand = Extract<SyncCommand, { type: 'apply' }>;
 
 /**
  * 逐条发送同步操作，全部目标面板确认后再发送下一条
@@ -23,7 +23,7 @@ export class SyncQueue {
   constructor(
     private readonly followers: () => number[],
     private readonly send: (targets: number[], command: ApplyCommand) => void,
-    private readonly onFailure: (id: number, error: Error, phase: 'timeout' | 'replay') => void,
+    private readonly onFailure: (id: number, error: Error, phase: FailurePhase) => void,
     private readonly onDrain: () => void,
     private readonly requestResponse: (targets: number[]) => void,
   ) {}
@@ -36,7 +36,7 @@ export class SyncQueue {
     return this.active?.command;
   }
 
-  acknowledge(previewId: number, actionId: number, error?: Error, phase: 'timeout' | 'replay' = 'replay') {
+  acknowledge(previewId: number, actionId: number, error?: Error, phase: FailurePhase = 'replay') {
     const active = this.active;
     if (!active || active.command.id !== actionId || !active.awaiting.delete(previewId)) return;
 

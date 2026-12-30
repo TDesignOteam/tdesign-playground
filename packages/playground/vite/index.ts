@@ -10,7 +10,7 @@ import { buildGuide } from './guide';
 import { buildPreviewPage, copyDependencies, examples } from './preview';
 
 import type { ConfigEnv, UserConfig } from 'vite';
-import type { PlaygroundConfig } from '@playground/common/config';
+import type { ProjectConfig } from '@playground/common/config';
 
 function getProcessCommand(pid: number) {
   try {
@@ -98,7 +98,7 @@ async function prepareBuildGeneratedRoot(root: URL) {
 
 export async function playground(
   root: URL,
-  project: Pick<PlaygroundConfig, 'environments' | 'name' | 'storagePrefix'>,
+  project: ProjectConfig,
   command: ConfigEnv['command'],
 ): Promise<UserConfig> {
   const generatedRoot = command === 'serve'

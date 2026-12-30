@@ -9,7 +9,7 @@ import type { InteractionState } from './interaction';
 import type { VisualState } from './visual';
 
 export interface ComparisonState extends InteractionState {
-  visualDiff: boolean;
+  visualDiff: VisualState['enabled'];
   visualResult: VisualState['result'];
   visualStatus: VisualState['status'];
 }

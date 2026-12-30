@@ -2,7 +2,7 @@ import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from '@playground
 
 import { isRecordedFiles, recordAction } from './files';
 
-import type { SyncAction } from '@playground/common/protocol';
+import type { Point, SyncAction } from '@playground/common/protocol';
 import type { RecordedAction } from './files';
 
 /**
@@ -19,6 +19,11 @@ export interface Recording {
 
 // 与操作共用录制起点，仅保存相邻轨迹点之间的毫秒数
 type PointerSample = [delay: number, x: number, y: number, panelId?: number];
+
+interface TimedPoint extends Point {
+  panelId?: number;
+  time: number;
+}
 
 interface Step {
   action: RecordedAction;
@@ -144,12 +149,7 @@ function completeStepCount(steps: Step[]) {
 }
 
 export class Recorder {
-  private readonly points: {
-    panelId?: number;
-    time: number;
-    x: number;
-    y: number;
-  }[] = [];
+  private readonly points: TimedPoint[] = [];
 
   private readonly started: number;
   private readonly steps: Step[] = [];

@@ -17,9 +17,12 @@ describe('guide', () => {
       force: true,
     }));
     const source = pathToFileURL(join(dir, 'source.md'));
+    const repository = 'https://github.com/owner/repo';
 
     await writeFile(source, [
       '# A&B 使用说明',
+      '',
+      `[GitHub](${repository})`,
       '',
       '## 快速开始 <!-- #start -->',
       '',
@@ -55,6 +58,10 @@ describe('guide', () => {
     }
 
     assert.ok(md.includes('**运行示例**'));
+    assert.ok(md.includes(`[GitHub](${repository})`));
+    const [header, body] = html.split('</header>');
+    assert.ok(header.includes(`href="${repository}"`));
+    assert.ok(!body.includes(repository));
     assert.ok(md.includes('<script>demo</script>'));
     assert.match(html, /<title>A&amp;B 使用说明<\/title>/);
     assert.ok(html.includes('<link rel="icon" type="image/svg+xml" href="../favicon.svg">'));

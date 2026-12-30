@@ -239,6 +239,21 @@ describe('runtime', () => {
     }
   });
 
+  test('运行时版本列表拒绝无效的包元数据，缺少有效标签时使用最高稳定版', async (t) => {
+    let metadata: unknown = null;
+    t.mock.method(globalThis, 'fetch', async () => Response.json(metadata));
+    const environment = createEnvironment();
+    await assert.rejects(loadRuntimeCatalog(environment), { name: 'Error' });
+    metadata = {
+      'dist-tags': { latest: 17 },
+      versions: {
+        '17.0.0': {},
+        '18.0.0': {},
+      },
+    };
+    assert.equal((await loadRuntimeCatalog(environment)).latest, '18.0.0');
+  });
+
   test('运行时列表遵循环境版本上下限和框架主版本边界', async (t) => {
     const versions = {
       vue: ['2.6.9', '2.6.10', '2.6.14', '2.7.0', '2.7.16', '3.0.0', '3.2.0', '3.4.0-beta.1', '3.5.47', '4.0.0'],

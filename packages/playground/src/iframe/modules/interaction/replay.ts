@@ -6,16 +6,13 @@ import { ReplayIndicators } from './pointer';
 import { HoverMirror } from './styles';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
-import type { DragAxis, FieldValue, PlaybackState, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '@playground/common/protocol';
+import type { DragAction, DragAxis, FieldValue, PlaybackState, SyncAction, SyncTarget, TextSelection, ViewportScrollLeft } from '@playground/common/protocol';
 import type { FocusMirror } from './focus';
-import type { InteractionTargets } from './targets';
+import type { InteractionTargets, MousePoint } from './targets';
 
-type Editable = NonNullable<ReturnType<typeof editableFrom>>;
 type HoverAction = Extract<SyncAction, { type: 'hover' }>;
 type MouseAction = Extract<SyncAction, { type: 'click' | 'mouse' }>;
-type DragAction = Extract<SyncAction, { type: 'drag' }>;
 type FieldAction = Extract<SyncAction, { type: 'change' | 'composition' | 'input' }>;
-type MousePoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
 type DragOrigin = MousePoint & {
   element: Element;
   scaleX: number;
@@ -153,7 +150,7 @@ export class InteractionReplay {
   private readonly hover = new HoverMirror();
   private readonly indicators = new ReplayIndicators();
   private readonly mouse = new MouseReplay();
-  private composing?: Editable;
+  private composing?: HTMLElement;
   private hovered: Element | null = null;
   private pointerTarget: Element | 'background' | null = null;
 
@@ -513,7 +510,7 @@ export class InteractionReplay {
     }
   }
 
-  private writeValue(element: Editable, value: FieldValue) {
+  private writeValue(element: HTMLElement, value: FieldValue) {
     if (element instanceof HTMLSelectElement && Array.isArray(value)) {
       const selected = new Set(value);
       const options = Array.from(element.options);
