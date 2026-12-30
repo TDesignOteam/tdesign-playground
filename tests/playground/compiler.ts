@@ -4,6 +4,25 @@ import { describe, test } from 'node:test';
 import { compileExample } from '@playground/main/modules/editor/compiler';
 
 describe('compiler', () => {
+  test('TSX 和 Vue 单文件组件只加载运行时依赖，忽略类型、注释与字符串中的引用', async () => {
+    const script = `
+      import type { Item } from 'types-only';
+      import { item as value } from 'widgets/data';
+      // require('comment')
+      const text: Item = value ?? "require('literal')";
+    `;
+    const react = await compileExample(script + 'export default () => <span>{text}</span>', 'react');
+    assert.deepEqual(react.dependencies.sort(), ['react/jsx-runtime', 'widgets/data']);
+
+    const source = `<script lang="ts">${script} export default { data: () => ({ text }) }</script>
+      <template><span>{{ text }}</span></template>`;
+    const vue = await compileExample(source, 'vue');
+    assert.deepEqual(vue.dependencies, ['widgets/data']);
+    assert.deepEqual(vue.vue27?.dependencies, ['widgets/data']);
+    const next = await compileExample(source, 'vue-next');
+    assert.deepEqual(next.dependencies.sort(), ['vue', 'widgets/data']);
+  });
+
   test('普通 Vue 脚本同时生成两个运行时的产物，script setup 仅支持 Vue 2.7', async () => {
     const common = await compileExample('<template><button>{{count}}</button></template><script>export default {data:()=>({count:0})}</script>', 'vue');
     assert.equal(common.vue26Error, undefined);

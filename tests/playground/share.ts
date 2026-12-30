@@ -46,6 +46,34 @@ function expectFailure(result: ShareResult) {
 }
 
 describe('share', () => {
+  test('旧双面板分享补全框架后保留源码、面板顺序、主面板和固定版本', async () => {
+    const legacy = {
+      source: '<template><span>你好 &amp; #1</span></template>',
+      panels: [
+        {
+          id: 3,
+          version: '1.0.0',
+        },
+        {
+          id: 7,
+          version: 'https://pkg.pr.new/demo@abcdef0',
+        },
+      ],
+      primaryId: 7,
+      syncEnabled: true,
+      visualDiff: false,
+      theme: 'dark',
+    };
+    const expected = {
+      ...legacy,
+      framework: 'vue-next',
+    };
+    const result = expectSuccess(await parseShare(encodeShare(legacy), environments, 'vue-next'));
+    assert.deepEqual(result.snapshot, expected);
+    const url = await createShareUrl(result.snapshot, result.environment, 'https://example.org/?framework=vue-next');
+    assert.deepEqual(expectSuccess(await parseShare(new URL(url).hash, environments)).snapshot, expected);
+  });
+
   test('分享按内容选择框架，编码保留快照并清除查询参数', async () => {
     for (const environment of environments) {
       const snapshot = createSnapshot(environment.framework);

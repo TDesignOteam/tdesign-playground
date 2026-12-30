@@ -8,6 +8,24 @@ import { parsePkg } from '@playground/main/modules/preview/utils/versions';
 import { createEnvironment } from '../helpers/environment';
 
 describe('packages', () => {
+  test('测试包区分六位 PR 编号与纯数字短提交，统一提交标识大小写', () => {
+    const environment = createEnvironment();
+
+    for (const prefix of ['', 'org/', 'org/demo/']) {
+      const url = 'https://pkg.pr.new/' + prefix + 'demo@';
+      assert.equal(parsePkg(url + '123456', environment)?.isPr, true);
+      for (const sha of ['1234567', 'ABCDEF0', 'a'.repeat(40)]) {
+        const parsed = parsePkg(url + sha, environment);
+        assert.equal(parsed?.isPr, false);
+        assert.equal(parsed.ref, sha.toLowerCase());
+      }
+
+      for (const ref of ['abcdef', 'a'.repeat(41), '123456g']) {
+        assert.equal(parsePkg(url + ref, environment), undefined);
+      }
+    }
+  });
+
   test('包仓库、版本、提交及 Hooks 子路径必须与请求匹配', () => {
     const repo = 'org/library';
     const metadata = {
