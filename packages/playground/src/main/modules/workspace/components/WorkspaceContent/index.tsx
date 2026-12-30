@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Alert, Button, Dialog } from 'tdesign-react';
 
-import { recordingRequiresPanel, replayTargets } from '../../../../../common/recording';
-import { unchangedTargets } from '../../../../store/recording';
+import { recordingRequiresPanel, replayTargets } from '../../../../../common/record';
+import { unchangedTargets } from '../../../../store/record';
 import { useWorkspaceHeader } from '../../../../store/workspace';
 import { ComparisonToolbar } from '../../../comparison/components/ComparisonToolbar';
 import { EditorPanel } from '../../../editor';

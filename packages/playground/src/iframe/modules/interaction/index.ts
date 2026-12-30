@@ -24,15 +24,24 @@ export class InteractionSession {
     this.replay = new InteractionReplay(targets, canvas, this.focus);
     this.capture = new InteractionCapture(targets, canvas, event => bridge.send(event), this.focus);
     this.unsubscribe = bridge.subscribe(this.receive);
+    document.addEventListener('click', this.preventFilePicker, true);
   }
 
   dispose() {
+    document.removeEventListener('click', this.preventFilePicker, true);
     this.unsubscribe();
     this.role = 'disabled';
     this.resetReplay();
     this.capture.dispose();
     this.focus.setFollowing(false);
   }
+
+  private readonly preventFilePicker = (event: MouseEvent) => {
+    // 跟随面板重放上传按钮点击时，组件可能再次激活隐藏的文件选择器
+    if (this.role === 'follower' && event.target instanceof HTMLInputElement && event.target.type === 'file') {
+      event.preventDefault();
+    }
+  };
 
   private readonly receive = (message: unknown) => {
     if (!isSyncCommand(message)) return;

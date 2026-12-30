@@ -1,7 +1,6 @@
 import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
 import { POINTER_SCALE } from '../../../common/protocol';
 import { canvasOffset, viewportScrollEnd } from '../canvas';
-import { isSensitive } from '../privacy';
 import { ReplayIndicators } from './pointer';
 import { HoverMirror } from './styles';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
@@ -162,12 +161,16 @@ export class InteractionReplay {
   async apply(action: SyncAction, signal: AbortSignal) {
     signal.throwIfAborted();
     switch (action.type) {
-      case 'drag':
+      case 'drag': {
         this.mouse.drag(action);
         return;
-      case 'hover':
+      }
+
+      case 'hover': {
         this.applyHover(action);
         return;
+      }
+
       case 'scroll': {
         if (action.target === 'viewport') {
           await this.applyScroll(window, this.resolveViewportScrollLeft(action.left), action.top, signal);
@@ -197,8 +200,6 @@ export class InteractionReplay {
     const element = target === 'background' ? document.body : field ?? await this.findTarget(target, signal);
     signal.throwIfAborted();
 
-    if (isSensitive(element)) return;
-
     // 原始鼠标事件和导航按键仍可由禁用元素的祖先处理
     if (action.type === 'mouse') {
       this.mouse.apply(element, action);
@@ -225,19 +226,31 @@ export class InteractionReplay {
     }
 
     switch (action.type) {
-      case 'focus':
+      case 'files': {
+        this.applyFiles(element, action.files);
+        return;
+      }
+
+      case 'focus': {
         this.focus.apply(element, action.visible);
         return;
-      case 'click':
+      }
+
+      case 'click': {
         this.applyClick(element, mouseOptions(element, action));
         return;
-      case 'selection':
+      }
+
+      case 'selection': {
         this.restoreSelection(element, action.selection);
         return;
+      }
+
       case 'change':
       case 'composition':
-      case 'input':
+      case 'input': {
         this.applyFieldAction(element, action);
+      }
     }
   }
 
@@ -322,6 +335,23 @@ export class InteractionReplay {
       : new Event('change', options);
 
     field.dispatchEvent(event);
+  }
+
+  private applyFiles(element: Element, files: FileList) {
+    if (!(element instanceof HTMLInputElement) || element.type !== 'file') {
+      throw new Error('目标不是文件选择器。');
+    }
+
+    if (!element.multiple && files.length > 1) {
+      throw new Error('目标文件选择器不支持多选。');
+    }
+
+    element.files = files;
+    element.dispatchEvent(new Event('input', {
+      bubbles: true,
+      composed: true,
+    }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   private applyHover(action: HoverAction) {
@@ -409,7 +439,7 @@ export class InteractionReplay {
 
   private hitWithin(region: Element, x: number, y: number) {
     const hit = document.elementFromPoint(x, y);
-    return hit && region.contains(hit) && !isSensitive(hit) ? hit : null;
+    return hit && region.contains(hit) ? hit : null;
   }
 
   private hoverBoundary(element: Element | null, relatedTarget: Element | null) {

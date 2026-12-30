@@ -162,7 +162,7 @@ export default defineConfig(
       }],
       'local/long-if-curly': ['error', { maxLength: 100 }],
       'local/object-function-spacing': 'error',
-      // if-else 的各分支和 for 循环使用花括号，单独的单行 if 由长度规则控制
+      // 单独的单行 if 由长度规则控制
       'no-restricted-syntax': ['error', {
         selector: 'IfStatement[alternate][consequent.type!="BlockStatement"]',
         message: 'if-else 的分支必须使用花括号',
@@ -181,6 +181,10 @@ export default defineConfig(
       }, {
         selector: 'ForOfStatement[body.type!="BlockStatement"]',
         message: 'for 循环必须使用花括号',
+      }, {
+        // 连续的标签可共用一个语句块，分支内的全部语句都应在该块中
+        selector: 'SwitchCase[consequent.length>0]:not([consequent.length=1][consequent.0.type="BlockStatement"])',
+        message: 'switch 的 case 和 default 分支必须使用花括号',
       }],
       '@stylistic/padding-line-between-statements': [
         'error',

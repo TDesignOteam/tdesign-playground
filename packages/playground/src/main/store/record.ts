@@ -1,8 +1,8 @@
 import { parseExtension } from '../../common/extensions';
-import { replayTargets } from '../../common/recording';
+import { replayTargets } from '../../common/record';
 
 import type { Environment } from '../../common/config';
-import type { Recording } from '../../common/recording';
+import type { Recording } from '../../common/record';
 import type { PanelConfig } from '../modules/workspace/types';
 
 const PR_REF = /@(\d{1,6})$/;

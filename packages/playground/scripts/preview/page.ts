@@ -26,6 +26,7 @@ export async function buildPreviewPage(root: URL, destination: URL, projectName:
   const policy = [
     'default-src \'none\'',
     `script-src 'sha256-${hash}' blob:`,
+    'connect-src data:',
     'style-src \'unsafe-inline\'',
     'img-src data: blob:',
     'font-src data:',

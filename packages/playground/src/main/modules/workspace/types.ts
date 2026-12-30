@@ -1,4 +1,4 @@
-import type { Recording } from '../../../common/recording';
+import type { Recording } from '../../../common/record';
 
 export interface PanelConfig {
   extensionPrNumbers?: Record<string, number>;
