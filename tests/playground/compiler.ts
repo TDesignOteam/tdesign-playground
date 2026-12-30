@@ -23,6 +23,27 @@ describe('compiler', () => {
     assert.deepEqual(next.dependencies.sort(), ['vue', 'widgets/data']);
   });
 
+  test('默认、命名和命名空间导入共用依赖，异步导入保留子路径', async () => {
+    const script = `
+      import base, { label as title } from 'widgets';
+      import * as widgets from 'widgets';
+      const load = () => import('widgets/detail');
+      const text = [base, title, widgets.value, load].join('');
+    `;
+    const dependencies = ['widgets', 'widgets/detail'];
+    const react = await compileExample(script + 'export default function Demo() { return <span>{text}</span> }', 'react');
+    assert.deepEqual(react.dependencies.sort(), ['react/jsx-runtime', ...dependencies]);
+
+    const template = '<template><span>{{ text }}</span></template>';
+    const options = await compileExample(`<script>${script} export default { data: () => ({ text }) }</script>${template}`, 'vue');
+    assert.deepEqual(options.dependencies.sort(), dependencies);
+    const setup = `<script setup>${script}</script>${template}`;
+    const vue = await compileExample(setup, 'vue');
+    assert.deepEqual(vue.vue27?.dependencies.sort(), dependencies);
+    const next = await compileExample(setup, 'vue-next');
+    assert.deepEqual(next.dependencies.sort(), ['vue', ...dependencies]);
+  });
+
   test('普通 Vue 脚本同时生成两个运行时的产物，script setup 仅支持 Vue 2.7', async () => {
     const common = await compileExample('<template><button>{{count}}</button></template><script>export default {data:()=>({count:0})}</script>', 'vue');
     assert.equal(common.vue26Error, undefined);

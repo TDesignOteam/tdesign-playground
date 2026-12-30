@@ -47,7 +47,10 @@ function expectFailure(result: ShareResult) {
 
 describe('share', () => {
   test('旧双面板分享补全框架后保留源码、面板顺序、主面板和固定版本', async () => {
-    const legacy = {
+    // 固定旧版 v2 的 gzip 字节，避免当前编码器与解码器一起改变时掩盖兼容性问题。
+    const hash = '#share=2.H4sIAAAAAAAC_02PQQrCMBBFr1JGcFWSigshFnGhC88gLsZmosEkDUmqiHgXNx7D2-g9jBbE5bz__4O5QGy70BAIqBNZbzDRrI4e3ez5uL3uj2KI1k-LwajmX1rzXw1KyIRMBLG-gJYgxiUcKUTduuwbsYpVcC37aPIf7VPyUXDuDzvmA3N04pJsO8dtI0nl0Sarg7YYzqt-G8-uWTrcGsp3Ch1lnY4dmoVWCoRCEzNKe7KfVySGA1zfKkJ-FNwAAAA';
+    const expected = {
+      framework: 'vue-next',
       source: '<template><span>你好 &amp; #1</span></template>',
       panels: [
         {
@@ -64,11 +67,7 @@ describe('share', () => {
       visualDiff: false,
       theme: 'dark',
     };
-    const expected = {
-      ...legacy,
-      framework: 'vue-next',
-    };
-    const result = expectSuccess(await parseShare(encodeShare(legacy), environments, 'vue-next'));
+    const result = expectSuccess(await parseShare(hash, environments, 'vue-next'));
     assert.deepEqual(result.snapshot, expected);
     const url = await createShareUrl(result.snapshot, result.environment, 'https://example.org/?framework=vue-next');
     assert.deepEqual(expectSuccess(await parseShare(new URL(url).hash, environments)).snapshot, expected);
