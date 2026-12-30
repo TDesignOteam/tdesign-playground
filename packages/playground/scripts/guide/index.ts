@@ -5,10 +5,10 @@ import { build } from 'esbuild';
 import less from 'less';
 import { Marked } from 'marked';
 
-import { RUNTIMES } from '../../src/common/framework';
-import { MAX_DURATION } from '../../src/common/record';
+import { RUNTIMES } from '@playground/common/framework';
+import { MAX_DURATION } from '@playground/common/record';
 
-import type { PlaygroundConfig } from '../../src/common/config';
+import type { PlaygroundConfig } from '@playground/common/config';
 
 function escapeHtml(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');

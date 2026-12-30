@@ -3,9 +3,9 @@ import { describe, test } from 'node:test';
 
 import { isSyncCommand, isSyncEvent } from '@playground/common/protocol';
 import { isRecording, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common/record';
-import { InteractionController } from '@playground/main/modules/comparison/controllers/interaction';
-import { createShareUrl, parseShare } from '@playground/main/modules/share';
-import { pinPanel, sharePanels } from '@playground/main/store/record';
+import { InteractionController } from '@playground/core/modules/comparison/controllers/interaction';
+import { createShareUrl, parseShare } from '@playground/core/modules/share';
+import { pinPanel, sharePanels } from '@playground/core/store/record';
 
 import { createEnvironment } from '../helpers/environment';
 import { mockGlobals } from './helpers/globals';
@@ -13,7 +13,7 @@ import { mockGlobals } from './helpers/globals';
 import type { MessageBridge } from '@playground/common/bridge';
 import type { SyncAction, SyncCommand } from '@playground/common/protocol';
 import type { Recording } from '@playground/common/record';
-import type { InteractionState } from '@playground/main/modules/comparison/controllers/interaction';
+import type { InteractionState } from '@playground/core/modules/comparison/controllers/interaction';
 
 interface SelectionBox {
   label: string;
@@ -576,7 +576,7 @@ describe('record', () => {
   });
 
   test('分享操作随当前面板更新依赖，切换时不沿用旧包', async (t) => {
-    const { createWorkspaceStore } = await import('@playground/main/store/workspace');
+    const { createWorkspaceStore } = await import('@playground/core/store/workspace');
     const chat = 'https://pkg.pr.new/tdesign-vue-next@7179';
     const panel = {
       id: 1,
@@ -824,7 +824,7 @@ describe('record', () => {
   });
 
   test('分享编译失败立即退出准备状态，保留编译错误和原录制', async (t) => {
-    const { createWorkspaceStore } = await import('@playground/main/store/workspace');
+    const { createWorkspaceStore } = await import('@playground/core/store/workspace');
     const recording: Recording = {
       enabled: false,
       primaryId: 1,
@@ -864,7 +864,7 @@ describe('record', () => {
   });
 
   test('录制固定的默认图标走原始脚本入口且不再请求 latest', async (t) => {
-    const { loadPreviewIcons } = await import('@playground/main/modules/preview/services/icons');
+    const { loadPreviewIcons } = await import('@playground/core/modules/preview/services/icons');
     const icons = {
       name: 'tdesign-icons-vue-next',
       file: 'dist/index.min.js',

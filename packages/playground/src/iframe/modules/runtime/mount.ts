@@ -1,12 +1,13 @@
 import classNames from 'classnames';
 
-import { isVue27 } from '../../../common/framework';
+import { isVue27 } from '@playground/common/framework';
+
 import { evaluateDemo } from './evaluate';
 import { loadProgram } from './load';
 import { ModuleScope } from './modules';
 
-import type { RunMessage } from '../../../common/protocol';
-import type { IframeContext } from '../../type';
+import type { RunMessage } from '@playground/common/protocol';
+import type { IframeContext } from '@playground/iframe/type';
 import type { Program } from './load';
 
 interface PreviewCallbacks {

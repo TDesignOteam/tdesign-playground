@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./main": "./src/index.ts",
+    "./core": "./src/index.ts",
     "./common": "./src/common/index.ts",
     "./iframe": "./src/iframe/index.ts",
     "./vite": "./scripts/vite.ts"

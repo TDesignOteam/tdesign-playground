@@ -10,6 +10,7 @@ import stylistic from '@stylistic/eslint-plugin';
 import unocss from '@unocss/eslint-config/flat';
 
 import longIfCurly from './scripts/eslint/long-if-curly';
+import moduleImports from './scripts/eslint/module-imports';
 import objectFunctionSpacing from './scripts/eslint/object-function-spacing';
 import sortObjectProps from './scripts/eslint/sort-object-props';
 
@@ -31,17 +32,24 @@ export default defineConfig(
   {
     plugins: { local: { rules: {
       'long-if-curly': longIfCurly,
+      'module-imports': moduleImports,
       'object-function-spacing': objectFunctionSpacing,
       'sort-object-props': sortObjectProps,
     } } },
   },
   {
     files: ['packages/playground/{src,scripts}/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['**/apps/**', '@apps/*', '@playground/*'] }] },
+    rules: {
+      'local/module-imports': 'error',
+      'no-restricted-imports': ['error', {
+        paths: ['@playground/core', '@playground/common', '@playground/iframe'],
+        patterns: ['**/apps/**', '@apps/*', 'tdesign-playground/*'],
+      }],
+    },
   },
   {
     files: ['apps/*/{src/**/*,vite.config}.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/main/*', '@playground/iframe/*', '**/packages/playground/src/**'] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/*', '**/packages/playground/**'] }] },
   },
   globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
   {

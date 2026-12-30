@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { compileExample } from '@playground/main/modules/editor/compiler';
+import { compileExample } from '@playground/core/modules/editor/compiler';
 
 describe('compiler', () => {
   test('普通 Vue 脚本同时生成两个运行时的产物，script setup 仅支持 Vue 2.7', async () => {

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { assetEntry, createAssetCache, loadPkg, loadPreviewIcons } from '@playground/main/modules/preview/services';
-import { createQueue, loadExtensionImports, prepareExtension } from '@playground/main/modules/preview/services/extensions';
-import { parsePkg } from '@playground/main/modules/preview/utils/versions';
+import { assetEntry, createAssetCache, loadPkg, loadPreviewIcons } from '@playground/core/modules/preview/services';
+import { createQueue, loadExtensionImports, prepareExtension } from '@playground/core/modules/preview/services/extensions';
+import { parsePkg } from '@playground/core/modules/preview/utils/versions';
 
 import { createEnvironment } from '../helpers/environment';
 

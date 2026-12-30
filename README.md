@@ -35,7 +35,7 @@ pnpm dev
 ├── packages/
 │   └── playground/                    # 通用 Playground
 │       └── src/
-│           ├── main/                  # 主界面、工作区状态与交互流程
+│           ├── core/                  # 主界面、工作区状态与交互流程
 │           ├── common/                # 主界面与沙盒共享的类型、通信协议和工具
 │           └── iframe/                # 示例执行、交互捕获与回放、画面采样
 ├── scripts/                           # 工程规范与工具

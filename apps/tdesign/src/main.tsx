@@ -1,8 +1,8 @@
-import { createPlayground } from '@playground/main';
+import { createPlayground } from 'tdesign-playground/core';
 
 import { project } from './config';
 
-import type { CompiledExample } from '@playground/common/config';
+import type { CompiledExample } from 'tdesign-playground/common';
 
 const examples = import.meta.glob<CompiledExample>('./assets/examples/*', {
   eager: true,

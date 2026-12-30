@@ -1,6 +1,6 @@
 import manifest from '../package.json' with { type: 'json' };
 
-import type { Environment } from '@playground/common/config';
+import type { Environment } from 'tdesign-playground/common';
 
 const dependency = /^\/((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@[~^]?\d+\.\d+\.\d+)\?target=es2022$/;
 const entry = {

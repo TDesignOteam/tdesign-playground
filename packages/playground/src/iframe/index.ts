@@ -1,16 +1,16 @@
 import './index.css';
 
-import { MessageBridge } from '../common/bridge';
-import { isRunMessage, isThemeMessage, MAX_ERROR_LENGTH } from '../common/protocol';
-import { applyTheme } from '../common/theme';
-import { installAnimationFrames } from './modules/animation';
-import { observeCanvas } from './modules/canvas';
-import { InteractionSession } from './modules/interaction';
-import { mountDemo } from './modules/runtime';
-import { VisualSession } from './modules/visual';
+import { MessageBridge } from '@playground/common/bridge';
+import { isRunMessage, isThemeMessage, MAX_ERROR_LENGTH } from '@playground/common/protocol';
+import { applyTheme } from '@playground/common/theme';
+import { installAnimationFrames } from '@playground/iframe/modules/animation';
+import { observeCanvas } from '@playground/iframe/modules/canvas';
+import { InteractionSession } from '@playground/iframe/modules/interaction';
+import { mountDemo } from '@playground/iframe/modules/runtime';
+import { VisualSession } from '@playground/iframe/modules/visual';
 
-import type { Environment } from '../common/config';
-import type { RunMessage } from '../common/protocol';
+import type { Environment } from '@playground/common/config';
+import type { RunMessage } from '@playground/common/protocol';
 import type { IframeAdapter } from './type';
 
 export type { IframeAdapter, IframeContext } from './type';

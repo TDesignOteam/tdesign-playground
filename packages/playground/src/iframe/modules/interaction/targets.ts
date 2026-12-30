@@ -1,7 +1,7 @@
-import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
+import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '@playground/common/dom';
 
-import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common/protocol';
-import type { IframeAdapter } from '../../type';
+import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '@playground/common/protocol';
+import type { IframeAdapter } from '@playground/iframe/type';
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
 

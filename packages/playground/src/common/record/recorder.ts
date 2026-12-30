@@ -1,7 +1,8 @@
-import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from '../protocol';
+import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from '@playground/common/protocol';
+
 import { isRecordedFiles, recordAction } from './files';
 
-import type { SyncAction } from '../protocol';
+import type { SyncAction } from '@playground/common/protocol';
 import type { RecordedAction } from './files';
 
 /**

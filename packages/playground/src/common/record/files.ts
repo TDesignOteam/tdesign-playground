@@ -1,6 +1,6 @@
-import { isSyncTarget } from '../protocol';
+import { isSyncTarget } from '@playground/common/protocol';
 
-import type { SyncAction, SyncTarget } from '../protocol';
+import type { SyncAction, SyncTarget } from '@playground/common/protocol';
 import type { Recording } from './recorder';
 
 interface RecordedFiles {

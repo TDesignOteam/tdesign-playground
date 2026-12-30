@@ -7,7 +7,7 @@ import { buildGuide } from './guide';
 import { buildPreviewPage } from './preview';
 
 import type { Plugin } from 'vite';
-import type { PlaygroundConfig } from '../src/common/config';
+import type { PlaygroundConfig } from '@playground/common/config';
 
 const GUIDE_INDEX = '/guide/index.html';
 

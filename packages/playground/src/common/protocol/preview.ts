@@ -1,8 +1,8 @@
-import { isFramework } from '../framework';
-import { isThemeMode } from '../theme';
+import { isFramework } from '@playground/common/framework';
+import { isThemeMode } from '@playground/common/theme';
 
-import type { Framework } from '../framework';
-import type { ThemeMode } from '../theme';
+import type { Framework } from '@playground/common/framework';
+import type { ThemeMode } from '@playground/common/theme';
 
 export interface PreviewLibrary {
   library: string;

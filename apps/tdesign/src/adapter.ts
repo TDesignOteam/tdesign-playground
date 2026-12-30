@@ -1,4 +1,4 @@
-import type { Environment } from '@playground/common/config';
+import type { Environment } from 'tdesign-playground/common';
 
 export const controls = {
   disabled: '.t-is-disabled',

@@ -1,4 +1,4 @@
-import { applyTheme, loadThemePreference } from '../../src/common/theme';
+import { applyTheme, loadThemePreference } from '@playground/common/theme';
 
 const ENTER_CLASS = 't-popup--animation-expand-enter-active';
 const LEAVE_CLASS = 't-popup--animation-expand-leave-active';

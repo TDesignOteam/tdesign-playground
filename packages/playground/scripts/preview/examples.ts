@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 import { normalizePath } from 'vite';
 
-import { localRuntimeFiles } from '../../src/common/runtime';
-import { compileExample } from '../../src/main/modules/editor/compiler';
+import { localRuntimeFiles } from '@playground/common/runtime';
+import { compileExample } from '@playground/core/modules/editor/compiler';
 
 import type { Plugin } from 'vite';
-import type { Environment } from '../../src/common/config';
+import type { Environment } from '@playground/common/config';
 
 const runtime = createRequire(import.meta.url);
 

@@ -1,13 +1,14 @@
-import { isSyncCommand } from '../../../common/protocol';
+import { isSyncCommand } from '@playground/common/protocol';
+
 import { InteractionCapture } from './capture';
 import { toSyncError } from './error';
 import { FocusMirror } from './focus';
 import { InteractionReplay } from './replay';
 import { InteractionTargets } from './targets';
 
-import type { MessageBridge } from '../../../common/bridge';
-import type { PlaybackState } from '../../../common/protocol';
-import type { IframeAdapter } from '../../type';
+import type { MessageBridge } from '@playground/common/bridge';
+import type { PlaybackState } from '@playground/common/protocol';
+import type { IframeAdapter } from '@playground/iframe/type';
 
 type Role = 'disabled' | 'follower' | 'primary';
 

@@ -1,6 +1,6 @@
-import { parseExtension } from '../../../common/extensions';
+import { parseExtension } from '@playground/common/extensions';
 
-import type { IframeContext } from '../../type';
+import type { IframeContext } from '@playground/iframe/type';
 import type { Program } from './load';
 import type { Factory, ModuleScope } from './modules';
 

@@ -10,7 +10,7 @@ import { buildGuide } from './guide';
 import { buildPreviewPage, copyDependencies, examples } from './preview';
 
 import type { ConfigEnv, UserConfig } from 'vite';
-import type { PlaygroundConfig } from '../src/common/config';
+import type { PlaygroundConfig } from '@playground/common/config';
 
 function getProcessCommand(pid: number) {
   try {
@@ -132,7 +132,7 @@ export async function playground(
     optimizeDeps: {
       entries: [
         'index.html',
-        fileURLToPath(new URL('../src/main/modules/**/*worker.ts', import.meta.url)),
+        fileURLToPath(new URL('../src/core/modules/**/*worker.ts', import.meta.url)),
       ],
     },
     resolve: {

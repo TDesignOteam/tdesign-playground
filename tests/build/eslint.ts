@@ -5,9 +5,53 @@ import { ESLint, RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 
 import longIfCurly from '../../scripts/eslint/long-if-curly';
+import moduleImports from '../../scripts/eslint/module-imports';
 import objectFunctionSpacing from '../../scripts/eslint/object-function-spacing';
 
 describe('eslint', () => {
+  test('跨模块使用源码别名，同模块保留相对路径', () => {
+    const filename = 'packages/playground/src/core/modules/share/example.ts';
+    const errors = [{ messageId: 'path' }];
+    const tester = new RuleTester({ languageOptions: { parser: tseslint.parser } });
+
+    tester.run('module-imports', moduleImports, {
+      valid: [
+        {
+          filename,
+          code: 'import \'./local\';',
+        },
+        {
+          filename,
+          code: 'import type { Recording } from \'@playground/common/record\';',
+        },
+        {
+          filename: 'packages/playground/src/index.ts',
+          code: 'export { createPlayground } from \'./core\';',
+        },
+      ],
+      invalid: [
+        {
+          filename,
+          code: 'import type { Recording } from \'../../../common/record\';',
+          output: 'import type { Recording } from \'@playground/common/record\';',
+          errors,
+        },
+        {
+          filename,
+          code: 'export * from \'../preview/utils\';',
+          output: 'export * from \'@playground/core/modules/preview/utils\';',
+          errors,
+        },
+        {
+          filename,
+          code: 'import(\'@playground/core/modules/share/framework\');',
+          output: 'import(\'./framework\');',
+          errors,
+        },
+      ],
+    });
+  });
+
   test('超长单行 if', () => {
     const tester = new RuleTester();
     const statement = 'if (ready) proceed();';

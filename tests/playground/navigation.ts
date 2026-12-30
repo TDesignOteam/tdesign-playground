@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { hasWorkspaceChanges, resolveEnvironment } from '@playground/main/navigation';
+import { hasWorkspaceChanges, resolveEnvironment } from '@playground/core/navigation';
 
 import { createEnvironment } from '../helpers/environment';
 
