@@ -127,6 +127,12 @@ interface ChangeAction {
   value: FieldValue;
 }
 
+interface FileAction {
+  files: FileList;
+  target: SyncTarget;
+  type: 'files';
+}
+
 interface SelectionAction {
   selection: TextSelection;
   target: SyncTarget;
@@ -159,6 +165,7 @@ export type SyncAction =
   | CompositionAction
   | DragAction
   | ElementScrollAction
+  | FileAction
   | FocusAction
   | HoverAction
   | InputAction
@@ -301,6 +308,8 @@ export function isSyncAction(value: unknown): value is SyncAction {
   if (!('target' in value)) return false;
 
   switch (value.type) {
+    case 'files':
+      return isTarget(value.target) && 'files' in value && typeof FileList !== 'undefined' && value.files instanceof FileList;
     case 'focus':
       return (value.target === null || isTarget(value.target)) && 'visible' in value && typeof value.visible === 'boolean';
     case 'scroll':

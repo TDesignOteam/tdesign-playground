@@ -132,6 +132,41 @@ describe('sync', () => {
     await pointer.waitFor();
   });
 
+  test('表单输入按原值同步，分享录制后可回放密码和验证码', async (t) => {
+    const { left, page, right } = await runReactSync(t, `import { useState } from 'react';
+      export default () => {
+        const [password, setPassword] = useState('');
+        return <>
+          <input placeholder="验证码" />
+          <input type="password" onChange={e => setPassword(e.target.value)} />
+          <output>{password.length}</output>
+        </>;
+      }`);
+
+    await page.getByText('开始录制', { exact: true }).click();
+    await confirmRecording(page);
+    const code = '1234';
+    const password = 'test-only';
+
+    async function checkInputs(panel: typeof left) {
+      await panel.getByText(String(password.length), { exact: true }).waitFor();
+      assert.equal(await panel.getByPlaceholder('验证码').inputValue(), code);
+      assert.equal(await panel.locator('input[type=password]').inputValue(), password);
+    }
+
+    await left.getByPlaceholder('验证码').fill(code);
+    await left.locator('input[type=password]').fill(password);
+    await checkInputs(right);
+
+    await page.getByText('结束录制', { exact: true }).click();
+    await page.getByText('一键复现', { exact: true }).waitFor();
+    await page.getByText('分享', { exact: true }).click();
+    const url = await page.locator('.t-dialog textarea').inputValue();
+    await page.goto(url);
+    await page.getByText('运行并复现', { exact: true }).click();
+    await checkInputs(left);
+  });
+
   test('同步和回放保留输入法的中间文本、确认按键及提交结果', async (t) => {
     const { left, page, right } = await runReactSync(t, `import { useState } from 'react';
       export default () => {

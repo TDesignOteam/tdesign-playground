@@ -140,7 +140,6 @@ export const Navigation: FC<Props> = ({ blocked, snapshot }) => {
         >
           切换后将加载默认示例，重置当前源码、预览面板和已选依赖。
           {recording && snapshot && !snapshot.recording && <p>本次仅分享源码和配置，不包含录制操作。</p>}
-          {!limit && snapshot?.recording && <p>链接包含录制的操作和普通输入内容。</p>}
           {snapshot && (
             <div className="mt-td-4">
               {limit ?? (

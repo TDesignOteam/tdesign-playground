@@ -18,7 +18,7 @@ export interface Recording {
 type PointerSample = [delay: number, x: number, y: number, panelId?: number];
 
 interface Step {
-  action: SyncAction;
+  action: Exclude<SyncAction, { type: 'files' }>;
   // 距上一步操作的毫秒数
   delay: number;
   // 同步步骤广播到所有面板，未指定面板的独立步骤使用录制来源
@@ -33,6 +33,11 @@ export const PLAYBACK_COMPLETION_DELAY_MS = 480;
 const MAX_POINTS = MAX_DURATION / POINTER_INTERVAL + 1;
 const MAX_STEP_SIZE = 160_000;
 
+function canRecord(action: SyncAction): action is Step['action'] {
+  // 文件列表仅在面板间实时传递，不写入录制与分享链接
+  return action.type !== 'files';
+}
+
 export function isRecording(value: unknown, ids: Set<number>): value is Recording {
   if (!value || typeof value !== 'object') return false;
 
@@ -46,7 +51,7 @@ export function isRecording(value: unknown, ids: Set<number>): value is Recordin
 
   if (!steps.every(step => step && Number.isInteger(step.delay) && step.delay >= 0
     && (step.panelId === undefined || (!syncEnabled && ids.has(step.panelId)))
-    && (duration += step.delay) <= MAX_DURATION && isSyncAction(step.action))) return false;
+    && (duration += step.delay) <= MAX_DURATION && isSyncAction(step.action) && canRecord(step.action))) return false;
 
   if (trail !== undefined) {
     if (!Array.isArray(trail) || trail.length > MAX_POINTS) return false;
@@ -178,7 +183,7 @@ export class Recorder {
   }
 
   append(action: SyncAction, time: number, panelId?: number) {
-    if (this.limited) return false;
+    if (this.limited || !canRecord(action)) return false;
 
     const elapsed = Math.round(time - this.started);
     const sameInterval = Math.floor(this.duration / POINTER_INTERVAL) === Math.floor(elapsed / POINTER_INTERVAL);
