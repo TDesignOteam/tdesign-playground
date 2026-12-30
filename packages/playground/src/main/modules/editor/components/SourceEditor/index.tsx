@@ -100,14 +100,15 @@ const SOURCE_THEME = EditorView.theme({
 
 export const SourceEditor: FC<Props> = ({ draft, editor, framework, wrap, onChange, onRun }) => {
   const container = useRef<HTMLDivElement>(null);
+
   // 仅在重建编辑器时读取最新草稿，输入时保留现有视图和撤销历史
-  const readDraft = useEffectEvent(() => draft);
+  const getDraft = useEffectEvent(() => draft);
 
   useEffect(() => {
     if (!container.current) return;
 
     const view = new EditorView({
-      doc: readDraft(),
+      doc: getDraft(),
       extensions: [
         basicSetup,
         WRAPPING.of(EditorView.lineWrapping),

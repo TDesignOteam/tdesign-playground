@@ -3,13 +3,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { MessageBridge } from '../../../../../common/bridge';
 import { parseExtension, resolveExtensions } from '../../../../../common/extensions';
 import { isVue27, RUNTIMES } from '../../../../../common/framework';
-import { isPreviewEvent, MAX_ERROR_LENGTH } from '../../../../../common/protocol';
+import { isPreviewEvent, MAX_ERROR_LENGTH, PREVIEW_RESPONSE_TIMEOUT } from '../../../../../common/protocol';
 import { usePlayground } from '../../../../context';
 import { pinPanel } from '../../../../store/record';
 import { useWorkspacePreview } from '../../../../store/workspace';
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
 import { formatPkgLabel } from '../../utils';
-import { monitorPreview } from './heartbeat';
 
 import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common/protocol';
 
@@ -20,6 +19,45 @@ export interface PreviewOptions {
 }
 
 type PreviewStatus = 'loading' | 'ready' | 'error' | 'timeout';
+
+/**
+ * 监测已挂载预览的响应状态，返回停止监测的清理函数
+ */
+function monitorPreview(bridge: MessageBridge, onStall: (stalled: boolean) => void) {
+  let timer: ReturnType<typeof setTimeout>;
+  let state: 'idle' | 'pending' | 'stalled' = 'idle';
+
+  function ping() {
+    state = 'pending';
+    bridge.send('ping');
+    timer = setTimeout(() => {
+      // 多个面板可能共用渲染线程，超时后保留恢复机会，由用户决定是否停止
+      state = 'stalled';
+      onStall(true);
+    }, PREVIEW_RESPONSE_TIMEOUT);
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (state === 'stalled') onStall(false);
+
+    state = 'idle';
+    if (!document.hidden) timer = setTimeout(ping, 1000);
+  }
+
+  const unsubscribe = bridge.subscribe((message) => {
+    if (state !== 'idle' && message === 'pong') schedule();
+  });
+
+  document.addEventListener('visibilitychange', schedule);
+  schedule();
+
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', schedule);
+    unsubscribe();
+  };
+}
 
 export function usePreview({ blocked, previewId, version }: PreviewOptions) {
   const { storagePrefix } = usePlayground();
