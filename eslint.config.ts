@@ -43,7 +43,7 @@ export default defineConfig(
     files: ['apps/*/{src/**/*,vite.config}.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', { patterns: ['@playground/main/*', '@playground/iframe/*', '**/packages/playground/src/**'] }] },
   },
-  globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/']),
+  globalIgnores(['**/.generated/', '**/.vercel/', '**/dist/', '**/dist-runner/']),
   {
     files: ['*.js', '*.ts', 'scripts/eslint/**/*.ts', 'tests/**/*.ts', 'packages/*/tests/**/*.ts', 'packages/playground/scripts/**/*.{js,ts}'],
     extends: [js.configs.recommended],
