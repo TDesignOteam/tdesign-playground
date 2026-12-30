@@ -2,7 +2,7 @@ import { parseExtension, validExtensions } from '../../../common/extensions';
 import { RUNTIMES } from '../../../common/framework';
 import { isRecording, replayTargets } from '../../../common/record';
 import { isThemeMode } from '../../../common/theme';
-import { isRecord } from '../../../common/validation';
+import { isObject } from '../../../common/validation';
 import { isLibraryRelease, isRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../preview/utils';
 import { MAX_PANELS } from '../workspace/constants';
 
@@ -29,7 +29,7 @@ function isPrNumber(value: unknown) {
 }
 
 function isPanel(value: unknown, environment: Environment): value is PanelConfig {
-  if (!isRecord(value)) return false;
+  if (!isObject(value)) return false;
 
   const { extensionPrNumbers, extensions, id, prNumber, runtimeVersion, version } = value;
 
@@ -44,7 +44,7 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
   if (extensions !== undefined && !validExtensions(extensions, environment)) return false;
 
   if (extensionPrNumbers !== undefined) {
-    if (!isRecord(extensionPrNumbers) || !Array.isArray(extensions)) return false;
+    if (!isObject(extensionPrNumbers) || !Array.isArray(extensions)) return false;
 
     for (const [source, number] of Object.entries(extensionPrNumbers)) {
       if (!extensions.includes(source) || !isPrNumber(number)) return false;
@@ -70,7 +70,7 @@ function isPanel(value: unknown, environment: Environment): value is PanelConfig
 }
 
 function isReview(value: unknown, environment: Environment): value is ReviewContext {
-  if (!isRecord(value)) return false;
+  if (!isObject(value)) return false;
 
   const { base, baseSha, headSha, number, repo, title } = value;
 
@@ -86,7 +86,7 @@ function isReview(value: unknown, environment: Environment): value is ReviewCont
  * 校验工作区快照所属环境、面板配置和主面板编号
  */
 export function isShareSnapshot(value: unknown, environment: Environment): value is Omit<ShareSnapshot, 'recording'> {
-  if (!isRecord(value) || value.framework !== environment.framework) return false;
+  if (!isObject(value) || value.framework !== environment.framework) return false;
   if (value.review !== undefined && !isReview(value.review, environment)) return false;
 
   const { panels, primaryId, source, syncEnabled, theme, visualDiff } = value;
@@ -258,7 +258,7 @@ export async function parseShare(hash: string, environments: Environment[], requ
     return { error: INVALID_LINK };
   }
 
-  if (!isRecord(data)) return { error: INVALID_LINK };
+  if (!isObject(data)) return { error: INVALID_LINK };
 
   if (!Object.hasOwn(data, 'framework')) {
     if (typeof data.source !== 'string') return { error: INVALID_LINK };

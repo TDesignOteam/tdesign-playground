@@ -1,5 +1,5 @@
 import { RUNTIMES } from '../../../../common/framework';
-import { isRecord } from '../../../../common/validation';
+import { isObject } from '../../../../common/validation';
 import { compareReleases, isLibraryRelease, isSupportedRuntime } from '../utils';
 import { getFileText } from './resource';
 
@@ -22,14 +22,14 @@ async function releaseCatalog(packageName: string, accept: (version: string) => 
 
   const metadata: unknown = JSON.parse(await getFileText(response, 'catalog.json', packageName));
 
-  if (!isRecord(metadata) || !isRecord(metadata.versions)) {
+  if (!isObject(metadata) || !isObject(metadata.versions)) {
     throw new Error(`npm 未返回 ${packageName} 的有效版本列表。`);
   }
 
   const releases = Object.keys(metadata.versions).filter(accept)
     .sort((a, b) => compareReleases(b, a));
   const tags = metadata['dist-tags'];
-  const tagged = isRecord(tags) ? tags.latest : undefined;
+  const tagged = isObject(tags) ? tags.latest : undefined;
   const latest = typeof tagged === 'string' && releases.includes(tagged) ? tagged : releases[0];
   if (!latest) throw new Error(`npm 未返回 ${packageName} 的可用稳定版本。`);
   return {

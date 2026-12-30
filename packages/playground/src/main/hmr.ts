@@ -1,4 +1,4 @@
-import { isRecord } from '../common/validation';
+import { isObject } from '../common/validation';
 import { isShareSnapshot } from './modules/share';
 
 import type { Environment } from '../common/config';
@@ -29,7 +29,7 @@ export function restoreWorkspace(prefix: string, environment: Environment) {
 
   const data: unknown = hot.data.workspace ?? takeReload(prefix);
   delete hot.data.workspace;
-  if (!isRecord(data) || data.url !== location.href) return;
+  if (!isObject(data) || data.url !== location.href) return;
 
   const { draft, packages, snapshot } = data;
   if (!isShareSnapshot(snapshot, environment) || typeof draft !== 'string') return;

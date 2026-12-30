@@ -1,6 +1,6 @@
 import { RUNTIMES } from '../../../../common/framework';
 import { localRuntimeFiles, reactRuntimeFiles, vueRuntimeFiles } from '../../../../common/runtime';
-import { isRecord } from '../../../../common/validation';
+import { isObject } from '../../../../common/validation';
 import { isLibraryRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../utils';
 import { fetchPkgAssets } from './esm';
 import { fetchNpmFile } from './npm';
@@ -179,7 +179,7 @@ export function loadPkg(pkg: PkgSource, refreshId: number, storagePrefix: string
 }
 
 function declaredRange(metadata: unknown, dependency: string) {
-  if (!isRecord(metadata) || !isRecord(metadata.dependencies)) return;
+  if (!isObject(metadata) || !isObject(metadata.dependencies)) return;
 
   const range = metadata.dependencies[dependency];
   return typeof range === 'string' ? range : undefined;

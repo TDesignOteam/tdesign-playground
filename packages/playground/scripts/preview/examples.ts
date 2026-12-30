@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 
 import { localRuntimeFiles } from '../../src/common/runtime';
-import { isRecord } from '../../src/common/validation';
+import { isObject } from '../../src/common/validation';
 import { compileExample } from '../../src/main/modules/editor/compiler';
 
 import type { Plugin } from 'vite';
@@ -44,7 +44,7 @@ async function vendor(destination: URL, name: string, version: string, file: str
   const manifest = workspace.resolve(alias + '/package.json');
   const metadata: unknown = JSON.parse(await readFile(manifest, 'utf8'));
 
-  if (!isRecord(metadata) || metadata.name !== name || metadata.version !== version) {
+  if (!isObject(metadata) || metadata.name !== name || metadata.version !== version) {
     throw new Error(`请检查 ${name}@${version} 的本地依赖`);
   }
 
