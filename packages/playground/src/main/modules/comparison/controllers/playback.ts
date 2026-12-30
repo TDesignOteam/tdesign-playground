@@ -1,7 +1,7 @@
-import { PLAYBACK_COMPLETION_DELAY_MS } from '../../../../common/recording';
+import { PLAYBACK_COMPLETION_DELAY_MS, playbackAction } from '../../../../common/record';
 
 import type { SyncAction } from '../../../../common/protocol';
-import type { Recording } from '../../../../common/recording';
+import type { Recording } from '../../../../common/record';
 
 /**
  * 按录制时间推进操作和指针轨迹，仅操作需要等待面板确认
@@ -38,7 +38,7 @@ export class Playback {
     this.due += step.delay;
     this.timer = setTimeout(() => {
       this.cursor++;
-      this.dispatch(step.action, this.targetsFor(step.panelId));
+      this.dispatch(playbackAction(step.action), this.targetsFor(step.panelId));
     }, Math.max(0, Math.ceil(this.due - performance.now())));
   }
 

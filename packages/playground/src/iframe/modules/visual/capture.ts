@@ -2,7 +2,6 @@ import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
 import { MAX_VISUAL_NODES } from '../../../common/protocol';
 import { canvasOffset, createScanBudget, followsCanvas, MAX_SCANNED_ELEMENTS } from '../canvas';
 import { exampleClassNames, mirroredClasses } from '../interaction/styles';
-import { isSensitive, privateValues } from '../privacy';
 
 import type { VisualSnapshot } from '../../../common/protocol';
 
@@ -225,7 +224,6 @@ export function capture(root: Element, canvas: HTMLElement) {
     },
   ];
 
-  const containsPrivate = privateValues();
   const visit = createScanBudget(150);
 
   function visitChildren(children: HTMLCollection, parent: string, scope: string, counts: Map<string, number>, depth: number, offset: number, inRegion = false) {
@@ -238,10 +236,7 @@ export function capture(root: Element, canvas: HTMLElement) {
         return;
       }
 
-      if (element.matches(SKIPPED_ELEMENTS_SELECTOR) || isSensitive(element)) continue;
-      if ([...ANCHOR_ATTRIBUTES, 'class', 'role', 'aria-invalid', 'placeholder'].some(name => containsPrivate(element.getAttribute(name) ?? ''))) {
-        continue;
-      }
+      if (element.matches(SKIPPED_ELEMENTS_SELECTOR)) continue;
 
       const tag = element.localName;
       const index = indexes.get(tag) ?? 0;
@@ -277,7 +272,7 @@ export function capture(root: Element, canvas: HTMLElement) {
           if (node.nodeType === Node.TEXT_NODE) direct += node.textContent;
         }
 
-        const text = containsPrivate(direct) ? '已隐藏' : direct.replace(/\s+/g, ' ').trim().slice(0, 4000);
+        const text = direct.replace(/\s+/g, ' ').trim().slice(0, 4000);
         const before = generatedContent(element, '::before');
         const after = generatedContent(element, '::after');
 

@@ -1,11 +1,11 @@
 import { isSyncEvent } from '../../../../common/protocol';
-import { MAX_DURATION, Recorder, recordingRequiresPanel, replayTargets } from '../../../../common/recording';
+import { MAX_DURATION, missingFiles, Recorder, recordingRequiresPanel, replayTargets } from '../../../../common/record';
 import { Playback } from './playback';
 import { SyncQueue } from './syncQueue';
 
 import type { MessageBridge } from '../../../../common/bridge';
 import type { SyncAction, SyncCommand } from '../../../../common/protocol';
-import type { Recording } from '../../../../common/recording';
+import type { Recording } from '../../../../common/record';
 
 export interface InteractionState {
   enabled: boolean;
@@ -130,12 +130,14 @@ export class InteractionController {
       if (!isSyncEvent(data)) return;
 
       switch (data.type) {
-        case 'ready':
+        case 'ready': {
           if (link.ready || this.state.failedIds.includes(previewId)) return;
 
           link.ready = true;
           this.refreshConnections();
           return;
+        }
+
         case 'pointer':
         case 'action': {
           if (this.state.phase && this.state.phase !== 'recording') return;
@@ -168,7 +170,7 @@ export class InteractionController {
           return;
         }
 
-        case 'sync-error':
+        case 'sync-error': {
           if (this.recorder && this.targets.includes(previewId)) {
             return this.stopRecording('无法记录该操作，请重试');
           }
@@ -177,9 +179,12 @@ export class InteractionController {
 
           this.fail(previewId, data.error, 'capture', data.event);
           return;
-        case 'result':
+        }
+
+        case 'result': {
           this.queue.acknowledge(previewId, data.id, data.error);
           return;
+        }
       }
     });
 
@@ -337,6 +342,8 @@ export class InteractionController {
     if (play && !recording) return;
 
     if (play && recording) {
+      if (missingFiles(recording)) return;
+
       this.targets = replayTargets(recording, this.previews);
       const enabled = recording.enabled;
       const primaryId = enabled && this.previews.has(recording.primaryId) ? recording.primaryId : this.state.primaryId;

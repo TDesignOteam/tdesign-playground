@@ -317,7 +317,7 @@ export function useWorkspaceSync() {
   }));
 }
 
-export function useWorkspaceRecording() {
+export function useWorkspaceRecord() {
   return useWorkspaceStore(({ comparison, compilation, controls, panels }) => ({
     compiled: Boolean(compilation.artifact && !compilation.compiling && !compilation.error),
     compiling: compilation.compiling,

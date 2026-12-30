@@ -6,7 +6,7 @@ import less from 'less';
 import { Marked } from 'marked';
 
 import { RUNTIMES } from '../../src/common/framework';
-import { MAX_DURATION } from '../../src/common/recording';
+import { MAX_DURATION } from '../../src/common/record';
 
 import type { PlaygroundConfig } from '../../src/common/config';
 

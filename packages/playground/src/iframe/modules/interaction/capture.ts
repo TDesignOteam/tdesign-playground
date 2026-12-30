@@ -1,7 +1,6 @@
 import { CHECK_INPUT_SELECTOR } from '../../../common/dom';
 import { isNavigationKey, isSyncAction, MOUSE_EVENTS, POINTER_SCALE } from '../../../common/protocol';
 import { canvasOffset, viewportScrollEnd } from '../canvas';
-import { isSensitive } from '../privacy';
 import { toSyncError } from './error';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
@@ -147,6 +146,19 @@ export class InteractionCapture {
   };
 
   private captureFieldAction(event: Event, element: Element): SyncAction | undefined {
+    if (element instanceof HTMLInputElement && element.type === 'file') {
+      // 在组件清空控件前采集文件列表，后续 change 事件不重复同步
+      if (event.type !== 'input' || !element.files) return;
+
+      const target = this.targets.capture(element);
+      if (!target) return;
+      return {
+        files: element.files,
+        target,
+        type: 'files',
+      };
+    }
+
     const field = editableFrom(element);
     if (!field || field === this.checkedByClick) return;
 
@@ -396,7 +408,7 @@ export class InteractionCapture {
 
     if (!event.buttons) {
       const { clientX: x, clientY: y } = event;
-      // 未匹配到可同步元素时仅采集背景，敏感目标不产生轨迹
+      // 未匹配到可同步元素时仅采集背景
       if (event.target !== this.pointerTarget && !this.targets.isBackground(event.target)) return;
 
       this.pendingPointer = {
@@ -538,7 +550,6 @@ export class InteractionCapture {
     const { x, y } = point;
     const last = this.lastPointer;
     if (last && Math.hypot(x - last.x, y - last.y) < 2) return;
-    if (this.pointerTarget && isSensitive(this.pointerTarget)) return;
 
     // 复用悬停位置，按目标元素的尺寸映射不同宽度的面板。背景按视口映射
     const target = this.pointerTarget;

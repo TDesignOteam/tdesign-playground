@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { isSyncCommand, isSyncEvent } from '@playground/common/protocol';
-import { isRecording, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common/recording';
+import { isRecording, MAX_DURATION, PLAYBACK_COMPLETION_DELAY_MS, Recorder } from '@playground/common/record';
 import { InteractionController } from '@playground/main/modules/comparison/controllers/interaction';
 import { createShareUrl, parseShare } from '@playground/main/modules/share';
-import { pinPanel, sharePanels } from '@playground/main/store/recording';
+import { pinPanel, sharePanels } from '@playground/main/store/record';
 
 import { createEnvironment } from '../helpers/environment';
 import { mockGlobals } from './helpers/globals';
 
 import type { MessageBridge } from '@playground/common/bridge';
 import type { SyncAction, SyncCommand } from '@playground/common/protocol';
-import type { Recording } from '@playground/common/recording';
+import type { Recording } from '@playground/common/record';
 import type { InteractionState } from '@playground/main/modules/comparison/controllers/interaction';
 
 interface SelectionBox {
@@ -57,7 +57,7 @@ function previewConnection(controller: InteractionController, receive: Record<nu
   };
 }
 
-describe('recording', () => {
+describe('record', () => {
   test('录制保留首次等待和长间隔，剔除结束录制时的失焦', () => {
     const recorder = new Recorder(0);
     recorder.append(action, 2000);
@@ -140,6 +140,42 @@ describe('recording', () => {
         trail: [[0, x, 0, 1]],
       }, ids), false);
     }
+  });
+
+  test('文件步骤只接受有效的扩展名列表，允许清空选择', () => {
+    const target = {
+      path: [{
+        count: 1,
+        index: 0,
+        tag: 'input',
+      }],
+      scope: 'demo',
+    };
+
+    function valid(selection: object) {
+      return isRecording({
+        enabled: false,
+        primaryId: 1,
+        steps: [{
+          action: {
+            target,
+            type: 'files',
+            ...selection,
+          },
+          delay: 0,
+        }],
+      }, new Set([1]));
+    }
+
+    assert.ok(valid({ extensions: [] }));
+    assert.ok(valid({ extensions: ['.txt', ''] }));
+    assert.equal(valid({}), false);
+    assert.equal(valid({ extensions: ['.txt,.csv'] }), false);
+    assert.equal(valid({ extensions: [null] }), false);
+    assert.equal(valid({
+      extensions: ['.txt'],
+      files: [],
+    }), false);
   });
 
   test('分享拒绝未知动作、无效定位、异常延时及超限录制', () => {

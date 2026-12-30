@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { RuleTester } from 'eslint';
+import { ESLint, RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 
 import longIfCurly from '../../scripts/eslint/long-if-curly';
@@ -86,6 +87,20 @@ describe('eslint', () => {
         },
       ],
     });
+  });
+
+  test('连续 switch 标签共用语句块，且所有分支语句位于块内', async () => {
+    const eslint = new ESLint();
+
+    for (const [branches, expected] of [
+      ['case 1: case 2: { break; } default: { break; }', 0],
+      ['case 1: break; default: break;', 2],
+      ['case 1: { run(); } break;', 1],
+    ] as const) {
+      const [result] = await eslint.lintText(`switch (value) { ${branches} }`, { filePath: import.meta.filename });
+      assert.equal(result.fatalErrorCount, 0);
+      assert.equal(result.messages.filter(message => message.ruleId === 'no-restricted-syntax').length, expected, branches);
+    }
   });
 
   test('对象函数成员间距', () => {

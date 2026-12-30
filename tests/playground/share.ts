@@ -5,13 +5,13 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { project } from '@apps/tdesign';
 import { panelPullRequests } from '@playground/main/modules/preview/utils';
 import { createShareContent, createShareUrl, parseShare, pinnedVersionMessage, ShareSizeError } from '@playground/main/modules/share';
-import { pinPanel, resolvedPanels } from '@playground/main/store/recording';
+import { pinPanel, resolvedPanels } from '@playground/main/store/record';
 
 import { createEnvironment } from '../helpers/environment';
 
 import type { Framework } from '@playground/common/framework';
 import type { SyncAction, SyncTarget } from '@playground/common/protocol';
-import type { Recording } from '@playground/common/recording';
+import type { Recording } from '@playground/common/record';
 import type { ShareResult, ShareSnapshot } from '@playground/main/modules/share';
 
 const environments = (['react', 'vue', 'vue-next'] as const).map(framework => createEnvironment({ framework }));
@@ -686,7 +686,7 @@ describe('share', () => {
   });
 
   test('普通分享固定已运行依赖，保留未引用的候选和未就绪面板', async () => {
-    const { resolvedPanels, unchangedTargets } = await import('@playground/main/store/recording');
+    const { resolvedPanels, unchangedTargets } = await import('@playground/main/store/record');
     const env = createEnvironment({ extension: () => ({ title: 'Extra' }) });
     const panel = {
       id: 1,

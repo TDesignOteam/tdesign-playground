@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { confirmRecording, example, readShare, runVue, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
-describe('recording', () => {
+describe('record', () => {
   for (const sync of [true, false]) {
     test(sync ? '同步录制选择操作，分享回放保留模式与徽章设置' : '独立录制选择操作后只回放目标面板', async (t) => {
       const page = await example(t, sync, ['@tdesign-vue-next/chat@latest']);
@@ -52,6 +52,73 @@ describe('recording', () => {
       await page.getByText('一键复现', { exact: true }).waitFor();
     });
   }
+
+  test('补选文件须一次匹配全部步骤，复现按扩展名和同类文件的选择顺序分配', async (t) => {
+    const target = {
+      anchor: {
+        by: 'id',
+        count: 1,
+        index: 0,
+        tag: 'input',
+        value: 'files',
+      },
+      path: [],
+      scope: 'demo',
+    };
+    const page = await workspace(t, shareHash({
+      framework: 'vue-next',
+      panels: [{
+        id: 1,
+        version: '1.21.1',
+      }],
+      primaryId: 1,
+      recording: {
+        enabled: false,
+        primaryId: 1,
+        steps: [['.txt'], ['', '.csv', '.txt']].map(extensions => ({
+          action: {
+            extensions,
+            target,
+            type: 'files',
+          },
+          delay: 0,
+        })),
+      },
+      source: `<template>
+        <input id="files" type="file" multiple @change="pick">
+        <output>{{ groups.join(';') }}</output>
+      </template>
+      <script setup>
+        import { ref } from 'vue'
+        const groups = ref([])
+        function pick(event) {
+          groups.value.push(Array.from(event.target.files, file => file.name).join(','))
+        }
+      </script>`,
+      syncEnabled: false,
+      theme: 'light',
+      visualDiff: false,
+    }));
+
+    await page.getByText('跳过', { exact: true }).click();
+    const choose = page.getByRole('button', { name: '选择文件并复现' });
+
+    async function select(names: string[]) {
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose.click()]);
+      assert.ok(chooser.isMultiple());
+      await chooser.setFiles(names.map(name => ({
+        buffer: Buffer.alloc(0),
+        mimeType: 'text/plain',
+        name,
+      })));
+    }
+
+    await select(['only.txt']);
+    await select(['a.txt', 'b.txt', 'c.txt', 'd.txt']);
+    assert.equal(await page.locator('iframe').count(), 0);
+    await select(['data.CSV', 'first.txt', 'extra.md', 'second.txt']);
+    await page.frameLocator('iframe').locator('output').getByText('first.txt;extra.md,data.CSV,second.txt').waitFor();
+  });
 
   test('次面板查询失败时仍能独立回放主面板并显示不可用状态', async (t) => {
     const page = await workspace(t, '?pr=123');

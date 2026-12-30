@@ -1,12 +1,12 @@
 import { parseExtension, validExtensions } from '../../../common/extensions';
 import { RUNTIMES } from '../../../common/framework';
-import { isRecording, replayTargets } from '../../../common/recording';
+import { isRecording, replayTargets } from '../../../common/record';
 import { isThemeMode } from '../../../common/theme';
 import { isLibraryRelease, isRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../preview/utils';
 import { MAX_PANELS } from '../workspace/constants';
 
 import type { Environment } from '../../../common/config';
-import type { Recording } from '../../../common/recording';
+import type { Recording } from '../../../common/record';
 import type { PanelConfig, ReviewContext } from '../workspace/types';
 import type { ShareContent, ShareResult, ShareSnapshot } from './types';
 

@@ -6,7 +6,6 @@ import { applyTheme } from '../common/theme';
 import { installAnimationFrames } from './modules/animation';
 import { observeCanvas } from './modules/canvas';
 import { InteractionSession } from './modules/interaction';
-import { installPrivateFields } from './modules/privacy';
 import { mountDemo } from './modules/runtime';
 import { VisualSession } from './modules/visual';
 
@@ -141,13 +140,11 @@ export function mountIframe(environments: Environment[], adapter: IframeAdapter)
       }
 
       installAnimationFrames(window);
-      const releaseFields = installPrivateFields(adapter.controls);
       const interaction = new InteractionSession(container, canvas, bridge, adapter.controls);
       const visuals = new VisualSession(container, canvas, bridge);
 
       dispose = () => {
         stopObservingCanvas?.();
-        releaseFields();
         interaction.dispose();
         visuals.dispose();
         bridge.close();

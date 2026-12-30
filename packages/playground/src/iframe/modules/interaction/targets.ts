@@ -1,12 +1,11 @@
 import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
-import { isSensitive, privateValues } from '../privacy';
 
 import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common/protocol';
 import type { IframeAdapter } from '../../type';
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
 
-const BUTTON_INPUT_SELECTOR = 'input:is([type="button"],[type="submit"],[type="reset"],[type="image"],[type="hidden"])';
+const NON_EDITABLE_INPUT_SELECTOR = 'input:is([type="button"],[type="submit"],[type="reset"],[type="image"],[type="hidden"],[type="file"])';
 const INTERACTIVE_CONTENT_SELECTOR = 'a[href],audio[controls],button,details,embed,iframe,img[usemap],input:not([type="hidden"]),select,textarea,video[controls]';
 
 const SEMANTIC_FIELDS = ['label', 'name', 'placeholder', 'id', 'text'] as const;
@@ -32,8 +31,6 @@ export class InteractionTargets {
   }
 
   capture(element: Element, anchorText = true): SyncTarget | undefined {
-    if (isSensitive(element)) return;
-
     const scope = this.root.contains(element) ? 'demo' : 'portal';
     if (!this.includes(element, scope) || !this.isAvailable(element)) return;
 
@@ -134,7 +131,7 @@ export class InteractionTargets {
     if (!selector || !(element instanceof Element)) return null;
 
     const region = element.closest(selector);
-    if (!region || isSensitive(element)) return null;
+    if (!region) return null;
 
     const anchor = element.closest('[' + SYNC_ID_ATTRIBUTE + ']');
     return anchor && region !== anchor && region.contains(anchor) ? null : region;
@@ -201,6 +198,11 @@ export class InteractionTargets {
   }
 
   private isAvailable(element: Element) {
+    // 上传组件通常通过可见按钮触发隐藏的文件输入框
+    if (element instanceof HTMLInputElement && element.type === 'file') {
+      return !element.parentElement?.closest(this.hiddenSelector);
+    }
+
     if (element.closest(this.hiddenSelector)) return false;
 
     if (element instanceof HTMLInputElement && element.matches(CHECK_INPUT_SELECTOR)) {
@@ -253,10 +255,7 @@ export class InteractionTargets {
 
   private toAnchor(scope: SyncTarget['scope'], element: Element, by: AnchorField): ElementAnchor | undefined {
     const value = this.anchorValue(element, by);
-
-    if (!value || value.length > 300 || privateValues()(value) || element.querySelector('[data-sensitive]')) {
-      return;
-    }
+    if (!value || value.length > 300) return;
 
     const key = {
       by,
@@ -277,10 +276,9 @@ export class InteractionTargets {
 }
 
 export function editableFrom(element: Element): Editable | undefined {
-  if (isSensitive(element)) return;
-
   if (element instanceof HTMLInputElement) {
-    if (!element.matches(BUTTON_INPUT_SELECTOR)) return element;
+    // 文件选择只能由用户手动完成，无法通过写入字符串回放
+    if (!element.matches(NON_EDITABLE_INPUT_SELECTOR)) return element;
     return;
   }
 
