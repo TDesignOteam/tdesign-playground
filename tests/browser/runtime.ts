@@ -250,6 +250,36 @@ describe('runtime', () => {
     await frame.waitForFunction(expanded);
   });
 
+  test('模板编译失败时保留上次预览，修正源码后双面板恢复交互', async (t) => {
+    const page = await runVue(t, '<template><span>Original</span></template>');
+    const panels = [0, 1].map(index => page.frameLocator('iframe').nth(index));
+
+    for (const panel of panels) {
+      await panel.getByText('Original').waitFor();
+    }
+
+    async function rerun(source: string) {
+      await page.locator('.cm-content').click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.insertText(source);
+      await page.getByText('重新运行', { exact: true }).click();
+    }
+
+    await rerun('<template><span></template>');
+    const error = page.getByText('预览仍显示上次运行结果');
+    await error.waitFor();
+    for (const panel of panels) {
+      assert.ok(await panel.getByText('Original').isVisible());
+    }
+
+    await rerun('<script setup>import { ref } from "vue"; const n = ref(0)</script><template><button @click="n++">Count {{ n }}</button></template>');
+    await error.waitFor({ state: 'hidden' });
+    for (const panel of panels) {
+      await panel.getByRole('button', { name: 'Count 0' }).click();
+      await panel.getByText('Count 1').waitFor();
+    }
+  });
+
   test('编译超时后释放失去响应的 Worker，重新运行可恢复', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',

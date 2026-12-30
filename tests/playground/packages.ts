@@ -8,6 +8,27 @@ import { parsePkg } from '@playground/main/modules/preview/utils/versions';
 import { createEnvironment } from '../helpers/environment';
 
 describe('packages', () => {
+  test('测试包区分六位 PR 编号与纯数字短提交，统一提交标识大小写', () => {
+    const environment = createEnvironment();
+
+    const { packageName, repository } = environment;
+    const [owner] = repository.split('/');
+
+    for (const prefix of ['', `${owner}/`, `${repository}/`]) {
+      const url = `https://pkg.pr.new/${prefix}${packageName}@`;
+      assert.equal(parsePkg(url + '123456', environment)?.isPr, true);
+      for (const sha of ['1234567', 'ABCDEF0', 'a'.repeat(40)]) {
+        const parsed = parsePkg(url + sha, environment);
+        assert.equal(parsed?.isPr, false);
+        assert.equal(parsed.ref, sha.toLowerCase());
+      }
+
+      for (const ref of ['abcdef', 'a'.repeat(41), '123456g']) {
+        assert.equal(parsePkg(url + ref, environment), undefined);
+      }
+    }
+  });
+
   test('包仓库、版本、提交及 Hooks 子路径必须与请求匹配', () => {
     const repo = 'org/library';
     const metadata = {
@@ -57,6 +78,35 @@ describe('packages', () => {
     await assert.rejects(resolve(path.replace('7179', 'abcdef0')), /提交地址/);
     name = '@example/other';
     await assert.rejects(resolve(path), /有效测试包/);
+  });
+
+  test('预览包清单请求失败或返回异常时停止加载，重试可解析有效提交', async (t) => {
+    const { packageName, repository } = createEnvironment();
+    const path = `pr/${repository}/${packageName}@`;
+    const resolve = () => resolvePreviewPackage(path + '12', packageName, false);
+    const commit = 'abcdef0';
+    const version = '1.0.0';
+    let response = new Response(null, { status: 404 });
+
+    t.mock.method(globalThis, 'fetch', async () => Object.defineProperty(response, 'url', {
+      value: `https://esm.sh/${path}${commit}/package.json?raw`,
+    }));
+
+    await assert.rejects(resolve(), /404/);
+    response = new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } });
+    await assert.rejects(resolve(), /文件类型/);
+    response = new Response('{', { headers: { 'Content-Type': 'application/json' } });
+    await assert.rejects(resolve(), SyntaxError);
+    response = Response.json({ name: packageName });
+    await assert.rejects(resolve(), /有效测试包/);
+    response = Response.json({
+      name: packageName,
+      version,
+    });
+    assert.deepEqual(await resolve(), {
+      commit,
+      version,
+    });
   });
 
   test('PR 解析后从同一提交读取项目脚本和样式', async (t) => {
