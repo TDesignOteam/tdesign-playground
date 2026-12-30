@@ -1,6 +1,8 @@
-import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from './protocol';
+import { isPointerCoordinate, isSyncAction, POINTER_INTERVAL } from '../protocol';
+import { isRecordedFiles, recordAction } from './files';
 
-import type { SyncAction } from './protocol';
+import type { SyncAction } from '../protocol';
+import type { RecordedAction } from './files';
 
 /**
  * 分享链接保存的操作序列及录制时的目标面板配置
@@ -18,7 +20,7 @@ export interface Recording {
 type PointerSample = [delay: number, x: number, y: number, panelId?: number];
 
 interface Step {
-  action: Exclude<SyncAction, { type: 'files' }>;
+  action: RecordedAction;
   // 距上一步操作的毫秒数
   delay: number;
   // 同步步骤广播到所有面板，未指定面板的独立步骤使用录制来源
@@ -33,9 +35,13 @@ export const PLAYBACK_COMPLETION_DELAY_MS = 480;
 const MAX_POINTS = MAX_DURATION / POINTER_INTERVAL + 1;
 const MAX_STEP_SIZE = 160_000;
 
-function canRecord(action: SyncAction): action is Step['action'] {
-  // 文件列表仅在面板间实时传递，不写入录制与分享链接
-  return action.type !== 'files';
+function independentTargets(steps: Step[], primaryId: number) {
+  return new Set(steps.map(step => step.panelId ?? primaryId));
+}
+
+function isRecordedAction(action: unknown): action is RecordedAction {
+  if (isSyncAction(action)) return action.type !== 'files';
+  return isRecordedFiles(action);
 }
 
 export function isRecording(value: unknown, ids: Set<number>): value is Recording {
@@ -51,7 +57,7 @@ export function isRecording(value: unknown, ids: Set<number>): value is Recordin
 
   if (!steps.every(step => step && Number.isInteger(step.delay) && step.delay >= 0
     && (step.panelId === undefined || (!syncEnabled && ids.has(step.panelId)))
-    && (duration += step.delay) <= MAX_DURATION && isSyncAction(step.action) && canRecord(step.action))) return false;
+    && (duration += step.delay) <= MAX_DURATION && isRecordedAction(step.action))) return false;
 
   if (trail !== undefined) {
     if (!Array.isArray(trail) || trail.length > MAX_POINTS) return false;
@@ -70,10 +76,6 @@ export function isRecording(value: unknown, ids: Set<number>): value is Recordin
     }
   }
   return true;
-}
-
-function independentTargets(steps: Step[], primaryId: number) {
-  return new Set(steps.map(step => step.panelId ?? primaryId));
 }
 
 export function replayTargets(recording: Recording, ids: Iterable<number>) {
@@ -183,14 +185,14 @@ export class Recorder {
   }
 
   append(action: SyncAction, time: number, panelId?: number) {
-    if (this.limited || !canRecord(action)) return false;
+    if (this.limited) return false;
 
     const elapsed = Math.round(time - this.started);
     const sameInterval = Math.floor(this.duration / POINTER_INTERVAL) === Math.floor(elapsed / POINTER_INTERVAL);
     const replaced = sameInterval && canMergeDrag(this.steps, action, panelId) ? this.steps.at(-1) : undefined;
     const delay = elapsed - this.duration + (replaced?.delay ?? 0);
     const step = {
-      action,
+      action: recordAction(action),
       delay,
       panelId,
     };

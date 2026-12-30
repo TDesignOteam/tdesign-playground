@@ -4,7 +4,7 @@ import classNames from 'classnames';
 import { useWorkspaceSync } from '../../../../store/workspace';
 import { DifferenceControls } from './DifferenceControls';
 import { MarkerControls } from './MarkerControls';
-import { RecordingControls } from './RecordingControls';
+import { RecordControls } from './RecordControls';
 import { SyncControls } from './SyncControls';
 
 import type { FC } from 'react';
@@ -65,7 +65,7 @@ export const ComparisonToolbar: FC<Props> = ({ onEqualize, onRevealAll, onReveal
       className={classNames('comparison-toolbar', { 'comparison-toolbar--collapsed': comparisonCollapsed })}
     >
       <div className="comparison-toolbar__bar">
-        <RecordingControls
+        <RecordControls
           {...recording}
           onRevealAll={onRevealAll}
           onRevealPanel={onRevealPanel}

@@ -2,7 +2,7 @@ import { AddIcon, BookOpenIcon, CodeIcon, FullscreenExitIcon, MoonIcon, PlayIcon
 import { Button, Tooltip } from 'tdesign-react';
 
 import { openGuide } from '../../../../components';
-import { resolvedPanels, sharePanels } from '../../../../store/recording';
+import { resolvedPanels, sharePanels } from '../../../../store/record';
 import { useWorkspaceHeader } from '../../../../store/workspace';
 import { MAX_PANELS } from '../../constants';
 import { Navigation } from './Navigation';

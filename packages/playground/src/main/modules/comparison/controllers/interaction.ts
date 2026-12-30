@@ -1,11 +1,11 @@
 import { isSyncEvent } from '../../../../common/protocol';
-import { MAX_DURATION, Recorder, recordingRequiresPanel, replayTargets } from '../../../../common/recording';
+import { MAX_DURATION, missingFiles, Recorder, recordingRequiresPanel, replayTargets } from '../../../../common/record';
 import { Playback } from './playback';
 import { SyncQueue } from './syncQueue';
 
 import type { MessageBridge } from '../../../../common/bridge';
 import type { SyncAction, SyncCommand } from '../../../../common/protocol';
-import type { Recording } from '../../../../common/recording';
+import type { Recording } from '../../../../common/record';
 
 export interface InteractionState {
   enabled: boolean;
@@ -334,6 +334,8 @@ export class InteractionController {
     if (this.state.phase || (play && !recording)) return;
 
     if (play && recording) {
+      if (missingFiles(recording)) return;
+
       this.targets = replayTargets(recording, this.previews);
       const enabled = recording.enabled;
       const primaryId = enabled && this.previews.has(recording.primaryId) ? recording.primaryId : this.state.primaryId;

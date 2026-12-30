@@ -1,87 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
 import { RUNTIMES } from '@playground/common/framework';
 
 import { routeReact } from './helpers/runtime';
-import { confirmRecording, readShare, shareHash, workspace } from './helpers/workspace';
+import { shareHash, workspace } from './helpers/workspace';
 
 describe('react', () => {
-  test('手动选择的文件同步到各面板完成模拟上传，分享录制不附带文件', async (t) => {
-    // 通过本地路径选择文件，使浏览器原生派发文件选择事件
-    const dir = await mkdtemp(join(tmpdir(), 'playground-upload-'));
-
-    t.after(() => rm(dir, {
-      recursive: true,
-      force: true,
-    }));
-    const content = 'selected content';
-    const name = 'test.txt';
-    const path = join(dir, name);
-    await writeFile(path, content);
-
-    const page = await workspace(t, shareHash({
-      framework: 'react',
-      panels: [1, 2].map(id => ({
-        id,
-        version: '1.19.1',
-      })),
-      primaryId: 1,
-      source: `import { useState } from 'react';
-        import { Upload } from 'tdesign-react';
-        export default () => {
-          const [content, setContent] = useState('');
-          return <>
-            <Upload action="data:application/json,{}" method="GET"
-              onSuccess={async ({ file }) => setContent(await file.raw.text())} />
-            <output>{content}</output>
-          </>;
-        }`,
-      syncEnabled: true,
-      theme: 'light',
-      visualDiff: false,
-    }));
-
-    await page.getByText('运行示例', { exact: true }).click();
-    await page.getByText('开始录制', { exact: true }).click();
-    await confirmRecording(page);
-    const primary = page.locator('iframe').first().contentFrame();
-    const follower = page.locator('iframe').last().contentFrame();
-    await page.locator('.version-preview--locked').waitFor();
-    let chooserCount = 0;
-    page.on('filechooser', () => chooserCount++);
-    const [chooser] = await Promise.all([
-      page.waitForEvent('filechooser'),
-      primary.getByRole('button').click(),
-    ]);
-
-    await chooser.setFiles(path);
-    await primary.locator('output').getByText(content).waitFor();
-    await follower.locator('output').getByText(content).waitFor();
-    assert.equal(chooserCount, 1);
-
-    await page.getByText('结束录制', { exact: true }).click();
-    await page.getByText('一键复现', { exact: true }).waitFor();
-    await page.getByText('分享', { exact: true }).click();
-    const url = await page.locator('.t-dialog textarea').inputValue();
-    const { recording } = readShare(url);
-    assert.ok(recording?.steps.some(step => step.action.type === 'click'));
-    const saved = JSON.stringify(recording);
-    assert.ok(!saved.includes(name));
-    assert.ok(!saved.includes(content));
-
-    await page.goto(url);
-    await page.getByText('运行并复现', { exact: true }).click();
-    await primary.getByRole('button').waitFor();
-    await page.getByText('一键复现', { exact: true }).waitFor();
-    assert.equal(chooserCount, 1);
-    assert.equal(await primary.locator('output').textContent(), '');
-    assert.equal(await follower.locator('output').textContent(), '');
-  });
-
   test('React 19 插件关闭后释放内容，保留示例的事件批处理', async (t) => {
     const page = await workspace(t, shareHash({
       framework: 'react',

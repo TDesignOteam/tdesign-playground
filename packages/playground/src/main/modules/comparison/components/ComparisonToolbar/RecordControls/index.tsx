@@ -3,9 +3,9 @@ import classNames from 'classnames';
 import { HelpCircleIcon } from 'tdesign-icons-react';
 import { Button, Dialog, Guide, Loading, MessagePlugin } from 'tdesign-react';
 
-import { MAX_DURATION } from '../../../../../../common/recording';
+import { MAX_DURATION, missingFiles, supplyFiles } from '../../../../../../common/record';
 import { TooltipIcon } from '../../../../../components';
-import { useWorkspaceRecording } from '../../../../../store/workspace';
+import { useWorkspaceRecord } from '../../../../../store/workspace';
 import { previewNumber } from '../../../../preview';
 
 import type { FC } from 'react';
@@ -21,6 +21,7 @@ interface Props {
 }
 
 interface GuideContentProps {
+  fileHint?: string;
   onReplay: () => void;
   onSkip: () => void;
 }
@@ -33,7 +34,13 @@ const phaseLabels = {
   recording: ['结束录制'],
 };
 
-const RecordingCountdown: FC = () => {
+function describeFiles(counts: Map<string, number>) {
+  return Array.from(counts, ([extension, count]) => (
+    extension ? `${count} 个 ${extension.slice(1).toUpperCase()} 文件` : `${count} 个任意类型文件`
+  )).join('、');
+}
+
+const RecordCountdown: FC = () => {
   const [remaining, setRemaining] = useState(MAX_DURATION / 1000);
   const warning = remaining <= 10;
 
@@ -50,10 +57,12 @@ const RecordingCountdown: FC = () => {
   );
 };
 
-const GuideContent: FC<GuideContentProps> = ({ onReplay, onSkip }) => (
+const GuideContent: FC<GuideContentProps> = ({ fileHint, onReplay, onSkip }) => (
   <div className="recording-guide">
     <strong>此示例包含操作录制</strong>
-    <p className="recording-guide__description">确认源码可信后，点击按钮即可回放操作</p>
+    <p className="recording-guide__description">
+      {fileHint ? `复现需要选择 ${fileHint}` : '确认源码可信后，点击按钮即可回放操作'}
+    </p>
     <div className="recording-guide__actions">
       <Button
         size="small"
@@ -68,22 +77,25 @@ const GuideContent: FC<GuideContentProps> = ({ onReplay, onSkip }) => (
         theme="primary"
         onClick={onReplay}
       >
-        运行并复现
+        {fileHint ? '选择文件并复现' : '运行并复现'}
       </Button>
     </div>
   </div>
 );
 
-export const RecordingControls: FC<Props> = ({ edited, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
-  const { compiled, compiling, controls, enabled, failedIds, panels, phase, primaryId, recordableIds, recording, recordingError } = useWorkspaceRecording();
+export const RecordControls: FC<Props> = ({ edited, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
+  const { compiled, compiling, controls, enabled, failedIds, panels, phase, primaryId, recordableIds, recording, recordingError } = useWorkspaceRecord();
 
   const replaying = phase === 'loading' || phase === 'playing';
   const running = Boolean(phase);
 
   const [confirming, setConfirming] = useState<'record' | 'delete'>();
-
-  // 切换分享链接会重新挂载工作区，只提示进入时已有的录制
   const [guideRecording, setGuideRecording] = useState(recording);
+
+  const missing = recording && missingFiles(recording);
+  const fileHint = missing && describeFiles(missing.counts);
+
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
   const name = (id: number) => labels.get(id);
@@ -111,8 +123,22 @@ export const RecordingControls: FC<Props> = ({ edited, targets, compileForReplay
     }
   }, [phase, recording, recordingError]);
 
-  function replayRecording() {
+  function replayRecording(files?: FileList) {
     if (!canReplay) return;
+
+    if (missing) {
+      if (!files) {
+        fileInput.current?.click();
+        return;
+      }
+
+      if (!files.length) return;
+
+      if (!supplyFiles(missing, files)) {
+        MessagePlugin.warning(`请选择 ${fileHint}`);
+        return;
+      }
+    }
 
     setGuideRecording(undefined);
 
@@ -137,7 +163,7 @@ export const RecordingControls: FC<Props> = ({ edited, targets, compileForReplay
           {phaseLabels[phase][1]}
         </span>
       )}
-      {phase === 'recording' && <RecordingCountdown />}
+      {phase === 'recording' && <RecordCountdown />}
       {phase && (
         <Button
           disabled={phase === 'finishing'}
@@ -151,16 +177,30 @@ export const RecordingControls: FC<Props> = ({ edited, targets, compileForReplay
       )}
       {!phase && recording && (
         <>
+          {missing && (
+            <input
+              ref={fileInput}
+              accept={missing.counts.has('') ? undefined : [...missing.counts.keys()].join(',')}
+              hidden
+              multiple={missing.total > 1}
+              type="file"
+              onChange={({ currentTarget }) => {
+                if (currentTarget.files) replayRecording(currentTarget.files);
+                currentTarget.value = '';
+              }}
+            />
+          )}
           <Button
             className="comparison-toolbar__replay-button"
             disabled={!canReplay}
             size="small"
             tag="button"
             theme="primary"
+            title={fileHint && `复现需要选择 ${fileHint}`}
             variant="outline"
-            onClick={replayRecording}
+            onClick={() => replayRecording()}
           >
-            一键复现
+            {fileHint ? '选择文件并复现' : '一键复现'}
           </Button>
           {showGuide && (
             <Guide
@@ -168,7 +208,8 @@ export const RecordingControls: FC<Props> = ({ edited, targets, compileForReplay
               steps={[{
                 content: (
                   <GuideContent
-                    onReplay={replayRecording}
+                    fileHint={fileHint}
+                    onReplay={() => replayRecording()}
                     onSkip={() => setGuideRecording(undefined)}
                   />
                 ),

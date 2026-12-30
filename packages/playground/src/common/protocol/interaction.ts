@@ -252,7 +252,7 @@ function isElementAnchor(value: unknown): value is ElementAnchor {
     && 'value' in value && typeof value.value === 'string' && value.value.length > 0 && value.value.length <= 300;
 }
 
-function isTarget(value: unknown): value is SyncTarget {
+export function isSyncTarget(value: unknown): value is SyncTarget {
   if (!value || typeof value !== 'object' || !('scope' in value) || (value.scope !== 'demo' && value.scope !== 'portal')) {
     return false;
   }
@@ -264,7 +264,7 @@ function isTarget(value: unknown): value is SyncTarget {
 }
 
 function isMouseTarget(value: unknown): value is MouseTarget {
-  return value === 'background' || isTarget(value);
+  return value === 'background' || isSyncTarget(value);
 }
 
 function isFieldValue(value: unknown): value is FieldValue {
@@ -309,16 +309,16 @@ export function isSyncAction(value: unknown): value is SyncAction {
 
   switch (value.type) {
     case 'files':
-      return isTarget(value.target) && 'files' in value && typeof FileList !== 'undefined' && value.files instanceof FileList;
+      return isSyncTarget(value.target) && 'files' in value && typeof FileList !== 'undefined' && value.files instanceof FileList;
     case 'focus':
-      return (value.target === null || isTarget(value.target)) && 'visible' in value && typeof value.visible === 'boolean';
+      return (value.target === null || isSyncTarget(value.target)) && 'visible' in value && typeof value.visible === 'boolean';
     case 'scroll':
       if (!('left' in value) || !('top' in value) || !Number.isFinite(value.top)) return false;
 
       if (value.target === 'viewport') {
         return Number.isFinite(value.left) || value.left === 'start' || value.left === 'end' || value.left === null;
       }
-      return isTarget(value.target) && Number.isFinite(value.left);
+      return isSyncTarget(value.target) && Number.isFinite(value.left);
     case 'click':
     case 'mouse':
       if ('drag' in value && !isDragBounds(value.drag)) return false;
@@ -328,7 +328,7 @@ export function isSyncAction(value: unknown): value is SyncAction {
         && 'detail' in value && Number.isInteger(value.detail)
         && (value.type === 'click' || ('event' in value && MOUSE_EVENTS.some(event => event === value.event)));
     case 'composition':
-      if (!isTarget(value.target) || !('event' in value)
+      if (!isSyncTarget(value.target) || !('event' in value)
         || !('data' in value) || typeof value.data !== 'string' || value.data.length > 20_000) return false;
 
       if (value.event === 'compositionend') {
@@ -350,10 +350,10 @@ export function isSyncAction(value: unknown): value is SyncAction {
         && value.buttons >= 0 && value.buttons <= 31
         && hasPoint(value);
     case 'selection':
-      return isTarget(value.target) && 'selection' in value && isSelection(value.selection);
+      return isSyncTarget(value.target) && 'selection' in value && isSelection(value.selection);
     case 'change':
     case 'input':
-      if (!isTarget(value.target) || !('value' in value) || !isFieldValue(value.value)) {
+      if (!isSyncTarget(value.target) || !('value' in value) || !isFieldValue(value.value)) {
         return false;
       }
 

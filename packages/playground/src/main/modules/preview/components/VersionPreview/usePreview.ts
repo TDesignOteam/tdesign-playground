@@ -5,7 +5,7 @@ import { parseExtension, resolveExtensions } from '../../../../../common/extensi
 import { isVue27, RUNTIMES } from '../../../../../common/framework';
 import { isPreviewEvent, MAX_ERROR_LENGTH } from '../../../../../common/protocol';
 import { usePlayground } from '../../../../context';
-import { pinPanel } from '../../../../store/recording';
+import { pinPanel } from '../../../../store/record';
 import { useWorkspacePreview } from '../../../../store/workspace';
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
 import { formatPkgLabel } from '../../utils';
