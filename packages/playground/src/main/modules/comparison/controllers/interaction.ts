@@ -329,9 +329,12 @@ export class InteractionController {
   /**
    * 重启目标面板，待全部就绪后开始录制或回放
    */
-  startRecording(play = false) {
+  startRecording(play = false, current?: Recording | 'capture') {
+    if (this.state.phase) return;
+
+    if (current && current !== 'capture') this.update({ recording: current });
     const { recording } = this.state;
-    if (this.state.phase || (play && !recording)) return;
+    if (play && !recording) return;
 
     if (play && recording) {
       this.targets = replayTargets(recording, this.previews);
@@ -350,13 +353,14 @@ export class InteractionController {
       }
     }
 
-    this.restart(this.targets);
+    if (!current) this.restart(this.targets);
     this.update({
       phase: play ? 'loading' : 'arming',
       recordingError: undefined,
     });
     // 编译和资源加载各自报告失败，整体超时仅兜底未响应的预览
     this.deadline = setTimeout(() => this.stopRecording('预览加载超时，请重试'), 120_000);
+    if (current) this.refreshConnections();
   }
 
   stopRecording(error?: string) {

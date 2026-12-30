@@ -2,31 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { build, preview } from 'vite';
-
 import app from '../../apps/tdesign/package.json' with { type: 'json' };
 import { shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
-import type { createRunner } from '../../packages/playground/src/runner';
-
-declare global { var runPlayground: ReturnType<typeof createRunner>; }
-
-test('独立面板可以纯挂载，录制真实操作并在全新双面板及分享页回放', async (t) => {
-  await build({
-    configFile: 'apps/tdesign/vite.config.ts',
-    logLevel: 'error',
-    mode: 'runner',
-  });
-  const server = await preview({
-    configFile: false,
-    build: { outDir: 'dist-runner' },
-    preview: {
-      host: '127.0.0.1',
-      port: 0,
-    },
-  });
-
-  t.after(() => server.close());
+test('完整工作区录制真实操作并在双面板及普通分享页回放', async (t) => {
   const page = await workspace(t, '');
   const baseSha = 'a'.repeat(40);
   const headSha = 'b'.repeat(40);
@@ -74,7 +53,7 @@ test('独立面板可以纯挂载，录制真实操作并在全新双面板及�
     const marker = script
       ? 'document.documentElement.dataset.commit = "' + sha + '";'
       : ':root { --pkg-commit: ' + sha + '; }';
-    const body = readFileSync('dist-runner/vendor/tdesign-vue-next@' + version + '/dist/' + file, 'utf8');
+    const body = readFileSync('dist/vendor/tdesign-vue-next@' + version + '/dist/' + file, 'utf8');
 
     return route.fulfill({
       body: body + '\n' + marker,
@@ -82,8 +61,9 @@ test('独立面板可以纯挂载，录制真实操作并在全新双面板及�
       headers,
     });
   });
-  await page.goto(server.resolvedUrls!.local[0] + 'runner.html');
-  const mount = () => page.evaluate(hash => globalThis.runPlayground(hash), shareHash(snapshot));
+  await page.goto(workspaceUrl('?automation=1' + shareHash(snapshot)));
+  await page.waitForFunction(() => window.playground);
+  const mount = () => page.evaluate(() => window.playground!.run());
   const count = (i: number) => page.frameLocator('iframe').nth(i).getByRole('button');
 
   async function checkIsolation() {
@@ -94,25 +74,49 @@ test('独立面板可以纯挂载，录制真实操作并在全新双面板及�
     }
   }
 
-  assert.deepEqual(await mount(), [baseSha, headSha]);
+  assert.deepEqual(await mount(), snapshot.panels.map(panel => panel.version));
   await checkIsolation();
-  await page.evaluate(() => globalThis.runPlayground.startRecording(2));
+  await page.evaluate(() => window.playground!.startRecording(2));
   await count(1).click();
   await count(1).click();
   assert.equal(await count(0).innerText(), 'Count 0');
-  const recording = await page.evaluate(() => globalThis.runPlayground.stopRecording());
+  const recording = await page.evaluate(() => window.playground!.stopRecording());
   assert.equal(recording.steps.filter(step => step.action.type === 'click').length, 2);
   await mount();
   await checkIsolation();
-  await page.evaluate(data => globalThis.runPlayground.replay(data), recording);
+  await page.evaluate(data => window.playground!.replay(data), recording);
   for (const i of [0, 1]) {
     assert.equal(await count(i).innerText(), 'Count 2');
+  }
+
+  const click = recording.steps.find(step => step.action.type === 'click')!;
+  const independent = {
+    enabled: false,
+    primaryId: 1,
+    steps: snapshot.panels.map(({ id }) => ({
+      ...click,
+      delay: 0,
+      panelId: id,
+    })),
+  };
+
+  await page.goto(workspaceUrl('?automation=1&framework=vue-next' + shareHash({
+    ...snapshot,
+    recording: independent,
+  })));
+  await page.waitForFunction(() => window.playground);
+  for (let pass = 0; pass < 2; pass++) {
+    await page.evaluate(() => window.playground!.run(true));
+    for (const i of [0, 1]) {
+      assert.equal(await count(i).innerText(), 'Count 1');
+    }
   }
 
   await page.goto(workspaceUrl('?framework=vue-next&pr=1' + shareHash({
     ...snapshot,
     recording,
   })));
+  assert.equal(await page.evaluate(() => Boolean(window.playground)), false);
   await page.getByText('运行并复现', { exact: true }).click();
   for (const i of [0, 1]) {
     await page.frameLocator('iframe').nth(i).getByText('Count 2').waitFor();

@@ -3,4 +3,3 @@ dist/
 .generated/
 .vercel/
 .DS_Store
-/dist-runner/

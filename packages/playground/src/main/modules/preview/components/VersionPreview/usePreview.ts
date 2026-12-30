@@ -8,11 +8,10 @@ import { usePlayground } from '../../../../context';
 import { pinPanel } from '../../../../store/recording';
 import { useWorkspacePreview } from '../../../../store/workspace';
 import { loadPreviewAssets, loadPreviewIcons } from '../../services';
-import { runMessage } from '../../services/message';
 import { formatPkgLabel } from '../../utils';
 import { monitorPreview } from './heartbeat';
 
-import type { PreviewAssets, ThemeMessage } from '../../../../../common/protocol';
+import type { PreviewAssets, RunMessage, ThemeMessage } from '../../../../../common/protocol';
 
 export interface PreviewOptions {
   blocked: boolean;
@@ -176,7 +175,15 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     if (sent.current) return fail('预览页面发生跳转，已停止运行。');
 
     sent.current = true;
-    const message = runMessage(environment.framework, compiled, assets, themeMode, icons);
+    const message: RunMessage = {
+      channel: 'playground-run',
+      ...assets,
+      framework: environment.framework,
+      javascript: compiled.javascript,
+      themeMode,
+      ...(compiled.css === undefined ? {} : { css: compiled.css }),
+      ...(icons === undefined ? {} : { icons }),
+    };
     // 生命周期与交互消息共用当前面板的私有端口，不接受全局窗口上报
     const channel = new MessageChannel();
     const bridge = new MessageBridge(channel.port1);

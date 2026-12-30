@@ -10,7 +10,6 @@
   "scripts": {
     "dev": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true tsx ./node_modules/vite/bin/vite.js --config apps/tdesign/vite.config.ts --bypass-lock",
     "build": "pnpm typecheck && VITE_CONFIG_NATIVE_IGNORE_WARNING=true tsx ./node_modules/vite/bin/vite.js build --config apps/tdesign/vite.config.ts",
-    "build:runner": "pnpm build --mode runner",
     "typecheck": "tsc --noEmit",
     "lint:fix": "pnpm lint:eslint && pnpm lint:css",
     "lint:check": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/*/{src,scripts}/**/*.{css,less}\" --max-warnings 0",

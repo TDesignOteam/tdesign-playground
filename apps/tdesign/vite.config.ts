@@ -21,14 +21,13 @@ const hmrReconnect: Plugin = {
   },
 };
 
-export default defineConfig(async ({ command, mode }) => mergeConfig(
+export default defineConfig(async ({ command }) => mergeConfig(
   await playground(new URL('./', import.meta.url), project, command),
   {
     plugins: [react(), hmrReconnect],
     build: {
-      outDir: fileURLToPath(new URL(mode === 'runner' ? '../../dist-runner/' : '../../dist/', import.meta.url)),
+      outDir: fileURLToPath(new URL('../../dist/', import.meta.url)),
       emptyOutDir: true,
-      ...(mode === 'runner' ? { rollupOptions: { input: fileURLToPath(new URL('./runner.html', import.meta.url)) } } : {}),
     },
   },
 ));

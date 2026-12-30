@@ -24,3 +24,11 @@
 - 文档以一级标题开头。需要加入目录的二级标题以 `<!-- #章节锚点 -->` 结尾；保留 `start` 和 `replay` 锚点，供工作台的说明入口跳转。
 - `{{frameworks}}` 替换为当前应用的框架、默认运行时与组件库版本，`{{maxSeconds}}` 替换为录制时长上限。
 - 构建生成 `guide/index.html` 及配套资源，并输出替换占位符后的 `guide.md`；应用图标取自 `public/favicon.svg`。
+
+### 分享页自动化
+
+在分享地址的查询参数中加 `automation=1`，等待 `window.playground` 可用。页面仍需显式运行，分享给用户时去掉该参数。
+
+- `await playground.run()` 编译当前源码并返回按面板顺序加载的版本地址。传入 `true` 同时回放分享中的录制，第二个参数可启用画面对比并等待结果。
+- `playground.startRecording(panelId)` 开始记录指定面板的交互。执行操作后用 `await playground.stopRecording()` 取得可用于分享的录制。
+- 重新运行后用 `await playground.replay(recording)` 在当前面板回放，不重置已采集初始状态的组件。

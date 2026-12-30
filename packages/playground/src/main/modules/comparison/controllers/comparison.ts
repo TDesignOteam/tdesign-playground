@@ -3,6 +3,7 @@ import { InteractionController } from './interaction';
 import { VisualController } from './visual';
 
 import type { MessageBridge } from '../../../../common/bridge';
+import type { Recording } from '../../../../common/recording';
 import type { InteractionState } from './interaction';
 import type { VisualState } from './visual';
 
@@ -81,6 +82,11 @@ export class ComparisonController {
 
   hoverDifference(index: number) {
     this.visual.hover(index);
+  }
+
+  // 自动化在当前已采样的面板上操作，避免重新挂载丢失初始读数
+  interactCurrent(recording?: Recording) {
+    this.interaction.startRecording(Boolean(recording), recording ?? 'capture');
   }
 
   playRecording() {

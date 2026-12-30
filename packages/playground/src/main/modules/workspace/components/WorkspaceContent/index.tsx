@@ -10,6 +10,7 @@ import { EditorPanel } from '../../../editor';
 import { PreviewGrid, VersionCard } from '../../../preview';
 import { WorkspaceHeader } from '../WorkspaceHeader';
 import { useWorkspacePanels, useWorkspaceSource } from './hooks';
+import { useAutomation } from './useAutomation';
 
 import type { CSSProperties, FC } from 'react';
 import type { Environment } from '../../../../../common/config';
@@ -28,6 +29,7 @@ interface Props {
 
 export const WorkspaceContent: FC<Props> = ({ blocked, environment, initialSource, shareWarning, themeMode, onToggleTheme }) => {
   const source = useWorkspaceSource(environment, initialSource, blocked);
+  useAutomation(source, blocked && !shareWarning);
   const pendingShare = blocked && !source.started;
 
   const previews = useWorkspacePanels();
