@@ -3,7 +3,7 @@ import { CHECK_INPUT_SELECTOR, SYNC_ID_ATTRIBUTE } from '../../../common/dom';
 import type { AnchorField, DragBounds, ElementAnchor, ElementStep, SyncTarget } from '../../../common/protocol';
 import type { IframeAdapter } from '../../type';
 
-type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
+export type MousePoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
 
 const NON_EDITABLE_INPUT_SELECTOR = 'input:is([type="button"],[type="submit"],[type="reset"],[type="image"],[type="hidden"],[type="file"])';
 const INTERACTIVE_CONTENT_SELECTOR = 'a[href],audio[controls],button,details,embed,iframe,img[usemap],input:not([type="hidden"]),select,textarea,video[controls]';
@@ -275,7 +275,7 @@ export class InteractionTargets {
   }
 }
 
-export function editableFrom(element: Element): Editable | undefined {
+export function editableFrom(element: Element): HTMLElement | undefined {
   if (element instanceof HTMLInputElement) {
     // 文件选择只能由用户手动完成，无法通过写入字符串回放
     if (!element.matches(NON_EDITABLE_INPUT_SELECTOR)) return element;
@@ -297,7 +297,7 @@ export function editableFrom(element: Element): Editable | undefined {
 /**
  * 获取拖动手柄各轴的定位基准
  */
-export function getDragBounds(element: Element, point: Pick<MouseEvent, 'clientX' | 'clientY'>): DragBounds | undefined {
+export function getDragBounds(element: Element, point: MousePoint): DragBounds | undefined {
   for (let current: Element | null = element; current; current = current.parentElement) {
     if (!(current instanceof HTMLElement)) continue;
     const position = getComputedStyle(current).position;

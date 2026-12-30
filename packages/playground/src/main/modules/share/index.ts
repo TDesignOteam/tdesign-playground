@@ -2,6 +2,7 @@ import { parseExtension, validExtensions } from '../../../common/extensions';
 import { RUNTIMES } from '../../../common/framework';
 import { isRecording, replayTargets } from '../../../common/record';
 import { isThemeMode } from '../../../common/theme';
+import { isRecord } from '../../../common/validation';
 import { isLibraryRelease, isRelease, isRuntimePair, isSupportedRuntime, parsePkg } from '../preview/utils';
 import { MAX_PANELS } from '../workspace/constants';
 
@@ -22,10 +23,6 @@ const JSON_TOO_LARGE = '源码和配置超过 256 KiB，请精简后再分享。
 const INVALID_LINK = '分享数据损坏或超出大小限制，请重新获取链接。';
 
 const packageList = new Intl.ListFormat('zh-CN');
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isPrNumber(value: unknown) {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 999999;

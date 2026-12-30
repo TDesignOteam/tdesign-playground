@@ -34,7 +34,7 @@ export type ViewportScrollLeft = number | 'start' | 'end' | null;
 
 type MouseTarget = SyncTarget | 'background';
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
@@ -76,7 +76,7 @@ interface MouseAction extends MouseDetails {
   type: 'mouse';
 }
 
-interface DragAction extends Point {
+export interface DragAction extends Point {
   type: 'drag';
 }
 
@@ -127,7 +127,7 @@ interface ChangeAction {
   value: FieldValue;
 }
 
-interface FileAction {
+export interface FileAction {
   files: FileList;
   target: SyncTarget;
   type: 'files';
@@ -174,10 +174,8 @@ export type SyncAction =
   | SelectionAction
   | ViewportScrollAction;
 
-interface PointerMessage {
+interface PointerMessage extends Point {
   type: 'pointer';
-  x: number;
-  y: number;
 }
 
 export type PlaybackState = 'playing' | 'completed' | 'idle';
@@ -189,7 +187,7 @@ interface SyncStateCommand {
   type: 'sync';
 }
 
-interface ApplyCommand {
+export interface ApplyCommand {
   action: SyncAction;
   id: number;
   type: 'apply';

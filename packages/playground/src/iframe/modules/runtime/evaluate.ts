@@ -2,9 +2,7 @@ import { parseExtension } from '../../../common/extensions';
 
 import type { IframeContext } from '../../type';
 import type { Program } from './load';
-import type { Factory, ModuleScope } from './modules';
-
-type ModuleRequire = (name: string) => unknown;
+import type { Factory, ModuleRequire, ModuleScope, RuntimeModule } from './modules';
 
 /**
  * 在同步任务内共享循环预算，交还控制权后重新计时
@@ -26,11 +24,8 @@ function createLoopGuard() {
   };
 }
 
-function evaluateModule(runModule: Factory, require: ModuleRequire, checkLoop?: () => void): unknown {
-  const module: {
-    exports: unknown;
-    checkLoop?: () => void;
-  } = { exports: {} };
+function evaluateModule(runModule: Factory, require: ModuleRequire, checkLoop?: RuntimeModule['checkLoop']): unknown {
+  const module: RuntimeModule = { exports: {} };
   if (checkLoop) module.checkLoop = checkLoop;
 
   runModule(require, module, module.exports);

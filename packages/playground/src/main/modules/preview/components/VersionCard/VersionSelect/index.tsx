@@ -12,16 +12,12 @@ import { compareReleases, formatPkgLabel, isLibraryRelease, isPkg, isRuntimePair
 import { PkgInput } from './PkgInput';
 
 import type { FC } from 'react';
-import type { VersionChange } from '../../../../workspace/types';
+import type { PanelConfig, VersionChange } from '../../../../workspace/types';
 
 import './index.less';
 
-interface Props {
-  extensions?: string[];
+interface Props extends Pick<PanelConfig, 'extensions' | 'prNumber' | 'runtimeVersion' | 'version'> {
   frozen: boolean;
-  prNumber?: number;
-  runtimeVersion?: string;
-  version: string;
   onSelect: (change: VersionChange) => void;
 }
 

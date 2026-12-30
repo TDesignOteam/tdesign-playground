@@ -15,15 +15,7 @@ import type { ThemeMode } from '../../common/theme';
 import type { ComparisonState } from '../modules/comparison';
 import type { CompilationState } from '../modules/editor';
 import type { VersionCatalog } from '../modules/preview/services/catalog';
-import type { PanelConfig, ReviewContext, VersionChange, WorkspaceSettings } from '../modules/workspace/types';
-
-interface Options {
-  draft?: string;
-  environment: Environment;
-  packages?: string[];
-  snapshot?: WorkspaceSettings;
-  themeMode: ThemeMode;
-}
+import type { LoadedPanels, PanelConfig, VersionChange, WorkspaceSettings } from '../modules/workspace/types';
 
 interface CatalogState {
   catalog: VersionCatalog | null;
@@ -31,7 +23,7 @@ interface CatalogState {
   runtime: VersionCatalog | null;
 }
 
-interface WorkspaceState {
+interface WorkspaceState extends Pick<WorkspaceSettings, 'panels' | 'review'> {
   catalogRequested: boolean;
   catalogState: CatalogState;
   comparison: ComparisonState;
@@ -40,10 +32,8 @@ interface WorkspaceState {
   draft?: string;
   environment: Environment;
   initialSource?: string;
-  loaded: Record<number, PanelConfig>;
+  loaded: LoadedPanels;
   packages: string[];
-  panels: PanelConfig[];
-  review?: ReviewContext;
   runtimeRequest: number;
   themeMode: ThemeMode;
   addPkg: (source: string) => void;
@@ -57,6 +47,11 @@ interface WorkspaceState {
   setLoaded: (panel: PanelConfig) => void;
   updateCompilation: (patch: Partial<CompilationState>) => void;
   updateVersion: (id: number, patch: VersionChange) => void;
+}
+
+interface Options extends Pick<WorkspaceState, 'draft' | 'environment' | 'themeMode'> {
+  packages?: WorkspaceState['packages'];
+  snapshot?: WorkspaceSettings;
 }
 
 export const WorkspaceContext = createContext<StoreApi<WorkspaceState> | null>(null);
@@ -113,7 +108,7 @@ export function createWorkspaceStore({ draft, environment, packages, snapshot, t
       environment,
       initialSource: snapshot?.source,
       loaded: {},
-      packages: packages ?? Array.from(new Set(panels.flatMap(({ extensions, version }: PanelConfig) => [
+      packages: packages ?? Array.from(new Set(panels.flatMap(({ extensions, version }) => [
         ...(extensions ?? []),
         ...(isPkg(version, environment) ? [version] : []),
       ]))),
@@ -166,9 +161,9 @@ export function createWorkspaceStore({ draft, environment, packages, snapshot, t
           ...catalogState,
           ...patch,
         };
-        const latest = next.catalog?.latest;
+        const { catalog } = next;
 
-        if (!latest || !panels.some(panel => panel.version === 'latest')) {
+        if (!catalog?.latest || !panels.some(panel => panel.version === 'latest')) {
           return { catalogState: next };
         }
         // 只替换仍在等待解析的面板，保留用户在请求期间切换的版本
@@ -176,7 +171,7 @@ export function createWorkspaceStore({ draft, environment, packages, snapshot, t
           if (panel.version !== 'latest') return panel;
 
           const runtime = panel.runtimeVersion ?? RUNTIMES[environment.framework].version;
-          const version = pairedVersion(latest, runtime, next.catalog!.releases, environment);
+          const version = pairedVersion(catalog.latest, runtime, catalog.releases, environment);
 
           return version
             ? {

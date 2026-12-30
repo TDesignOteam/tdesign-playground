@@ -1,15 +1,17 @@
 import type { RunMessage } from '../../../common/protocol';
 import type { Factory } from './modules';
 
-const keys = ['library', 'icons', 'javascript'] as const;
-
-export type Program = Pick<RunMessage, 'framework' | 'version'> & {
+interface ModuleFactories {
   extensions?: Record<string, Factory>;
   icons?: Factory;
   javascript: Factory;
   library: Factory;
   runtimes: Record<string, Factory>;
-};
+}
+
+export type Program = ModuleFactories & Pick<RunMessage, 'framework' | 'version'>;
+
+const keys = ['library', 'icons', 'javascript'] as const;
 
 /**
  * 将沙盒模块编译到同一个普通脚本，保留 Vue 2 渲染函数所需的非严格模式
@@ -34,7 +36,7 @@ export async function loadProgram(message: RunMessage): Promise<Program> {
     factories.push('extensions: {' + modules.join(',') + '}');
   }
 
-  const script = document.createElement('script') as HTMLScriptElement & { program?: Omit<Program, 'framework' | 'version'> };
+  const script = document.createElement('script') as HTMLScriptElement & { program?: ModuleFactories };
   // 在任何模块执行前叠加更严格的 CSP，关闭后续脚本加载
   const source = `document.currentScript.lock();\ndocument.currentScript.program = {${factories.join(',')}};`;
   const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));

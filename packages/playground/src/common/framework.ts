@@ -21,6 +21,7 @@ export const RUNTIMES = {
 } as const;
 
 export type Framework = keyof typeof RUNTIMES;
+export type VueFramework = Extract<Framework, 'vue' | 'vue-next'>;
 
 export function isFramework(value: unknown): value is Framework {
   return typeof value === 'string' && Object.hasOwn(RUNTIMES, value);

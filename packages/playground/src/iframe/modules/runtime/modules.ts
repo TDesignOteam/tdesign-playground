@@ -1,4 +1,11 @@
-export type Factory = (require: (name: string) => unknown, module: { exports: unknown }, exports: unknown) => void;
+export type ModuleRequire = (name: string) => unknown;
+
+export interface RuntimeModule {
+  exports: unknown;
+  checkLoop?: () => void;
+}
+
+export type Factory = (require: ModuleRequire, module: RuntimeModule, exports: unknown) => void;
 
 /**
  * 按 CommonJS 语义按需求值沙盒模块，重复导入复用已缓存的导出
@@ -19,7 +26,7 @@ export class ModuleScope {
     const factory = this.factories.get(name);
     if (!factory) throw new Error(`预览暂不支持导入 “${name}”。`);
 
-    const module: { exports: unknown } = { exports: {} };
+    const module: RuntimeModule = { exports: {} };
     // 先登记导出对象，循环导入可以取到后续写入的成员
     this.values.set(name, module.exports);
     try {

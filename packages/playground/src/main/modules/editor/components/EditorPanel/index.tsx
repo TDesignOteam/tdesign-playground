@@ -5,25 +5,20 @@ import { Button, Tag } from 'tdesign-react';
 import { TooltipIcon } from '../../../../components';
 import { SourceEditor } from '../SourceEditor';
 
-import type { FC, RefObject } from 'react';
-import type { EditorView } from 'codemirror';
+import type { ComponentProps, FC } from 'react';
 import type { Environment } from '../../../../../common/config';
 
 import './index.less';
 
-interface Props {
+interface Props extends Pick<ComponentProps<typeof SourceEditor>, 'draft' | 'editor' | 'onChange' | 'onRun'> {
   canReset: boolean;
   canRollback: boolean;
   compiling: boolean;
-  draft: string;
   edited: boolean;
-  editor: RefObject<EditorView | null>;
   environment: Environment;
   maximized: boolean;
-  onChange: (source: string) => void;
   onReset: () => void;
   onRollback: () => void;
-  onRun: () => void;
   onToggleMaximize: () => void;
 }
 

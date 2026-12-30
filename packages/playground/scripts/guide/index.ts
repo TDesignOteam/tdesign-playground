@@ -12,7 +12,7 @@ import { RUNTIMES } from '../../src/common/framework';
 import { MAX_DURATION } from '../../src/common/record';
 
 import type { Token } from 'marked';
-import type { PlaygroundConfig } from '../../src/common/config';
+import type { ProjectConfig } from '../../src/common/config';
 
 function escapeHtml(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -82,7 +82,7 @@ async function buildMotionStyles() {
   return result.css;
 }
 
-export async function buildGuide(source: URL, project: Pick<PlaygroundConfig, 'environments' | 'storagePrefix'>, destination: URL) {
+export async function buildGuide(source: URL, project: Pick<ProjectConfig, 'environments' | 'storagePrefix'>, destination: URL) {
   const [template, themeStyles, motionStyles, popupStyles, guideStyles, client] = await Promise.all([
     readFile(source, 'utf8'),
     readFile(new URL(import.meta.resolve('tdesign-react/es/style/index.css')), 'utf8'),
