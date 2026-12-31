@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import app from '../../apps/tdesign/package.json' with { type: 'json' };
-import { shareHash, workspace, workspaceUrl } from './helpers/workspace';
+import { readShare, shareHash, workspace, workspaceUrl } from './helpers/workspace';
 
 import type { TestContext } from 'node:test';
 import type { Recording } from '@playground/common/record';
@@ -33,6 +33,99 @@ async function openShare(t: TestContext, options: Pick<ShareSnapshot, 'recording
 }
 
 describe('automation', () => {
+  test('无分享链接时按需加载示例，切换框架后原接口指向新工作区', async (t) => {
+    const page = await workspace(t, '?automation=1');
+    await page.waitForFunction(() => window.playground);
+    assert.equal(await page.locator('iframe').count(), 0);
+
+    const { ids, versions } = await page.evaluate(async () => {
+      const pg = window.playground!;
+      const ids = await pg.load({
+        framework: 'react',
+        source: 'export default () => <button>React</button>',
+      });
+      const versions = await pg.run();
+
+      return {
+        ids,
+        versions,
+      };
+    });
+
+    assert.deepEqual(ids, [1]);
+    assert.deepEqual(versions, [app.dependencies['tdesign-react']]);
+    await page.frameLocator('iframe').getByRole('button', { name: 'React' }).waitFor();
+    await assert.rejects(page.evaluate(() => window.playground!.compare()), /\[PANEL_FAILED\]/);
+
+    const source = '<template><button @click="n++">{{ n }}</button></template><script setup>import { ref } from "vue"; const n = ref(0)</script>';
+    const panels = [{
+      id: 3,
+      version,
+    }, {
+      id: 5,
+      version,
+    }];
+    const loaded = await page.evaluate(config => window.playground!.load(config), {
+      framework: 'vue-next' as const,
+      panels,
+      source,
+    });
+
+    assert.deepEqual(loaded, [3, 5]);
+    assert.equal(await page.locator('iframe').count(), 0);
+    await page.evaluate(() => window.playground!.run());
+    const compare = () => page.evaluate(() => window.playground!.compare());
+    assert.deepEqual((await compare()).changes, []);
+    await page.frameLocator('iframe').last().getByRole('button').click();
+    const result = await compare();
+    assert.equal(result.primaryId, 3);
+    assert.ok(result.changes.some(item => item.peerPanelId === 5 && item.kind === 'content'));
+    assert.equal(result.limited, false);
+    await page.frameLocator('iframe').first().getByRole('button').click();
+    assert.deepEqual((await compare()).changes, []);
+
+    const url = new URL(await page.evaluate(() => window.playground!.share()));
+    assert.equal(url.search, '');
+    const snapshot = readShare(url);
+    assert.equal(snapshot.source, source);
+    assert.equal(snapshot.framework, 'vue-next');
+    assert.deepEqual(snapshot.panels.map(panel => panel.id), loaded);
+    await page.goto(url.href);
+    await page.getByText('运行示例', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => Boolean(window.playground)), false);
+    assert.equal(await page.locator('iframe').count(), 0);
+  });
+
+  test('校验依赖和面板编号后才替换工作区，分享保留所选依赖', async (t) => {
+    const page = await workspace(t, '?automation=1');
+    await page.waitForFunction(() => window.playground);
+    const source = '<template>Demo</template>';
+    const panel = {
+      extensions: ['@tdesign-vue-next/chat@1.0.0'],
+      id: 2,
+      runtimeVersion: '3.5.0',
+      version,
+    };
+    const load = (panels: ShareSnapshot['panels']) => page.evaluate(data => window.playground!.load(data), {
+      framework: 'vue-next' as const,
+      panels,
+      source,
+    });
+
+    await load([panel]);
+    await assert.rejects(load([panel, panel]), /\[INVALID_CONFIG\]/);
+    await assert.rejects(load([{
+      ...panel,
+      extensions: ['@tdesign-react/chat@1.0.0'],
+    }]), /\[INVALID_CONFIG\]/);
+    await assert.rejects(load([{
+      ...panel,
+      runtimeVersion: '2.6.14',
+    }]), /\[INVALID_CONFIG\]/);
+    const url = await page.evaluate(() => window.playground!.share());
+    assert.deepEqual(readShare(url).panels, [panel]);
+  });
+
   test('完整工作区录制真实操作并在双面板及普通分享页回放', async (t) => {
     const page = await workspace(t, '');
     const baseSha = 'a'.repeat(40);
@@ -112,6 +205,9 @@ describe('automation', () => {
       assert.equal(await count(i).innerText(), 'Count 2');
     }
 
+    const replayUrl = await page.evaluate(() => window.playground!.share());
+    assert.deepEqual(readShare(replayUrl).review, snapshot.review);
+
     const click = recording.steps.find(step => step.action.type === 'click')!;
     const independent = {
       enabled: false,
@@ -128,6 +224,8 @@ describe('automation', () => {
       recording: independent,
     })));
     await page.waitForFunction(() => window.playground);
+    const forwarded = await page.evaluate(() => window.playground!.share());
+    assert.deepEqual(readShare(forwarded).recording, independent);
     await mount();
     await page.evaluate(() => window.playground!.run(true));
     assert.equal(await count(0).innerText(), 'Count 1');
@@ -140,10 +238,7 @@ describe('automation', () => {
     assert.equal(await count(0).innerText(), 'Count 1');
     assert.equal(await count(1).innerText(), 'Count 0');
 
-    await page.goto(workspaceUrl('?framework=vue-next&pr=1' + shareHash({
-      ...snapshot,
-      recording,
-    })));
+    await page.goto(replayUrl);
     assert.equal(await page.evaluate(() => Boolean(window.playground)), false);
     await page.getByText('运行并复现', { exact: true }).click();
     for (const i of [0, 1]) {
@@ -250,6 +345,10 @@ describe('automation', () => {
     const pending = assert.rejects(run(), /\[PANEL_TIMEOUT\]/);
     await loading;
     await assert.rejects(run(), /\[BUSY\]/);
+    await assert.rejects(page.evaluate(() => window.playground!.load({
+      framework: 'vue-next',
+      source: '<template>Next</template>',
+    })), /\[BUSY\]/);
     await page.clock.fastForward(120_000);
     await pending;
   });

@@ -5,14 +5,16 @@ import type { VisualDifference } from '../utils';
 
 type PanelDifference = VisualDifference & { peerPanelId: number };
 
+interface VisualComparison {
+  changes: PanelDifference[];
+  layoutSkipped: boolean;
+  limited: boolean;
+  primaryId: number;
+}
+
 export interface VisualState {
   enabled: boolean;
-  result: {
-    changes: PanelDifference[];
-    layoutSkipped: boolean;
-    limited: boolean;
-    selected: number;
-  } | null;
+  result: Omit<VisualComparison, 'primaryId'> & { selected: number } | null;
   status: 'idle' | 'waiting' | 'comparing' | 'timeout';
 }
 
@@ -32,7 +34,7 @@ export class VisualController {
   private frames = new Map<number, VisualSnapshot>();
   private hovered = -1;
   private ids: number[] = [];
-  private pending?: PromiseWithResolvers<void>;
+  private pending?: PromiseWithResolvers<VisualComparison>;
   private previousSignature = '';
   private sampling = false;
   private serial = 0;
@@ -53,7 +55,7 @@ export class VisualController {
 
     this.cancel('idle');
     if (!this.state.enabled) this.update({ enabled: true });
-    const pending = Promise.withResolvers<void>();
+    const pending = Promise.withResolvers<VisualComparison>();
     this.pending = pending;
     this.deadline = setTimeout(() => this.cancel('timeout'), COMPARE_TIMEOUT);
     this.sample();
@@ -219,7 +221,12 @@ export class VisualController {
     }
 
     this.paint();
-    this.pending?.resolve();
+    this.pending?.resolve({
+      changes,
+      layoutSkipped,
+      limited,
+      primaryId: primary,
+    });
     this.pending = undefined;
   }
 
