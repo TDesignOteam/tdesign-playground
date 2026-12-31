@@ -4,6 +4,22 @@ import { describe, test } from 'node:test';
 import { workspace, workspaceUrl } from './helpers/workspace';
 
 describe('guide', () => {
+  for (const file of ['SKILL.md', 'guide.md']) {
+    test(`直接访问 ${file} 时按 UTF-8 显示原文`, async (t) => {
+      const page = await workspace(t, file);
+      const response = await page.request.get(page.url());
+      assert.equal(await page.evaluate(() => document.characterSet), 'UTF-8');
+      assert.equal((await page.locator('body').innerText()).trim(), (await response.text()).trim());
+    });
+  }
+
+  test('Agent 示例指向当前站点的自动化入口，保留端口和部署路径', async (t) => {
+    const page = await workspace(t, 'SKILL.md?source=agent');
+    const skill = await page.locator('body').innerText();
+    assert.ok(skill.includes(workspaceUrl('?automation=1')));
+    assert.doesNotMatch(skill, /{{\s*baseUrl\s*}}/);
+  });
+
   test('说明页首屏读取工作区主题偏好，并跟随其它页面的偏好更新', async (t) => {
     const page = await workspace(t, '?framework=react');
     await page.getByTitle('切换到深色主题').click();

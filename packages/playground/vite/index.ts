@@ -7,6 +7,7 @@ import UnoCSS from 'unocss/vite';
 
 import { watchGeneratedPages } from './dev';
 import { buildGuide } from './guide';
+import { markdown } from './markdown';
 import { buildPreviewPage, copyDependencies, examples } from './preview';
 
 import type { ConfigEnv, UserConfig } from 'vite';
@@ -106,7 +107,7 @@ export async function playground(
     : await prepareBuildGeneratedRoot(root);
   const destination = new URL('public/', generatedRoot);
 
-  // 先复制应用静态资源，再生成沙盒和说明页，避免同名文件覆盖生成产物
+  // 先复制应用静态资源，避免同名文件覆盖沙盒和文档产物
   const assets = new URL('public/', root);
 
   await rm(destination, {
@@ -115,9 +116,11 @@ export async function playground(
   });
   if (existsSync(assets)) await cp(assets, destination, { recursive: true });
 
+  const docs = new URL('docs/', root);
   const [previewSources] = await Promise.all([
     buildPreviewPage(root, destination, project.name),
-    buildGuide(new URL('guide.md', root), project, destination),
+    buildGuide(new URL('guide.md', docs), project, destination),
+    cp(new URL('SKILL.md', docs), new URL('SKILL.md', destination)),
     ...project.environments.map(env => copyDependencies(env, root, destination)),
   ]);
 
@@ -125,6 +128,7 @@ export async function playground(
     root: fileURLToPath(root),
     plugins: [
       examples(root, project.environments),
+      markdown,
       UnoCSS({ configFile: fileURLToPath(new URL('../uno.config.ts', import.meta.url)) }),
       watchGeneratedPages(root, destination, project, previewSources),
     ],

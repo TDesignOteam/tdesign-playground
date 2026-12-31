@@ -4,6 +4,8 @@
 
 公共入口见 [通用 Playground](../packages/playground/README.md)，本地开发与验证命令见 [项目概览](../README.md)。
 
+`dist/SKILL.md` 中的 `{{ baseUrl }}` 在发布时替换。Pages 使用项目站点地址，Surge 使用已核验的 PR 预览域名。自行部署时请填入包含部署子路径且以 `/` 结尾的完整地址。Vite 开发和预览服务按请求地址自动填入。
+
 ## 首次启用
 
 1. 在仓库 **Settings → Pages → Build and deployment** 中将 Source 设为 **GitHub Actions**。使用默认项目路径，构建会自动添加仓库名作为前缀。
@@ -24,10 +26,11 @@
 
 新增应用可在同一站点下按应用名分配子路径，TDesign 沿用当前根路径。例如 `apps/foo` 可采用以下地址；这些路径需在接入多应用构建与部署后生效。
 
-| 内容          | 正式站路径                            |
-| ------------- | ------------------------------------- |
-| 工作台        | `/tdesign-playground/foo/`            |
-| 说明页        | `/tdesign-playground/foo/guide/`      |
-| Markdown 文档 | `/tdesign-playground/foo/guide.md`    |
+| 内容           | 正式站路径                          |
+| -------------- | ----------------------------------- |
+| 工作台         | `/tdesign-playground/foo/`          |
+| 说明页         | `/tdesign-playground/foo/guide/`    |
+| 说明页原文     | `/tdesign-playground/foo/guide.md`  |
+| Agent 调用指南 | `/tdesign-playground/foo/SKILL.md`  |
 
 该应用正式构建的 `base` 应为 `/tdesign-playground/foo/`，PR 预览构建的 `base` 应为 `/foo/`。每个应用先构建到独立目录，再汇总为站点产物统一发布，避免 `emptyOutDir` 清空其他应用的文件。各应用资源均随自身子路径发布。

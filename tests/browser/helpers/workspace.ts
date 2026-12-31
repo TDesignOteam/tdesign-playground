@@ -5,6 +5,8 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
+import { markdown } from '../../../packages/playground/vite/markdown';
+
 import type { TestContext } from 'node:test';
 import type { Browser, Page } from 'playwright-core';
 import type { PreviewServer } from 'vite';
@@ -17,6 +19,7 @@ before(async () => {
   server = await preview({
     configFile: false,
     base: process.env.BASE_PATH ?? '/',
+    plugins: [markdown],
     preview: {
       host: '127.0.0.1',
       port: 0,
