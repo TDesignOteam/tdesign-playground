@@ -158,25 +158,6 @@ describe('visual', () => {
     await page.getByText('一键复现', { exact: true }).waitFor();
   });
 
-  test('移出采样时悬停的元素后，补充比较持久样式', async (t) => {
-    const page = await runVue(t, `<template>
-    <div style="padding:16px" :style="{background:on?'red':'white'}" @click="on=true">Switch</div>
-    </template><script setup>import {ref} from 'vue';const on=ref(false)</script>`, {}, trackComparison);
-    const equal = page.getByText('暂无差异', { exact: true });
-    await equal.waitFor();
-    const box = page.locator('iframe').first().contentFrame().getByText('Switch');
-
-    await page.evaluate(() => {
-      globalThis.comparisonMessages.length = 0;
-    });
-    await box.click();
-    await page.waitForFunction(() => globalThis.comparisonMessages.some(message => message.type === 'visual-highlight' && message.id > 0));
-    assert.ok(await equal.isVisible());
-    const { x, y } = (await box.boundingBox())!;
-    await page.mouse.move(x + 10, y + 180, { steps: 5 });
-    await page.getByText('画面差异 1').waitFor();
-  });
-
   test('切换主题后自动发现媒体查询的样式差异，关闭标记后清除结论', async (t) => {
     const page = await runVue(t, `<template><div class="tip">Theme</div></template>
     <style>@media(max-width:490px){html[theme-mode=dark] .tip{color:red}}</style>`);

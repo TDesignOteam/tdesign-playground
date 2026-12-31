@@ -100,7 +100,7 @@ const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, val
 };
 
 export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
-  const { controls, failures, panels, previousResult, primaryId, result, visualDiff, visualStatus } = useWorkspaceDifferences();
+  const { controls, failures, panels, previousResult, primaryId, result, showDifferences, visualStatus } = useWorkspaceDifferences();
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
   const name = (id: number) => labels.get(id);
@@ -128,7 +128,7 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
 
   return (
     <>
-      {visualDiff && (
+      {showDifferences && (
         <div className="comparison-toolbar__diff">
           <div
             className="comparison-toolbar__summary"

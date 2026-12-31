@@ -367,9 +367,8 @@ export function useWorkspaceDifferences() {
     previousResult: Boolean(compilation.artifact && compilation.error),
     primaryId: comparison.primaryId,
     result: comparison.visualResult,
-    visualDiff: comparison.visualDiff,
+    showDifferences: comparison.visualDiff && Boolean(compilation.artifact),
     visualStatus: comparison.visualStatus,
-    waiting: comparison.waiting,
   }));
 }
 
