@@ -66,6 +66,7 @@ jobs:
           test -s "$site/preview.html"
           invalid=$(find "$site" \( -type l -o -name '.*' -o -iname CNAME \) -print -quit)
           test -z "$invalid"
+          sed -i "s|{{[[:space:]]*baseUrl[[:space:]]*}}|https://$DOMAIN/|g" "$site/SKILL.md"
           "$RUNNER_TEMP/cli/node_modules/.bin/surge" "$site" "$DOMAIN"
 
       - name: Protect comments quoting the preview marker

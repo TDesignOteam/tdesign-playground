@@ -4,6 +4,7 @@ import { InteractionCapture } from './capture';
 import { toSyncError } from './error';
 import { FocusMirror } from './focus';
 import { InteractionReplay } from './replay';
+import { waitForScroll } from './scroll';
 import { InteractionTargets } from './targets';
 
 import type { MessageBridge } from '@playground/common/bridge';
@@ -37,6 +38,12 @@ export class InteractionSession {
     this.focus.setFollowing(false);
   }
 
+  private beginAction() {
+    this.current?.abort();
+    this.current = new AbortController();
+    return this.current.signal;
+  }
+
   private readonly preventFilePicker = (event: MouseEvent) => {
     // 跟随面板重放上传按钮点击时，组件可能再次激活隐藏的文件选择器
     if (this.role === 'follower' && event.target instanceof HTMLInputElement && event.target.type === 'file') {
@@ -60,21 +67,37 @@ export class InteractionSession {
       return;
     }
 
+    if (message.type === 'flush') {
+      if (this.role !== 'primary') return;
+
+      const signal = this.beginAction();
+
+      waitForScroll(signal).then(() => {
+        if (signal.aborted) return;
+
+        this.capture.flush();
+        this.bridge.send({
+          id: message.id,
+          type: 'flushed',
+        });
+      });
+      return;
+    }
+
     if (this.role !== 'follower') return;
     if (message.type === 'pointer') return this.replay.movePointer(message.x, message.y);
 
-    this.current?.abort();
-    const controller = new AbortController();
-    this.current = controller;
-    this.replay.apply(message.action, controller.signal).then(() => {
-      if (!controller.signal.aborted) {
+    const signal = this.beginAction();
+
+    this.replay.apply(message.action, signal).then(() => {
+      if (!signal.aborted) {
         this.bridge.send({
           id: message.id,
           type: 'result',
         });
       }
     }, (error: unknown) => {
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
 
       this.bridge.send({
         error: toSyncError(error),

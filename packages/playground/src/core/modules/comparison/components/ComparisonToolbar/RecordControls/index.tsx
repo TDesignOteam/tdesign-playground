@@ -84,7 +84,7 @@ const GuideContent: FC<GuideContentProps> = ({ fileHint, onReplay, onSkip }) => 
 );
 
 export const RecordControls: FC<Props> = ({ edited, targets, compileForReplay, onRevealAll, onRevealPanel }) => {
-  const { compiled, compiling, controls, enabled, failedIds, panels, phase, primaryId, recordableIds, recording, recordingError } = useWorkspaceRecord();
+  const { compiled, compiling, controls, enabled, failures, panels, phase, primaryId, recordableIds, recording, recordingError } = useWorkspaceRecord();
 
   const replaying = phase === 'loading' || phase === 'playing';
   const running = Boolean(phase);
@@ -104,7 +104,7 @@ export const RecordControls: FC<Props> = ({ edited, targets, compileForReplay, o
   const resetMessage = allPanelsReady ? '将重置全部面板' : `将重置面板 ${recordableIds.map(name).join('、')}`;
   const canRecord = !running && !edited && compiled && (enabled ? allPanelsReady : recordableIds.length > 0);
 
-  const unavailable = panels.filter(panel => panel.version === 'latest' || failedIds.includes(panel.id));
+  const unavailable = panels.filter(panel => panel.version === 'latest' || failures.has(panel.id));
   const canReplay = recording && !running && !compiling && (Boolean(compileForReplay) || compiled)
     && !unavailable.some(panel => targets.includes(panel.id) && (!compileForReplay || panel.version === 'latest'));
   const showGuide = Boolean(canReplay && recording === guideRecording);

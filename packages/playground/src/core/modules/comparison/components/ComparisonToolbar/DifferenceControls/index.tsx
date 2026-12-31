@@ -100,7 +100,7 @@ const DiffLine: FC<DiffLineProps> = ({ dom, panel, peerDOM, peerValue, side, val
 };
 
 export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
-  const { controls, failedIds, panels, previousResult, primaryId, result, visualDiff, visualStatus } = useWorkspaceDifferences();
+  const { controls, failures, panels, previousResult, primaryId, result, showDifferences, visualStatus } = useWorkspaceDifferences();
 
   const labels = new Map(panels.map(({ id }, index) => [id, previewNumber(index + 1)]));
   const name = (id: number) => labels.get(id);
@@ -110,9 +110,9 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
   const selected = result?.selected ?? -1;
   const position = selected + 1; // 序号 0 表示全部差异
 
-  const status = failedIds.length ? '面板不可用' : statusLabels[visualStatus];
+  const status = failures.size ? '面板不可用' : statusLabels[visualStatus];
   const summary = result ? '暂无差异' : status;
-  const awaiting = !failedIds.length && visualStatus === 'comparing';
+  const awaiting = !failures.size && visualStatus === 'comparing';
   const limitedHint = result?.limited ? '仅部分节点参与对比' : undefined;
 
   function selectDifference(index: number) {
@@ -128,7 +128,7 @@ export const DifferenceControls: FC<Props> = ({ onEqualize, onRevealAll }) => {
 
   return (
     <>
-      {visualDiff && (
+      {showDifferences && (
         <div className="comparison-toolbar__diff">
           <div
             className="comparison-toolbar__summary"

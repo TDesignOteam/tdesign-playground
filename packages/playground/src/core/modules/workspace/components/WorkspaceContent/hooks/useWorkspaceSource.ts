@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import { usePlayground } from '@playground/core/context';
 import { checkpoint, previous, useCompiler } from '@playground/core/modules/editor';
-import { useWorkspaceCompilation } from '@playground/core/store/workspace';
+import { useWorkspaceCompilation, WorkspaceContext } from '@playground/core/store/workspace';
 
 import type { EditorView } from 'codemirror';
 import type { Environment } from '@playground/common/config';
 
 export function useWorkspaceSource(environment: Environment, blocked: boolean) {
-  const { examples } = usePlayground();
+  const { automation, examples } = usePlayground();
+  const store = useContext(WorkspaceContext);
   const compiledExample = examples[environment.exampleFile];
   const example = compiledExample.source;
   const {
@@ -35,7 +36,7 @@ export function useWorkspaceSource(environment: Environment, blocked: boolean) {
   }, [draft, history]);
 
   useEffect(() => {
-    // 分享页必须由用户主动运行，即使分享的源码与内置示例相同
+    // 分享页和自动化工作区仅在明确请求后运行源码
     if (!blocked && !artifact && !compiling && !error) compile(initialSource);
   }, [blocked, artifact, compiling, error, compile, initialSource]);
 
@@ -52,11 +53,26 @@ export function useWorkspaceSource(environment: Environment, blocked: boolean) {
     } });
   }
 
+  function getSource() {
+    return editor.current?.state.doc.toString() ?? draft;
+  }
+
   function run() {
     if (compiling) return;
-
-    compile(editor.current?.state.doc.toString() ?? draft, artifact ? Date.now() : 0);
+    return compile(getSource(), artifact ? Date.now() : 0);
   }
+
+  const runCurrent = useEffectEvent(run);
+  const readCurrent = useEffectEvent(getSource);
+
+  useLayoutEffect(() => {
+    if (!store || !automation) return;
+    return automation.attach({
+      store,
+      compile: () => runCurrent(),
+      getSource: () => readCurrent(),
+    });
+  }, [automation, store]);
 
   function reset(frozen: boolean) {
     const view = editor.current;

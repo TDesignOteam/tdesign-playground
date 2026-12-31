@@ -8,7 +8,19 @@ import { pathToFileURL } from 'node:url';
 import { buildGuide } from '../../packages/playground/vite/guide';
 import { createEnvironment } from '../helpers/environment';
 
-describe('guide', () => {
+describe('docs', () => {
+  test('构建时生成使用说明，保留 Agent 指南中的站点地址占位符供发布时替换', async () => {
+    const [guide, skill, source] = await Promise.all([
+      readFile(new URL('../../dist/guide.md', import.meta.url), 'utf8'),
+      readFile(new URL('../../dist/SKILL.md', import.meta.url), 'utf8'),
+      readFile(new URL('../../apps/tdesign/docs/SKILL.md', import.meta.url), 'utf8'),
+    ]);
+
+    assert.doesNotMatch(guide, /{{\s*(?:frameworks|maxSeconds)\s*}}/);
+    assert.match(skill, /{{\s*baseUrl\s*}}/);
+    assert.equal(skill, source);
+  });
+
   test('从同一 Markdown 发布静态页面、章节目录和原文', async (t) => {
     const dir = await mkdtemp(join(tmpdir(), 'playground-guide-'));
 

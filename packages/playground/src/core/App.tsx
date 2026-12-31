@@ -20,15 +20,14 @@ interface Props {
 }
 
 export const App: FC<Props> = ({ environment, packages, snapshot, warning }) => {
-  const blocked = Boolean(snapshot);
-
-  const { examples, storagePrefix } = usePlayground();
+  const { automation, examples, storagePrefix } = usePlayground();
+  const blocked = Boolean(snapshot || automation);
   const example = examples[environment.exampleFile].source;
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => snapshot?.theme ?? loadThemePreference(storagePrefix));
 
   const [store] = useState(() => {
-    const restored = import.meta.hot && !snapshot ? restoreWorkspace(storagePrefix, environment) : undefined;
+    const restored = import.meta.hot && !blocked ? restoreWorkspace(storagePrefix, environment) : undefined;
 
     return createWorkspaceStore({
       draft: restored?.draft,

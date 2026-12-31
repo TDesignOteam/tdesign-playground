@@ -106,8 +106,9 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
     detach.current?.();
     detach.current = undefined;
     if (message) setError(message.slice(0, MAX_ERROR_LENGTH));
-    setStatus(message ? 'error' : 'timeout');
-    controls.previewFailed(previewId);
+    const reason = message ? 'error' : 'timeout';
+    setStatus(reason);
+    controls.previewFailed(previewId, reason);
   }, [controls, previewId]);
 
   useLayoutEffect(() => {
@@ -127,7 +128,7 @@ export function usePreview({ blocked, previewId, version }: PreviewOptions) {
 
   useLayoutEffect(() => {
     if (!artifact) return;
-    if (versionError) return controls.previewFailed(previewId);
+    if (versionError) return controls.previewFailed(previewId, 'error');
 
     controls.previewLoading(previewId);
     return () => detach.current?.();

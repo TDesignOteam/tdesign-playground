@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { cp, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { normalizePath } from 'vite';
@@ -20,7 +20,9 @@ export function watchGeneratedPages(
   project: ProjectConfig,
   initialPreviewSources: string[],
 ): Plugin {
-  const guideSource = new URL('guide.md', root);
+  const docs = new URL('docs/', root);
+  const guideSource = new URL('guide.md', docs);
+  const skillSource = normalizePath(fileURLToPath(new URL('SKILL.md', docs)));
   const themeSource = normalizePath(fileURLToPath(new URL('../src/common/theme.ts', import.meta.url)));
   const guideSources = [guideSource, new URL('./guide/index.css', import.meta.url), new URL('./guide/client.ts', import.meta.url)]
     .map(url => normalizePath(fileURLToPath(url))).concat(themeSource);
@@ -32,7 +34,7 @@ export function watchGeneratedPages(
     apply: 'serve',
 
     configureServer(server) {
-      server.watcher.add([...guideSources, ...previewSources]);
+      server.watcher.add([...guideSources, skillSource, ...previewSources]);
 
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split('?')[0];
@@ -58,10 +60,13 @@ export function watchGeneratedPages(
 
       const guideChanged = guideSources.includes(file);
       const previewChanged = previewSources.has(file);
-      if (!guideChanged && !previewChanged) return;
+      const skillChanged = file === skillSource;
+      if (!guideChanged && !previewChanged && !skillChanged) return;
 
       // 按变更顺序生成产物，避免连续保存时旧产物覆盖新产物
       const rebuild = pendingBuild.then(async () => {
+        if (skillChanged) await cp(file, new URL('SKILL.md', destination));
+
         if (guideChanged) {
           await buildGuide(guideSource, project, destination);
           this.environment.hot.send({

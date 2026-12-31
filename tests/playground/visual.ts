@@ -255,6 +255,26 @@ describe('visual', () => {
     assert.notEqual(send.mock.calls.at(-1)!.arguments[1].id, displayed);
   });
 
+  test('主动对比重新采样，面板断开或超时时拒绝本轮对比', async (t) => {
+    const { controller, frames, settle, state } = comparison(t, true);
+    settle();
+    assert.equal(resultFrom(state).changes.length, 0);
+
+    frames[1].nodes[0].appearance++;
+    const comparisonDone = controller.compare();
+    settle();
+    await comparisonDone;
+    assert.equal(resultFrom(state).changes.length, 1);
+
+    const timedOut = controller.compare();
+    t.mock.timers.tick(6000);
+    await assert.rejects(timedOut, /超时/);
+
+    const cancelled = controller.compare();
+    controller.setConnections([1, 2], [1], 1);
+    await assert.rejects(cancelled);
+  });
+
   test('自动对比等待同步完成，持续变化超时后停止采样，收到稳定通知再恢复', (t) => {
     const { controller, busy, send, frames, state, sample, settle } = comparison(t, true);
     busy.mock.mockImplementation(() => true);

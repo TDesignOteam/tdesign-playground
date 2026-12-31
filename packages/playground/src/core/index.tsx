@@ -1,15 +1,18 @@
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { ErrorCircleIcon } from 'tdesign-icons-react';
 import { Button } from 'tdesign-react';
 
+import { Automation } from '@playground/core/modules/automation';
 import { parseShare } from '@playground/core/modules/share';
 
 import { App } from './App';
 import { PlaygroundContext } from './context';
 import { resolveEnvironment } from './navigation';
 
-import type { PlaygroundConfig } from '@playground/common/config';
+import type { Environment, PlaygroundConfig } from '@playground/common/config';
 import type { Framework } from '@playground/common/framework';
+import type { ShareSnapshot } from '@playground/core/modules/share';
 
 import './index.less';
 
@@ -31,6 +34,7 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
 
   let activeKey: string | undefined;
   let preference: string | null = null;
+  let revision = 0;
 
   try {
     preference = localStorage.getItem(preferenceKey);
@@ -43,7 +47,7 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
     const hash = url.hash.startsWith('#share') ? url.hash : '';
     const requestedFramework = url.searchParams.get('framework');
 
-    const key = hash || url.search;
+    const key = url.search + hash;
     if (key === activeKey) return;
 
     activeKey = key;
@@ -83,7 +87,7 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
     if (!environment) return showError('当前项目不支持所选框架');
 
     const switchFramework = (framework: Framework, packages: string[]) => {
-      if (!hash) imports.set(environment.framework, packages);
+      if (!hash && !automation) imports.set(environment.framework, packages);
       preference = framework;
       try {
         localStorage.setItem(preferenceKey, framework);
@@ -96,24 +100,38 @@ export function createPlayground(container: HTMLElement, project: PlaygroundConf
       next.searchParams.delete('pr');
       next.hash = '';
       history.replaceState(history.state, '', next);
+      // 自动化加载的示例可能与地址栏中的框架不同
+      activeKey = undefined;
       openWorkspace();
     };
 
-    root.render(
-      <PlaygroundContext.Provider value={{
-        ...project,
-        switchFramework,
-      }}
-      >
-        <App
-          key={key}
-          environment={environment}
-          packages={hash ? undefined : imports.get(environment.framework)}
-          snapshot={result?.snapshot}
-          warning={result?.warning}
-        />
-      </PlaygroundContext.Provider>,
-    );
+    function render(current: Environment, snapshot?: ShareSnapshot, warning?: string) {
+      root.render(
+        <PlaygroundContext.Provider value={{
+          ...project,
+          automation,
+          switchFramework,
+        }}
+        >
+          <App
+            key={++revision}
+            environment={current}
+            packages={snapshot ? undefined : imports.get(current.framework)}
+            snapshot={snapshot}
+            warning={warning}
+          />
+        </PlaygroundContext.Provider>,
+      );
+    }
+
+    const automation = url.searchParams.get('automation') === '1' && !result?.warning
+      ? new Automation(environments, (current, snapshot) => {
+          // 确保紧随 load 的调用绑定到新工作区
+          flushSync(() => render(current, snapshot));
+        })
+      : undefined;
+
+    render(environment, result?.snapshot, result?.warning);
   }
 
   openWorkspace();

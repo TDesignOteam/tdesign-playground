@@ -107,6 +107,10 @@ describe('record', () => {
     }, ids), false);
     assert.equal(isRecording({
       ...recording,
+      steps: Array(1),
+    }, ids), false);
+    assert.equal(isRecording({
+      ...recording,
       enabled: true,
     }, new Set([3])), true);
   });
@@ -296,7 +300,7 @@ describe('record', () => {
       waiting: false,
       enabled: false,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };
@@ -328,7 +332,7 @@ describe('record', () => {
         waiting: false,
         enabled,
         primaryId: 3,
-        failedIds: [],
+        failures: new Map(),
         pausedIds: [],
         revisions: {},
       };
@@ -392,6 +396,113 @@ describe('record', () => {
     });
   }
 
+  test('指定面板独立采集完整时间间隔，等待目标面板提交最后的操作后生成同步录制', async (t) => {
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const controller = new InteractionController([1, 2], {
+      enabled: true,
+      failures: new Map(),
+      pausedIds: [],
+      primaryId: 1,
+      recordableIds: [],
+      revisions: {},
+      waiting: true,
+    }, () => {}, () => {}, () => {});
+
+    t.after(() => controller.dispose());
+    const other = attachPreview(controller, 1, () => {});
+    let flush: Extract<SyncCommand, { type: 'flush' }> | undefined;
+    const target = attachPreview(controller, 2, (command) => {
+      if (command.type === 'flush') flush = command;
+    });
+
+    other({ type: 'ready' });
+    target({ type: 'ready' });
+    controller.startCapture(2);
+
+    now = 100;
+    target({
+      action,
+      type: 'action',
+    });
+    now = 300;
+    other({
+      action,
+      type: 'action',
+    });
+    const result = controller.stopCapture();
+    assert.ok(flush);
+    other({
+      id: flush.id,
+      type: 'flushed',
+    });
+    target({
+      id: flush.id + 1,
+      type: 'flushed',
+    });
+    // 先让错误回执可能触发的结束流程执行，再提交最后一步
+    await Promise.resolve();
+    now = 500;
+    target({
+      action,
+      type: 'action',
+    });
+    target({
+      id: flush.id,
+      type: 'flushed',
+    });
+
+    const recording = await result;
+    assert.equal(recording.enabled, true);
+    assert.equal(recording.primaryId, 2);
+    assert.deepEqual(recording.steps.map(step => step.delay), [100, 400]);
+    assert.ok(isRecording(recording, new Set([1, 2])));
+  });
+
+  test('当前面板回放允许完整录制时长并等待末步确认，取消时拒绝完成', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const controller = new InteractionController([1], {
+      enabled: false,
+      failures: new Map(),
+      pausedIds: [],
+      primaryId: 1,
+      recordableIds: [],
+      revisions: {},
+      waiting: false,
+    }, () => {}, () => {}, () => {});
+
+    t.after(() => controller.dispose());
+
+    let applied: ApplyCommand | undefined;
+    const receive = attachPreview(controller, 1, (command) => {
+      if (command.type === 'apply') applied = command;
+    });
+
+    receive({ type: 'ready' });
+    const recording = {
+      enabled: true,
+      primaryId: 1,
+      steps: [{
+        action,
+        delay: MAX_DURATION,
+      }],
+    };
+    const result = controller.replayCurrent(recording);
+    t.mock.timers.tick(MAX_DURATION);
+    assert.ok(applied);
+    t.mock.timers.tick(500);
+    receive({
+      id: applied.id,
+      type: 'result',
+    });
+    t.mock.timers.tick(PLAYBACK_COMPLETION_DELAY_MS);
+    await result;
+
+    const cancelled = controller.replayCurrent(recording);
+    controller.stopRecording();
+    await assert.rejects(cancelled);
+  });
+
   test('慢面板确认期间仍播放轨迹，停止后清理未播点', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let now = 0;
@@ -412,7 +523,7 @@ describe('record', () => {
       waiting: false,
       enabled: true,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
       recording,
@@ -454,7 +565,7 @@ describe('record', () => {
       waiting: false,
       enabled: false,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
       recording,
@@ -507,7 +618,7 @@ describe('record', () => {
       waiting: false,
       enabled: false,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };
@@ -540,7 +651,7 @@ describe('record', () => {
       waiting: false,
       enabled: false,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };
@@ -655,7 +766,7 @@ describe('record', () => {
         waiting: false,
         enabled: true,
         primaryId: 1,
-        failedIds: [],
+        failures: new Map(),
         pausedIds: [],
         revisions: {},
       };
@@ -697,7 +808,7 @@ describe('record', () => {
         waiting: false,
         enabled: true,
         primaryId: 1,
-        failedIds: [],
+        failures: new Map(),
         pausedIds: [],
         revisions: {},
       };
@@ -786,7 +897,7 @@ describe('record', () => {
       ...recording,
       recording,
       revisions: {},
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
     };
     const controller = new InteractionController([1], state, () => {}, () => {}, () => {});
@@ -957,7 +1068,7 @@ describe('record', () => {
       waiting: false,
       enabled: true,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };
@@ -1001,7 +1112,7 @@ describe('record', () => {
       recording,
       enabled: true,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };
@@ -1046,7 +1157,7 @@ describe('record', () => {
         recording,
         enabled,
         primaryId: 1,
-        failedIds: [],
+        failures: new Map(),
         pausedIds: [],
         revisions: {},
       };
@@ -1079,7 +1190,7 @@ describe('record', () => {
         waiting: false,
         enabled: true,
         primaryId: 1,
-        failedIds: [],
+        failures: new Map(),
         pausedIds: [],
         revisions: {},
       };
@@ -1214,7 +1325,7 @@ describe('record', () => {
       waiting: false,
       enabled: false,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };
@@ -1291,7 +1402,7 @@ describe('record', () => {
       waiting: false,
       enabled: true,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };
@@ -1354,7 +1465,7 @@ describe('record', () => {
       waiting: false,
       enabled: true,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };
@@ -1427,7 +1538,7 @@ describe('record', () => {
       recording,
       enabled: false,
       primaryId: 1,
-      failedIds: [],
+      failures: new Map(),
       pausedIds: [],
       revisions: {},
     };

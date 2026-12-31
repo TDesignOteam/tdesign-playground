@@ -10,7 +10,7 @@ import { unchangedTargets } from '@playground/core/store/record';
 import { useWorkspaceHeader } from '@playground/core/store/workspace';
 
 import { WorkspaceHeader } from '../WorkspaceHeader';
-import { useAutomation, useWorkspacePanels, useWorkspaceSource } from './hooks';
+import { useWorkspacePanels, useWorkspaceSource } from './hooks';
 
 import type { CSSProperties, FC } from 'react';
 import type { Environment } from '@playground/common/config';
@@ -28,7 +28,6 @@ interface Props {
 
 export const WorkspaceContent: FC<Props> = ({ blocked, environment, shareWarning, themeMode, onToggleTheme }) => {
   const source = useWorkspaceSource(environment, blocked);
-  useAutomation(source, blocked && !shareWarning);
   const pendingShare = blocked && !source.started;
 
   const previews = useWorkspacePanels();

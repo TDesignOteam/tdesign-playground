@@ -101,8 +101,8 @@ export async function buildGuide(source: URL, project: Pick<ProjectConfig, 'envi
   const frameworks = project.environments.map(({ framework, packageName, version }) =>
     `- ${framework} ${RUNTIMES[framework].version} · \`${packageName}@${version}\` · \`?framework=${framework}\``);
   const markdown = template
-    .replace('{{frameworks}}', () => frameworks.join('\n'))
-    .replaceAll('{{maxSeconds}}', String(MAX_DURATION / 1000));
+    .replace(/{{\s*frameworks\s*}}/, () => frameworks.join('\n'))
+    .replaceAll(/{{\s*maxSeconds\s*}}/g, String(MAX_DURATION / 1000));
   const { title, navigation, repository, content } = renderGuide(markdown);
   const html = `<!doctype html>
 <html lang="zh-CN" data-storage-prefix="${escapeHtml(project.storagePrefix)}">
