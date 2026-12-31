@@ -54,8 +54,7 @@ export function useWorkspaceSource(environment: Environment, blocked: boolean) {
 
   function run() {
     if (compiling) return;
-
-    compile(editor.current?.state.doc.toString() ?? draft, artifact ? Date.now() : 0);
+    return compile(editor.current?.state.doc.toString() ?? draft, artifact ? Date.now() : 0);
   }
 
   function reset(frozen: boolean) {

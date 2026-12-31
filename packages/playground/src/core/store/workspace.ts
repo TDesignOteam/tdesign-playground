@@ -70,7 +70,7 @@ export function createWorkspaceStore({ draft, environment, packages, snapshot, t
   let nextId = Math.max(...panels.map(panel => panel.id)) + 1;
   const initialComparison: ComparisonState = {
     enabled,
-    failedIds: [],
+    failures: new Map(),
     pausedIds: [],
     primaryId: snapshot?.primaryId ?? panels[0].id,
     recordableIds: [],
@@ -342,7 +342,7 @@ export function useWorkspaceRecord() {
     compiling: compilation.compiling,
     controls,
     enabled: comparison.enabled,
-    failedIds: comparison.failedIds,
+    failures: comparison.failures,
     panels,
     phase: comparison.phase,
     primaryId: comparison.primaryId,
@@ -362,7 +362,7 @@ export function useWorkspaceMarkers() {
 export function useWorkspaceDifferences() {
   return useWorkspaceStore(({ comparison, compilation, controls, panels }) => ({
     controls,
-    failedIds: comparison.failedIds,
+    failures: comparison.failures,
     panels,
     previousResult: Boolean(compilation.artifact && compilation.error),
     primaryId: comparison.primaryId,
@@ -411,7 +411,7 @@ export function useWorkspacePanel(previewId: number) {
     const isPrimary = comparison.primaryId === previewId;
     const panel = panels.find(({ id }) => id === previewId);
 
-    const primaryFailed = comparison.failedIds.includes(comparison.primaryId);
+    const primaryFailed = comparison.failures.has(comparison.primaryId);
     const primaryPaused = comparison.pausedIds.includes(comparison.primaryId);
     const syncPaused = comparison.pausedIds.includes(previewId);
     const syncEnabled = isPanelSyncEnabled(state);

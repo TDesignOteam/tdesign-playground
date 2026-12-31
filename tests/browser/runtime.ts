@@ -46,18 +46,21 @@ describe('runtime', () => {
     assert.equal(await page.locator('iframe').count(), 0);
   });
 
-  test('仅含消息的错误事件按内容提示一次，不影响预览和交互同步', async (t) => {
+  test('各面板独立显示和关闭同一警告，按内容去重且不影响交互同步', async (t) => {
     const page = await example(t, true);
     const button = page.locator('iframe').first().contentFrame().getByRole('button');
-    const warning = page.getByText('首次通知', { exact: true });
+    const primary = page.locator('[data-preview-id="1"]');
+    const follower = page.locator('[data-preview-id="2"]');
+    const warning = primary.getByText('首次通知', { exact: true });
+    const peerWarning = follower.getByText('首次通知', { exact: true });
     const logs: string[] = [];
 
     page.on('console', (message) => {
       if (message.type() === 'warning') logs.push(message.text());
     });
 
-    function notify(message: string) {
-      return button.evaluate((_, message) => {
+    function notify(message: string, panel = primary) {
+      return panel.locator('iframe').contentFrame().locator('body').evaluate((_, message) => {
         globalThis.dispatchEvent(new ErrorEvent('error', { message }));
       }, message);
     }
@@ -66,8 +69,11 @@ describe('runtime', () => {
     await notify('首次通知');
     await warning.waitFor();
     assert.equal(await button.evaluate(() => globalThis.innerHeight), viewport);
-    await page.locator('.t-alert__close').click();
+    await notify('首次通知', follower);
+    await peerWarning.waitFor();
+    await primary.locator('.t-alert__close').click();
     await warning.waitFor({ state: 'hidden' });
+    assert.ok(await peerWarning.isVisible());
 
     await notify('另一条通知');
     await page.getByText('另一条通知', { exact: true }).waitFor();
@@ -75,7 +81,7 @@ describe('runtime', () => {
     await button.click();
     await page.locator('iframe').last().contentFrame().getByText('1-80').waitFor();
     assert.equal(await warning.count(), 0);
-    assert.deepEqual(logs, ['首次通知', '另一条通知']);
+    assert.deepEqual(logs, ['首次通知', '首次通知', '另一条通知']);
 
     await button.evaluate(() => {
       globalThis.dispatchEvent(new ErrorEvent('error', {

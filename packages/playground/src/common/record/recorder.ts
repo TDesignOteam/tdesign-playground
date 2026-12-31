@@ -61,9 +61,13 @@ export function isRecording(value: unknown, ids: Set<number>): value is Recordin
 
   let duration = 0;
 
-  if (!steps.every(step => step && Number.isInteger(step.delay) && step.delay >= 0
-    && (step.panelId === undefined || (!syncEnabled && ids.has(step.panelId)))
-    && (duration += step.delay) <= MAX_DURATION && isRecordedAction(step.action))) return false;
+  for (const step of steps) {
+    if (!step || !Number.isInteger(step.delay) || step.delay < 0) return false;
+    if (step.panelId !== undefined && (syncEnabled || !ids.has(step.panelId))) return false;
+
+    duration += step.delay;
+    if (duration > MAX_DURATION || !isRecordedAction(step.action)) return false;
+  }
 
   if (trail !== undefined) {
     if (!Array.isArray(trail) || trail.length > MAX_POINTS) return false;

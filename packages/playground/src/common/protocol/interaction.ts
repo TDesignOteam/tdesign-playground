@@ -194,6 +194,10 @@ export interface ApplyCommand {
 }
 
 export type SyncCommand =
+  | {
+    id: number;
+    type: 'flush';
+  }
   | ApplyCommand
   | PointerMessage
   | SyncStateCommand;
@@ -220,6 +224,10 @@ interface ResultEvent {
 }
 
 export type SyncEvent =
+  | {
+    id: number;
+    type: 'flushed';
+  }
   | ActionEvent
   | PointerMessage
   | ReadyEvent
@@ -387,6 +395,7 @@ export function isSyncAction(value: unknown): value is SyncAction {
 export function isSyncCommand(value: unknown): value is SyncCommand {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
   if (value.type === 'pointer') return isSyncEvent(value);
+  if (value.type === 'flush') return 'id' in value && Number.isSafeInteger(value.id);
 
   if (value.type === 'sync') {
     return 'playback' in value && (value.playback === 'playing' || value.playback === 'completed' || value.playback === 'idle')
@@ -402,6 +411,10 @@ export function isSyncEvent(value: unknown): value is SyncEvent {
   switch (value.type) {
     case 'pointer': {
       return 'x' in value && 'y' in value && isPointerCoordinate(value.x) && isPointerCoordinate(value.y);
+    }
+
+    case 'flushed': {
+      return 'id' in value && Number.isSafeInteger(value.id);
     }
 
     case 'ready': {

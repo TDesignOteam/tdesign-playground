@@ -32,6 +32,7 @@ export class VisualController {
   private frames = new Map<number, VisualSnapshot>();
   private hovered = -1;
   private ids: number[] = [];
+  private pending?: PromiseWithResolvers<void>;
   private previousSignature = '';
   private sampling = false;
   private serial = 0;
@@ -43,6 +44,21 @@ export class VisualController {
     private readonly notify: (state: VisualState) => void,
     private readonly send: (previewId: number, message: VisualCommand) => void,
   ) {}
+
+  /**
+   * 从当前画面重新采样，等待本轮对比完成
+   */
+  async compare() {
+    if (this.state.status === 'waiting') throw new Error('需要至少两个就绪面板');
+
+    this.cancel('idle');
+    if (!this.state.enabled) this.update({ enabled: true });
+    const pending = Promise.withResolvers<void>();
+    this.pending = pending;
+    this.deadline = setTimeout(() => this.cancel('timeout'), COMPARE_TIMEOUT);
+    this.sample();
+    return pending.promise;
+  }
 
   dispose() {
     this.cancel('idle');
@@ -139,6 +155,8 @@ export class VisualController {
   }
 
   private cancel(status: VisualState['status']) {
+    this.pending?.reject(new Error(status === 'timeout' ? '画面对比超时' : '画面对比已取消'));
+    this.pending = undefined;
     clearTimeout(this.timer);
     clearTimeout(this.deadline);
     this.deadline = undefined;
@@ -201,6 +219,8 @@ export class VisualController {
     }
 
     this.paint();
+    this.pending?.resolve();
+    this.pending = undefined;
   }
 
   private paint(scroll = false) {

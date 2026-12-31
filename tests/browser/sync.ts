@@ -132,24 +132,43 @@ describe('sync', () => {
     await pointer.waitFor();
   });
 
-  test('回放点击时在异步布局更新前执行帧回调，各面板独立显示尺寸观察警告', async (t) => {
-    const { left, page } = await runReactSync(t, `function resize({ currentTarget: button }) {
-        const expand = () => { button.style.width = '100%' };
-        const observer = new ResizeObserver(expand);
-        requestAnimationFrame(() => observer.observe(button));
-        setTimeout(expand, 0);
+  test('跟随面板在正常渲染帧内回放点击，帧回调先于定时任务执行', async (t) => {
+    const { left, right } = await runReactSync(t, `function resize({ currentTarget: button }) {
+        const steps = [];
+        function report(step) {
+          steps.push(step);
+          if (steps.length === 2) button.textContent = steps.join(',');
+        }
+        requestAnimationFrame(() => report('frame'));
+        setTimeout(() => report('timer'), 0);
       }
       export default () => <button onClick={resize}>Resize</button>`);
 
-    // 若定时任务抢先完成布局，观察回调就不会再次改变尺寸
+    const button = right.getByRole('button');
+
+    // 仅允许浏览器时间线自然推进，避免慢速环境触发暂停渲染时的强制结束
+    await button.evaluate(() => {
+      globalThis.Animation.prototype.finish = () => {};
+    });
     await left.getByRole('button').click();
-    const primary = page.locator('[data-preview-id="1"]');
-    const follower = page.locator('[data-preview-id="2"]');
-    await primary.getByText(/ResizeObserver/).waitFor();
-    await follower.getByText(/ResizeObserver/).waitFor();
-    await primary.locator('.t-alert__close').click();
-    await primary.getByText(/ResizeObserver/).waitFor({ state: 'hidden' });
-    assert.ok(await follower.getByText(/ResizeObserver/).isVisible());
+    await button.filter({ hasNotText: 'Resize' }).waitFor();
+    assert.equal(await button.innerText(), 'frame,timer');
+  });
+
+  test('跟随面板的动画时间线暂停时仍能完成点击同步', async (t) => {
+    const { left, right } = await runReactSync(t, `export default () =>
+      <button onClick={e => e.currentTarget.textContent = 'Done'}>Run</button>`);
+
+    await right.getByRole('button').evaluate(() => {
+      globalThis.Animation = class extends Animation {
+        override get finished() {
+          this.pause();
+          return super.finished;
+        }
+      };
+    });
+    await left.getByRole('button').click();
+    await right.getByText('Done').waitFor();
   });
 
   test('多选框与嵌套容器共享文本时，面板布局不同仍能同步移除选中项', async (t) => {

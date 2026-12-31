@@ -5,7 +5,7 @@ import { VisualController } from './visual';
 
 import type { MessageBridge } from '@playground/common/bridge';
 import type { Recording } from '@playground/common/record';
-import type { InteractionState } from './interaction';
+import type { InteractionState, PreviewFailure } from './interaction';
 import type { VisualState } from './visual';
 
 export interface ComparisonState extends InteractionState {
@@ -76,6 +76,10 @@ export class ComparisonController {
     this.interaction.clearRecording();
   }
 
+  compare() {
+    return this.visual.compare();
+  }
+
   dispose() {
     this.visual.dispose();
     this.interaction.dispose();
@@ -85,17 +89,12 @@ export class ComparisonController {
     this.visual.hover(index);
   }
 
-  // 自动化在当前已采样的面板上操作，避免重新挂载丢失初始读数
-  interactCurrent(recording?: Recording) {
-    this.interaction.startRecording(Boolean(recording), recording ?? 'capture');
-  }
-
   playRecording() {
     this.interaction.startRecording(true);
   }
 
-  previewFailed(id: number) {
-    this.interaction.previewFailed(id);
+  previewFailed(id: number, reason: PreviewFailure) {
+    this.interaction.previewFailed(id, reason);
   }
 
   previewLoading(id: number) {
@@ -104,6 +103,10 @@ export class ComparisonController {
 
   removePreview(id: number) {
     return this.interaction.removePreview(id);
+  }
+
+  replayCurrent(recording: Recording) {
+    return this.interaction.replayCurrent(recording);
   }
 
   restart() {
@@ -126,8 +129,16 @@ export class ComparisonController {
     this.visual.setEnabled(enabled);
   }
 
+  startCapture(id: number) {
+    this.interaction.startCapture(id);
+  }
+
   startRecording() {
     this.interaction.startRecording();
+  }
+
+  stopCapture() {
+    return this.interaction.stopCapture();
   }
 
   stopRecording() {

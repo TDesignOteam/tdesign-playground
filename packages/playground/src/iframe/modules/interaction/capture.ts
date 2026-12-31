@@ -96,6 +96,12 @@ export class InteractionCapture {
     this.reset();
   }
 
+  flush() {
+    this.flushScroll();
+    this.flushDrag();
+    this.flushPointer();
+  }
+
   private readonly captureEvent = (event: Event) => {
     if (!this.enabled || !(event.target instanceof Element)) return;
 

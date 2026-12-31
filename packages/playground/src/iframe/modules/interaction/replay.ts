@@ -3,6 +3,7 @@ import { POINTER_SCALE } from '@playground/common/protocol';
 import { canvasOffset, viewportScrollEnd } from '@playground/iframe/modules/canvas';
 
 import { ReplayIndicators } from './pointer';
+import { waitForScroll } from './scroll';
 import { HoverMirror } from './styles';
 import { editableFrom, getDragBounds, labelControlFor } from './targets';
 
@@ -387,19 +388,7 @@ export class InteractionReplay {
       top: scrollTop,
     });
 
-    return new Promise<void>((resolve) => {
-      // 在下一次操作前为原生滚动监听器预留渲染时机
-      const frame = requestAnimationFrame(finish);
-      const timeout = setTimeout(finish, 100);
-      signal.addEventListener('abort', finish, { once: true });
-
-      function finish() {
-        cancelAnimationFrame(frame);
-        clearTimeout(timeout);
-        signal.removeEventListener('abort', finish);
-        resolve();
-      }
-    });
+    return waitForScroll(signal);
   }
 
   private async findTarget(target: SyncTarget, signal: AbortSignal) {
